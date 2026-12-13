@@ -26,6 +26,11 @@ public class Sword : MonoBehaviour, IWeapon
         slashAnimSpawnPoint = GameObject.Find("SlashSpawnPoint").transform;
     }
 
+    private void OnDisable()
+    {
+        if (slashAnim) Destroy(slashAnim);
+    }
+
     private void Update()
     {
         MouseFollowWithOffset();
@@ -56,7 +61,8 @@ public class Sword : MonoBehaviour, IWeapon
 
     public void SwingUpFlipAnimEvent()
     {
-        slashAnim.gameObject.transform.rotation = Quaternion.Euler(-180, 0, 0);
+        if (!slashAnim) return;
+        slashAnim.transform.rotation = Quaternion.Euler(-180, 0, 0);
 
         if (PlayerController.Instance.FacingLeft)
         {
@@ -66,7 +72,8 @@ public class Sword : MonoBehaviour, IWeapon
 
     public void SwingDownFlipAnimEvent()
     {
-        slashAnim.gameObject.transform.rotation = Quaternion.Euler(0, 0, 0);
+        if (!slashAnim) return;
+        slashAnim.transform.rotation = Quaternion.identity;
 
         if (PlayerController.Instance.FacingLeft)
         {

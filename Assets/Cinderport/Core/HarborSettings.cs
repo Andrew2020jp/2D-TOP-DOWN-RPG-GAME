@@ -9,8 +9,8 @@ namespace Cinderport
     {
         const string Prefix = "Cinderport.settings.";
         public static readonly string[] Labels =
-            { "Move up", "Move down", "Move left", "Move right", "Dash", "Heal", "Lightning", "Shield", "Interact" };
-        static readonly Key[] Defaults = { Key.W, Key.S, Key.A, Key.D, Key.Space, Key.Q, Key.E, Key.R, Key.F };
+            { "Move up", "Move down", "Move left", "Move right", "Dash", "Heal", "Lightning", "Shield", "Interact", "Quick swap", "Equipment" };
+        static readonly Key[] Defaults = { Key.W, Key.S, Key.A, Key.D, Key.Space, Key.Q, Key.E, Key.R, Key.F, Key.X, Key.I };
         static readonly List<PlayerControls> Actors = new List<PlayerControls>();
         static readonly Key[] Keys = (Key[])Defaults.Clone();
         public static float Volume { get; private set; } = 1;
@@ -29,9 +29,32 @@ namespace Cinderport
         // The character shortcut gives way to any remapped action.
         public static bool CanShortcut => Array.IndexOf(Keys, Key.C) < 0;
         public static bool LevelShortcut => CanShortcut && Input.GetKeyDown(KeyCode.C);
+        public static bool QuickSwap => Keyboard.current != null && Keyboard.current[Keys[9]].wasPressedThisFrame;
+        public static bool Equipment => Keyboard.current != null && Keyboard.current[Keys[10]].wasPressedThisFrame;
         public static bool Interact =>
             (Keyboard.current != null && Keyboard.current[Keys[8]].wasPressedThisFrame) ||
             (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame);
+
+        public static bool UsingPad { get; private set; }
+        private static Vector3 lastPointer;
+        public static void UpdateDevice()
+        {
+            var pad = Gamepad.current;
+            var pointer = Input.mousePosition;
+            if (pad == null || Input.anyKeyDown || Input.mouseScrollDelta.y != 0 ||
+                (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) ||
+                (pointer - lastPointer).sqrMagnitude > 4)
+                UsingPad = false;
+            // A button may also appear in the legacy input stream, so check the pad last.
+            if (pad != null && (pad.dpad.IsPressed() || pad.leftStick.ReadValue().sqrMagnitude > .25f ||
+                pad.rightStick.ReadValue().sqrMagnitude > .25f || pad.leftTrigger.wasPressedThisFrame ||
+                pad.rightTrigger.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame ||
+                pad.rightShoulder.wasPressedThisFrame || pad.rightStickButton.wasPressedThisFrame ||
+                pad.buttonSouth.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame ||
+                pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame ||
+                pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame)) UsingPad = true;
+            lastPointer = pointer;
+        }
 
         public static void Load()
         {
@@ -46,8 +69,14 @@ namespace Cinderport
                 var key = (Key)PlayerPrefs.GetInt(Prefix + i, (int)Defaults[i]);
                 if (!Allowed(key) || Array.IndexOf(Keys, key, 0, i) >= 0)
                 {
-                    Array.Copy(Defaults, Keys, Keys.Length);
-                    break;
+                    // Existing saves may already use X or I. Keep the older
+                    // binding and choose a free key for the new action.
+                    key = Defaults[i];
+                    if (Array.IndexOf(Keys, key, 0, i) >= 0)
+                    {
+                        key = Key.Z;
+                        while (Array.IndexOf(Keys, key, 0, i) >= 0) key--;
+                    }
                 }
                 Keys[i] = key;
             }

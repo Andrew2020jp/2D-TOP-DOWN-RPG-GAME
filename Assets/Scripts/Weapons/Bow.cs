@@ -8,6 +8,9 @@ public class Bow : MonoBehaviour, IWeapon
     [SerializeField] private GameObject arrowPrefab;
     [SerializeField] private Transform arrowSpawnPoint;
     public WeaponAudioController audioController;
+#if CINDERPORT_DESKTOP_PREVIEW
+    internal GameObject ArrowTemplate => arrowPrefab;
+#endif
 
     readonly int FIRE_HASH = Animator.StringToHash("Fire");
 
@@ -15,6 +18,16 @@ public class Bow : MonoBehaviour, IWeapon
 
     private void Awake()
     {
+#if CINDERPORT_DESKTOP_PREVIEW
+        // The legacy player's bow prefab has two enabled Bow components.
+        // Keep the same first component that supplies the inventory template.
+        if (GetComponent<Bow>() != this)
+        {
+            enabled = false;
+            Destroy(this);
+            return;
+        }
+#endif
         myAnimator = GetComponent<Animator>();
     }
 

@@ -7,6 +7,18 @@ public class GoldGun : MonoBehaviour, IWeapon
     [SerializeField] private Transform bulletSpawnPoint;
     [SerializeField] private int goldCostPerShot = 1;
 
+    public int Cost => goldCostPerShot;
+    public bool CanAfford => EconomyManager.Instance && EconomyManager.Instance.CanSpendGold(Cost);
+
+#if CINDERPORT_DESKTOP_PREVIEW
+    internal void Configure(WeaponInfo info, GameObject projectile, Transform spawnPoint)
+    {
+        weaponInfo = info;
+        goldBullet = projectile;
+        bulletSpawnPoint = spawnPoint;
+    }
+#endif
+
     readonly int TRIGGER_HASH = Animator.StringToHash("Trigger");
 
     private Animator myAnimator;
@@ -18,15 +30,9 @@ public class GoldGun : MonoBehaviour, IWeapon
 
     public void Attack()
     {
-        // ❌ Not enough gold → stop
-        if (!EconomyManager.Instance.SpendGold(goldCostPerShot))
-        {
-            Debug.Log("Not enough gold to fire!");
-            return;
-        }
+        if (!CanAfford || !EconomyManager.Instance.SpendGold(Cost)) return;
 
-        // ✅ Fire
-        myAnimator.SetTrigger(TRIGGER_HASH);
+        if (myAnimator && myAnimator.runtimeAnimatorController) myAnimator.SetTrigger(TRIGGER_HASH);
 
         GameObject newBullet = Instantiate(
             goldBullet,

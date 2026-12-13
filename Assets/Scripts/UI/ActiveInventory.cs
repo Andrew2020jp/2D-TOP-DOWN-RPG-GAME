@@ -1,99 +1,119 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using Cinderport;
 
+// Keep stable slot numbers in saves even if a scene has gaps in its inventory.
 public class ActiveInventory : Singleton<ActiveInventory>
 {
-    private int activeSlotIndexNum = 0;
-    public int SelectedSlot => activeSlotIndexNum;
+    public const int SlotCount = 5;
+    private readonly WeaponInfo[] slots = new WeaponInfo[SlotCount];
+    private readonly Sprite[] icons = new Sprite[SlotCount];
+    public int SelectedSlot { get; private set; } = -1;
+    public int PreviousSlot { get; private set; } = -1;
+    public int Count { get; private set; }
 
-    public void RestoreSlot(int index)
-    {
-        if (!PlayerHealth.Instance || PlayerHealth.Instance.isDead || !ActiveWeapon.Instance ||
-            index < 0 || index >= transform.childCount) return;
-        var slot = transform.GetChild(index).GetComponentInChildren<InventorySlot>();
-        if (slot != null && slot.GetWeaponInfo() != null) ToggleActiveHighlight(index);
-    }
-
-    private PlayerControls playerControls;
+    public WeaponInfo Info(int index) => (uint)index < SlotCount ? slots[index] : null;
+    public Sprite Icon(int index) => (uint)index < SlotCount ? icons[index] : null;
 
     protected override void Awake()
     {
         base.Awake();
         if (Instance != this) return;
-        playerControls = new PlayerControls();
-    }
-
-    private void Start()
-    {
-        // Some maps ship with fewer weapons. Keep the original slot indices for
-        // shortcuts and saves without drawing a selectable-looking empty cell.
-        foreach (Transform cell in transform)
+        // The hotbar reads the original prefab's icons and weapon references.
+        // Leave the source cells alive across scene changes and respawns.
+        for (int i = 0; i < Mathf.Min(SlotCount, transform.childCount); i++)
         {
-            var slot = cell.GetComponentInChildren<InventorySlot>(true);
-            if (slot && !slot.GetWeaponInfo()) cell.gameObject.SetActive(false);
+            var cell = transform.GetChild(i);
+            var source = cell.GetComponentInChildren<InventorySlot>(true);
+            var info = source ? source.GetWeaponInfo() : null;
+            if (!info || !info.weaponPrefab || info.weaponPrefab.GetComponent<IWeapon>() == null) continue;
+            slots[i] = info;
+            foreach (var image in cell.GetComponentsInChildren<Image>(true))
+            {
+                if (image.transform == cell || image.name == "Active" || !image.sprite) continue;
+                icons[i] = image.sprite;
+                break;
+            }
+            if (!icons[i] && info.weaponPrefab.TryGetComponent(out SpriteRenderer sprite)) icons[i] = sprite.sprite;
+            Count++;
         }
-        var grid = GetComponent<UnityEngine.UI.GridLayoutGroup>();
-        if (grid) grid.childAlignment = TextAnchor.MiddleCenter;
-        playerControls.Inventory.Keyboard.performed += ctx => ToggleActiveSlot((int)ctx.ReadValue<float>());
+        var fade = GetComponent<InventoryFade>();
+        if (fade) fade.enabled = false;
+        var group = GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
+        group.alpha = 0;
+        group.blocksRaycasts = false;
+        group.interactable = false;
     }
 
-    private void OnEnable()
+    private static bool CanEquip => PlayerHealth.Instance && !PlayerHealth.Instance.isDead && ActiveWeapon.Instance;
+
+    public void EquipStartingWeapon() => RestoreSlot(0);
+
+    public void RestoreSlot(int index, int previous = -1)
     {
-        if (playerControls == null) return;
-        playerControls.Enable();
+        if (!CanEquip) return;
+        if (!Info(index)) index = Step(-1, 1);
+        if (!Equip(index)) return;
+        PreviousSlot = Info(previous) && previous != index ? previous : Step(index, 1);
     }
 
-    private void OnDisable() { playerControls?.Disable(); }
-    private void OnDestroy() { playerControls?.Dispose(); }
-
-    public void EquipStartingWeapon()
+    private int Step(int current, int direction)
     {
-        ToggleActiveHighlight(0);
-    }
-
-    private void ToggleActiveSlot(int numValue)
-    {
-        if (!Cinderport.HarborGame.Blocked) RestoreSlot(numValue - 1);
-    }
-
-    private void ToggleActiveHighlight(int indexNum)
-    {
-        activeSlotIndexNum = indexNum;
-
-        foreach (Transform inventorySlot in this.transform)
+        for (int step = 1; step <= SlotCount; step++)
         {
-            inventorySlot.GetChild(0).gameObject.SetActive(false);
+            int target = (current + direction * step + SlotCount) % SlotCount;
+            if (slots[target]) return target;
         }
-
-        this.transform.GetChild(indexNum).GetChild(0).gameObject.SetActive(true);
-
-        ChangeActiveWeapon();
+        return -1;
     }
 
-    private void ChangeActiveWeapon()
+    // The equipment menu can equip while paused. Gameplay inputs are gated separately.
+    internal bool Equip(int index)
     {
+        if (!CanEquip || !Info(index)) return false;
+        if (index == SelectedSlot && ActiveWeapon.Instance.CurrentActiveWeapon) return true;
+        if (!ActiveWeapon.Instance.Equip(slots[index])) return false;
+        if (SelectedSlot != index) PreviousSlot = SelectedSlot;
+        SelectedSlot = index;
+        return true;
+    }
 
-        if (ActiveWeapon.Instance.CurrentActiveWeapon != null)
+    private void Update()
+    {
+        if (HarborGame.Blocked || !CanEquip) return;
+        var keyboard = Keyboard.current;
+        var pad = Gamepad.current;
+        var mouse = Mouse.current;
+        int target = -1;
+        if (keyboard != null)
         {
-            Destroy(ActiveWeapon.Instance.CurrentActiveWeapon.gameObject);
+            // Edge detection also lets 1 + 2 be held together without selecting
+            // 1 again when 2 is released, unlike a single composite Value action.
+            for (int i = 0; i < SlotCount; i++)
+            {
+                if (keyboard[Key.Digit1 + i].wasPressedThisFrame ||
+                    keyboard[Key.Numpad1 + i].wasPressedThisFrame) target = i;
+            }
         }
-
-        Transform childTransform = transform.GetChild(activeSlotIndexNum);
-        InventorySlot inventorySlot = childTransform.GetComponentInChildren<InventorySlot>();
-        WeaponInfo weaponInfo = inventorySlot != null ? inventorySlot.GetWeaponInfo() : null;
-
-        if (weaponInfo == null || weaponInfo.weaponPrefab == null)
+        if (pad != null)
         {
-            ActiveWeapon.Instance.WeaponNull();
-            return;
+            if (pad.dpad.up.wasPressedThisFrame) target = 0;
+            else if (pad.dpad.right.wasPressedThisFrame) target = 1;
+            else if (pad.dpad.down.wasPressedThisFrame) target = 2;
+            else if (pad.dpad.left.wasPressedThisFrame) target = 3;
+            else if (pad.leftTrigger.wasPressedThisFrame) target = 4;
         }
-
-        GameObject newWeapon = Instantiate(weaponInfo.weaponPrefab, ActiveWeapon.Instance.transform);
-
-        //ActiveWeapon.Instance.transform.rotation = Quaternion.Euler(0, 0, 0);
-        //newWeapon.transform.parent = ActiveWeapon.Instance.transform;
-
-        ActiveWeapon.Instance.NewWeapon(newWeapon.GetComponent<MonoBehaviour>());
+        if (target < 0)
+        {
+            bool swap = HarborSettings.QuickSwap || Input.GetMouseButtonDown(2) ||
+                (mouse != null && mouse.middleButton.wasPressedThisFrame) ||
+                (pad != null && pad.rightStickButton.wasPressedThisFrame);
+            float scroll = mouse != null ? mouse.scroll.ReadValue().y : 0;
+            if (Mathf.Abs(scroll) < .01f) scroll = Input.mouseScrollDelta.y;
+            if (swap) target = PreviousSlot;
+            else if (Mathf.Abs(scroll) >= .01f) target = Step(SelectedSlot, scroll < 0 ? 1 : -1);
+        }
+        if (target >= 0) Equip(target);
     }
 }

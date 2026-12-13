@@ -17,13 +17,15 @@ namespace Cinderport
             KeyCode.Space, KeyCode.LeftControl, KeyCode.RightControl, KeyCode.LeftShift, KeyCode.RightShift,
             KeyCode.UpArrow, KeyCode.DownArrow, KeyCode.LeftArrow, KeyCode.RightArrow,
             KeyCode.Return, KeyCode.Escape, KeyCode.Tab,
-            KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5
+            KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5,
+            KeyCode.Keypad1, KeyCode.Keypad2, KeyCode.Keypad3, KeyCode.Keypad4, KeyCode.Keypad5
         };
         static readonly Key[] Codes =
         {
             Key.Space, Key.LeftCtrl, Key.RightCtrl, Key.LeftShift, Key.RightShift,
             Key.UpArrow, Key.DownArrow, Key.LeftArrow, Key.RightArrow,
-            Key.Enter, Key.Escape, Key.Tab, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5
+            Key.Enter, Key.Escape, Key.Tab, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5,
+            Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5
         };
 
         bool gotKeys, gotMouse, keysFallback, mouseFallback;

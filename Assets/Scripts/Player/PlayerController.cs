@@ -161,6 +161,24 @@ public class PlayerController : Singleton<PlayerController>
         isDashing = false;
     }
 
+    internal float SkillDuration(int index) =>
+        (index == 0 ? healCooldown : index == 1 ? spinAttackCooldown : shieldCooldown) * SkillScale;
+
+    internal float SkillProgress(int index) =>
+        index == 0 ? HealCooldownProgress : index == 1 ? SpinAttackCooldownProgress : ShieldCooldownProgress;
+
+    internal float SkillRemaining(int index) => SkillDuration(index) * SkillProgress(index);
+
+    internal void UseSkill(int index)
+    {
+        switch (index)
+        {
+            case 0: Heal(); break;
+            case 1: SpinAttack(); break;
+            case 2: Shield(); break;
+        }
+    }
+
     private void Heal()
     {
         if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead) return;

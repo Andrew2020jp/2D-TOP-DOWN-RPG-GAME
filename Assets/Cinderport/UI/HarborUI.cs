@@ -9,7 +9,7 @@ namespace Cinderport
 {
     public sealed partial class HarborUI : MonoBehaviour
     {
-        enum Page { None, Main, Play, Pause, Settings, Dialog, Journal, Level, Confirm, Victory, Loading }
+        enum Page { None, Main, Play, Pause, Equipment, Settings, Dialog, Journal, Level, Confirm, Victory, Loading }
         Page page;
         HarborGame game => HarborGame.Instance;
         int changedAt, talkId, line;
@@ -50,6 +50,7 @@ namespace Cinderport
 
         void Update()
         {
+            HarborSettings.UpdateDevice();
             if (game.Busy || Time.frameCount<=changedAt || page==Page.None || page==Page.Loading) return;
             var pad=Gamepad.current;
             bool escape=Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
@@ -64,11 +65,13 @@ namespace Cinderport
                 if(escape) { Pause(); return; }
                 if(journal) { Journal(); return; }
                 if(level) { LevelUp(Play); return; }
+                if(HarborSettings.Equipment) { Equipment(Play); return; }
                 if(game.World && HarborSettings.Interact) game.Interact(game.World.Nearby);
                 return;
             }
             if(page==Page.Settings && Listen(escape || (pad!=null && pad.buttonEast.wasPressedThisFrame))) return;
             if(escape || (journal && page==Page.Journal) || (level && page==Page.Level) ||
+               (page==Page.Equipment && HarborSettings.Equipment) ||
                (page!=Page.Dialog && pad!=null && pad.buttonEast.wasPressedThisFrame))
             {
                 back?.Invoke();
@@ -198,14 +201,15 @@ namespace Cinderport
                     string action=near==6 ? (game.Area==0?"Sail to the forest":"Sail to Cinderport") :
                         near<4 ? "Talk to "+HarborLore.Name(near) :
                         (game.Progress.CanEnter(near-4)?"Enter ":"Sealed  /  ")+HarborWorld.Names[near-3];
-                    prompt.text="[ "+HarborSettings.KeyName(8)+" ]    "+action;
+                    prompt.text="[ "+(HarborSettings.UsingPad ? "B" : HarborSettings.KeyName(8))+" ]    "+action;
                 }
             }
             if(objective)
             {
                 objective.transform.parent.gameObject.SetActive(HarborSettings.ShowHints && (game.Area==0 || game.SceneName==HarborGame.Home));
                 objective.text=game.Area==0 ? HarborLore.Objective(game.Progress.stage)
-                    : "Ferry near spawn    /    Tab  Journal    /    Esc  Pause";
+                    : HarborSettings.UsingPad ? "Ferry near spawn    /    View  Journal    /    Start  Pause" :
+                    "Ferry near spawn    /    Tab  Journal    /    Esc  Pause";
             }
             if(bossName && world && world.Boss)
             {
@@ -229,13 +233,16 @@ namespace Cinderport
         {
             Begin(Page.Pause,Play);
             bool travel=game.Area>=0;
-            var panel=Frame(root,0,0,440,travel?608:552);
-            Label(panel,"Paused",0,travel?238:213,375,64,36,Gold,TextAnchor.MiddleCenter,true);
-            float y=travel?159:134;
+            var panel=Frame(root,0,0,440,travel?648:592);
+            Label(panel,"Paused",0,travel?260:232,375,64,36,Gold,TextAnchor.MiddleCenter,true);
+            float y=travel?192:164;
             ActionButton(panel,"Resume",0,y,330,Play,true);
             y-=59;
             ActionButton(panel,game.Growth.Ready ? "Level up    /    Ready" : "Level up    /    Lv. "+game.Growth.Level,
                 0,y,330,()=>LevelUp(Pause),game.Growth.Ready);
+            string equipment = HarborSettings.UsingPad ? "Equipment" : "Equipment    /    " + HarborSettings.KeyName(10);
+            ActionButton(panel,equipment,0,y-59,330,()=>Equipment(Pause));
+            y-=59;
             ActionButton(panel,"Quest journal",0,y-59,330,Journal);
             ActionButton(panel,"Settings",0,y-118,330,()=>Settings(0));
             ActionButton(panel,"Save game",0,y-177,330,()=>{
@@ -304,7 +311,8 @@ namespace Cinderport
                 Play(); Notify(message);
             };
             ActionButton(frame,"Leave",-117,-85,172,Play);
-            ActionButton(frame,text+"    ["+HarborSettings.KeyName(8)+"]",189,-85,325,advance,true);
+            string confirmKey = HarborSettings.UsingPad ? "B" : HarborSettings.KeyName(8);
+            ActionButton(frame,text+"    ["+confirmKey+"]",189,-85,325,advance,true);
             Label(frame,(line+1)+"  /  "+lines.Length,-308,-102,150,28,16,Grey);
             Select(1);
         }

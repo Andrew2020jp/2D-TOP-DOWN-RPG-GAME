@@ -26,6 +26,11 @@ public class BroadSword : MonoBehaviour, IWeapon
         slashAnimSpawnPoint = GameObject.Find("SlashSpawnPoint").transform;
     }
 
+    private void OnDisable()
+    {
+        if (slashAnim) Destroy(slashAnim);
+    }
+
     private void Update()
     {
         MouseFollowWithOffset();
@@ -42,10 +47,8 @@ public class BroadSword : MonoBehaviour, IWeapon
         weaponCollider.gameObject.SetActive(true);
         slashAnim = Instantiate(slashAnimPrefab, slashAnimSpawnPoint.position, Quaternion.identity);
         slashAnim.transform.parent = this.transform.parent;
-        Debug.Log("Start playing audio?");
         if (audioController != null)
         {
-            Debug.Log("Playing Audio");
             audioController.PlayAttackSound();
         }
     }
@@ -58,7 +61,8 @@ public class BroadSword : MonoBehaviour, IWeapon
 
     public void SwingUpFlipAnimEvent()
     {
-        slashAnim.gameObject.transform.rotation = Quaternion.Euler(-180, 0, 0);
+        if (!slashAnim) return;
+        slashAnim.transform.rotation = Quaternion.Euler(-180, 0, 0);
 
         if (PlayerController.Instance.FacingLeft)
         {
@@ -68,7 +72,8 @@ public class BroadSword : MonoBehaviour, IWeapon
 
     public void SwingDownFlipAnimEvent()
     {
-        slashAnim.gameObject.transform.rotation = Quaternion.Euler(0, 0, 0);
+        if (!slashAnim) return;
+        slashAnim.transform.rotation = Quaternion.identity;
 
         if (PlayerController.Instance.FacingLeft)
         {

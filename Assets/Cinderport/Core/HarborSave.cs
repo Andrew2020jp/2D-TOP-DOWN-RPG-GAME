@@ -16,6 +16,7 @@ namespace Cinderport
         public string scene, checkpoint;
         public Vector2 position;
         public int gold, life, maxLife, stamina, slot;
+        public int previousSlot = -1;
         public float attack, defense, cooldown;
         public bool openPath, useSpawn;
         public string[] defeated;
@@ -54,7 +55,7 @@ namespace Cinderport
                     data.maxLife > data.growth.HealthBonus && data.stamina > data.growth.StaminaBonus &&
                     !string.IsNullOrEmpty(data.scene) && data.scene != "Main Menu" &&
                     data.gold >= 0 && data.maxLife > 0 && data.life > 0 && data.life <= data.maxLife &&
-                    data.stamina >= 1 && data.stamina <= 100 && data.slot >= 0 && data.slot < 5 &&
+                    data.stamina >= 1 && data.stamina <= 100 && data.slot >= 0 && data.slot < ActiveInventory.SlotCount &&
                     Mathf.Abs(data.position.x) < 10000 && Mathf.Abs(data.position.y) < 10000 &&
                     data.defense >= .1f && data.defense <= 1 && data.attack >= 0 && data.cooldown >= 0)
                     return data;

@@ -376,7 +376,8 @@ namespace Cinderport
                 life = life.Life, maxLife = life.MaxLife, defense = life.DefenseMultiplier,
                 stamina = Stamina.Instance ? Stamina.Instance.MaxStamina : 3,
                 attack = stats ? stats.attackBuffFlat : 0, cooldown = stats ? stats.cooldownReduction : 0,
-                slot = ActiveInventory.Instance ? ActiveInventory.Instance.SelectedSlot : 0
+                slot = ActiveInventory.Instance ? Mathf.Max(0, ActiveInventory.Instance.SelectedSlot) : 0,
+                previousSlot = ActiveInventory.Instance ? ActiveInventory.Instance.PreviousSlot : -1
             };
             if (FlagHolder.Instance)
             {
@@ -385,6 +386,8 @@ namespace Cinderport
             }
             return save;
         }
+
+        internal void Notify(string text) => ui.Notify(text);
 
         internal void Save()
         {
@@ -409,7 +412,7 @@ namespace Cinderport
             Mana = data.mana;
             regenDelay = 0;
             if (Stamina.Instance) Stamina.Instance.Restore(data.stamina, data.energy);
-            if (ActiveInventory.Instance && data.slot > 0) ActiveInventory.Instance.RestoreSlot(data.slot);
+            if (ActiveInventory.Instance) ActiveInventory.Instance.RestoreSlot(data.slot, data.previousSlot);
         }
 
         void OnApplicationQuit()

@@ -55,6 +55,10 @@ function adapt(file, source) {
             text = text.replace(/public (CinemachineVirtualCamera vcam|GameObject player|string TOWN_TEXT|string spawnPointName)/g,
                 "[System.NonSerialized] public $1");
             break;
+        case "ActiveInventory.cs":
+            replace("if (Instance != this) return;",
+                "if (Instance != this) return; Cinderport.PreviewInventory.Complete(this);");
+            break;
         case "PlayerController.cs":
             replace("base.Awake();",
                 "base.Awake(); if (Instance == this && !GetComponent<PlayerStatManager>()) gameObject.AddComponent<PlayerStatManager>();");
@@ -90,7 +94,7 @@ const temporary=fs.mkdtempSync(path.join(os.tmpdir(),"cinderport-"));
 try {
     const args=["-nostdlib+","-nologo","-langversion:9","-target:library","-optimize+","-deterministic+",
         "-nowarn:0649,0414,0169","-out:Assembly-CSharp.dll",
-        "-define:UNITY_2022_3_OR_NEWER;UNITY_STANDALONE;UNITY_STANDALONE_WIN;ENABLE_INPUT_SYSTEM;ENABLE_LEGACY_INPUT_MANAGER"];
+        "-define:UNITY_2022_3_OR_NEWER;UNITY_STANDALONE;UNITY_STANDALONE_WIN;ENABLE_INPUT_SYSTEM;ENABLE_LEGACY_INPUT_MANAGER;CINDERPORT_DESKTOP_PREVIEW"];
     for (const dll of fs.readdirSync(managed).sort())
         if (dll.endsWith(".dll") && dll!=="Assembly-CSharp.dll")
             args.push('-r:"'+path.join(managed,dll)+'"');
@@ -103,8 +107,10 @@ try {
         fs.writeFileSync(target,adapt(file,source));
         args.push('"'+file+'"');
     }
-    fs.copyFileSync(path.join(here,"DesktopPlayer.cs"),path.join(temporary,"DesktopPlayer.cs"));
-    args.push("DesktopPlayer.cs");
+    for (const file of ["DesktopPlayer.cs", "PreviewInventory.cs"]) {
+        fs.copyFileSync(path.join(here,file),path.join(temporary,file));
+        args.push(file);
+    }
     fs.writeFileSync(path.join(temporary,"preview.rsp"),args.join("\n"));
     execFileSync("dotnet",[compiler,"@preview.rsp"],{cwd:temporary,stdio:"inherit"});
 
@@ -122,6 +128,7 @@ try {
         if(image.endsWith(".png")) copy("StreamingAssets/Cinderport/"+image);
     for(const image of ["slot_box","slot_outline","icon_heal","icon_lightning","icon_shield"])
         copy("Resources/SkillIcons/"+image+".png");
+    for (const image of ["GoldGun", "GoldBullet"]) copy("Sprites/GoldGun/"+image+".png");
     for (const sound of ["Resources/SkillSfx/thunder.wav","Resources/45_Landing_01.wav",
         "Audio/BGM/clouds-67847.mp3","Audio/BGM/to-adventure-193760.mp3"]) copy(sound);
     fs.copyFileSync(path.join(project,"README.md"),path.join(output,"README.md"));

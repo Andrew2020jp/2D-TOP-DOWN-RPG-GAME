@@ -15,10 +15,7 @@ public class DamageSource : MonoBehaviour
     {
         var active = ActiveWeapon.Instance;
         if (!active || !(active.CurrentActiveWeapon is IWeapon weapon)) return 0;
-        int damage = weapon.GetWeaponInfo().weaponDamage;
-        return PlayerStatManager.Instance
-            ? Mathf.RoundToInt(PlayerStatManager.Instance.GetAdjustedDamage(damage))
-            : damage + Cinderport.HarborGame.HarborBonus;
+        return weapon.GetWeaponInfo().Damage;
     }
 
     private void OnTriggerEnter2D(Collider2D other)
