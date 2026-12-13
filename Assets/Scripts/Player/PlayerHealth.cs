@@ -8,8 +8,21 @@ using Cinemachine;
 public class PlayerHealth : Singleton<PlayerHealth>
 {
     public bool isDead { get; private set; }
-    public bool IsAtFullHealth { get { return currentHealth >= maxHealth; } }
+    public bool IsAtFullHealth => currentHealth >= MaxLife;
     public bool IsShieldActive { get; private set; }
+    public int Life => currentHealth;
+    private int guardCredit;
+    private int HealthBonus => Cinderport.HarborGame.Instance ? Cinderport.HarborGame.Instance.Growth.HealthBonus : 0;
+    public int MaxLife => maxHealth + HealthBonus;
+    public float DefenseMultiplier => damageReductionMultiplier;
+
+    public void RestoreLife(int maximum, int life, float defense)
+    {
+        maxHealth = Mathf.Max(1, maximum - HealthBonus);
+        currentHealth = Mathf.Clamp(life, 1, MaxLife);
+        damageReductionMultiplier = Mathf.Clamp(defense, .1f, 1f);
+        UpdateHealthSlider();
+    }
 
     [SerializeField] private int maxHealth = 3;
     [SerializeField] private float knockBackThrustAmount = 10f;
@@ -43,7 +56,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
     private void Start()
     {
         isDead = false;
-        currentHealth = maxHealth;
+        currentHealth = MaxLife;
 
         UpdateHealthSlider();
     }
@@ -63,7 +76,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     public void HealPlayer()
     {
-        if (currentHealth < maxHealth)
+        if (currentHealth < MaxLife)
         {
             currentHealth += 1;
             UpdateHealthSlider();
@@ -87,20 +100,25 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     public void TakeDamage(int damageAmount, Transform hitTransform)
     {
-        if (!canTakeDamage || IsShieldActive) { return; }
+        if (isDead || Cinderport.HarborGame.Blocked || !canTakeDamage || IsShieldActive) { return; }
 
         // Calculate reduced damage (Rounding to nearest int since your health is int)
         int finalDamage = Mathf.RoundToInt(damageAmount * damageReductionMultiplier);
         if (finalDamage < 1 && damageAmount > 0) finalDamage = 1; // Ensure they take at least 1 damage
 
+        if (Cinderport.HarborGame.Instance)
+            finalDamage = Cinderport.HarborGame.Instance.Growth.Mitigate(finalDamage, ref guardCredit);
+        canTakeDamage = false;
+        StartCoroutine(DamageRecoveryRoutine());
+        if (finalDamage == 0)
+        {
+            Cinderport.HarborGame.Guarded();
+            return;
+        }
         ScreenShakeManager.Instance.ShakeScreen();
         knockback.GetKnockedBack(hitTransform, knockBackThrustAmount);
         StartCoroutine(flash.FlashRoutine());
-        canTakeDamage = false;
-
-        currentHealth -= finalDamage; // Use finalDamage here
-
-        StartCoroutine(DamageRecoveryRoutine());
+        currentHealth -= finalDamage;
         UpdateHealthSlider();
         CheckIfPlayerDeath();
     }
@@ -121,6 +139,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
     private IEnumerator DeathLoadSceneRoutine()
     {
         yield return new WaitForSeconds(2f);
+        if (Cinderport.HarborGame.Respawn()) { Destroy(gameObject); yield break; }
         Destroy(gameObject);
         SceneManager.LoadScene(TOWN_TEXT);
         SceneManager.sceneLoaded += OnSceneLoaded;
@@ -156,7 +175,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
             healthSlider = GameObject.Find(HEALTH_SLIDER_TEXT).GetComponent<Slider>();
         }
 
-        healthSlider.maxValue = maxHealth;
+        healthSlider.maxValue = MaxLife;
         healthSlider.value = currentHealth;
     }
 

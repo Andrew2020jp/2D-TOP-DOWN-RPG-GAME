@@ -14,14 +14,26 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     protected override void Awake()
     {
         base.Awake();
+        if (Instance != this) return;
 
         playerControls = new PlayerControls();
     }
 
     private void OnEnable()
     {
+        if (playerControls == null) return;
+        Cinderport.HarborSettings.Register(playerControls);
         playerControls.Enable();
     }
+
+    private void OnDisable()
+    {
+        attackButtonDown = false;
+        Cinderport.HarborSettings.Unregister(playerControls);
+        playerControls?.Disable();
+    }
+
+    private void OnDestroy() { playerControls?.Dispose(); }
 
     private void Start()
     {
@@ -69,7 +81,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
 
     private void StartAttacking()
     {
-        attackButtonDown = true;
+        attackButtonDown = !Cinderport.HarborGame.Blocked;
     }
 
     private void StopAttacking()
@@ -79,6 +91,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
 
     private void Attack()
     {
+        if (Cinderport.HarborGame.Blocked) { attackButtonDown = false; return; }
         if (attackButtonDown && !isAttacking && CurrentActiveWeapon)
         {
             // Re-calculate cooldown here in case a buff was gained mid-session

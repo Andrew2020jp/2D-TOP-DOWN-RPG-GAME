@@ -36,12 +36,13 @@ public class Projectile : MonoBehaviour
     {
         EnemyHealth enemyHealth = other.gameObject.GetComponent<EnemyHealth>();
         SlimeKingAI slimeKing = other.gameObject.GetComponent<SlimeKingAI>();
+        var guardian = other.GetComponent<Cinderport.HarborBoss>();
         Indestructible indestructible = other.gameObject.GetComponent<Indestructible>();
         PlayerHealth player = other.gameObject.GetComponent<PlayerHealth>();
 
-        if (!other.isTrigger && (enemyHealth || slimeKing || indestructible || player))
+        if (!other.isTrigger && (enemyHealth || slimeKing || guardian || indestructible || player))
         {
-            if ((player && isEnemyProjectile) || ((enemyHealth || slimeKing) && !isEnemyProjectile)){
+            if ((player && isEnemyProjectile) || ((enemyHealth || slimeKing || guardian) && !isEnemyProjectile)){
                 player?.TakeDamage(1, transform);
                 Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
                 Destroy(gameObject);

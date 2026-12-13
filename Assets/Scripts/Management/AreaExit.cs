@@ -37,6 +37,7 @@ public class AreaExit : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (Cinderport.HarborGame.Blocked || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
         if (other.gameObject.GetComponent<PlayerController>())
         {
             // 3. Play Audio Logic

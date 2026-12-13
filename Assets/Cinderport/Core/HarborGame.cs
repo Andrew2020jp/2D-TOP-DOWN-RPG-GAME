@@ -1,0 +1,421 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Cinderport
+{
+    // One coordinator for original scenes and the port. The original Player, HUD,
+    // inventory and economy persist across the same scene boundaries as before.
+    public sealed class HarborGame : MonoBehaviour
+    {
+        public static HarborGame Instance { get; private set; }
+        public static bool Blocked => Time.timeScale == 0 || (Instance && (Instance.busy ||
+            Instance.inMenu || Time.frameCount <= Instance.ignoreUntil));
+        public static int HarborBonus => Instance ? Instance.Progress.AttackBonus + Instance.Growth.AttackBonus : 0;
+        public HeroGrowth Growth { get; private set; } = new HeroGrowth();
+        public float Mana { get; private set; }
+        float regenDelay;
+        public HarborProgress Progress { get; private set; } = new HarborProgress();
+        public HarborWorld World { get; private set; }
+        internal bool InMenu => inMenu;
+        internal int Area => World ? World.area : -1;
+        internal bool Busy => busy;
+        internal string SceneName => Area >= 0 ? HarborWorld.Names[Area] : SceneManager.GetActiveScene().name;
+        internal HarborSave LastSave { get; private set; }
+        internal const string Home = "Scene1";
+        const string Menu = "Main Menu";
+        HarborSave restore;
+        HarborUI ui;
+        bool inMenu, busy, returning;
+        int ignoreUntil;
+        int arrival = -1;
+        string target;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        public static void Bootstrap()
+        {
+            if (Instance) return;
+            new GameObject("Harbor Game").AddComponent<HarborGame>();
+        }
+
+        void Awake()
+        {
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+            HarborSettings.Load();
+            Mana = Growth.MaxMana;
+            LastSave = HarborSave.Read();
+            ui = gameObject.AddComponent<HarborUI>();
+            SceneManager.sceneLoaded += Enter;
+        }
+
+        void Update()
+        {
+            if (Blocked || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
+            if (regenDelay > 0) regenDelay -= Time.deltaTime;
+            else Mana = Mathf.Min(Growth.MaxMana, Mana + Growth.Regen * Time.deltaTime);
+        }
+
+        public static bool SpendMana(int cost)
+        {
+            if (!Instance) return true;
+            if (Instance.Mana < cost)
+            {
+                Instance.ui.Notify("Need " + cost + " MP. Mana regenerates over time.");
+                return false;
+            }
+            Instance.Mana -= cost;
+            Instance.regenDelay = 1.2f;
+            return true;
+        }
+
+        public static void AwardExperience(int amount)
+        {
+            if (!Instance || Instance.busy || Instance.inMenu || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
+            var growth = Instance.Growth;
+            int earned = growth.Earn(amount);
+            if (earned > 0)
+                Instance.ui.Notify("+" + earned + " XP" + (growth.Ready ? "     /     Level up in the pause menu" : ""));
+        }
+
+        public static void Guarded()
+        {
+            if (Instance) Instance.ui.Notify("Guarded!");
+        }
+
+        internal bool Train(HeroGrowth.Stat stat)
+        {
+            if (busy || inMenu || !PlayerHealth.Instance || PlayerHealth.Instance.isDead || !Growth.Train(stat))
+                return false;
+            if (stat == HeroGrowth.Stat.Health)
+            {
+                var life = PlayerHealth.Instance;
+                life.RestoreLife(life.MaxLife, life.Life + 2, life.DefenseMultiplier);
+            }
+            if (stat == HeroGrowth.Stat.Stamina && Stamina.Instance) Stamina.Instance.RefreshStamina();
+            if (stat == HeroGrowth.Stat.Magic) Mana = Mathf.Min(Growth.MaxMana, Mana + 10);
+            Save();
+            return true;
+        }
+
+        void Start()
+        {
+            // A player launched straight from an existing menu may miss sceneLoaded.
+            if (!busy && !inMenu && SceneManager.GetActiveScene().name == Menu)
+                Enter(SceneManager.GetActiveScene(), LoadSceneMode.Single);
+        }
+
+        void OnDestroy()
+        {
+            SceneManager.sceneLoaded -= Enter;
+            if (Instance == this) Instance = null;
+        }
+
+        void Enter(Scene scene, LoadSceneMode mode)
+        {
+            if (mode != LoadSceneMode.Single) return;
+            StopAllCoroutines();
+            busy = true;
+            Time.timeScale = 1;
+            inMenu = scene.name == Menu;
+            World = null;
+            ui.Clear();
+            if (inMenu)
+            {
+                Cleanup();
+                var menu = GameObject.Find("Canvas");
+                if (menu) menu.SetActive(false);
+                LastSave = HarborSave.Read();
+                ui.Main();
+                busy = false;
+                return;
+            }
+            int zone = HarborWorld.Index(scene.name);
+            // Without its own scene in Build Settings, a port area is hosted in the home scene.
+            if (zone < 0 && scene.name == Home && HarborWorld.Index(target) >= 0)
+            {
+                zone = HarborWorld.Index(target);
+                Host(scene);
+            }
+            target = null;
+            if (zone >= 0 || scene.name == Home)
+            {
+                World = FindObjectOfType<HarborWorld>();
+                if (!World) World = new GameObject("Harbor World").AddComponent<HarborWorld>();
+                World.area = zone;
+            }
+            if (restore != null && FlagHolder.Instance)
+            {
+                FlagHolder.Instance.isSpecialEnemyDefeated = restore.openPath;
+                FlagHolder.Instance.RestoreTimers(restore.defeated,restore.remaining);
+            }
+            StartCoroutine(Ready(zone));
+        }
+
+        IEnumerator Ready(int zone)
+        {
+            // Wait for PlayerHealth, the inventory and the original scene entrances.
+            yield return null;
+            if (PlayerController.Instance == null || PlayerHealth.Instance == null)
+            {
+                busy = false;
+                yield break;
+            }
+            SkillCooldownUI.Bootstrap();
+            if (World) World.Build(zone);
+            if (zone >= 0)
+            {
+                Vector2 entry = World.Spawn;
+                if (zone == 0 && arrival >= 0)
+                    entry = World.Spots[4+arrival] + new Vector2(arrival == 0 ? 2.6f : -2.6f,0);
+                Position(entry);
+            }
+            if (returning && zone < 0)
+            {
+                Position(new Vector2(-1.886f,-.66f));
+            }
+            if (restore != null)
+            {
+                Apply(restore);
+                restore = null;
+            }
+            if (CameraController.Instance && zone < 0 && FindObjectOfType<Cinemachine.CinemachineVirtualCamera>())
+                CameraController.Instance.SetPlayerCameraFollow();
+            if (UIFade.Instance) UIFade.Instance.FadeToClear();
+            if (EconomyManager.Instance) EconomyManager.Instance.UpdateGoldUI();
+            arrival = -1;
+            returning = false;
+            busy = false;
+            SuppressInput();
+            ui.Play();
+            if (zone <= 0 && !OriginalBoss(SceneName)) Save();
+        }
+
+        void Position(Vector2 p)
+        {
+            var hero = PlayerController.Instance;
+            var rb = hero.GetComponent<Rigidbody2D>();
+            if (rb) { rb.velocity = Vector2.zero; rb.position = p; }
+            hero.transform.position = new Vector3(p.x,p.y,hero.transform.position.z);
+            var trail = hero.GetComponentInChildren<TrailRenderer>();
+            if (trail) trail.Clear();
+        }
+
+        internal void SuppressInput() => ignoreUntil = Time.frameCount + 1;
+
+        internal void StartNew(bool port)
+        {
+            if (busy) return;
+            restore = null;
+            Progress = new HarborProgress();
+            Growth = new HeroGrowth();
+            Mana = Growth.MaxMana;
+            regenDelay = 0;
+            Travel(port ? HarborWorld.Names[0] : Home);
+        }
+
+        internal void Continue(bool port = false)
+        {
+            if (busy || LastSave == null) return;
+            restore = LastSave;
+            Growth = restore.growth.Copy();
+            Progress = new HarborProgress { stage = restore.quest.stage, forgeRank = restore.quest.forgeRank };
+            string scene = port ? HarborWorld.Names[0] : restore.scene;
+            if (OriginalBoss(scene)) scene = Checkpoint(restore.checkpoint);
+            if (HarborWorld.Index(scene) < 0 && !Application.CanStreamedLevelBeLoaded(scene)) scene = Home;
+            Travel(scene);
+        }
+
+        internal void Travel(string scene)
+        {
+            if (busy) return;
+            int next = HarborWorld.Index(scene);
+            arrival = Area > 0 && next == 0 ? Area-1 : -1;
+            returning = Area >= 0 && scene == Home;
+            busy = true;
+            if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(string.Empty);
+            Time.timeScale = 1;
+            ui.Loading(scene);
+            target = scene;
+            if (next >= 0 && !Application.CanStreamedLevelBeLoaded(scene)) scene = Home;
+            SceneManager.LoadSceneAsync(scene);
+        }
+
+        static void Host(Scene scene)
+        {
+            // Keep the camera, HUD, managers, player and event system; hide the home map itself.
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (root.GetComponentInChildren<Camera>(true) ||
+                    root.GetComponentInChildren<UnityEngine.EventSystems.EventSystem>(true) ||
+                    root.GetComponentInChildren<Canvas>(true) || root.GetComponentInChildren<PlayerController>(true) ||
+                    root.GetComponentInChildren<EconomyManager>(true) || root.GetComponentInChildren<SceneManagement>(true))
+                    continue;
+                root.SetActive(false);
+            }
+        }
+
+        internal void QuitToMenu()
+        {
+            if (busy) return;
+            Save();
+            Travel(Menu);
+        }
+
+        void Cleanup()
+        {
+            // Root singletons survive a normal LoadScene. Remove them before a fresh run.
+            if (PlayerController.Instance) Destroy(PlayerController.Instance.gameObject);
+            if (UIFade.Instance) Destroy(UIFade.Instance.transform.root.gameObject);
+            if (BaseSingleton.Instance) Destroy(BaseSingleton.Instance.gameObject);
+            if (FlagHolder.Instance) Destroy(FlagHolder.Instance.transform.root.gameObject);
+            if (MusicManager.Instance) Destroy(MusicManager.Instance.transform.root.gameObject);
+            returning = false;
+            restore = null;
+            arrival = -1;
+        }
+
+        internal void Interact(int id)
+        {
+            if (id < 0 || Blocked) return;
+            if (id == HarborWorld.Ferry)
+            {
+                if (Area < 0) { Save(); Travel(HarborWorld.Names[0]); }
+                else Travel(Home);
+            }
+            else if (id < 4) ui.Talk(id);
+            else if (Progress.CanEnter(id-4))
+            {
+                Save();
+                Travel(HarborWorld.Names[id-3]);
+            }
+            else ui.Notify(HarborLore.Objective(Progress.stage));
+        }
+
+        internal string Service(int npc)
+        {
+            var bank = EconomyManager.Instance;
+            if (npc == 0)
+            {
+                int bonus = Progress.TalkToCaptain();
+                if (bonus == 0) return HarborLore.Objective(Progress.stage);
+                bank.AddGold(bonus);
+                int xp = Growth.Earn(40);
+                Save();
+                string reward = "+" + bonus + " gold" + (xp > 0 ? " and +" + xp + " XP" : "");
+                return Progress.stage == HarborProgress.Complete
+                    ? "Beacon restored!  " + reward + ", +1 permanent damage"
+                    : reward + (Growth.Ready ? ". Choose Level up from the pause menu." : ".");
+            }
+            if (npc == 1)
+            {
+                if (Progress.forgeRank >= HarborProgress.MaxRank) return "Your equipment is fully tempered.";
+                if (!Progress.TryForge(bank.CurrentGold, out int cost)) return "You need " + Progress.Price + " gold.";
+                bank.SpendGold(cost);
+                Save();
+                return "Tempered!  +1 permanent damage";
+            }
+            if (npc == 2)
+            {
+                var life = PlayerHealth.Instance;
+                life.RestoreLife(life.MaxLife,life.MaxLife,life.DefenseMultiplier);
+                Mana = Growth.MaxMana;
+                if (Stamina.Instance) { Stamina.Instance.ResetStamina(); Stamina.Instance.UpdateStaminaImages(); }
+                Save();
+                return "HP, MP and stamina restored.  Progress saved.";
+            }
+            return HarborLore.Objective(Progress.stage);
+        }
+
+        internal void Victory(int boss)
+        {
+            if (busy || Area != boss+1 || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
+            int gold = Progress.Defeat(boss);
+            if (gold > 0) EconomyManager.Instance.AddGold(gold);
+            int xp = Growth.Earn(gold == 0 ? 40 : boss == 0 ? 90 : 120);
+            Save();
+            ui.Won(boss,gold,xp);
+        }
+
+        static bool OriginalBoss(string scene) => scene == "Scene Boss" || scene == "Scene Boss 2" ||
+            scene == "SlimeKingArea" || scene == "Adam Scene small boss" || scene == "Scene Boss-Andrew";
+
+        static string Checkpoint(string name) =>
+            name == "Scene2" && Application.CanStreamedLevelBeLoaded(name) ? name : Home;
+
+        public static bool Respawn()
+        {
+            var game = Instance;
+            if (!game || game.busy || game.inMenu) return false;
+            var data = game.Capture();
+            data.life = data.maxLife;
+            data.energy = data.stamina;
+            data.mana = game.Growth.MaxMana;
+            data.scene = game.Area >= 0 ? HarborWorld.Names[0] : Checkpoint(data.checkpoint);
+            data.useSpawn = true;
+            game.restore = data;
+            game.Travel(data.scene);
+            return true;
+        }
+
+        HarborSave Capture()
+        {
+            var life = PlayerHealth.Instance;
+            var stats = PlayerStatManager.Instance;
+            bool originalBoss = OriginalBoss(SceneName);
+            var save = new HarborSave {
+                growth = Growth.Copy(), mana = Mathf.Clamp(Mana, 0, Growth.MaxMana),
+                energy = Stamina.Instance ? Stamina.Instance.CurrentStamina : 3,
+                quest = new HarborProgress { stage = Progress.stage, forgeRank = Progress.forgeRank },
+                // A boss encounter always resumes in town, never inside an active attack.
+                scene = Area > 0 ? HarborWorld.Names[0] : originalBoss ? Checkpoint(life.TOWN_TEXT) : SceneName,
+                useSpawn = Area > 0 || originalBoss,
+                checkpoint = Checkpoint(life.TOWN_TEXT),
+                position = life.transform.position,
+                gold = EconomyManager.Instance ? EconomyManager.Instance.CurrentGold : 0,
+                life = life.Life, maxLife = life.MaxLife, defense = life.DefenseMultiplier,
+                stamina = Stamina.Instance ? Stamina.Instance.MaxStamina : 3,
+                attack = stats ? stats.attackBuffFlat : 0, cooldown = stats ? stats.cooldownReduction : 0,
+                slot = ActiveInventory.Instance ? ActiveInventory.Instance.SelectedSlot : 0
+            };
+            if (FlagHolder.Instance)
+            {
+                save.openPath = FlagHolder.Instance.isSpecialEnemyDefeated;
+                FlagHolder.Instance.CaptureTimers(out save.defeated, out save.remaining);
+            }
+            return save;
+        }
+
+        internal void Save()
+        {
+            if (busy || inMenu || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
+            LastSave = Capture();
+            LastSave.Write();
+        }
+
+        void Apply(HarborSave data)
+        {
+            var life = PlayerHealth.Instance;
+            life.RestoreLife(data.maxLife,data.life,data.defense);
+            life.TOWN_TEXT = Checkpoint(data.checkpoint);
+            if (!data.useSpawn && SceneName == data.scene) Position(data.position);
+            var stats = PlayerStatManager.Instance;
+            if (stats) { stats.attackBuffFlat = data.attack; stats.cooldownReduction = data.cooldown; }
+            if (EconomyManager.Instance)
+            {
+                EconomyManager.Instance.ResetGold();
+                EconomyManager.Instance.AddGold(data.gold);
+            }
+            Mana = data.mana;
+            regenDelay = 0;
+            if (Stamina.Instance) Stamina.Instance.Restore(data.stamina, data.energy);
+            if (ActiveInventory.Instance && data.slot > 0) ActiveInventory.Instance.RestoreSlot(data.slot);
+        }
+
+        void OnApplicationQuit()
+        {
+            if (Area <= 0) Save();
+            HarborSettings.Save();
+        }
+    }
+}

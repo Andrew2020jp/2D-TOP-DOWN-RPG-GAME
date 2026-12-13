@@ -40,6 +40,7 @@ public class ToRandomScene : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (Cinderport.HarborGame.Blocked || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
         if (other.gameObject.GetComponent<PlayerController>() && !loadStarted)
         {
             loadStarted = true; // Mark that the load process has begun

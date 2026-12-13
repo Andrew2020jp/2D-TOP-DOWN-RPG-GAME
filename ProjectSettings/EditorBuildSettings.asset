@@ -71,4 +71,13 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Undone Map/Scene Boss-Andrew.unity
     guid: 6585f1376cb8d654fb7b2d425d1e303d
+  - enabled: 1
+    path: Assets/Scenes/Cinderport.unity
+    guid: fbe1ab554104ac82a21e0a9c1ff17be0
+  - enabled: 1
+    path: Assets/Scenes/West Kiln.unity
+    guid: 0fad1c17dcc97a9e7685b094aa7b1744
+  - enabled: 1
+    path: Assets/Scenes/Tide Shrine.unity
+    guid: 9f19eedfd66585c4c6098e1e4635eace
   m_configObjects: {}

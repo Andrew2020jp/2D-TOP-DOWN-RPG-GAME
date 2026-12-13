@@ -6,6 +6,8 @@ using UnityEngine.UI;
 public class Stamina : Singleton<Stamina>
 {
     public int CurrentStamina { get; private set; }
+    private int Bonus => Cinderport.HarborGame.Instance ? Cinderport.HarborGame.Instance.Growth.StaminaBonus : 0;
+    public int MaxStamina => maxStamina + Bonus;
 
     [SerializeField] private Sprite fullStaminaImage, emptyStaminaImage;
     [SerializeField] private int timeBetweenStaminaRefresh = 3;
@@ -21,12 +23,12 @@ public class Stamina : Singleton<Stamina>
         base.Awake();
 
         maxStamina = startingStamina;
-        CurrentStamina = startingStamina;
+        CurrentStamina = MaxStamina;
     }
 
     private void Start()
     {
-        staminaContainer = GameObject.Find(STAMINA_CONTAINER_TEXT).transform;
+        UpdateStaminaImages();
     }
 
     public void UseStamina()
@@ -37,7 +39,7 @@ public class Stamina : Singleton<Stamina>
 
     public void RefreshStamina()
     {
-        if (CurrentStamina < maxStamina) 
+        if (CurrentStamina < MaxStamina)
         {
             CurrentStamina++;
         }
@@ -46,14 +48,26 @@ public class Stamina : Singleton<Stamina>
 
     public void ResetStamina()
     {
-        CurrentStamina = maxStamina;
+        CurrentStamina = MaxStamina;
         StopAllCoroutines();
+    }
+
+    public void Restore(int maximum, int current)
+    {
+        maxStamina = Mathf.Max(1, maximum - Bonus);
+        CurrentStamina = Mathf.Clamp(current, 0, MaxStamina);
+        UpdateStaminaImages();
     }
 
     // --- CHANGE 'private' to 'public' AND ADD A NULL CHECK ---
     public void UpdateStaminaImages()
     {
-        if (staminaContainer == null) { /* ... keep your existing find logic ... */ }
+        if (staminaContainer == null)
+        {
+            GameObject container = GameObject.Find(STAMINA_CONTAINER_TEXT);
+            if (container == null) return;
+            staminaContainer = container.transform;
+        }
 
         // Use the actual number of children currently in the container 
         // to avoid index out of bounds errors
@@ -73,20 +87,17 @@ public class Stamina : Singleton<Stamina>
             }
         }
 
-        if (CurrentStamina < maxStamina)
+        StopAllCoroutines();
+        if (CurrentStamina < MaxStamina)
         {
-            StopAllCoroutines();
             StartCoroutine(RefreshStaminaRoutine());
         }
     }
 
     private IEnumerator RefreshStaminaRoutine()
     {
-        while (true)
-        {
-            yield return new WaitForSeconds(timeBetweenStaminaRefresh);
-            RefreshStamina();
-        }
+        yield return new WaitForSeconds(timeBetweenStaminaRefresh);
+        RefreshStamina();
     }
 
     public void IncreaseMaxStamina(int amount)
@@ -95,7 +106,7 @@ public class Stamina : Singleton<Stamina>
         {
             maxStamina++;
 
-            if (staminaIconPrefab != null && staminaContainer != null)
+            if (staminaIconPrefab != null && staminaContainer != null && staminaContainer.childCount < maxStamina)
             {
                 // Instantiate and wait a frame or force the hierarchy to update
                 GameObject newIcon = Instantiate(staminaIconPrefab, staminaContainer);
@@ -103,7 +114,7 @@ public class Stamina : Singleton<Stamina>
             }
         }
 
-        CurrentStamina = maxStamina;
+        CurrentStamina = MaxStamina;
 
         // Use a slight delay to let Unity's UI/Transform system catch up
         StartCoroutine(UpdateUIAfterFrame());

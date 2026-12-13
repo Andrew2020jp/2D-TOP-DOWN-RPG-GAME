@@ -23,8 +23,11 @@ public class EnemyHealth : MonoBehaviour
         currentHealth = startingHealth;
     }
 
+    private bool defeated;
+
     public void TakeDamage(int damage)
     {
+        if (defeated) return;
         currentHealth -= damage;
         knockback.GetKnockedBack(PlayerController.Instance.transform, knockBackThrust);
         StartCoroutine(flash.FlashRoutine());
@@ -40,9 +43,14 @@ public class EnemyHealth : MonoBehaviour
 
     public void DetectDeath()
     {
-        if (currentHealth <= 0)
+        if (currentHealth <= 0 && !defeated)
         {
+            defeated = true;
             BossBuffs bossBuffs = GetComponent<BossBuffs>();
+            bool boss = bossBuffs || GetComponent<BossCD>() || GetComponent<SlimeKingAI>() ||
+                GetComponent<SpiderBossAI>() || GetComponent<BigGhostAi>() || GetComponent<CrystalKnightAI>();
+            Cinderport.HarborGame.AwardExperience(boss ? 60 : 12);
+            if (TryGetComponent<FlagRaiser>(out var flag)) flag.MarkDefeated();
             if (bossBuffs != null)
             {
                 Debug.Log("SUCCESS: BossBuffs found! Triggering GrantBossBuffs.");

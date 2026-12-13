@@ -217,6 +217,7 @@ public class SpiderBossAI : MonoBehaviour
 
     public void TakeDamage(float dmg)
     {
+        if (currentHP <= 0) return;
         currentHP -= dmg;
         if (currentHP <= 0)
             Die();
@@ -234,6 +235,7 @@ public class SpiderBossAI : MonoBehaviour
 
     void Die()
     {
+        if (!GetComponent<EnemyHealth>()) Cinderport.HarborGame.AwardExperience(60);
         anim.SetTrigger("Die");
         if (rb != null) rb.simulated = false;
         this.enabled = false;

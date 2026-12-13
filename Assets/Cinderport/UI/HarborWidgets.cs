@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Cinderport
+{
+    public sealed partial class HarborUI
+    {
+        static Color Hex(int c, float a=1) => new Color32((byte)(c>>16),(byte)(c>>8),(byte)c,(byte)Mathf.RoundToInt(255*a));
+        static readonly Color Ink=Hex(0x10152d), Blue=Hex(0x1c2948), Edge=Hex(0x475878),
+            Gold=Hex(0xffce72), Cream=Hex(0xffefd0), Mint=Hex(0x79e5cf), Grey=Hex(0xb3c2da);
+        readonly List<Button> buttons = new List<Button>();
+        RectTransform root;
+        TMP_FontAsset font;
+        AudioSource sound;
+        AudioClip tap;
+        int focus;
+        static Sprite logo;
+        const int Layer=5;
+
+        void Awake()
+        {
+            var obj = new GameObject("Harbor UI",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+            obj.transform.SetParent(transform,false);
+            obj.layer = Layer;
+            var canvas = obj.GetComponent<Canvas>();
+            canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder=820;
+            var scaler=obj.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution=new Vector2(1280,720);
+            scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
+            root=(RectTransform)obj.transform;
+            // TextMeshPro default font (LiberationSans SDF); legacy uGUI Text is avoided so labels render everywhere.
+            font=TMP_Settings.defaultFontAsset;
+            sound=gameObject.AddComponent<AudioSource>();
+            sound.playOnAwake=false;
+            tap=BossArt.Synth("blip");
+        }
+
+        static RectTransform Box(Transform parent,string name,float x,float y,float width,float height)
+        {
+            var go=new GameObject(name,typeof(RectTransform));
+            go.layer=Layer;
+            RectTransform r=(RectTransform)go.transform;
+            r.SetParent(parent,false);
+            r.anchorMin=r.anchorMax=r.pivot=new Vector2(.5f,.5f);
+            r.sizeDelta=new Vector2(width,height);
+            r.anchoredPosition=new Vector2(x,y);
+            return r;
+        }
+
+        static Image Panel(Transform parent,float x,float y,float width,float height,Color color,Sprite sprite=null)
+        {
+            var img=Box(parent,sprite ? sprite.name : "Panel",x,y,width,height).gameObject.AddComponent<Image>();
+            img.color=color;
+            if(sprite) img.sprite=sprite;
+            img.raycastTarget=false;
+            return img;
+        }
+
+        static Image Fill(Transform parent, Color color, bool intercept = false)
+        {
+            var img=Panel(parent,0,0,1,1,color);
+            var r=img.rectTransform;
+            r.anchorMin=Vector2.zero;
+            r.anchorMax=Vector2.one;
+            r.offsetMin=r.offsetMax=Vector2.zero;
+            img.raycastTarget=intercept;
+            return img;
+        }
+
+        TextMeshProUGUI Label(Transform parent,string s,float x,float y,float w,float h,int size,Color color,
+            TextAnchor align=TextAnchor.MiddleCenter,bool bold=false)
+        {
+            var t=Box(parent,"Label",x,y,w,h).gameObject.AddComponent<TextMeshProUGUI>();
+            if(font) t.font=font;
+            t.text=s;
+            t.alignment=align==TextAnchor.MiddleLeft?TextAlignmentOptions.Left:
+                align==TextAnchor.MiddleRight?TextAlignmentOptions.Right:TextAlignmentOptions.Center;
+            t.fontSize=size;
+            t.fontStyle=bold?FontStyles.Bold:FontStyles.Normal;
+            t.color=color;
+            t.raycastTarget=false;
+            t.richText=false;
+            t.enableWordWrapping=true;
+            t.overflowMode=TextOverflowModes.Overflow;
+            t.enableAutoSizing=true;
+            t.fontSizeMin=Mathf.Min(size,12);
+            t.fontSizeMax=size;
+            return t;
+        }
+
+        RectTransform Frame(Transform parent,float x,float y,float w,float h)
+        {
+            var border=Panel(parent,x,y-5,w+6,h+8,Hex(0x090e20,.85f)).rectTransform;
+            Panel(border,0,5,w,h,Hex(0x977654));
+            Panel(border,0,5,w-4,h-4,Ink);
+            Panel(border,0,5,w-14,h-14,Blue);
+            var inside=Panel(border,0,5,w-18,h-18,Hex(0x141d36)).rectTransform;
+            foreach(int i in new[]{-1,1}) foreach(int j in new[]{-1,1})
+            {
+                var diamond=Panel(inside,i*(w*.5f-6),j*(h*.5f-6),9,9,Gold);
+                diamond.transform.localRotation=Quaternion.Euler(0,0,45);
+            }
+            return inside;
+        }
+
+        Button ActionButton(Transform parent,string title,float x,float y,float width,Action action,
+            bool primary=false, float height=49)
+        {
+            var frame=Panel(parent,x,y,width,height,primary?Hex(0xf6bd64):Hex(0x546b8b));
+            var fill=Panel(frame.transform,0,0,width-4,height-4,Color.white);
+            fill.raycastTarget=true;
+            var b=frame.gameObject.AddComponent<Button>();
+            b.targetGraphic=fill;
+            var colors=b.colors;
+            colors.normalColor=primary?Hex(0xe9a554):Hex(0x24385b);
+            colors.highlightedColor=primary?Hex(0xffd786):Hex(0x336587);
+            colors.selectedColor=colors.highlightedColor;
+            colors.pressedColor=primary?Hex(0xc78844):Hex(0x182947);
+            colors.fadeDuration=.06f;
+            b.colors=colors;
+            b.navigation=new Navigation{mode=Navigation.Mode.None};
+            Label(frame.transform,title,0,1,width-20,height-5,20,primary?Ink:Cream,TextAnchor.MiddleCenter,true);
+            buttons.Add(b);
+            b.onClick.AddListener(()=>{
+                if(!b.isActiveAndEnabled || game.Busy) return;
+                if(tap) sound.PlayOneShot(tap,.22f);
+                action();
+            });
+            return b;
+        }
+
+        void Select(int index)
+        {
+            if(buttons.Count==0) return;
+            focus=(index+buttons.Count)%buttons.Count;
+            var system=EventSystem.current;
+            if(system) system.SetSelectedGameObject(buttons[focus].gameObject);
+        }
+
+        void Backdrop()
+        {
+            var bg=Fill(root,Color.white,true);
+            bg.sprite=HarborArt.Full("Harbor");
+            var fitter=bg.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio=bg.sprite.rect.width/bg.sprite.rect.height;
+        }
+
+        // Bitmap lettering keeps the title legible without relying on an installed font.
+        static Sprite Wordmark()
+        {
+            if(logo) return logo;
+            string[] letters={
+                "0E.11.10.10.10.11.0E","1F.04.04.04.04.04.1F","11.19.19.15.13.13.11",
+                "1E.11.11.11.11.11.1E","1F.10.10.1E.10.10.1F","1E.11.11.1E.14.12.11",
+                "1E.11.11.1E.10.10.10","0E.11.11.11.11.11.0E","1E.11.11.1E.14.12.11","1F.04.04.04.04.04.04"
+            };
+            const int w=125,h=20;
+            var tex=new Texture2D(w,h,TextureFormat.RGBA32,false) {filterMode=FilterMode.Point};
+            var p=new Color32[w*h];
+            for(int pass=0;pass<3;pass++)
+            for(int i=0;i<letters.Length;i++)
+            {
+                var rows=letters[i].Split('.');
+                for(int y=0;y<7;y++)
+                for(int x=0;x<5;x++)
+                {
+                    if((Convert.ToInt32(rows[y],16) & (16 >> x))==0) continue;
+                    int pad=pass==0?1:0;
+                    for(int a=-pad;a<2+pad;a++)
+                    for(int b=-pad;b<2+pad;b++)
+                    {
+                        int px=3+12*i+x*2+a, py=16-y*2+b-(pass==2?0:2);
+                        p[py*w+px]=pass==0?Ink:pass==1?Hex(0x84422e):
+                            Color.Lerp(Hex(0xffeab4),Hex(0xf5a949),(y*2+1-b)/13f);
+                    }
+                }
+            }
+            tex.SetPixels32(p);tex.Apply(false,true);
+            return logo=Sprite.Create(tex,new Rect(0,0,w,h),Vector2.one*.5f,1,0,SpriteMeshType.FullRect);
+        }
+    }
+}

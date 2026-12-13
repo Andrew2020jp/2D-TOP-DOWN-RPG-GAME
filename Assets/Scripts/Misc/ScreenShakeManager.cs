@@ -16,6 +16,9 @@ public class ScreenShakeManager : Singleton<ScreenShakeManager>
 
     public void ShakeScreen()
     {
-        source.GenerateImpulse();
+        if (!Cinderport.HarborSettings.Shake) return;
+        var world = Cinderport.HarborWorld.Current;
+        if (world && world.area >= 0) world.Jolt();
+        else if (source != null) source.GenerateImpulse();
     }
 }

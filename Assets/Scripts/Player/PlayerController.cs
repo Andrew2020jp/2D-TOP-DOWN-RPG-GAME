@@ -35,6 +35,8 @@ public class PlayerController : Singleton<PlayerController>
     private float shieldCooldownTimer = 0f;
 
     // 0 = ready, 1 = just used; the skill UI reads these to draw cooldown overlays
+    private static float SkillScale => Cinderport.HarborGame.Instance
+        ? Cinderport.HarborGame.Instance.Growth.CooldownScale : 1f;
     public float HealCooldownProgress { get { return healCooldown > 0 ? Mathf.Clamp01(healCooldownTimer / healCooldown) : 0f; } }
     public float SpinAttackCooldownProgress { get { return spinAttackCooldown > 0 ? Mathf.Clamp01(spinAttackCooldownTimer / spinAttackCooldown) : 0f; } }
     public float ShieldCooldownProgress { get { return shieldCooldown > 0 ? Mathf.Clamp01(shieldCooldownTimer / shieldCooldown) : 0f; } }
@@ -42,6 +44,7 @@ public class PlayerController : Singleton<PlayerController>
     protected override void Awake()
     {
         base.Awake();
+        if (Instance != this) return;
 
         playerControls = new PlayerControls();
         rb = GetComponent<Rigidbody2D>();
@@ -64,13 +67,18 @@ public class PlayerController : Singleton<PlayerController>
 
     private void OnEnable()
     {
+        if (playerControls == null) return;
+        Cinderport.HarborSettings.Register(playerControls);
         playerControls.Enable();
     }
 
     private void OnDisable()
     {
-        playerControls.Disable();
+        Cinderport.HarborSettings.Unregister(playerControls);
+        playerControls?.Disable();
     }
+
+    private void OnDestroy() { playerControls?.Dispose(); }
 
     private void Update()
     {
@@ -80,9 +88,11 @@ public class PlayerController : Singleton<PlayerController>
 
     private void TickSkillCooldowns()
     {
-        if (healCooldownTimer > 0f) { healCooldownTimer -= Time.deltaTime; }
-        if (spinAttackCooldownTimer > 0f) { spinAttackCooldownTimer -= Time.deltaTime; }
-        if (shieldCooldownTimer > 0f) { shieldCooldownTimer -= Time.deltaTime; }
+        // Advance timers at the current rate so a Focus upgrade keeps the same fraction charged.
+        float elapsed = Time.deltaTime / SkillScale;
+        if (healCooldownTimer > 0f) { healCooldownTimer -= elapsed; }
+        if (spinAttackCooldownTimer > 0f) { spinAttackCooldownTimer -= elapsed; }
+        if (shieldCooldownTimer > 0f) { shieldCooldownTimer -= elapsed; }
     }
 
     private void FixedUpdate()
@@ -105,7 +115,8 @@ public class PlayerController : Singleton<PlayerController>
     }
 
     private void Move()
-    {   if (knockback.GettingKnockedBack || PlayerHealth.Instance.isDead) { return; }
+    {
+        if (Cinderport.HarborGame.Blocked || knockback.GettingKnockedBack || PlayerHealth.Instance.isDead) return;
 
         rb.MovePosition(rb.position + movement * (moveSpeed * Time.fixedDeltaTime));
     }
@@ -128,6 +139,7 @@ public class PlayerController : Singleton<PlayerController>
 
     private void Dash()
     {
+        if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead) return;
         if (!isDashing && Stamina.Instance.CurrentStamina > 0)
         {
             Stamina.Instance.UseStamina();
@@ -151,6 +163,7 @@ public class PlayerController : Singleton<PlayerController>
 
     private void Heal()
     {
+        if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead) return;
         if (healCooldownTimer > 0f || PlayerHealth.Instance.isDead) { return; }
         if (PlayerHealth.Instance.IsAtFullHealth || Stamina.Instance.CurrentStamina <= 0) { return; }
 
@@ -161,13 +174,12 @@ public class PlayerController : Singleton<PlayerController>
 
     private void SpinAttack()
     {
+        if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead) return;
         if (spinAttackCooldownTimer > 0f || PlayerHealth.Instance.isDead) { return; }
-        if (Stamina.Instance.CurrentStamina <= 0) { return; }
-
-        Stamina.Instance.UseStamina();
+        if (!Cinderport.HarborGame.SpendMana(Cinderport.HeroGrowth.LightningCost)) return;
 
         // damage benefits from the same stat buffs as normal weapons
-        int damage = spinAttackDamage;
+        int damage = spinAttackDamage + Cinderport.HarborGame.HarborBonus;
         if (PlayerStatManager.Instance != null)
         {
             damage = Mathf.RoundToInt(PlayerStatManager.Instance.GetAdjustedDamage(spinAttackDamage));
@@ -198,8 +210,10 @@ public class PlayerController : Singleton<PlayerController>
 
     private void Shield()
     {
-        if (shieldCooldownTimer > 0f || PlayerHealth.Instance.isDead) { return; }
+        if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead) return;
+        if (shieldCooldownTimer > 0f || PlayerHealth.Instance.IsShieldActive) return;
 
+        if (!Cinderport.HarborGame.SpendMana(Cinderport.HeroGrowth.ShieldCost)) return;
         PlayerHealth.Instance.ActivateShield(shieldDuration);
         shieldCooldownTimer = shieldCooldown;
     }

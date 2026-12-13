@@ -166,8 +166,11 @@ public class SlimeKingAI : MonoBehaviour
         nextAttackTime = Time.time + attackCooldown;
     }
 
+    private bool defeated;
+
     public void TakeDamage(int damage)
     {
+        if (defeated) return;
         currentHealth -= damage;
         knockback.GetKnockedBack(PlayerController.Instance.transform, knockBackThrust);
         StartCoroutine(flash.FlashRoutine());
@@ -182,8 +185,10 @@ public class SlimeKingAI : MonoBehaviour
 
     public void DetectDeath()
     {
-        if (currentHealth <= 0)
+        if (currentHealth <= 0 && !defeated)
         {
+            defeated = true;
+            if (!GetComponent<EnemyHealth>()) Cinderport.HarborGame.AwardExperience(60);
             Instantiate(deathVFXPrefab, transform.position, Quaternion.identity);
             GetComponent<PickUpSpawner>().DropItems();
             Destroy(gameObject);

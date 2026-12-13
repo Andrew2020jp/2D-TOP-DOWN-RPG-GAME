@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 // Q/E/R skill slots styled to match the weapon inventory bar (same Box sprite,
 // tint, 120x120 cells and 20px spacing), placed just right of the weapon bar.
@@ -18,6 +19,8 @@ public class SkillCooldownUI : MonoBehaviour
     private GameObject canvasObject;
     private Image[] cooldownOverlays = new Image[3];
     private GameObject shieldHighlight;
+    private readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[3];
+    private readonly Image[] icons = new Image[3];
 
     // same tint the weapon bar uses on its Box slots / Active outline
     private readonly Color slotColor = new Color(0.95113087f, 0.98490566f, 0.71916693f, 1f);
@@ -25,7 +28,7 @@ public class SkillCooldownUI : MonoBehaviour
     private readonly Color shieldIconTint = new Color(0.5f, 0.85f, 1f, 1f);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void Bootstrap()
+    public static void Bootstrap()
     {
         if (instance != null) { return; }
 
@@ -49,10 +52,24 @@ public class SkillCooldownUI : MonoBehaviour
         }
         if (!showHud) { return; }
 
+        for (int i = 0; i < labels.Length; i++)
+        {
+            string label = Cinderport.HarborSettings.KeyName(i + 5);
+            if (labels[i].text != label) labels[i].text = label;
+        }
+
         cooldownOverlays[0].fillAmount = player.HealCooldownProgress;
         cooldownOverlays[1].fillAmount = player.SpinAttackCooldownProgress;
         cooldownOverlays[2].fillAmount = player.ShieldCooldownProgress;
 
+        var game = Cinderport.HarborGame.Instance;
+        if (game)
+        {
+            Color unavailable = new Color(.42f, .45f, .55f);
+            icons[0].color = Stamina.Instance && Stamina.Instance.CurrentStamina == 0 ? unavailable : Color.white;
+            icons[1].color = game.Mana < Cinderport.HeroGrowth.LightningCost ? unavailable : Color.white;
+            icons[2].color = game.Mana < Cinderport.HeroGrowth.ShieldCost ? unavailable : shieldIconTint;
+        }
         shieldHighlight.SetActive(PlayerHealth.Instance.IsShieldActive);
     }
 
@@ -78,7 +95,7 @@ public class SkillCooldownUI : MonoBehaviour
         string[] iconNames = { "SkillIcons/icon_heal", "SkillIcons/icon_lightning", "SkillIcons/icon_shield" };
         Color[] iconTints = { Color.white, Color.white, shieldIconTint }; // lightning icon is already colored
 
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        TMP_FontAsset font = TMP_Settings.defaultFontAsset;
 
         for (int i = 0; i < 3; i++)
         {
@@ -86,7 +103,7 @@ public class SkillCooldownUI : MonoBehaviour
         }
     }
 
-    private void BuildSlot(int index, string key, Sprite icon, Color iconTint, Sprite boxSprite, Sprite outlineSprite, Font font)
+    private void BuildSlot(int index, string key, Sprite icon, Color iconTint, Sprite boxSprite, Sprite outlineSprite, TMP_FontAsset font)
     {
         GameObject slot = new GameObject("Slot " + key);
         slot.transform.SetParent(canvasObject.transform, false);
@@ -104,6 +121,7 @@ public class SkillCooldownUI : MonoBehaviour
 
         // skill icon, like the weapon sprite inside an inventory slot
         Image iconImage = CreateChildImage(slot.transform, "Icon");
+        icons[index] = iconImage;
         iconImage.sprite = icon;
         iconImage.color = iconTint;
         iconImage.preserveAspect = true;
@@ -134,16 +152,21 @@ public class SkillCooldownUI : MonoBehaviour
         // key hint in the corner of the slot
         GameObject textObject = new GameObject("Key " + key);
         textObject.transform.SetParent(slot.transform, false);
-        Text keyText = textObject.AddComponent<Text>();
-        keyText.font = font;
+        TextMeshProUGUI keyText = textObject.AddComponent<TextMeshProUGUI>();
+        labels[index] = keyText;
+        keyText.enableAutoSizing = true;
+        keyText.fontSizeMax = 27;
+        keyText.fontSizeMin = 12;
+        keyText.enableWordWrapping = false;
+        if (font) keyText.font = font;
         keyText.text = key;
         keyText.fontSize = 26;
-        keyText.fontStyle = FontStyle.Bold;
-        keyText.color = new Color(0.35f, 0.27f, 0.16f, 1f);
-        keyText.alignment = TextAnchor.UpperLeft;
+        keyText.fontStyle = FontStyles.Bold;
+        keyText.color = new Color(.1f, .09f, .18f, 1f);
+        keyText.alignment = TextAlignmentOptions.TopLeft;
         keyText.raycastTarget = false;
         RectTransform textRect = keyText.rectTransform;
-        textRect.sizeDelta = new Vector2(SLOT_SIZE - 24f, SLOT_SIZE - 16f);
+        textRect.sizeDelta = new Vector2(SLOT_SIZE - 32f, SLOT_SIZE - 24f);
         textRect.anchoredPosition = Vector2.zero;
     }
 

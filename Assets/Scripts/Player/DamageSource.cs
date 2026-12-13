@@ -1,53 +1,37 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class DamageSource : MonoBehaviour
 {
-    /*
-    private int damageAmount;
+    private int launchDamage;
 
-    private void Start()
+    private void Awake()
     {
-        MonoBehaviour currenActiveWeapon = ActiveWeapon.Instance.CurrentActiveWeapon;
-        damageAmount = (currenActiveWeapon as IWeapon).GetWeaponInfo().weaponDamage;
+        // A projectile keeps the damage of the weapon that fired it. The
+        // player's reusable melee collider reads the weapon on each swing.
+        if (GetComponent<Projectile>() || GetComponent<MagicLaser>()) launchDamage = EquippedDamage();
+    }
+
+    private static int EquippedDamage()
+    {
+        var active = ActiveWeapon.Instance;
+        if (!active || !(active.CurrentActiveWeapon is IWeapon weapon)) return 0;
+        int damage = weapon.GetWeaponInfo().weaponDamage;
+        return PlayerStatManager.Instance
+            ? Mathf.RoundToInt(PlayerStatManager.Instance.GetAdjustedDamage(damage))
+            : damage + Cinderport.HarborGame.HarborBonus;
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        EnemyHealth enemyHealth = other.gameObject.GetComponent<EnemyHealth>();
-        enemyHealth?.TakeDamage(damageAmount);
-    }
-    */
-
-    private void OnTriggerEnter2D(Collider2D other)
-    {
-        EnemyHealth enemyHealth = other.gameObject.GetComponent<EnemyHealth>();
-        SlimeKingAI slimeKing = other.gameObject.GetComponent<SlimeKingAI>();
-
-        if (enemyHealth != null || slimeKing != null)
-        {
-            MonoBehaviour currentActiveWeapon = ActiveWeapon.Instance.CurrentActiveWeapon;
-
-            if (currentActiveWeapon != null)
-            {
-                // 1. Get the base damage from the WeaponInfo ScriptableObject
-                int baseDamage = (currentActiveWeapon as IWeapon).GetWeaponInfo().weaponDamage;
-
-                // 2. Add the buff from the Stat Manager
-                // We use Mathf.RoundToInt because Damage is an int, but buffs might be floats
-                int finalDamage = Mathf.RoundToInt(PlayerStatManager.Instance.GetAdjustedDamage(baseDamage));
-
-                // 3. Apply the buffed damage
-                if (enemyHealth != null)
-                {
-                    enemyHealth.TakeDamage(finalDamage);
-                }
-                else
-                {
-                    slimeKing.TakeDamage(finalDamage);
-                }
-            }
-        }
+        if (!PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
+        var guardian = other.GetComponent<Cinderport.HarborBoss>();
+        var enemy = other.GetComponent<EnemyHealth>();
+        var king = other.GetComponent<SlimeKingAI>();
+        if (!guardian && !enemy && !king) return;
+        int damage = launchDamage > 0 ? launchDamage : EquippedDamage();
+        if (damage <= 0) return;
+        if (guardian) guardian.TakeDamage(damage);
+        else if (enemy) enemy.TakeDamage(damage);
+        else king.TakeDamage(damage);
     }
 }

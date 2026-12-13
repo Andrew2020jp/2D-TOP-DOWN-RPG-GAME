@@ -38,7 +38,7 @@ public class LightningStorm : MonoBehaviour
     {
         transform.position = center.position;
         BuildGlow();
-        StartCoroutine(ScreenFlashRoutine());
+        if (Cinderport.HarborSettings.Flashes) StartCoroutine(ScreenFlashRoutine());
         DamageTick(); // first hit lands immediately
     }
 
@@ -102,14 +102,19 @@ public class LightningStorm : MonoBehaviour
         {
             EnemyHealth enemyHealth = hit.GetComponent<EnemyHealth>();
             SlimeKingAI slimeKing = hit.GetComponent<SlimeKingAI>();
-            if (enemyHealth == null && slimeKing == null) { continue; }
+            var guardian = hit.GetComponent<Cinderport.HarborBoss>();
+            if (enemyHealth == null && slimeKing == null && guardian == null) { continue; }
 
             // sky bolt crashing down on the enemy plus an arc from the caster
             Vector3 targetPosition = hit.transform.position;
             LightningBolt.Create(targetPosition + Vector3.up * SKY_BOLT_HEIGHT, targetPosition);
             LightningBolt.Create(transform.position, targetPosition);
 
-            if (enemyHealth != null)
+            if (guardian != null)
+            {
+                guardian.TakeDamage(tickDamage);
+            }
+            else if (enemyHealth != null)
             {
                 enemyHealth.TakeDamage(tickDamage);
             }

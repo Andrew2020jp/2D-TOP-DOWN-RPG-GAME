@@ -39,7 +39,7 @@ public class FlagHolder : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
-            DontDestroyOnLoad(gameObject);
+            if (!transform.parent) DontDestroyOnLoad(gameObject);
 
             // --- New: Populate the cooldown map ---
             InitializeCooldownMap();
@@ -53,6 +53,27 @@ public class FlagHolder : MonoBehaviour
     /// <summary>
     /// Converts the public list into a fast-lookup dictionary.
     /// </summary>
+    public void CaptureTimers(out string[] ids, out float[] remaining)
+    {
+        ids = new string[bossDefeatTimestamps.Count];
+        remaining = new float[ids.Length];
+        int i = 0;
+        foreach (var entry in bossDefeatTimestamps)
+        {
+            ids[i] = entry.Key;
+            remaining[i++] = Mathf.Max(0f, bossCooldownMap[entry.Key] - (Time.realtimeSinceStartup - entry.Value));
+        }
+    }
+
+    public void RestoreTimers(string[] ids, float[] remaining)
+    {
+        bossDefeatTimestamps.Clear();
+        if (ids == null || remaining == null) return;
+        for (int i = 0; i < Mathf.Min(ids.Length, remaining.Length); i++)
+            if (!string.IsNullOrEmpty(ids[i]) && bossCooldownMap.TryGetValue(ids[i], out float limit) && remaining[i] > 0f)
+                bossDefeatTimestamps[ids[i]] = Time.realtimeSinceStartup - limit + Mathf.Min(limit, remaining[i]);
+    }
+
     private void InitializeCooldownMap()
     {
         bossCooldownMap.Clear();

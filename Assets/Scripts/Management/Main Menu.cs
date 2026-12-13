@@ -5,6 +5,8 @@ using UnityEngine.SceneManagement;
 
 public class MainMenu : MonoBehaviour
 {
+    private void Awake() => Cinderport.HarborGame.Bootstrap();
+
     public void PlayGame()
     {
         SceneManager.LoadSceneAsync("Scene1");
