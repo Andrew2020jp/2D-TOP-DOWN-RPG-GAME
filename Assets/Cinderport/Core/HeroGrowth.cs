@@ -58,6 +58,8 @@ namespace Cinderport
             return gain;
         }
 
+        internal int RepairCompass() => Earn(Level == 1 ? Math.Max(12, Price - experience) : 12);
+
         public bool Train(Stat stat)
         {
             if ((uint)stat >= StatCount || !Ready || Rank(stat) >= RankLimit) return false;

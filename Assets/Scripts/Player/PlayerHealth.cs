@@ -98,13 +98,25 @@ public class PlayerHealth : Singleton<PlayerHealth>
         IsShieldActive = false;
     }
 
-    public void TakeDamage(int damageAmount, Transform hitTransform)
+    public void TakeDamage(int damageAmount, Transform hitTransform) => ResolveHit(damageAmount, hitTransform, true);
+
+    internal void ResolveHit(int damageAmount, Transform hitTransform, bool canParry)
     {
         if (isDead || Cinderport.HarborGame.Blocked || !canTakeDamage || IsShieldActive) { return; }
+
+        // Rolls, perfect guards and counters ignore the hit; a held guard reduces it.
+        bool blocked = false;
+        var defense = Cinderport.HeroDefense.Instance;
+        if (defense && defense.gameObject == gameObject)
+        {
+            damageAmount = defense.Absorb(damageAmount, hitTransform, out blocked, canParry);
+            if (damageAmount < 0) { return; }
+        }
 
         // Calculate reduced damage (Rounding to nearest int since your health is int)
         int finalDamage = Mathf.RoundToInt(damageAmount * damageReductionMultiplier);
         if (finalDamage < 1 && damageAmount > 0) finalDamage = 1; // Ensure they take at least 1 damage
+        float thrust = knockBackThrustAmount * Cinderport.HeroDefense.KnockScale(blocked);
 
         if (Cinderport.HarborGame.Instance)
             finalDamage = Cinderport.HarborGame.Instance.Growth.Mitigate(finalDamage, ref guardCredit);
@@ -112,11 +124,13 @@ public class PlayerHealth : Singleton<PlayerHealth>
         StartCoroutine(DamageRecoveryRoutine());
         if (finalDamage == 0)
         {
-            Cinderport.HarborGame.Guarded();
+            // A held guard shows its own feedback and only pushes the player back a little.
+            if (blocked) { if (hitTransform) knockback.GetKnockedBack(hitTransform, thrust); }
+            else Cinderport.HarborGame.Guarded();
             return;
         }
         ScreenShakeManager.Instance.ShakeScreen();
-        knockback.GetKnockedBack(hitTransform, knockBackThrustAmount);
+        knockback.GetKnockedBack(hitTransform, thrust);
         StartCoroutine(flash.FlashRoutine());
         currentHealth -= finalDamage;
         UpdateHealthSlider();

@@ -19,7 +19,8 @@ public class SkillCooldownUI : MonoBehaviour
     private static readonly Color Quiet = new Color32(124, 134, 158, 255);
     private static readonly Color Tile = new Color(.98f, .98f, .82f);
     private static readonly string[] Numbers = { "1", "2", "3", "4", "5" };
-    internal static readonly string[] PadHints = { "Up", "Right", "Down", "Left", "LT", "Y", "RB", "LB" };
+    internal static string PadHint(int id) => id==4 ? HarborSettings.FifthHint : PadHints[id];
+    private static readonly string[] PadHints = { "Up", "Right", "Down", "Left", "LT", "Y", "RB", "LB" };
     private static readonly string[] SkillNames = { "Heal", "Lightning", "Shield" };
     private static SkillCooldownUI instance;
     private sealed class Cell
@@ -189,7 +190,7 @@ public class SkillCooldownUI : MonoBehaviour
             var info = inventory.Info(i);
             if (!info) continue;
             float remaining = active.Remaining(info, out float duration);
-            SetLabel(cells[i], HarborSettings.UsingPad ? PadHints[i] : Numbers[i]);
+            SetLabel(cells[i], HarborSettings.UsingPad ? PadHint(i) : Numbers[i]);
             DrawState(i, i == selected, hover == i, gold < cells[i].cost,
                 duration > 0 ? remaining / duration : 0, remaining, since);
         }

@@ -24,10 +24,12 @@ public class DamageSource : MonoBehaviour
         var guardian = other.GetComponent<Cinderport.HarborBoss>();
         var enemy = other.GetComponent<EnemyHealth>();
         var king = other.GetComponent<SlimeKingAI>();
-        if (!guardian && !enemy && !king) return;
+        var spirit = other.GetComponent<Cinderport.WayfarerEnemy>();
+        if (!guardian && !enemy && !king && !spirit) return;
         int damage = launchDamage > 0 ? launchDamage : EquippedDamage();
         if (damage <= 0) return;
-        if (guardian) guardian.TakeDamage(damage);
+        if (spirit) spirit.TakeDamage(damage);
+        else if (guardian) guardian.TakeDamage(damage);
         else if (enemy) enemy.TakeDamage(damage);
         else king.TakeDamage(damage);
     }

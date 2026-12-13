@@ -579,7 +579,9 @@ namespace Cinderport
             if (age >= arm && age < duration - 0.3f && PlayerPoint(out Vector2 p) &&
                 Vector2.Distance(p, transform.position) <= radius + PlayerRadius * 0.5f)
             {
-                Hurt(damage, transform.position);
+                // A hot floor has no incoming blow to turn into a counter.
+                // Rolls still avoid it and a held guard still costs stamina.
+                owner.HurtPlayer(damage, transform.position, false);
             }
             if (age >= duration) { Destroy(gameObject); }
         }

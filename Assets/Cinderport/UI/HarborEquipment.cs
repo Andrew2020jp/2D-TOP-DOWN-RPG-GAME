@@ -37,7 +37,7 @@ namespace Cinderport
                 float y = 123 - row * 61;
                 Panel(panel, 0, y, 804, 57, active ? Hex(0x283d54) : row % 2 == 0 ? Blue : Hex(0x17213b));
                 if (active) Panel(panel, -400, y, 4, 57, Mint);
-                Label(panel, HarborSettings.UsingPad ? SkillCooldownUI.PadHints[slot] : (slot + 1).ToString(),
+                Label(panel, HarborSettings.UsingPad ? SkillCooldownUI.PadHint(slot) : (slot + 1).ToString(),
                     -365, y, 62, 33, 20, active ? Mint : Grey, TextAnchor.MiddleCenter, true);
                 var icon = inventory.Icon(slot);
                 Panel(panel, -308, y, 45, 45, Hex(0xd6ae72));
@@ -56,7 +56,7 @@ namespace Cinderport
                 "Scroll to cycle. Middle click swaps back. Each weapon keeps its own cooldown.",
                 0, -192, 808, 32, 17, Grey);
             Label(panel, HarborSettings.UsingPad ? "Y   Heal      /      RB   Lightning      /      LB   Shield      /      RT   Attack" :
-                "Gamepad   /   D-pad  1 - 4     LT  5     Press right stick to swap",
+                "Gamepad   /   D-pad  1 - 4     "+HarborSettings.FifthHint+"  5     Press right stick to swap",
                 -95, -244, 609, 42, 17, Mint, TextAnchor.MiddleLeft);
             ActionButton(panel, "Back", 316, -244, 164, close, false, 42);
             Select(selected);

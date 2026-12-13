@@ -1,0 +1,195 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Cinderport
+{
+    public sealed partial class HarborWorld
+    {
+        readonly Transform[] feet = new Transform[HarborProgress.FolkCount];
+        readonly SpriteRenderer[] folk = new SpriteRenderer[HarborProgress.FolkCount];
+        readonly Dictionary<string,Vector2> exits = new Dictionary<string,Vector2>();
+        public readonly List<int> Locals = new List<int>();
+        public bool HasFerry { get; private set; }
+        public Vector2 LocalPoint(int id) => folk[id].transform.position;
+        SpriteRenderer beacon, guide, sigil;
+        string field;
+        Vector2 randomExit;
+        bool hasRandom;
+
+        void BuildField()
+        {
+            field = SceneManager.GetActiveScene().name;
+            foreach (var trigger in FindObjectsOfType<AreaExit>())
+            {
+                var box = trigger.GetComponent<Collider2D>();
+                if (box && !string.IsNullOrEmpty(trigger.Destination) &&
+                    Application.CanStreamedLevelBeLoaded(trigger.Destination))
+                    exits[trigger.Destination] = Approach(field,trigger.Destination,box.bounds.center);
+            }
+            var maze = FindObjectOfType<ToRandomScene>();
+            if (maze && maze.TryGetComponent(out Collider2D c))
+            {
+                randomExit = c.bounds.center;
+                hasRandom = true;
+            }
+            switch (field)
+            {
+                case HarborGame.Home:
+                    Spots[Ferry] = new Vector2(-2.15f, -2.26f);
+                    boatBase = new Vector2(-9.36f,-.83f);
+                    boat = Prop(2,boatBase,1.54f,2);
+                    break;
+                case HarborPeople.Crossing: Spots[Ferry] = new Vector2(8.55f,5.14f); break;
+                case HarborPeople.Ruins: Spots[Ferry] = new Vector2(6.03f,-.85f); break;
+                case HarborPeople.House: Spots[Ferry] = new Vector2(7.6f,-5.26f); break;
+                default: return;
+            }
+            HasFerry = true;
+            var sign=HarborArt.Place(transform,"Ferry sign",HarborPaving.FerrySign(),Spots[Ferry]-Vector2.up*.43f,1,0);
+            // Draw above the original road tiles but behind the hero.
+            sign.transform.localPosition+=Vector3.forward*.58f;
+            Glow(Spots[Ferry],2.15f,new Color(.25f,.9f,.97f,.47f)).sortingOrder = -1;
+        }
+
+        // The house trigger sits inside the facade, behind solid side walls.
+        // Both maps guide to the open doorstep on the south side.
+        internal static Vector2 Approach(string from, string to, Vector2 trigger)
+        {
+            if (from == HarborPeople.Yard && to == HarborPeople.House)
+                return new Vector2(trigger.x,1.53f);
+            return trigger;
+        }
+
+        void AddLocals()
+        {
+            string scene = area < 0 ? field : Names[area];
+            for (int i=0;i<HarborPeople.All.Length;i++)
+            {
+                var resident = HarborPeople.All[i];
+                if (resident.scene != scene && !(i == 7 && scene == "Scene Maze 2")) continue;
+                // Keep narrow passageways open. Only the original four townsfolk
+                // have solid bodies. Talk range is measured from each sprite's feet.
+                Vector2 p = Mark(resident.name,resident.point.x,resident.point.y);
+                Locals.Add(i);
+                if(area==0) nativePoints[i]=p;
+                var shadow = HarborArt.Place(transform,"Footprint",BossArt.Ellipse,p,1,area < 0 ? 0 : -25);
+                feet[i] = shadow.transform;
+                shadow.color = new Color(.07f,.04f,.16f,.52f);
+                shadow.transform.localScale = new Vector3(.88f,.25f,1);
+                folk[i] = HarborArt.Place(transform,resident.name,HarborArt.Resident(i),p,1,area < 0 ? 2 : -5);
+                HarborGaze.Wear(folk[i],i);
+            }
+            BuildLights();
+            AddDiscoveries();
+            BuildForage();
+            guide = HarborArt.Place(transform,"Destination",BossArt.Square,Vector2.zero,.17f,15);
+            guide.color = new Color(1,.82f,.35f);
+            guide.transform.localRotation = Quaternion.Euler(0,0,45);
+            sigil = HarborArt.Place(transform,"Destination border",BossArt.Square,Vector2.zero,.27f,14);
+            sigil.color = new Color(.15f,.09f,.19f);
+            sigil.transform.localRotation = guide.transform.localRotation;
+        }
+
+        void UpdateLocals(ref float best, ref int nearest)
+        {
+            foreach (int id in Locals)
+            {
+                Vector2 p = LocalPoint(id);
+                float d = Vector2.Distance(player.position,p + Vector2.up*.22f);
+                if (d < best) { best = d; nearest = HarborPeople.First+id; }
+                folk[id].flipX = player.position.x < p.x;
+                // Yield the foreground to the hero when a narrow path crosses a local.
+                if (area==0 && !Inside) p=Stroll(id,p);
+                if (area < 0) folk[id].sortingOrder = player.position.y < p.y + .38f ? -1 : 2;
+                float breath = .017f*Mathf.Sin(2.5f*Time.time+id);
+                // A fixed width keeps the two pupils from blending on small displays.
+                folk[id].transform.localScale = new Vector3(1,1+breath,1);
+            }
+            if (treasure && !Opened)
+            {
+                float d = Vector2.Distance(player.position, treasure.transform.position);
+                if (d < best) { best = d; nearest = Treasure; }
+            }
+            if (dummy)
+            {
+                float d = Vector2.Distance(player.position,dummy.transform.position);
+                if (d < best) { best = d; nearest = Practice; }
+            }
+            if (area==0) CheckTown(ref best,ref nearest);
+            UpdateForage(ref best,ref nearest);
+            bool show = GuideTarget(out Vector2 goal,out _) && HarborSettings.ShowHints;
+            guide.enabled = sigil.enabled = show;
+            if (show)
+            {
+                float lift = area < 0 && exits.ContainsValue(goal) ? .55f : area >= 3 ? 1.92f : 1.6f;
+                guide.transform.position = sigil.transform.position = goal + Vector2.up*(lift + .1f*Mathf.Sin(Time.time*3.4f));
+            }
+        }
+
+        bool Sign(out Vector2 pos, out string name)
+        {
+            pos=Spots[Ferry]; name="Ferry";
+            return HasFerry;
+        }
+        bool GuideExit(string destination, out Vector2 pos, out string name)
+        {
+            name=HarborPlaces.Name(destination);
+            if (exits.TryGetValue(destination,out pos)) return true;
+            if (hasRandom && destination == "Scene Maze 1") { pos=randomExit; return true; }
+            return false;
+        }
+
+        public bool GuideTarget(out Vector2 position, out string label)
+        {
+            var p = HarborGame.Instance.Progress;
+            if (area == 0)
+            {
+                if (Inside) { position=RoomExit; label="Door"; return true; }
+                if(HarborGame.Instance.Interface.PinnedTownPoint(this,out Vector2 pin,out label))
+                {
+                    position=PortPlan.Waypoint(TownPosition,pin);
+                    return true;
+                }
+                int goal = p.NeedsPip ? 3 : p.NeedsLens ? Ferry : p.stage==1 ? 4 : p.stage==2 ? 5 : 0;
+                position=PortPlan.Waypoint(TownPosition,Spots[goal]); label=goal==0 ? "Mara" : goal==3 ? "Pip" : goal==Ferry ? "Ferry" : goal==4 ? "West gate" : "East gate";
+                return p.stage!=HarborProgress.Complete;
+            }
+            if (area >= 3)
+            {
+                int goal=RouteMask==0 ? 1 : RouteMask==1 ? 2 : 3;
+                position=Spots[goal]; label=goal==1?"Seal I":goal==2?"Seal II":"Boss Gate";
+                return true;
+            }
+            var bag = HarborGame.Instance.Bag;
+            int kind = p.NeedsSupplies && field == HarborGame.Home ? (bag.wood < 2 ? 0 : bag.herbs < 1 ? 1 : -1) :
+                p.NeedsChart && p.letter && field == HarborPeople.Crossing && bag.ore < 2 ? 2 : -1;
+            if (kind >= 0 && ResourcePoint(kind,out position))
+            {
+                label = SupplyNames[kind];
+                return true;
+            }
+            int who = p.NeedsSupplies ? HarborProgress.Orin : p.NeedsLetter ? HarborProgress.Linn : p.NeedsChart ? HarborProgress.Nessa :
+                p.NeedsLens ? HarborProgress.Fen : -1;
+            if (who >= 0 && folk[who])
+            {
+                position=LocalPoint(who); label=HarborPeople.Name(who); return true;
+            }
+            if (p.NeedsLetter && field == HarborPeople.Crossing)
+                return GuideExit(HarborGame.Home,out position,out label);
+            if (p.NeedsChart && field == HarborGame.Home)
+                return GuideExit(HarborPeople.Crossing,out position,out label);
+            if (p.NeedsLens && field == HarborPeople.Ruins)
+                return GuideExit(HarborPeople.Yard,out position,out label);
+            if (HasFerry && !p.NeedsChart) return Sign(out position,out label);
+            switch (field)
+            {
+                case "Scene tp": return GuideExit(p.NeedsLens ? HarborPeople.Ruins : HarborGame.Home,out position,out label);
+                case HarborPeople.Yard: return GuideExit(p.NeedsChart?HarborPeople.Ruins:HarborPeople.House,out position,out label);
+                case HarborPeople.House: return GuideExit(HarborPeople.Yard,out position,out label);
+                case HarborPeople.Ruins: return GuideExit(HarborGame.Home,out position,out label);
+                default: return GuideExit(HarborPeople.Crossing,out position,out label);
+            }
+        }
+    }
+}

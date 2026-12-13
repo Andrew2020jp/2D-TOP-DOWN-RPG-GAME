@@ -6,13 +6,14 @@ namespace Cinderport
 {
     // One coordinator for original scenes and the port. The original Player, HUD,
     // inventory and economy persist across the same scene boundaries as before.
-    public sealed class HarborGame : MonoBehaviour
+    public sealed partial class HarborGame : MonoBehaviour
     {
         public static HarborGame Instance { get; private set; }
         public static bool Blocked => Time.timeScale == 0 || (Instance && (Instance.busy ||
             Instance.inMenu || Time.frameCount <= Instance.ignoreUntil));
         public static int HarborBonus => Instance ? Instance.Progress.AttackBonus + Instance.Growth.AttackBonus : 0;
         public HeroGrowth Growth { get; private set; } = new HeroGrowth();
+        public SupplyPack Bag { get; private set; } = new SupplyPack();
         public float Mana { get; private set; }
         float regenDelay;
         public HarborProgress Progress { get; private set; } = new HarborProgress();
@@ -20,13 +21,17 @@ namespace Cinderport
         internal bool InMenu => inMenu;
         internal int Area => World ? World.area : -1;
         internal bool Busy => busy;
+        internal bool InArena => Area == 1 || Area == 2;
+        internal string Objective => HarborPlaces.Goal(SceneName, Area, Progress, Bag);
+        internal HarborScore Score { get; private set; }
         internal string SceneName => Area >= 0 ? HarborWorld.Names[Area] : SceneManager.GetActiveScene().name;
         internal HarborSave LastSave { get; private set; }
         internal const string Home = "Scene1";
         const string Menu = "Main Menu";
         HarborSave restore;
         HarborUI ui;
-        bool inMenu, busy, returning;
+        bool inMenu, busy, returning, landing;
+        Vector2? fieldLanding;
         int ignoreUntil;
         int arrival = -1;
         string target;
@@ -45,6 +50,7 @@ namespace Cinderport
             HarborSettings.Load();
             Mana = Growth.MaxMana;
             LastSave = HarborSave.Read();
+            Score = gameObject.AddComponent<HarborScore>();
             ui = gameObject.AddComponent<HarborUI>();
             SceneManager.sceneLoaded += Enter;
         }
@@ -52,6 +58,7 @@ namespace Cinderport
         void Update()
         {
             if (Blocked || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
+            Bag.Tick(Time.deltaTime);
             if (regenDelay > 0) regenDelay -= Time.deltaTime;
             else Mana = Mathf.Min(Growth.MaxMana, Mana + Growth.Regen * Time.deltaTime);
         }
@@ -75,7 +82,7 @@ namespace Cinderport
             var growth = Instance.Growth;
             int earned = growth.Earn(amount);
             if (earned > 0)
-                Instance.ui.Notify("+" + earned + " XP" + (growth.Ready ? "     /     Level up in the pause menu" : ""));
+                Instance.ui.Notify("+" + earned + " XP" + (growth.Ready ? "     /     Level up at a waylight" : ""));
         }
 
         public static void Guarded()
@@ -83,9 +90,14 @@ namespace Cinderport
             if (Instance) Instance.ui.Notify("Guarded!");
         }
 
+        internal bool CanLevelHere => !busy && !inMenu && World && PlayerHealth.Instance &&
+            !PlayerHealth.Instance.isDead && World.NearestLight(true)!=null;
+
         internal bool Train(HeroGrowth.Stat stat)
         {
-            if (busy || inMenu || !PlayerHealth.Instance || PlayerHealth.Instance.isDead || !Growth.Train(stat))
+            // Recheck at confirmation so neither a stale menu nor a shortcut can
+            // spend XP after the hero has left a waylight.
+            if (!CanLevelHere || !Growth.Train(stat))
                 return false;
             if (stat == HeroGrowth.Stat.Health)
             {
@@ -119,6 +131,7 @@ namespace Cinderport
             Time.timeScale = 1;
             inMenu = scene.name == Menu;
             World = null;
+            Score.FollowScene();
             ui.Clear();
             if (inMenu)
             {
@@ -138,7 +151,7 @@ namespace Cinderport
                 Host(scene);
             }
             target = null;
-            if (zone >= 0 || scene.name == Home)
+            if (zone >= 0 || !OriginalBoss(scene.name))
             {
                 World = FindObjectOfType<HarborWorld>();
                 if (!World) World = new GameObject("Harbor World").AddComponent<HarborWorld>();
@@ -168,11 +181,16 @@ namespace Cinderport
                 Vector2 entry = World.Spawn;
                 if (zone == 0 && arrival >= 0)
                     entry = World.Spots[4+arrival] + new Vector2(arrival == 0 ? 2.6f : -2.6f,0);
+                else if (zone == 0 && landing)
+                    entry = World.Spots[HarborWorld.Ferry] + Vector2.up * 2.07f;
                 Position(entry);
             }
-            if (returning && zone < 0)
+            if (fieldLanding.HasValue && zone < 0) Position(fieldLanding.Value);
+            else if (returning && zone < 0 && World && World.HasFerry)
             {
-                Position(new Vector2(-1.886f,-.66f));
+                // The original spawn is also the first wood pickup. Land next to
+                // the sign so a return trip never requires gathering it first.
+                Position(World.Spots[HarborWorld.Ferry] + Vector2.right * 1.18f);
             }
             if (restore != null)
             {
@@ -183,17 +201,24 @@ namespace Cinderport
                 CameraController.Instance.SetPlayerCameraFollow();
             if (UIFade.Instance) UIFade.Instance.FadeToClear();
             if (EconomyManager.Instance) EconomyManager.Instance.UpdateGoldUI();
+            if (zone < 0 && SceneName == HarborPeople.Crossing && Progress.journey)
+                PlayerHealth.Instance.TOWN_TEXT = HarborPeople.Crossing;
             arrival = -1;
+            fieldLanding = null;
+            landing = false;
             returning = false;
             busy = false;
             SuppressInput();
             ui.Play();
-            if (zone <= 0 && !OriginalBoss(SceneName)) Save();
+            if (!InArena && !OriginalBoss(SceneName)) Save();
+            ui.Arrived();
         }
 
-        void Position(Vector2 p)
+        internal void Position(Vector2 p)
         {
             var hero = PlayerController.Instance;
+            // Doorways and signposts can move us without a scene load.
+            if (HeroDefense.Instance) HeroDefense.Instance.Cancel();
             var rb = hero.GetComponent<Rigidbody2D>();
             if (rb) { rb.velocity = Vector2.zero; rb.position = p; }
             hero.transform.position = new Vector3(p.x,p.y,hero.transform.position.z);
@@ -203,12 +228,13 @@ namespace Cinderport
 
         internal void SuppressInput() => ignoreUntil = Time.frameCount + 1;
 
-        internal void StartNew(bool port)
+        internal void StartNew(bool port, bool journey = false)
         {
             if (busy) return;
             restore = null;
-            Progress = new HarborProgress();
+            Progress = new HarborProgress { journey = journey };
             Growth = new HeroGrowth();
+            Bag = new SupplyPack();
             Mana = Growth.MaxMana;
             regenDelay = 0;
             Travel(port ? HarborWorld.Names[0] : Home);
@@ -219,7 +245,9 @@ namespace Cinderport
             if (busy || LastSave == null) return;
             restore = LastSave;
             Growth = restore.growth.Copy();
-            Progress = new HarborProgress { stage = restore.quest.stage, forgeRank = restore.quest.forgeRank };
+            Bag = restore.bag.Copy();
+            Progress = restore.quest.Copy();
+            if (Progress.NeedsChart) port = false;
             string scene = port ? HarborWorld.Names[0] : restore.scene;
             if (OriginalBoss(scene)) scene = Checkpoint(restore.checkpoint);
             if (HarborWorld.Index(scene) < 0 && !Application.CanStreamedLevelBeLoaded(scene)) scene = Home;
@@ -230,7 +258,8 @@ namespace Cinderport
         {
             if (busy) return;
             int next = HarborWorld.Index(scene);
-            arrival = Area > 0 && next == 0 ? Area-1 : -1;
+            arrival = Area > 0 && next == 0 ? (Area-1)%2 : -1;
+            landing = next == 0 && Area < 0 && Progress.journey && restore == null;
             returning = Area >= 0 && scene == Home;
             busy = true;
             if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(string.Empty);
@@ -270,42 +299,60 @@ namespace Cinderport
             if (BaseSingleton.Instance) Destroy(BaseSingleton.Instance.gameObject);
             if (FlagHolder.Instance) Destroy(FlagHolder.Instance.transform.root.gameObject);
             if (MusicManager.Instance) Destroy(MusicManager.Instance.transform.root.gameObject);
-            returning = false;
+            returning = landing = false;
+            fieldLanding = null;
             restore = null;
             arrival = -1;
         }
 
-        internal void Interact(int id)
+        internal void Interact(int id,HarborWorld.Waylight fromLight=null)
         {
-            if (id < 0 || Blocked) return;
-            if (id == HarborWorld.Ferry)
+            if (id<0) return;
+            if (fromLight!=null)
             {
-                if (Area < 0) { Save(); Travel(HarborWorld.Names[0]); }
-                else Travel(Home);
+                if(!CanLevelHere || World.LightFor(id)!=fromLight) return;
+                ui.Play();
             }
-            else if (id < 4) ui.Talk(id);
-            else if (Progress.CanEnter(id-4))
+            else if(Blocked) return;
+            if (id >= 100 && World) World.Gather(id);
+            else if (Area == 0 && id >= 60) World.TownAction(id);
+            else if (HarborPeople.Local(id)) ui.Talk(id);
+            else if (id == HarborWorld.Treasure && World) World.Claim();
+            else if (id == HarborWorld.Practice && World) ui.StartDrill();
+            else if (id == HarborWorld.Ferry) Ferry();
+            else if (Area >= 3) UseRoute(id);
+            else if (Area == 0 && id < 4) ui.Talk(id);
+            else if (Area == 0 && Progress.CanEnter(id-4))
             {
                 Save();
-                Travel(HarborWorld.Names[id-3]);
+                int shore = id-4;
+                if (Progress.SignalMask(shore) == 3) ui.Passage(shore);
+                else Travel(HarborWorld.Names[shore+3]);
             }
-            else ui.Notify(HarborLore.Objective(Progress.stage));
+            else ui.Notify(Objective);
         }
 
         internal string Service(int npc)
         {
             var bank = EconomyManager.Instance;
+            if (HarborPeople.Local(npc)) return Meet(npc - HarborPeople.First);
+            if (npc == 3 && Progress.NeedsPip)
+            {
+                Progress.sawStorm = true;
+                Save();
+                return Objective;
+            }
             if (npc == 0)
             {
                 int bonus = Progress.TalkToCaptain();
-                if (bonus == 0) return HarborLore.Objective(Progress.stage);
+                if (bonus == 0) return Objective;
                 bank.AddGold(bonus);
                 int xp = Growth.Earn(40);
                 Save();
                 string reward = "+" + bonus + " gold" + (xp > 0 ? " and +" + xp + " XP" : "");
                 return Progress.stage == HarborProgress.Complete
                     ? "Beacon restored!  " + reward + ", +1 permanent damage"
-                    : reward + (Growth.Ready ? ". Choose Level up from the pause menu." : ".");
+                    : reward + (Growth.Ready ? ". Level up at a waylight." : ".");
             }
             if (npc == 1)
             {
@@ -324,12 +371,12 @@ namespace Cinderport
                 Save();
                 return "HP, MP and stamina restored.  Progress saved.";
             }
-            return HarborLore.Objective(Progress.stage);
+            return Objective;
         }
 
         internal void Victory(int boss)
         {
-            if (busy || Area != boss+1 || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
+            if (busy || !InArena || Area != boss+1 || !Progress.CanEnter(boss) || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
             int gold = Progress.Defeat(boss);
             if (gold > 0) EconomyManager.Instance.AddGold(gold);
             int xp = Growth.Earn(gold == 0 ? 40 : boss == 0 ? 90 : 120);
@@ -351,7 +398,7 @@ namespace Cinderport
             data.life = data.maxLife;
             data.energy = data.stamina;
             data.mana = game.Growth.MaxMana;
-            data.scene = game.Area >= 0 ? HarborWorld.Names[0] : Checkpoint(data.checkpoint);
+            data.scene = game.Area >= 0 || game.Progress.NeedsLens ? HarborWorld.Names[0] : Checkpoint(data.checkpoint);
             data.useSpawn = true;
             game.restore = data;
             game.Travel(data.scene);
@@ -366,12 +413,12 @@ namespace Cinderport
             var save = new HarborSave {
                 growth = Growth.Copy(), mana = Mathf.Clamp(Mana, 0, Growth.MaxMana),
                 energy = Stamina.Instance ? Stamina.Instance.CurrentStamina : 3,
-                quest = new HarborProgress { stage = Progress.stage, forgeRank = Progress.forgeRank },
+                quest = Progress.Copy(), bag = Bag.Copy(),
                 // A boss encounter always resumes in town, never inside an active attack.
-                scene = Area > 0 ? HarborWorld.Names[0] : originalBoss ? Checkpoint(life.TOWN_TEXT) : SceneName,
-                useSpawn = Area > 0 || originalBoss,
+                scene = InArena ? HarborWorld.Names[0] : originalBoss ? Checkpoint(life.TOWN_TEXT) : SceneName,
+                useSpawn = InArena || originalBoss,
                 checkpoint = Checkpoint(life.TOWN_TEXT),
-                position = life.transform.position,
+                position = Area==0 ? World.TownPosition : (Vector2)life.transform.position,
                 gold = EconomyManager.Instance ? EconomyManager.Instance.CurrentGold : 0,
                 life = life.Life, maxLife = life.MaxLife, defense = life.DefenseMultiplier,
                 stamina = Stamina.Instance ? Stamina.Instance.MaxStamina : 3,
@@ -387,6 +434,7 @@ namespace Cinderport
             return save;
         }
 
+        internal HarborUI Interface => ui;
         internal void Notify(string text) => ui.Notify(text);
 
         internal void Save()
@@ -417,7 +465,7 @@ namespace Cinderport
 
         void OnApplicationQuit()
         {
-            if (Area <= 0) Save();
+            if (!InArena) Save();
             HarborSettings.Save();
         }
     }

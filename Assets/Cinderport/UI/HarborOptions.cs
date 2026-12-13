@@ -46,7 +46,8 @@ namespace Cinderport
             {
                 Volume(frame,"Master volume",70,false);
                 Volume(frame,"Music volume",-22,true);
-                Label(frame,"Music is mixed underneath the master volume.",0,-131,650,42,18,Grey);
+                Label(frame,"Music is mixed underneath the master volume.",0,-100,650,42,18,Grey);
+                ActionButton(frame,"Music box",0,-164,310,()=>MusicBox(),false,45);
             }
             if(tab==1)
             {
@@ -72,7 +73,7 @@ namespace Cinderport
                 for(int i=0;i<HarborSettings.Labels.Length;i++)
                 {
                     int id=i;
-                    float x=(id%2)*350-332, y=101-(id/2)*45;
+                    float x=(id%2)*350-332, y=105-(id/2)*39;
                     string caption=HarborSettings.Labels[id];
                     if(id==4 || id==5) caption+="  (1 STA)";
                     if(id==6) caption+="  ("+HeroGrowth.LightningCost+" MP)";
@@ -83,14 +84,16 @@ namespace Cinderport
                         changedAt=Time.frameCount;
                         instructions.text="Press a letter, arrow, Space, Shift or Ctrl.  Esc cancels.";
                         instructions.color=Gold;
-                    },false,39);
+                    },false,35);
                 }
-                Label(frame,"Attack",93,-124,150,40,18,Cream,TextAnchor.MiddleLeft);
-                ActionButton(frame,HarborSettings.RightAttack?"Mouse right":"Mouse left",245,-124,163,
-                    ()=>{HarborSettings.ToggleAttack();Settings(2,14);},false,39);
+                Label(frame,"Attack / Guard",93,-129,150,40,17,Cream,TextAnchor.MiddleLeft);
+                ActionButton(frame,HarborSettings.RightAttack?"RMB / LMB":"LMB / RMB",245,-129,163,
+                    ()=>{HarborSettings.ToggleAttack();Settings(2,16);},false,35);
                 instructions=Label(frame,"Select a key to change it. Used keys swap.    Tab  Journal   /   Esc  Pause",0,-171,713,30,17,Grey);
-                Label(frame,"1 - 5  Equip      /      Scroll  Cycle      /      Middle click  Quick swap",0,-201,713,30,17,Mint);
-                ActionButton(frame,"Reset controls",188,-249,274,()=>{HarborSettings.ResetKeys();Settings(2,15);},false,43);
+                ActionButton(frame,"Pad guard   "+HarborSettings.PadGuardHint+"    /    Slot 5   "+HarborSettings.FifthHint,
+                    -174,-205,318,()=>{HarborSettings.SwapPadGuard();Settings(2,17);},false,32);
+                Label(frame,"1 - 5  Equip    /    Scroll  Cycle    /    MMB  Swap",175,-205,340,30,16,Mint);
+                ActionButton(frame,"Reset controls",188,-249,274,()=>{HarborSettings.ResetKeys();Settings(2,18);},false,43);
             }
             ActionButton(frame,"Back",-213,-249,238,CloseSettings,false,43);
             Select(selected);

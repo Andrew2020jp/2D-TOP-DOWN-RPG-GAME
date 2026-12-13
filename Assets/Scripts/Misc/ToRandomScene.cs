@@ -65,6 +65,11 @@ public class ToRandomScene : MonoBehaviour
             int randomIndex = Random.Range(0, scenesToLoad.Length);
 
             // Set the transition name using the same random index
+            if (Cinderport.HarborGame.Instance)
+            {
+                loadStarted = Cinderport.HarborGame.Instance.Cross(scenesToLoad[randomIndex], sceneTransitionNames[randomIndex]);
+                return;
+            }
             SceneManagement.Instance.SetTransitionName(sceneTransitionNames[randomIndex]);
 
             UIFade.Instance.FadeToBlack(); // fade to black when exiting area

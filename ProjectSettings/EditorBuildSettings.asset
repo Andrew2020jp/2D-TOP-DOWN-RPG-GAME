@@ -80,4 +80,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Tide Shrine.unity
     guid: 9f19eedfd66585c4c6098e1e4635eace
+  - enabled: 1
+    path: Assets/Scenes/Ashen Causeway.unity
+    guid: c3f725b67ec72be52cb41643a3441a09
+  - enabled: 1
+    path: Assets/Scenes/Saltwind Reach.unity
+    guid: b3f759f447949f5d9e41ca94babfce23
   m_configObjects: {}

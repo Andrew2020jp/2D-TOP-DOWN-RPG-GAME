@@ -8,6 +8,8 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     private sealed class EquippedItem
     {
         internal MonoBehaviour actor;
+        internal Renderer[] artwork;
+        internal bool stowed;
         internal float readyAt, cooldown;
     }
 
@@ -17,11 +19,18 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     private PlayerControls controls;
     private bool held;
     private int equipFrame, tapThrough = -1;
+    private bool hidden;
+    private float drawUntil;
+    private Transform meleeContact, restingBlade;
+    private Vector3 basePosition, baseScale;
+    private Quaternion baseRotation;
+    private Vector3 shownScale = Vector3.one;
 
     protected override void Awake()
     {
         base.Awake();
         if (Instance != this) return;
+        shownScale = transform.localScale;
         controls = new PlayerControls();
         controls.Combat.Attack.started += BeginAttack;
         controls.Combat.Attack.canceled += _ => held = false;
@@ -36,6 +45,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
 
     private void OnDisable()
     {
+        ReleasePose();
         CancelAttack();
         HarborSettings.Unregister(controls);
         controls?.Disable();
@@ -47,6 +57,13 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     {
         held = !HarborGame.Blocked && !(context.control.device is Mouse mouse &&
             (SkillCooldownUI.PointerOverBar || SkillCooldownUI.Contains(mouse.position.ReadValue())));
+        // Right after a perfect guard the press becomes the counter instead of a swing.
+        var defense = HeroDefense.Instance;
+        if (held && defense && defense.TryCounter())
+        {
+            CancelAttack();
+            return;
+        }
         // Keep a very short click even when it begins and ends on the swap frame.
         tapThrough = held ? Time.frameCount + 1 : -1;
     }
@@ -71,15 +88,17 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
                 Destroy(instance);
                 return false;
             }
-            next = new EquippedItem { actor = actor };
+            next = new EquippedItem { actor = actor, artwork = instance.GetComponentsInChildren<Renderer>(true) };
             items[info] = next;
         }
         if (active == next) return true;
+        ReleasePose();
+        drawUntil = CurrentActiveWeapon ? Time.time + 1.5f : 0;
         if (CurrentActiveWeapon) CurrentActiveWeapon.gameObject.SetActive(false);
         // The hitbox belongs to the player, not the weapon animator. The
         // animation's closing event will not run after an interrupted swing.
-        var hitbox = PlayerController.Instance.GetWeaponCollider();
-        if (hitbox) hitbox.gameObject.SetActive(false);
+        meleeContact = PlayerController.Instance.GetWeaponCollider();
+        if (meleeContact) meleeContact.gameObject.SetActive(false);
         active = next;
         active.actor.gameObject.SetActive(true);
         equipFrame = Time.frameCount;
@@ -96,26 +115,100 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         return Mathf.Max(0, item.readyAt - Time.time);
     }
 
+    // Pose the artwork for a single rendered frame. Give the animator its
+    // own transform back before it evaluates the next frame or a new attack.
+    private void ReleasePose()
+    {
+        if (!restingBlade) return;
+        restingBlade.localPosition = basePosition;
+        restingBlade.localRotation = baseRotation;
+        restingBlade.localScale = baseScale;
+        restingBlade = null;
+    }
+
+    private void Update()
+    {
+        if (!HarborGame.Blocked) ReleasePose();
+    }
+
+    // Put equipment away when exploring. Only the renderers are hidden, so
+    // swapping, aiming and the first attack never have to wait for an animation.
+    private void Present(HeroDefense defense)
+    {
+        if (!CurrentActiveWeapon || !PlayerController.Instance) return;
+        var game = HarborGame.Instance;
+        bool locked = defense && (defense.Rolling || defense.Guarding || defense.Countering);
+        bool striking = meleeContact && meleeContact.gameObject.activeSelf;
+        bool stow = locked || (!held && !striking && Time.time >= drawUntil && !(game && game.InArena));
+        if (active.stowed != stow)
+        {
+            active.stowed = stow;
+            foreach (var renderer in active.artwork)
+                if (renderer) renderer.forceRenderingOff = stow;
+        }
+        // The original idle poses orbit the old, taller character's head.
+        // Anchor just the resting blade at the forward hand. During a swing
+        // the existing animation takes over. Its hit box is on the player.
+        if (stow || striking) return;
+        bool large = active.actor is BroadSword;
+        if (!large && !(active.actor is Sword)) return;
+        bool left = PlayerController.Instance.FacingLeft;
+        float sign = left ? -1 : 1;
+        float tilt = large ? 49f : 33f;
+        Vector2 hand = (Vector2)transform.position + new Vector2((large ? .26f : .23f) * sign, large ? -.19f : -.15f);
+        float radians = tilt * Mathf.Deg2Rad;
+        Vector2 along = new Vector2(sign * Mathf.Cos(radians),Mathf.Sin(radians));
+        Vector2 centre = hand + along * (large ? .46f : .41f);
+        if (!restingBlade)
+        {
+            restingBlade = active.actor.transform;
+            basePosition = restingBlade.localPosition;
+            baseRotation = restingBlade.localRotation;
+            baseScale = restingBlade.localScale;
+        }
+        if (large) restingBlade.localScale = baseScale * .72f;
+        restingBlade.SetPositionAndRotation(new Vector3(centre.x,centre.y,transform.position.z),
+            Quaternion.Euler(0,left ? 180 : 0,tilt - (large ? 90 : 0)));
+    }
+
     // Resolve the selection and pointer input before starting an attack.
     private void LateUpdate()
     {
+        // Hide the weapon while tumbling; no swing starts during a roll, guard or counter.
+        // A held attack button resumes once the action ends.
+        var defense = HeroDefense.Instance;
+        bool tumbling = defense && defense.Rolling;
+        if (tumbling != hidden)
+        {
+            hidden = tumbling;
+            transform.localScale = hidden ? Vector3.zero : shownScale;
+        }
         if (HarborGame.Blocked || !PlayerHealth.Instance || PlayerHealth.Instance.isDead)
         {
             CancelAttack();
             return;
         }
-        if ((!held && Time.frameCount > tapThrough) || !CurrentActiveWeapon ||
-            Time.frameCount == equipFrame || Time.time < active.readyAt) return;
+        bool attack = !(defense && defense.HoldsAttacks) && (held || Time.frameCount <= tapThrough) &&
+            CurrentActiveWeapon && Time.frameCount != equipFrame && Time.time >= active.readyAt;
+        if (!attack)
+        {
+            Present(defense);
+            return;
+        }
         tapThrough = -1;
         if (CurrentActiveWeapon is GoldGun gold && !gold.CanAfford)
         {
             held = false;
+            Present(defense);
             if (HarborGame.Instance) HarborGame.Instance.Notify("Not enough gold. Choose another weapon.");
             return;
         }
         var weapon = (IWeapon)CurrentActiveWeapon;
+        drawUntil = Time.time + 2.35f;
         active.cooldown = weapon.GetWeaponInfo().Cooldown;
         active.readyAt = Time.time + active.cooldown;
+        ReleasePose();
         weapon.Attack();
+        Present(defense);
     }
 }

@@ -29,7 +29,7 @@ public class PlayerController : Singleton<PlayerController>
     private float startingMoveSpeed;
 
     private bool facingLeft = false;
-    private bool isDashing = false;
+    private Cinderport.HeroDefense defense;
     private float healCooldownTimer = 0f;
     private float spinAttackCooldownTimer = 0f;
     private float shieldCooldownTimer = 0f;
@@ -51,6 +51,10 @@ public class PlayerController : Singleton<PlayerController>
         myAnimator = GetComponent<Animator>();
         mySpriteRender = GetComponent<SpriteRenderer>();
         knockback = GetComponent<Knockback>();
+        // Roll, guard and counter. Added at runtime so the serialized layout stays unchanged.
+        defense = GetComponent<Cinderport.HeroDefense>();
+        if (!defense) defense = gameObject.AddComponent<Cinderport.HeroDefense>();
+        if (!GetComponent<Cinderport.TravelerSkin>()) gameObject.AddComponent<Cinderport.TravelerSkin>();
     }
 
     private void Start()
@@ -118,12 +122,21 @@ public class PlayerController : Singleton<PlayerController>
     {
         if (Cinderport.HarborGame.Blocked || knockback.GettingKnockedBack || PlayerHealth.Instance.isDead) return;
 
-        rb.MovePosition(rb.position + movement * (moveSpeed * Time.fixedDeltaTime));
+        // A roll keeps the direction it started with and moves on its own.
+        if (defense && defense.Rolling)
+        {
+            defense.RollStep(Time.fixedDeltaTime);
+            return;
+        }
+        float scale = defense ? defense.MoveScale : 1f;
+        rb.MovePosition(rb.position + movement * (moveSpeed * scale * Time.fixedDeltaTime));
     }
 
     private void AdjustPlayerFacingDirection()
     {
         Vector2 aimDirection = AimInput.GetAimDirection(transform.position);
+        if (defense && defense.Rolling && Mathf.Abs(defense.RollDirection.x) > .05f)
+            aimDirection = defense.RollDirection;
 
         if (aimDirection.x < 0f)
         {
@@ -140,25 +153,9 @@ public class PlayerController : Singleton<PlayerController>
     private void Dash()
     {
         if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead) return;
-        if (!isDashing && Stamina.Instance.CurrentStamina > 0)
-        {
-            Stamina.Instance.UseStamina();
-            isDashing = true;
-            moveSpeed *= dashSpeed;
-            myTrailRenderer.emitting = true;
-            StartCoroutine(EndDashRoutine());
-        }
-    }
-
-    private IEnumerator EndDashRoutine()
-    {
-        float dashTime = .2f;
-        float dashCD = .25f;
-        yield return new WaitForSeconds(dashTime);
-        moveSpeed = startingMoveSpeed;
-        myTrailRenderer.emitting = false;
-        yield return new WaitForSeconds(dashCD);
-        isDashing = false;
+        // The Dash key now rolls: one stamina, toward the move input or else the aim.
+        // The old dash covered moveSpeed * dashSpeed for 0.2 s; the roll scales from that.
+        if (defense) defense.TryRoll(movement, startingMoveSpeed * dashSpeed * .2f, myTrailRenderer);
     }
 
     internal float SkillDuration(int index) =>
@@ -179,9 +176,11 @@ public class PlayerController : Singleton<PlayerController>
         }
     }
 
+    private bool Acting => defense && defense.HoldsSkills;
+
     private void Heal()
     {
-        if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead) return;
+        if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead || Acting) return;
         if (healCooldownTimer > 0f || PlayerHealth.Instance.isDead) { return; }
         if (PlayerHealth.Instance.IsAtFullHealth || Stamina.Instance.CurrentStamina <= 0) { return; }
 
@@ -192,7 +191,7 @@ public class PlayerController : Singleton<PlayerController>
 
     private void SpinAttack()
     {
-        if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead) return;
+        if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead || Acting) return;
         if (spinAttackCooldownTimer > 0f || PlayerHealth.Instance.isDead) { return; }
         if (!Cinderport.HarborGame.SpendMana(Cinderport.HeroGrowth.LightningCost)) return;
 
@@ -228,7 +227,7 @@ public class PlayerController : Singleton<PlayerController>
 
     private void Shield()
     {
-        if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead) return;
+        if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead || Acting) return;
         if (shieldCooldownTimer > 0f || PlayerHealth.Instance.IsShieldActive) return;
 
         if (!Cinderport.HarborGame.SpendMana(Cinderport.HeroGrowth.ShieldCost)) return;

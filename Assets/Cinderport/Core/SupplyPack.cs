@@ -1,0 +1,130 @@
+using System;
+
+namespace Cinderport
+{
+    // Field supplies and the regrowth clock of every gathering node. The clock
+    // lives in the pack so scene changes, saves and loads never reset it.
+    // Kinds: 0 wood, 1 herbs, 2 ore, 3 tonics.
+    [Serializable]
+    public sealed class SupplyPack
+    {
+        public const int Nodes = 31;
+        public const int Limit = 99;
+        public const float LongestRegrow = 600f;
+        const int AllNodes = int.MaxValue >> (31 - Nodes);
+
+        public int wood, herbs, ore, tonics;
+        // Seconds left until node i can be gathered again. Zero means ready.
+        public float[] regrow = new float[Nodes];
+        // Bit i is set once node i has been gathered. Only the first gather pays XP.
+        public int gathered;
+
+        public int Count(int kind)
+        {
+            switch (kind)
+            {
+                case 0: return wood;
+                case 1: return herbs;
+                case 2: return ore;
+                case 3: return tonics;
+                default: return 0;
+            }
+        }
+
+        // Returns how many were actually added (the pack holds at most Limit of each kind).
+        internal int Add(int kind, int amount)
+        {
+            if ((uint)kind >= 4 || amount <= 0) return 0;
+            int have = Count(kind);
+            int gain = Math.Min(amount, Limit - have);
+            if (gain <= 0) return 0;
+            Set(kind, have + gain);
+            return gain;
+        }
+
+        internal bool Full(int kind) => Count(kind) >= Limit;
+
+        void Set(int kind, int value)
+        {
+            switch (kind)
+            {
+                case 0: wood = value; break;
+                case 1: herbs = value; break;
+                case 2: ore = value; break;
+                case 3: tonics = value; break;
+            }
+        }
+
+        public SupplyPack Copy()
+        {
+            Ensure();
+            return new SupplyPack
+            {
+                wood = wood, herbs = herbs, ore = ore, tonics = tonics,
+                regrow = (float[])regrow.Clone(), gathered = gathered
+            };
+        }
+
+        public bool Valid
+        {
+            get
+            {
+                if (wood < 0 || herbs < 0 || ore < 0 || tonics < 0) return false;
+                if (wood > Limit || herbs > Limit || ore > Limit || tonics > Limit) return false;
+                if (regrow == null || regrow.Length != Nodes) return false;
+                if ((gathered & ~AllNodes) != 0) return false;
+                foreach (float t in regrow)
+                    if (float.IsNaN(t) || t < 0 || t > LongestRegrow) return false;
+                return true;
+            }
+        }
+
+        public void Tick(float delta)
+        {
+            if (!(delta > 0) || float.IsInfinity(delta)) return;
+            Ensure();
+            for (int i = 0; i < Nodes; i++)
+                if (regrow[i] > 0) regrow[i] = Math.Max(0, regrow[i] - delta);
+        }
+
+        internal bool Ready(int node)
+        {
+            if ((uint)node >= Nodes) return false;
+            Ensure();
+            return regrow[node] <= 0;
+        }
+
+        internal float Left(int node)
+        {
+            if ((uint)node >= Nodes) return 0;
+            Ensure();
+            return regrow[node];
+        }
+
+        internal void Deplete(int node, float seconds)
+        {
+            if ((uint)node >= Nodes) return;
+            Ensure();
+            regrow[node] = Math.Min(LongestRegrow, Math.Max(0, seconds));
+        }
+
+        // True only the first time a node is gathered.
+        internal bool FirstGather(int node)
+        {
+            if ((uint)node >= Nodes) return false;
+            int bit = 1 << node;
+            if ((gathered & bit) != 0) return false;
+            gathered |= bit;
+            return true;
+        }
+
+        // Older or hand-edited saves may lack the clock. Keep counts, start nodes ready.
+        void Ensure()
+        {
+            if (regrow != null && regrow.Length == Nodes) return;
+            var fixedClock = new float[Nodes];
+            if (regrow != null) Array.Copy(regrow, fixedClock, Math.Min(regrow.Length, Nodes));
+            regrow = fixedClock;
+        }
+    }
+}

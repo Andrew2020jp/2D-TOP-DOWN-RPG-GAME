@@ -1,0 +1,124 @@
+using UnityEngine;
+
+namespace Cinderport
+{
+    // Each keeper belongs to one seal. The first pair teaches a timed block
+    // and a sidestep, the second asks the player to read a moving target.
+    public sealed class WayfarerEnemy : MonoBehaviour
+    {
+        int id, health, maximum;
+        bool flowing, aiming;
+        float ready, windup, blink, radius;
+        Transform hero;
+        Vector2 home, impact, origin;
+        SpriteRenderer body, warning, dial, life, fill;
+        Color hue;
+        AudioSource voice;
+        const float WindTime = 1f;
+
+        internal void Begin(int kind, Vector2 seal, Transform target)
+        {
+            id=kind; hero=target;
+            flowing=(id%2)==0;
+            home=seal+new Vector2(0,flowing?-2:2);
+            transform.position=home;
+            maximum=health=7 + 2*id;
+            hue=id<2 ? new Color(1,.52f,.19f) : new Color(.17f,.91f,1f);
+            var contact = gameObject.AddComponent<CircleCollider2D>();
+            contact.radius=.65f;
+            contact.isTrigger=true;
+            var rb=gameObject.AddComponent<Rigidbody2D>();
+            rb.bodyType=RigidbodyType2D.Kinematic;
+            rb.gravityScale=0;
+            var shade=BossArt.NewSprite(transform,"Shade",BossArt.Ellipse,new Color(.04f,.02f,.13f,.44f),-18);
+            shade.transform.localPosition=Vector3.down*.51f;
+            shade.transform.localScale=new Vector3(1.5f,.42f,1);
+            body=BossArt.NewSprite(transform,"Spirit",HarborArt.Trail(id),Color.white,-5);
+            body.transform.localScale=Vector3.one*(flowing?1.42f:1.61f);
+            life=BossArt.NewSprite(transform,"Health",BossArt.Square,new Color(.074f,.05f,.13f),-3);
+            life.transform.localPosition=Vector3.up*1.08f;
+            life.transform.localScale=new Vector3(1.43f,.16f,1);
+            fill=BossArt.NewSprite(life.transform,"Remaining",BossArt.Square,hue,-2);
+            SetLife();
+            Color c=hue; c.a=.29f;
+            warning=BossArt.NewSprite(transform,"Impact area",BossArt.Disc,c,-29);
+            dial=BossArt.NewSprite(transform,"Timing",BossArt.Ring,hue,-27);
+            warning.enabled=dial.enabled=false;
+            voice=gameObject.AddComponent<AudioSource>();
+            voice.playOnAwake=false;
+            ready=.64f;
+        }
+
+        void SetLife()
+        {
+            float amount=(float)health/maximum;
+            fill.transform.localScale=new Vector3(.93f*amount,.56f,1);
+            fill.transform.localPosition=new Vector3((amount-1)*.465f,0,0);
+        }
+
+        public void TakeDamage(int amount)
+        {
+            if (health<=0 || amount<=0 || HarborGame.Blocked) return;
+            health=Mathf.Max(0,health-amount);
+            SetLife();
+            blink=.092f;
+            BossArt.Burst(transform.parent,transform.position,hue,Color.white,health>0?4:14,
+                .8f,2.9f,.045f,.1f,.45f);
+            if (health==0)
+            {
+                gameObject.SetActive(false);
+                HarborGame.Instance.Dispel(id);
+                Destroy(gameObject);
+            }
+            else voice.PlayOneShot(BossArt.Synth("thud"),.29f);
+        }
+
+        void Update()
+        {
+            if (HarborGame.Blocked || !hero || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
+            float dt=Time.deltaTime;
+            blink-=dt;
+            body.color=blink>0 && HarborSettings.Flashes ? hue : Color.white;
+            float t=Time.time*3f+id;
+            body.transform.localPosition=Vector3.up*(flowing ? .15f+.105f*Mathf.Sin(t) : .035f*Mathf.Sin(t));
+            Vector2 p=hero.position;
+            Vector2 at=transform.position;
+            body.flipX=p.x>at.x;
+            if (!aiming)
+            {
+                bool alert=Vector2.Distance(home,p)<6.5f;
+                Vector2 goal=home+new Vector2(.7f*Mathf.Cos(t*.35f),.3f*Mathf.Sin(t*.35f));
+                if (alert)
+                {
+                    goal=home+Vector2.ClampMagnitude(p-home,3.15f);
+                    if ((p-at).magnitude < (flowing?2.4f:1.4f)) goal=at;
+                }
+                transform.position=Vector2.MoveTowards(at,goal,dt*(alert?2.4f:1.6f));
+                if (!alert || (p-at).magnitude > (flowing?5.5f:3.75f)) return;
+                ready-=dt;
+                if (ready>0) return;
+                origin=transform.position; impact=p;
+                aiming=true;
+                windup=WindTime;
+                radius = id==0 ? 1.12f : id==1 ? 1.39f : id==2 ? 1.55f : 1.95f;
+                warning.enabled=dial.enabled=true;
+                warning.transform.localScale=Vector3.one*radius*2;
+                voice.PlayOneShot(BossArt.Synth("blip"),.32f);
+            }
+            windup-=dt;
+            if (windup>(id==2 || id==3 ? .49f : .68f)) impact=p;
+            if (!flowing && windup < .24f)
+                transform.position=Vector2.Lerp(origin,impact,1f-windup/.24f);
+            warning.transform.position=dial.transform.position=impact;
+            dial.transform.localScale=Vector3.one*(radius*2f*Mathf.Clamp01(windup/WindTime)+.25f);
+            dial.color=windup<.2f ? Color.white : hue;
+            if (windup>0) return;
+            aiming=warning.enabled=dial.enabled=false;
+            voice.PlayOneShot(BossArt.Synth(id<2?"boom":"splash"),.45f);
+            BossArt.Burst(transform.parent,impact,hue,Color.white,14,1.8f,4.2f,.08f,.14f,.38f,0,radius*.4f);
+            if (Vector2.Distance(p,impact)<radius+.16f)
+                PlayerHealth.Instance.TakeDamage(flowing?1:2,transform);
+            ready=id==3 ? 1.1f : 1.52f;
+        }
+    }
+}

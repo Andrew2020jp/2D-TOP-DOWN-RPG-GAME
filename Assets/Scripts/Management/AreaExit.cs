@@ -7,6 +7,8 @@ public class AreaExit : MonoBehaviour
 {
     [SerializeField] private string sceneToLoad;
     [SerializeField] private string sceneTransitionName;
+    public string Destination => sceneToLoad;
+    internal string Entrance => sceneTransitionName;
 
     [Header("Audio Settings")]
     [Tooltip("If empty, it will try to load 'AreaExitDefault' from the Resources folder.")]
@@ -53,6 +55,12 @@ public class AreaExit : MonoBehaviour
                 {
                     areaSource.PlayOneShot(areaSource.clip);
                 }
+            }
+
+            if (Cinderport.HarborGame.Instance)
+            {
+                Cinderport.HarborGame.Instance.Cross(sceneToLoad, sceneTransitionName);
+                return;
             }
 
             // 4. Handle visual transitions

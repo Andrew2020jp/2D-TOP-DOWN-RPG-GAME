@@ -9,8 +9,8 @@ namespace Cinderport
     {
         const string Prefix = "Cinderport.settings.";
         public static readonly string[] Labels =
-            { "Move up", "Move down", "Move left", "Move right", "Dash", "Heal", "Lightning", "Shield", "Interact", "Quick swap", "Equipment" };
-        static readonly Key[] Defaults = { Key.W, Key.S, Key.A, Key.D, Key.Space, Key.Q, Key.E, Key.R, Key.F, Key.X, Key.I };
+            { "Move up", "Move down", "Move left", "Move right", "Roll", "Heal", "Lightning", "Shield", "Interact", "Quick swap", "Equipment", "Guard", "Map" };
+        static readonly Key[] Defaults = { Key.W, Key.S, Key.A, Key.D, Key.Space, Key.Q, Key.E, Key.R, Key.F, Key.X, Key.I, Key.V, Key.M };
         static readonly List<PlayerControls> Actors = new List<PlayerControls>();
         static readonly Key[] Keys = (Key[])Defaults.Clone();
         public static float Volume { get; private set; } = 1;
@@ -29,8 +29,34 @@ namespace Cinderport
         // The character shortcut gives way to any remapped action.
         public static bool CanShortcut => Array.IndexOf(Keys, Key.C) < 0;
         public static bool LevelShortcut => CanShortcut && Input.GetKeyDown(KeyCode.C);
+        public static bool HasBagKey => Array.IndexOf(Keys, Key.B) < 0;
+        public static bool BagShortcut => HasBagKey && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame;
         public static bool QuickSwap => Keyboard.current != null && Keyboard.current[Keys[9]].wasPressedThisFrame;
         public static bool Equipment => Keyboard.current != null && Keyboard.current[Keys[10]].wasPressedThisFrame;
+        public static bool Atlas => (Keyboard.current != null && Keyboard.current[Keys[12]].wasPressedThisFrame) ||
+            (Gamepad.current != null && Gamepad.current.selectButton.wasPressedThisFrame);
+        static UnityEngine.InputSystem.Controls.ButtonControl GuardMouse => Mouse.current == null ? null :
+            RightAttack ? Mouse.current.leftButton : Mouse.current.rightButton;
+        public static bool TriggerGuard { get; private set; } = true;
+        public static string PadGuardHint => TriggerGuard ? "LT" : "L3";
+        public static string FifthHint => TriggerGuard ? "L3" : "LT";
+        static UnityEngine.InputSystem.Controls.ButtonControl PadGuard => Gamepad.current==null ? null :
+            TriggerGuard ? Gamepad.current.leftTrigger : Gamepad.current.leftStickButton;
+        public static bool FifthPressed(Gamepad pad) =>
+            TriggerGuard ? pad.leftStickButton.wasPressedThisFrame : pad.leftTrigger.wasPressedThisFrame;
+        public static bool GuardHeld =>
+            (Keyboard.current != null && Keyboard.current[Keys[11]].isPressed) ||
+            (PadGuard != null && PadGuard.isPressed) ||
+            (GuardMouse != null && GuardMouse.isPressed && (!RightAttack || !SkillCooldownUI.PointerOverBar));
+        public static bool GuardPressed =>
+            (Keyboard.current != null && Keyboard.current[Keys[11]].wasPressedThisFrame) ||
+            (PadGuard != null && PadGuard.wasPressedThisFrame) ||
+            (GuardMouse != null && GuardMouse.wasPressedThisFrame && (!RightAttack || !SkillCooldownUI.PointerOverBar));
+        public static string GuardHint => UsingPad ? PadGuardHint : RightAttack ? "LMB" : "RMB";
+        public static string AttackHint => UsingPad ? "RT" : RightAttack ? "RMB" : "LMB";
+        public static string RollHint => UsingPad ? "A" : KeyName(4);
+        public static string UseHint => UsingPad ? "B" : KeyName(8);
+        public static string MapHint => UsingPad ? "View" : KeyName(12);
         public static bool Interact =>
             (Keyboard.current != null && Keyboard.current[Keys[8]].wasPressedThisFrame) ||
             (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame);
@@ -48,7 +74,7 @@ namespace Cinderport
             // A button may also appear in the legacy input stream, so check the pad last.
             if (pad != null && (pad.dpad.IsPressed() || pad.leftStick.ReadValue().sqrMagnitude > .25f ||
                 pad.rightStick.ReadValue().sqrMagnitude > .25f || pad.leftTrigger.wasPressedThisFrame ||
-                pad.rightTrigger.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame ||
+                pad.rightTrigger.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame || pad.leftStickButton.wasPressedThisFrame ||
                 pad.rightShoulder.wasPressedThisFrame || pad.rightStickButton.wasPressedThisFrame ||
                 pad.buttonSouth.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame ||
                 pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame ||
@@ -64,6 +90,8 @@ namespace Cinderport
             Flashes = Get("flashes", true);
             ShowHints = Get("hints", true);
             RightAttack = Get("right", false);
+            // Existing players keep LT for their fifth slot. New profiles put guard on LT.
+            TriggerGuard = Get("triggerGuard", !PlayerPrefs.HasKey(Prefix+"0"));
             for (int i = 0; i < Keys.Length; i++)
             {
                 var key = (Key)PlayerPrefs.GetInt(Prefix + i, (int)Defaults[i]);
@@ -110,6 +138,7 @@ namespace Cinderport
             PlayerPrefs.SetInt(Prefix + "flashes", Flashes ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "hints", ShowHints ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "right", RightAttack ? 1 : 0);
+            PlayerPrefs.SetInt(Prefix + "triggerGuard", TriggerGuard ? 1 : 0);
             if (saveDisplay)
             {
                 PlayerPrefs.SetInt(Prefix + "size", Resolution);
@@ -133,9 +162,11 @@ namespace Cinderport
         public static void ToggleFlashes() => Flashes = !Flashes;
         public static void ToggleHints() => ShowHints = !ShowHints;
         public static void ToggleAttack() { RightAttack = !RightAttack; Refresh(); }
+        public static void SwapPadGuard() => TriggerGuard = !TriggerGuard;
         public static void ResetKeys()
         {
             RightAttack = false;
+            TriggerGuard = true;
             Array.Copy(Defaults, Keys, Keys.Length);
             Refresh();
         }

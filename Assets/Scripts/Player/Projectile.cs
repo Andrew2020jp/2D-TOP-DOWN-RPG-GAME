@@ -40,6 +40,12 @@ public class Projectile : MonoBehaviour
         Indestructible indestructible = other.gameObject.GetComponent<Indestructible>();
         PlayerHealth player = other.gameObject.GetComponent<PlayerHealth>();
 
+        if (!isEnemyProjectile && other.GetComponent<Cinderport.WayfarerEnemy>())
+        {
+            if (particleOnHitPrefabVFX) Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
+            Destroy(gameObject);
+            return;
+        }
         if (!other.isTrigger && (enemyHealth || slimeKing || guardian || indestructible || player))
         {
             if ((player && isEnemyProjectile) || ((enemyHealth || slimeKing || guardian) && !isEnemyProjectile)){

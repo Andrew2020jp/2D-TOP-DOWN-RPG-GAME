@@ -43,9 +43,17 @@ public class MusicManager : MonoBehaviour
         }
     }
 
+    private float sceneMix = 1f;
+
+    internal void Mix(float amount)
+    {
+        sceneMix = Mathf.Sqrt(Mathf.Clamp01(amount));
+        ApplyVolume();
+    }
+
     public void ApplyVolume()
     {
-        if (audioSource != null) audioSource.volume = musicVolume * Cinderport.HarborSettings.Music;
+        if (audioSource != null) audioSource.volume = musicVolume * sceneMix * Cinderport.HarborSettings.Music;
     }
 
     public void PlayMusic()

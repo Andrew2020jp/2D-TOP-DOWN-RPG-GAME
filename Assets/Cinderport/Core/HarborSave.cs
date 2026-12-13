@@ -11,6 +11,7 @@ namespace Cinderport
         public int version;
         public HarborProgress quest;
         public HeroGrowth growth;
+        public SupplyPack bag;
         public float mana;
         public int energy;
         public string scene, checkpoint;
@@ -24,7 +25,7 @@ namespace Cinderport
 
         public void Write()
         {
-            version = 2;
+            version = 3;
             string old = PlayerPrefs.GetString(Slot);
             if (Decode(old) != null) PlayerPrefs.SetString(Backup, old);
             PlayerPrefs.SetString(Slot, JsonUtility.ToJson(this));
@@ -48,8 +49,18 @@ namespace Cinderport
                     data.energy = data.stamina;
                     data.version = 2;
                 }
-                if (data.version == 2 && data.quest != null && data.quest.Valid &&
-                    data.growth != null && data.growth.Valid &&
+                if (data.version == 2 && data.quest != null)
+                {
+                    // A player who already reached a guardian can keep taking that gate.
+                    data.quest.signals = data.quest.stage >= HarborProgress.Shrine ? 15 :
+                        data.quest.stage == HarborProgress.Kiln ? 3 : 0;
+                    data.bag = new SupplyPack();
+                    // Old harbor coordinates may now be inside a house.
+                    if (data.scene == HarborWorld.Names[0]) data.useSpawn = true;
+                    data.version = 3;
+                }
+                if (data.version == 3 && data.quest != null && data.quest.Valid &&
+                    data.growth != null && data.growth.Valid && data.bag != null && data.bag.Valid &&
                     data.mana >= 0 && data.mana <= data.growth.MaxMana &&
                     data.energy >= 0 && data.energy <= data.stamina &&
                     data.maxLife > data.growth.HealthBonus && data.stamina > data.growth.StaminaBonus &&

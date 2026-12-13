@@ -28,7 +28,7 @@ namespace Cinderport
 
         private static readonly string[] StageObjectives =
         {
-            "Speak with Captain Mara at the harbor.",
+            "Meet Captain Mara in Bell Square.",
             "Enter West Kiln and defeat Kiln Warden.",
             "Head east to Tide Shrine and defeat Tide Oracle.",
             "Return to Captain Mara for your reward.",
@@ -45,7 +45,7 @@ namespace Cinderport
                 {
                     "Welcome to Cinderport. Our beacon dims while rogue spirits choke both sides of the bay.",
                     "First, ash pours from the West Kiln. Its iron guardian, the Kiln Warden, has gone mad.",
-                    "Take 10 gold and 40 XP. Level up before heading west to defeat the Kiln Warden."
+                    "Take 10 gold and 40 XP. Level up by the signpost, then head west to the Kiln Warden."
                 },
                 // Stage 1: Defeat Kiln Warden
                 new[]
@@ -148,20 +148,20 @@ namespace Cinderport
                 // Stage 0
                 new[]
                 {
-                    "Hey! Need bearings? Captain Mara runs the Harbor Office up north, and she needs a brave blade.",
-                    "Bram's smithy is northwest, Sera's apothecary is northeast, and the forest ferry waits down south."
+                    "Hey! Need bearings? Captain Mara runs the office in Bell Square, and she needs a brave blade.",
+                    "Meet Bram in Ember Row and Sera in Mint Gardens. The ferry leaves from South Pier."
                 },
                 // Stage 1
                 new[]
                 {
-                    "Follow the cobbles straight west to the West Kiln gate. Watch out for the Kiln Warden's fire!",
-                    "If you need prep first, Bram's smithy and Sera's apothecary are right across the north square."
+                    "From Bell Square, follow the cobbles west to the gate. Watch out for the Kiln Warden's fire!",
+                    "Bram is on the way, over in Ember Row. Sera is across town in Mint Gardens."
                 },
                 // Stage 2
                 new[]
                 {
                     "I saw the kiln smoke clear from the lantern deck! Now take the eastern road to the Tide Shrine.",
-                    "Follow the cobbles straight east to the Tide Shrine gate. Stay light on your feet against her waves!"
+                    "Go north across the bridge, then east to Tidewatch. Stay light on your feet against her waves!"
                 },
                 // Stage 3
                 new[]

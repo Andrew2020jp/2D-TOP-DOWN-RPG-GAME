@@ -103,14 +103,16 @@ public class LightningStorm : MonoBehaviour
             EnemyHealth enemyHealth = hit.GetComponent<EnemyHealth>();
             SlimeKingAI slimeKing = hit.GetComponent<SlimeKingAI>();
             var guardian = hit.GetComponent<Cinderport.HarborBoss>();
-            if (enemyHealth == null && slimeKing == null && guardian == null) { continue; }
+            var spirit = hit.GetComponent<Cinderport.WayfarerEnemy>();
+            if (enemyHealth == null && slimeKing == null && guardian == null && spirit == null) { continue; }
 
             // sky bolt crashing down on the enemy plus an arc from the caster
             Vector3 targetPosition = hit.transform.position;
             LightningBolt.Create(targetPosition + Vector3.up * SKY_BOLT_HEIGHT, targetPosition);
             LightningBolt.Create(transform.position, targetPosition);
 
-            if (guardian != null)
+            if (spirit != null) spirit.TakeDamage(tickDamage);
+            else if (guardian != null)
             {
                 guardian.TakeDamage(tickDamage);
             }

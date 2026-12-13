@@ -102,7 +102,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
             else if (pad.dpad.right.wasPressedThisFrame) target = 1;
             else if (pad.dpad.down.wasPressedThisFrame) target = 2;
             else if (pad.dpad.left.wasPressedThisFrame) target = 3;
-            else if (pad.leftTrigger.wasPressedThisFrame) target = 4;
+            else if (HarborSettings.FifthPressed(pad)) target = 4;
         }
         if (target < 0)
         {

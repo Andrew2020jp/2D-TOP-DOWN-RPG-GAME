@@ -161,7 +161,7 @@ namespace Cinderport
             return true;
         }
 
-        internal void HurtPlayer(int damage, Vector2 from)
+        internal void HurtPlayer(int damage, Vector2 from, bool canParry=true)
         {
             if (dead || damage <= 0) { return; }
             global::PlayerHealth ph = global::PlayerHealth.Instance;
@@ -170,7 +170,7 @@ namespace Cinderport
             knockSource.position = from;
             try
             {
-                ph.TakeDamage(damage, knockSource);
+                ph.ResolveHit(damage, knockSource, canParry);
             }
             catch (Exception e)
             {

@@ -143,13 +143,12 @@ namespace Cinderport
             if(system) system.SetSelectedGameObject(buttons[focus].gameObject);
         }
 
-        void Backdrop()
+        void Backdrop(string art="Harbor")
         {
-            var bg=Fill(root,Color.white,true);
-            bg.sprite=HarborArt.Full("Harbor");
-            var fitter=bg.gameObject.AddComponent<AspectRatioFitter>();
-            fitter.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;
-            fitter.aspectRatio=bg.sprite.rect.width/bg.sprite.rect.height;
+            // Expand scales the canvas to the smaller screen axis. Frame the
+            // complete shot so neither the traveler nor the lighthouse is cropped.
+            Fill(root,Hex(0x080e1f),true);
+            Panel(root,0,0,1280,720,Color.white,HarborArt.Full(art)).preserveAspect=true;
         }
 
         // Bitmap lettering keeps the title legible without relying on an installed font.

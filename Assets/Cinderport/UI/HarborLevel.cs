@@ -11,7 +11,7 @@ namespace Cinderport
         static readonly string[] StatNames = { "HP", "Stamina", "Magic", "Attack", "Defense", "Focus" };
         static readonly string[] Benefits = {
             "Raise maximum HP and heal 2 HP.",
-            "Gain one extra dash or heal charge.",
+            "Gain one extra roll or heal charge.",
             "More MP and faster mana recovery.",
             "Increase weapon and lightning damage.",
             "Reduce damage over successive hits.",
@@ -37,12 +37,43 @@ namespace Cinderport
             }
         }
 
+        string LevelHint(HarborWorld.Waylight light)
+        {
+            if(game.Progress.NeedsChart) return "Repair the compass with Nessa to light the ferry waylights.";
+            if(!game.World || game.InArena) return "You can spend XP at a waylight outside the arena.";
+            if(game.World.Inside) return "Step outside and visit a signpost to level up.";
+            if(light==null) return "Spend XP at a waylight by a ferry, gate or signpost.";
+            var delta=light.point-(Vector2)PlayerController.Instance.transform.position;
+            return "Level up at the nearest waylight     /     "+light.title+"    "+Bearings[BearingIndex(delta)]+"   "+
+                Mathf.CeilToInt(delta.magnitude)+" m";
+        }
+
+        void TrackLight(HarborWorld.Waylight light)
+        {
+            if (game.Area==0)
+            {
+                ValidateMapPin();
+                mapPinLandmark=light.district;
+                mapPinSpot=light.district>=0 ? -1 : light.action;
+            }
+            else
+            {
+                EnsureFieldCache();
+                fieldPinKey=light.portal ? LightKey(light) : "ferry";
+                fieldPinLabel="Waylight";
+            }
+            Play();
+            Notify(light.title+" waylight marked on the map.");
+        }
+
         void LevelUp(Action close, int selected = 0, string message = null)
         {
             Begin(Page.Level,close);
             var build = game.Growth;
             var frame = Frame(root,0,0,884,620);
-            Label(frame,"Level up", -247,250,282,58,37,Gold,TextAnchor.MiddleLeft,true);
+            bool here=game.CanLevelHere;
+            var light=game.World ? game.World.NearestLight(here) : null;
+            Label(frame,here?"Level up":"Character", -247,250,282,58,37,Gold,TextAnchor.MiddleLeft,true);
             string level = "Lv. " + build.Level;
             if (!build.Maxed) level += "   >   " + (build.Level + 1);
             Label(frame,level,1,249,238,50,25,Cream,TextAnchor.MiddleCenter,true);
@@ -56,10 +87,11 @@ namespace Cinderport
             Label(frame,"RANK",-187,176,80,28,15,Grey,TextAnchor.MiddleCenter,true);
             Label(frame,"NOW    /    NEXT",-52,176,168,28,15,Grey,TextAnchor.MiddleCenter,true);
             Label(frame,"EFFECT",221,176,325,28,15,Grey,TextAnchor.MiddleLeft,true);
-            var feedback=Label(frame,message ?? (build.Maxed ? "All stats are at maximum rank." :
-                build.Ready ? "Choose one stat. You can check your choice before spending XP." :
-                "Earn XP by defeating enemies and completing the harbor quest."),
-                0,-183,752,42,18,message == null ? Grey : Mint);
+            string instruction=build.Maxed ? "All stats are at maximum rank." : !here ? LevelHint(light) :
+                light.title+" waylight     /     "+(build.Ready ? "Choose one attribute to raise." :
+                "Earn "+(build.Price-build.experience)+" more XP to level up.");
+            var feedback=Label(frame,message ?? instruction,
+                0,-183,764,42,18,message!=null ? Mint : build.Ready ? Gold : Grey);
             for(int i=0; i<HeroGrowth.StatCount; i++)
             {
                 int id=i;
@@ -72,7 +104,11 @@ namespace Cinderport
                 string before=StatValue(stat,build);
                 string after=capped ? "MAX" : StatValue(stat,preview);
                 if(i%2==0) Panel(frame,0,y,790,50,Hex(0x1c2b48));
-                ActionButton(frame,StatNames[i],-309,y,156,()=> {
+                if (!here)
+                {
+                    Label(frame,StatNames[i],-309,y,156,40,20,Cream,TextAnchor.MiddleCenter,true);
+                }
+                else ActionButton(frame,StatNames[i],-309,y,156,()=> {
                     if(capped || !build.Ready)
                     {
                         feedback.text=capped ? StatNames[id] + " is at maximum rank." :
@@ -88,6 +124,7 @@ namespace Cinderport
                         "     /     Level " + (build.Level+1) + "\n" + effect,
                         "Spend " + build.Price + " XP",()=> {
                             bool success=game.Train(stat);
+                            if(success) sound.PlayOneShot(BossArt.Synth("chime"),.55f);
                             LevelUp(close,id,success ? "Level " + build.Level + "     /     " + StatNames[id] +
                                 " increased. Progress saved." : "Could not level up.");
                         },cancel);
@@ -98,7 +135,9 @@ namespace Cinderport
                 Label(frame,after,-4,y,82,38,18,capped ? Grey : Mint,TextAnchor.MiddleCenter,true);
                 Label(frame,Benefits[i],220,y,325,44,17,Cream,TextAnchor.MiddleLeft);
             }
-            ActionButton(frame,"Back",0,-246,210,close,false,43);
+            bool track=!here && light!=null && game.Area<=0 && !build.Maxed;
+            if(track) ActionButton(frame,"Track waylight",-124,-246,229,()=>TrackLight(light),true,43);
+            ActionButton(frame,"Back",track ? 124 : 0,-246,210,close,false,43);
             Select(selected);
         }
 
@@ -121,6 +160,7 @@ namespace Cinderport
         Gauge hp, mp, stamina;
         TMP_Text levelLabel, goldLabel, experienceLabel;
         int shownGold, shownLevel, shownExperience;
+        bool shownLight, shownLevelKey;
 
         Gauge Meter(Transform parent, string name, float y, Color color)
         {
@@ -176,12 +216,15 @@ namespace Cinderport
                 goldLabel.text = cash + " G";
                 shownGold = cash;
             }
-            if (shownLevel != build.Level || shownExperience != build.experience)
+            bool near=build.Ready && game.CanLevelHere;
+            bool shortcut=HarborSettings.CanShortcut && !HarborSettings.UsingPad;
+            if (shownLevel != build.Level || shownExperience != build.experience || shownLight!=near || shownLevelKey!=shortcut)
             {
+                shownLight=near;
+                shownLevelKey=shortcut;
                 levelLabel.text = "Lv. " + build.Level;
-                experienceLabel.text = build.Maxed ? "MAX" : build.Ready ?
-                    (HarborSettings.CanShortcut ? "[ C ] Level up" : "Level up!") :
-                    build.experience + " / " + build.Price + " XP";
+                experienceLabel.text = build.Maxed ? "MAX" : !build.Ready ? build.experience + " / " + build.Price + " XP" :
+                    near ? shortcut ? "[ C ] Level up" : "Level up!" : "XP ready";
                 experienceLabel.color = build.Ready ? Gold : Mint;
                 shownLevel = build.Level;
                 shownExperience = build.experience;

@@ -11,17 +11,121 @@ namespace Cinderport
         public int stage;
         public int forgeRank;
 
+        // Existing saves and free exploration start outside the story prologue.
+        // A bit belongs to a particular signal, resident or herald, never to an array index in a scene.
+        public bool journey, mended, letter, chart, sawStorm, lens, trained, songReturned;
+        public int signals, met, metTown, heralds, chests, districts, wish, favors;
+        public bool passportReward;
+        public const int DistrictCount = 11;
+        public bool Visited(int id) => (uint)id < DistrictCount && (districts & (1<<id)) != 0;
+        public int VisitedCount => Count(districts);
+        public bool Discover(int id)
+        {
+            if ((uint)id>=DistrictCount || Visited(id)) return false;
+            districts |= 1<<id;
+            return true;
+        }
+        public const int Linn = 0, Orin = 1, Nessa = 2, Fen = 11, Grete = 16;
+        public const int Finch = 17, Doran = 44;
+        public const int FolkCount = 48;
+        public bool CanStamp => !passportReward && VisitedCount==DistrictCount;
+        public bool TryStamp()
+        {
+            if(!CanStamp) return false;
+            passportReward=true;
+            return true;
+        }
+        public bool FoldWish(int choice)
+        {
+            if (wish!=0 || choice<1 || choice>3) return false;
+            wish=choice;
+            return true;
+        }
+        public int Spare(SupplyPack bag,int kind)
+        {
+            int reserve=kind==2 ? (NeedsChart ? 2 : 0) :
+                NeedsSupplies ? (kind==0 ? 2 : kind==1 ? 1 : 0) : 0;
+            return Math.Max(0,bag.Count(kind)-reserve);
+        }
+        const int OldRoster=24;
+        const int Choir = (1 << 7) | (1 << 8) | (1 << 10) | (1 << 18);
+
+        public HarborProgress Copy() => (HarborProgress)MemberwiseClone();
+        public bool NeedsSupplies => journey && !mended;
+        public bool NeedsLetter => journey && !letter;
+        public bool NeedsChart => journey && !chart;
+        public bool NeedsPip => journey && chart && !sawStorm;
+        public bool NeedsLens => journey && stage == Shrine && !lens;
+        public bool Met(int id) => (uint)id < FolkCount && ((id < OldRoster ? met : metTown) & (1 << (id%OldRoster))) != 0;
+        public int People => Count(met)+Count(metTown);
+        public int Verses => Count(met & Choir);
+        public bool CanReturnSong => Verses == 4 && !songReturned;
+        public static bool CarriesVerse(int id) => (uint)id < OldRoster && (Choir & (1 << id)) != 0;
+
+        static int Count(int bits)
+        {
+            int n = 0;
+            while (bits > 0) { bits &= bits - 1; n++; }
+            return n;
+        }
+
+        // Material costs are paid only when the final dialogue choice is confirmed.
+        public void Meet(int id, SupplyPack bag)
+        {
+            if ((uint)id >= FolkCount) return;
+            if (id < OldRoster) met |= 1 << id;
+            else metTown |= 1 << (id-OldRoster);
+            if (id == Orin && NeedsSupplies && bag.wood >= 2 && bag.herbs >= 1)
+            {
+                bag.wood -= 2;
+                bag.herbs--;
+                bag.Add(3, 1);
+                mended = true;
+            }
+            if (id == Linn && !NeedsSupplies) letter = true;
+            if (id == Nessa && NeedsChart && letter && bag.ore >= 2)
+            {
+                bag.ore -= 2;
+                chart = true;
+            }
+            if (id == Fen && stage >= Shrine) lens = true;
+        }
+
+        public int SignalMask(int shore) => (signals >> (shore * 2)) & 3;
+        public bool Light(int shore, int relay)
+        {
+            if (!CanEnter(shore) || (uint)relay >= 2 || SignalMask(shore) != ((1 << relay) - 1))
+                return false;
+            signals |= 1 << (shore * 2 + relay);
+            return true;
+        }
+
+        public bool HeraldCleared(int id) => (uint)id < 4 && (heralds & (1 << id)) != 0;
+        public bool ClearHerald(int id)
+        {
+            if ((uint)id >= 4 || HeraldCleared(id)) return false;
+            heralds |= 1 << id;
+            return true;
+        }
+
         public int Price => 10 + forgeRank * 10;
         public int AttackBonus => forgeRank + (stage == Complete ? 1 : 0);
         public bool CanEnter(int index) =>
-            (index == 0 || index == 1) && (stage == index + Kiln || stage == Complete);
+            (index == 0 || index == 1) && (stage == index + Kiln || stage == Complete) &&
+            !(index == 1 && NeedsLens);
 
         public bool Valid => stage >= Commission && stage <= Complete &&
-                             forgeRank >= 0 && forgeRank <= MaxRank;
+                             forgeRank >= 0 && forgeRank <= MaxRank && (uint)signals <= 15 &&
+                             SignalMask(0) != 2 && SignalMask(1) != 2 && (uint)heralds <= 15 &&
+                             (uint)chests < 64 && (uint)met < (1 << OldRoster) && (uint)metTown < (1 << OldRoster) &&
+                             (uint)districts < (1<<DistrictCount) && (uint)wish <= 3 && (uint)favors < 16 &&
+                             (!passportReward || VisitedCount == DistrictCount) &&
+                             (!journey || (!letter || mended) &&
+                             (!chart || letter) && (!sawStorm || chart) && (stage == Commission || sawStorm) && (stage < Collect || lens));
 
         public int TalkToCaptain()
         {
-            if (stage == Commission) { stage = Kiln; return 10; }
+            if (stage == Commission && !NeedsChart && !NeedsPip) { stage = Kiln; return 10; }
             if (stage == Collect) { stage = Complete; return 30; }
             return 0;
         }

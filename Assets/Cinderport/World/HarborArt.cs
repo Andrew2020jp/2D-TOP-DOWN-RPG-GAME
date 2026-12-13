@@ -41,16 +41,28 @@ namespace Cinderport
             return Sheets[name] = tex;
         }
 
-        static Sprite Slice(string name, int id, RectInt rect, float height, float pivot = 0)
+        static Sprite Slice(string name, int id, RectInt rect, float height, float pivot = 0, float pivotX = .5f)
         {
             string key = name + id;
             if (Sprites.TryGetValue(key, out var cached) && cached) return cached;
             var tex = Sheet(name);
             var uv = new Rect(rect.x, tex.height - rect.yMax, rect.width, rect.height);
-            var sprite = Sprite.Create(tex, uv, new Vector2(.5f, pivot), rect.height / height, 0, SpriteMeshType.FullRect);
+            var sprite = Sprite.Create(tex, uv, new Vector2(pivotX, pivot), rect.height / height, 0, SpriteMeshType.FullRect);
             sprite.name = key;
             return Sprites[key] = sprite;
         }
+
+        internal static Sprite TravelerFrame(int id, RectInt rect, int centre, int sole)
+        {
+            // A single pixel density across all poses keeps the head size steady.
+            const float pixelsPerUnit = 224f;
+            return Slice("Traveler", id, rect, rect.height / pixelsPerUnit,
+                (rect.yMax - sole + .44f * pixelsPerUnit) / rect.height,
+                (centre - rect.x) / (float)rect.width);
+        }
+
+        // The two distinct pupils and the narrow bridge between them on Rusk's face.
+        internal static Sprite OpenEyes => Slice("Hillfolk",12,new RectInt(894,512,42,9),1,.5f);
 
         public static Sprite Full(string name)
         {
@@ -59,6 +71,62 @@ namespace Cinderport
         }
         public static Sprite Citizen(int id, bool greet = false) =>
             Slice(greet ? "Greetings" : "Citizens", id, Citizens[id], id == 1 ? 1.02f : id == 0 ? 1.28f : 1.16f);
+        // The sheets have square cells. Some rows sit a little lower in their
+        // cell, so align boots to an individual baseline before drawing a portrait.
+        public static Sprite Resident(int id)
+        {
+            int cell = id % 12, row = cell / 4;
+            if(id>=24)
+            {
+                int y=id<36 ? row==0?359:row==1?717:1065 : row==0?355:row==1?700:1058;
+                int h=id<36 ? 329 : 323;
+                return Slice(id<36?"Dockfolk":"Hillfolk",cell,new RectInt(cell%4*362+8,y-h,346,h),
+                    id==33 || id==45 ? 1.12f : 1.37f);
+            }
+            int bottom = id < 12 ? (row == 0 ? 330 : row == 1 ? 689 : 1052) :
+                (row == 0 ? 361 : row == 1 ? 701 : 1055);
+            int height = id < 12 ? 301 : 322;
+            return Slice(id < 12 ? "Woodfolk" : "Seafolk", cell,
+                new RectInt((cell % 4) * 362 + 12, bottom - height, 338, height),
+                id == 7 || id == 17 ? 1.08f : 1.29f);
+        }
+
+        static readonly RectInt[] TrailArt = {
+            new RectInt(44,0,287,344), new RectInt(374,8,328,334),
+            new RectInt(735,1,338,351), new RectInt(1091,51,312,296),
+            new RectInt(55,375,275,325), new RectInt(403,376,280,326),
+            new RectInt(747,363,295,334), new RectInt(1113,372,283,325),
+            new RectInt(58,808,273,246), new RectInt(412,758,275,295),
+            new RectInt(740,753,287,300), new RectInt(1103,722,293,331)
+        };
+        public static Sprite Trail(int id) => Slice("Waystones",id,TrailArt[id],1,id < 4 ? .5f : 0);
+
+        static readonly RectInt[] Supplies = {
+            new RectInt(55,55,325,321), new RectInt(450,39,337,339), new RectInt(862,45,339,332),
+            new RectInt(72,419,293,380), new RectInt(455,418,330,379), new RectInt(855,473,355,294),
+            new RectInt(32,839,370,375), new RectInt(450,820,335,392), new RectInt(850,830,360,385)
+        };
+        public static Sprite Supply(int kind) => Slice("Supplies",kind,Supplies[kind],1);
+
+        static readonly RectInt[] DistrictArt = {
+            new RectInt(24,15,382,394), new RectInt(432,15,390,394), new RectInt(848,16,383,393),
+            new RectInt(23,419,383,384), new RectInt(436,418,377,385), new RectInt(836,428,405,375),
+            new RectInt(12,836,394,383), new RectInt(430,807,389,416), new RectInt(837,833,407,391)
+        };
+        static readonly RectInt[] MarketArt = {
+            new RectInt(22,31,326,314), new RectInt(381,22,326,323), new RectInt(745,21,325,324),new RectInt(1114,15,316,336),
+            new RectInt(25,372,325,320), new RectInt(373,397,335,293),new RectInt(730,390,343,309),new RectInt(1097,422,337,263),
+            new RectInt(25,795,312,245),new RectInt(413,719,260,348),new RectInt(736,721,342,344),new RectInt(1095,735,343,326)
+        };
+        public static Sprite Room(int id)
+        {
+            var sheet=Sheet("Rooms");
+            int w=sheet.width/2,h=sheet.height/2;
+            return Slice("Rooms",id,new RectInt(id%2*w+2,id/2*h+2,w-4,h-4),1,.5f);
+        }
+        public static Sprite Building(int id) => id<0 ? House(-1-id) : Slice("Districts",id,DistrictArt[id],1);
+        public static Sprite Market(int id) => Slice("Market",id,MarketArt[id],1);
+
         public static Sprite House(int id) => Slice("Houses", id, Houses[id], 1);
         public static Sprite Prop(int id) => Slice("Wharf", id, Props[id], 1);
         public static Sprite[] Frames(int boss)

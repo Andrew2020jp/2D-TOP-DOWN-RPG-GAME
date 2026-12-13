@@ -9,7 +9,7 @@ namespace Cinderport
 {
     public sealed partial class HarborUI : MonoBehaviour
     {
-        enum Page { None, Main, Play, Pause, Equipment, Settings, Dialog, Journal, Level, Confirm, Victory, Loading }
+        enum Page { None, Main, Play, Pause, Equipment, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Music, Pack, Waylight }
         Page page;
         HarborGame game => HarborGame.Instance;
         int changedAt, talkId, line;
@@ -21,6 +21,8 @@ namespace Cinderport
 
         internal void Clear()
         {
+            drill = 0;
+            prompt=objective=bossName=hint=toast=null;
             page=Page.None;
             buttons.Clear();
             focus=0;
@@ -43,8 +45,8 @@ namespace Cinderport
             }
             Time.timeScale=game.InMenu || next==Page.Play || next==Page.Loading ? 1 : 0;
             game.SuppressInput();
-            if(game.InMenu) Backdrop();
-            if(next!=Page.Main && next!=Page.Play)
+            if(game.InMenu && next!=Page.Story) Backdrop();
+            if(next!=Page.Main && next!=Page.Play && next!=Page.Story)
                 Fill(root,Hex(0x060c20,next==Page.Loading?1:.69f),true);
         }
 
@@ -54,7 +56,9 @@ namespace Cinderport
             if (game.Busy || Time.frameCount<=changedAt || page==Page.None || page==Page.Loading) return;
             var pad=Gamepad.current;
             bool escape=Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
-            bool journal=Input.GetKeyDown(KeyCode.Tab) || (pad!=null && pad.selectButton.wasPressedThisFrame);
+            bool journal=Input.GetKeyDown(KeyCode.Tab);
+            if(page==Page.Story) AnimateStory();
+            if(page==Page.Main) AnimateTitle();
             bool level=HarborSettings.LevelShortcut;
             if(page==Page.Play)
             {
@@ -63,21 +67,33 @@ namespace Cinderport
                 UpdateHud();
                 if(game.World && game.World.Boss && game.World.Boss.IsDefeated) return;
                 if(escape) { Pause(); return; }
+                if(HarborSettings.Atlas) { OpenAtlas(Play); return; }
                 if(journal) { Journal(); return; }
                 if(level) { LevelUp(Play); return; }
                 if(HarborSettings.Equipment) { Equipment(Play); return; }
-                if(game.World && HarborSettings.Interact) game.Interact(game.World.Nearby);
+                if(HarborSettings.BagShortcut) { Pack(Play); return; }
+                if(game.World && HarborSettings.Interact)
+                {
+                    int action=game.World.Nearby;
+                    var light=game.World.LightFor(action);
+                    if(drill>0) StopDrill();
+                    else if(light!=null) WaylightMenu(light);
+                    else game.Interact(action);
+                }
                 return;
             }
             if(page==Page.Settings && Listen(escape || (pad!=null && pad.buttonEast.wasPressedThisFrame))) return;
             if(escape || (journal && page==Page.Journal) || (level && page==Page.Level) ||
                (page==Page.Equipment && HarborSettings.Equipment) ||
+               (page==Page.Map && HarborSettings.Atlas) ||
+               (page==Page.Pack && HarborSettings.BagShortcut) ||
                (page!=Page.Dialog && pad!=null && pad.buttonEast.wasPressedThisFrame))
             {
                 back?.Invoke();
                 return;
             }
-            if(page==Page.Dialog && HarborSettings.Interact) { advance?.Invoke(); return; }
+            if((page==Page.Story && !HarborSettings.UsingPad && HarborSettings.Interact) ||
+                (page==Page.Dialog && HarborSettings.Interact)) { advance?.Invoke(); return; }
             if(buttons.Count==0) return;
             var evt=EventSystem.current;
             if(evt && evt.currentSelectedGameObject)
@@ -95,45 +111,15 @@ namespace Cinderport
                     pad.leftStick.down.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame;
             }
             if(previous != next) Select(focus+(next ? 1 : -1));
-            if(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) ||
+            if((page==Page.Waylight && !HarborSettings.UsingPad && HarborSettings.Interact) ||
+                Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) ||
                 (pad!=null && pad.buttonSouth.wasPressedThisFrame)) buttons[focus].onClick.Invoke();
-        }
-
-        internal void Main()
-        {
-            Begin(Page.Main);
-            var column=Box(root,"Title",-327,0,510,640);
-            Panel(column,-165,219,87,2,Gold);Panel(column,165,219,87,2,Gold);
-            Label(column,"2D   TOP   DOWN   RPG",0,219,235,32,18,Cream,TextAnchor.MiddleCenter,true);
-            Panel(column,0,149,500,80,Color.white,Wordmark());
-            bool saved=game.LastSave!=null;
-            float y=saved?53:25;
-            if(saved)
-            {
-                ActionButton(column,"Continue",0,y,312,()=>game.Continue(),true,54);
-                y-=65;
-            }
-            ActionButton(column,"Visit Cinderport",0,y,312,()=>{
-                if(game.LastSave==null) game.StartNew(true);
-                else if(game.LastSave.scene==HarborWorld.Names[0]) game.Continue(true);
-                else Confirm("Sail to Cinderport?", "Keep your equipment and gold. Your checkpoint will move to the port.",
-                    "Sail",()=>game.Continue(true),Main);
-            },!saved,54);
-            ActionButton(column,"New Game",0,y-65,312,()=>{
-                if(game.LastSave==null) game.StartNew(false);
-                else Confirm("Start a new game?", "This replaces your current save, including Cinderport progress.",
-                    "Start over",()=>game.StartNew(false),Main);
-            },false,54);
-            ActionButton(column,"Settings",0,y-130,312,()=>Settings(0),false,54);
-            ActionButton(column,"Quit",0,y-195,312,()=>Application.Quit(),false,54);
-            if(saved) Label(column,"Last save   /   "+game.LastSave.scene,0,-269,470,34,17,Grey);
-            Select(0);
         }
 
         internal void Loading(string name)
         {
             Begin(Page.Loading);
-            Label(root,name,0,8,900,70,35,Cream,TextAnchor.MiddleCenter,true);
+            Label(root,HarborPlaces.Name(name),0,8,900,70,35,Cream,TextAnchor.MiddleCenter,true);
             Panel(root,0,-39,118,3,Gold);
         }
 
@@ -153,11 +139,11 @@ namespace Cinderport
             Begin(Page.Play);
             var world=game.World;
             BuildVitals();
-            if(game.Area<=0)
+            if(!game.InArena)
             {
                 if(world)
                 {
-                    prompt=HudText(0,-207,380,40,18,Cream);
+                    prompt=HudText(0,-207,448,40,18,Cream);
                     prompt.transform.parent.gameObject.SetActive(false);
                 }
                 objective=HudText(0,315,498,44,17,Cream);
@@ -177,6 +163,8 @@ namespace Cinderport
             toast=HudText(0,-149,620,40,19,Mint);
             toast.transform.parent.gameObject.SetActive(false);
             toastEnd=0;
+            if(game.Area<0) BuildFieldCompass(); else BuildCompass();
+            BuildJourneyHud();
             UpdateHud();
         }
 
@@ -190,26 +178,27 @@ namespace Cinderport
         void UpdateHud()
         {
             UpdateVitals();
+            if(game.Area<0) UpdateFieldCompass(); else UpdateCompass();
+            UpdateJourneyHud();
             var world=game.World;
             if(toast) toast.transform.parent.gameObject.SetActive(Time.unscaledTime<toastEnd);
             if(prompt && world)
             {
                 int near=world.Nearby;
-                prompt.transform.parent.gameObject.SetActive(near>=0);
-                if(near>=0)
+                bool canInteract = near>=0 && drill==0;
+                prompt.transform.parent.gameObject.SetActive(canInteract);
+                if(canInteract && (near!=shownNearby || HarborSettings.UsingPad!=shownPad || shownObjective!=game.Objective))
                 {
-                    string action=near==6 ? (game.Area==0?"Sail to the forest":"Sail to Cinderport") :
-                        near<4 ? "Talk to "+HarborLore.Name(near) :
-                        (game.Progress.CanEnter(near-4)?"Enter ":"Sealed  /  ")+HarborWorld.Names[near-3];
-                    prompt.text="[ "+(HarborSettings.UsingPad ? "B" : HarborSettings.KeyName(8))+" ]    "+action;
+                    shownNearby=near; shownPad=HarborSettings.UsingPad; shownObjective=game.Objective;
+                    string action=NearbyAction(near);
+                    prompt.text="[ "+HarborSettings.UseHint+" ]    "+action;
                 }
             }
             if(objective)
             {
-                objective.transform.parent.gameObject.SetActive(HarborSettings.ShowHints && (game.Area==0 || game.SceneName==HarborGame.Home));
-                objective.text=game.Area==0 ? HarborLore.Objective(game.Progress.stage)
-                    : HarborSettings.UsingPad ? "Ferry near spawn    /    View  Journal    /    Start  Pause" :
-                    "Ferry near spawn    /    Tab  Journal    /    Esc  Pause";
+                bool show = HarborSettings.ShowHints && (world || game.Area>=0);
+                objective.transform.parent.gameObject.SetActive(show);
+                if(show) objective.text=world && world.Inside ? HarborWorld.RoomNames[world.RoomIndex]+"     /     Exit south" : game.Objective;
             }
             if(bossName && world && world.Boss)
             {
@@ -223,65 +212,16 @@ namespace Cinderport
 
         internal void Notify(string message)
         {
-            if(!toast) return;
+            if(!toast || (message==game.Objective && objective && HarborSettings.ShowHints)) return;
             toast.text=message;
             toastEnd=Time.unscaledTime+3;
             toast.transform.parent.gameObject.SetActive(true);
         }
 
-        void Pause()
-        {
-            Begin(Page.Pause,Play);
-            bool travel=game.Area>=0;
-            var panel=Frame(root,0,0,440,travel?648:592);
-            Label(panel,"Paused",0,travel?260:232,375,64,36,Gold,TextAnchor.MiddleCenter,true);
-            float y=travel?192:164;
-            ActionButton(panel,"Resume",0,y,330,Play,true);
-            y-=59;
-            ActionButton(panel,game.Growth.Ready ? "Level up    /    Ready" : "Level up    /    Lv. "+game.Growth.Level,
-                0,y,330,()=>LevelUp(Pause),game.Growth.Ready);
-            string equipment = HarborSettings.UsingPad ? "Equipment" : "Equipment    /    " + HarborSettings.KeyName(10);
-            ActionButton(panel,equipment,0,y-59,330,()=>Equipment(Pause));
-            y-=59;
-            ActionButton(panel,"Quest journal",0,y-59,330,Journal);
-            ActionButton(panel,"Settings",0,y-118,330,()=>Settings(0));
-            ActionButton(panel,"Save game",0,y-177,330,()=>{
-                game.Save(); Play(); Notify(game.Area>0?"Saved. Continue from Cinderport.":"Game saved.");
-            });
-            if(travel)
-            {
-                bool inFight=game.Area>0;
-                ActionButton(panel,inFight?"Retreat to Cinderport":"Return to forest",0,y-236,330,
-                    ()=>game.Travel(inFight?HarborWorld.Names[0]:HarborGame.Home));
-                y-=59;
-            }
-            ActionButton(panel,"Save and leave",0,y-236,330,game.QuitToMenu);
-            Select(0);
-        }
-
-        void Journal()
-        {
-            Action close=page==Page.Pause?(Action)Pause:Play;
-            Begin(Page.Journal,close);
-            var card=Frame(root,0,0,685,510);
-            Label(card,"The harbor beacon",0,187,600,58,34,Gold,TextAnchor.MiddleCenter,true);
-            int current=game.Progress.stage;
-            for(int i=0;i<4;i++)
-            {
-                float y=111-i*49;
-                Label(card,i<current?"Done":i==current?"Next":"--",-232,y,83,32,17,i<=current?Mint:Grey,TextAnchor.MiddleLeft,true);
-                Label(card,HarborLore.Objective(i),38,y,466,40,18,i==current?Cream:Grey,TextAnchor.MiddleLeft);
-            }
-            Label(card,"Forge   "+game.Progress.forgeRank+" / "+HarborProgress.MaxRank+
-                "       |       Harbor damage bonus   +"+game.Progress.AttackBonus,0,-102,580,38,18,Mint);
-            ActionButton(card,"Back",0,-177,212,close,true);
-            Select(0);
-        }
-
         internal void Talk(int npc)
         {
             talkId=npc;
-            lines=HarborLore.Talk(npc,game.Progress.stage);
+            lines=StoryLines(npc);
             line=0;
             Dialogue();
         }
@@ -290,25 +230,29 @@ namespace Cinderport
         {
             Begin(Page.Dialog,Play);
             var frame=Frame(root,0,-151,840,304);
-            var image=Panel(frame,-309,12,128,160,Color.white,HarborArt.Citizen(talkId,true));
+            bool extra=HarborPeople.Local(talkId);
+            int person = talkId-HarborPeople.First;
+            var image=Panel(frame,-309,12,128,160,Color.white,extra?HarborArt.Resident(person):HarborArt.Citizen(talkId,true));
             image.preserveAspect=true;
-            Label(frame,HarborLore.Name(talkId),76,93,562,43,27,Gold,TextAnchor.MiddleLeft,true);
-            Label(frame,HarborLore.Role(talkId),171,93,372,35,17,Mint,TextAnchor.MiddleRight);
+            HarborGaze.Portrait(image,extra ? person : HarborGaze.Citizen(talkId));
+            Label(frame,extra?HarborPeople.Name(person):HarborLore.Name(talkId),-60,93,290,43,27,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,extra?HarborPeople.Role(person):HarborLore.Role(talkId),222,93,270,35,17,Mint,TextAnchor.MiddleRight);
             Label(frame,lines[line],76,21,562,87,21,Cream,TextAnchor.MiddleLeft);
             bool end=line+1==lines.Length;
             string text="Next";
             if(end)
             {
                 var p=game.Progress;
-                text=talkId==0 && p.stage==0?"Accept charter":
+                text=extra ? LocalAction(person) :
+                    talkId==3 && p.NeedsPip?"Watch the bay":
+                    talkId==0 && p.stage==0 && !p.NeedsPip?"Accept charter":
                     talkId==0 && p.stage==3?"Collect bounty":
                     talkId==1 && p.forgeRank<HarborProgress.MaxRank?"Temper  /  "+p.Price+" gold":
                     talkId==2?"Rest for free":"Goodbye";
             }
             advance=()=>{
                 if(!end) { line++; Dialogue(); return; }
-                string message=game.Service(talkId);
-                Play(); Notify(message);
+                FinishConversation();
             };
             ActionButton(frame,"Leave",-117,-85,172,Play);
             string confirmKey = HarborSettings.UsingPad ? "B" : HarborSettings.KeyName(8);
@@ -326,7 +270,7 @@ namespace Cinderport
             string reward = gold == 0 ? "Rematch" : "+" + gold + " gold";
             if (xp > 0) reward += "    /    +" + xp + " XP";
             Label(card,reward+"    /    Game saved",0,42,554,44,23,Mint);
-            Label(card,HarborLore.Objective(game.Progress.stage),0,-14,565,58,20,Cream);
+            Label(card,game.Progress.NeedsLens ? "The lens is cracked. Take the ferry to Bell Ruins." : HarborLore.Objective(game.Progress.stage),0,-14,565,58,20,Cream);
             ActionButton(card,"Return to Cinderport",0,-105,330,go,true);
             Select(0);
         }

@@ -49083,7 +49083,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sceneToLoad: Scene kk
-  sceneTransitionName: ruinsEntry
+  sceneTransitionName: WaystoneToRuins
   exitSound: {fileID: 0}
 --- !u!61 &2084650913
 BoxCollider2D:

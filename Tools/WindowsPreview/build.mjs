@@ -48,6 +48,9 @@ function adapt(file, source) {
                 "private void Awake() { Cinderport.HarborGame.Bootstrap(); Cinderport.DesktopPlayer.Connect(); }");
             break;
         case "FlagRaiser.cs":
+            // The old player predates the serialized path flag. The Crystal Knight
+            // must still open the gates to Sunken Grove on a confirmed defeat.
+            replace("if (isSpecialPathBlockerBoss)", "if (isSpecialPathBlockerBoss || GetComponent<CrystalKnightAI>())");
             text = text.replace(/public (string bossId|bool isSpecialPathBlockerBoss)/g,"[System.NonSerialized] public $1");
             break;
         case "PlayerHealth.cs":
@@ -126,6 +129,9 @@ try {
     }
     for(const image of fs.readdirSync(path.join(assets,"StreamingAssets","Cinderport")))
         if(image.endsWith(".png")) copy("StreamingAssets/Cinderport/"+image);
+    fs.cpSync(path.join(assets,"StreamingAssets","Cinderport","Music"), path.join(streaming,"Music"), {
+        recursive:true, filter:source=>!source.endsWith(".meta")
+    });
     for(const image of ["slot_box","slot_outline","icon_heal","icon_lightning","icon_shield"])
         copy("Resources/SkillIcons/"+image+".png");
     for (const image of ["GoldGun", "GoldBullet"]) copy("Sprites/GoldGun/"+image+".png");
