@@ -15,7 +15,7 @@ namespace Cinderport
         internal static int GuestArt(int index) =>
             System.Array.FindIndex(HarborPeople.All, r=>r.name==WorkshopGuests[index].name);
         HarborNpcAnimator[] visitors;
-        Transform[] pendulums;
+        Transform[] pendulums,gears;
 
         void BuildWorkshop()
         {
@@ -59,12 +59,39 @@ namespace Cinderport
             Furnish("Clockwork samples",WorkshopArt.Shelf,-4.9f,-5.9f,.84f);
             Furnish("Spring winding table",WorkshopArt.Bench,11.7f,-4.55f,.87f);
             HarborArt.Place(transform,"Woven runner",WorkshopArt.Rug,new Vector2(-2,-2.93f),1,-1);
+            // The central aisle leads straight from the chapel door to Vela.
+            // Leave the west chest and ferry sign accessible from both sides.
+            Furnish("Regulator cabinet",WorkshopArt.Regulator,17.9f,.74f);
+            gears=new Transform[3];
+            for(int i=0;i<gears.Length;i++)
+            {
+                var axle=new Vector2(17.9f+(i-1)*1.25f,2.35f+(i==1?.75f:0));
+                gears[i]=HarborArt.Place(transform,"Brass wheel",WorkshopArt.Gear,axle,1,2).transform;
+            }
+            Glow(new Vector2(17.9f,2.8f),4,new Color(1,.54f,.24f,.54f));
+            Furnish("Clockmaker's library",WorkshopArt.Books,18.55f,-6.55f);
+            Furnish("Reading chair",WorkshopArt.Chair,15.15f,-3.45f);
+            Furnish("Reading chair",WorkshopArt.Chair,18.35f,-3.45f);
+            Furnish("Tea and letters",WorkshopArt.Tea,16.75f,-4.55f);
+            HarborArt.Place(transform,"Reading rug",WorkshopArt.Rug,new Vector2(16.75f,-5.24f),.72f,-1);
+            Furnish("Window fern",WorkshopArt.Fern,20,-2.4f);
+            Furnish("Ledger shelf",WorkshopArt.Books,-.85f,-6.68f,.86f);
+            Furnish("Tea tray",WorkshopArt.Tea,1.3f,-5.65f,.87f);
+            Furnish("Potted fern",WorkshopArt.Fern,-11,-1.3f);
+            Furnish("Potted fern",WorkshopArt.Fern,-7.1f,-6.45f,.86f);
+            Furnish("Potted fern",WorkshopArt.Fern,8.18f,2.28f,.85f);
+            Furnish("Upholstered seat",WorkshopArt.Chair,-10.8f,-5.96f);
+            Furnish("Watchmaker's manuals",WorkshopArt.Books,10.96f,-7.05f,.72f);
+            Furnish("Trailing fern",WorkshopArt.Fern,13.33f,-6.97f,.8f);
+            HarborArt.Place(transform,"Polishing mat",WorkshopArt.Mat,new Vector2(5.45f,-1.22f),1,-1);
             Glow(new Vector2(-3.9f,3.7f),3.5f,new Color(1,.62f,.28f,.58f));
             Glow(new Vector2(5,3.7f),3.5f,new Color(1,.62f,.28f,.58f));
         }
 
         void WorkshopTick(ref float best,ref int nearest)
         {
+            for(int i=0;i<gears.Length;i++)
+                gears[i].localRotation=Quaternion.Euler(0,0,i==1?15-Time.time*12:Time.time*12);
             for(int i=0;i<pendulums.Length;i++)
                 pendulums[i].localRotation=Quaternion.Euler(0,0,12*Mathf.Sin(Time.time*(3.1f+i*.25f)+i));
             for(int i=0;i<visitors.Length;i++)
@@ -154,6 +181,66 @@ namespace Cinderport
                 c.Box(x,22,5,10+i,7+i);c.Box(x,29,5,1,5);c.Box(x+6,22,4,8+i,3);
             }
             c.Trim(1,18,41);c.Trim(0,35,43);c.Clockface(21,29,7);
+        });
+        internal static readonly Sprite Gear=Draw(27,27,c=>{
+            c.Disc(13,13,11,0); c.Disc(13,13,10,4); c.Disc(13,13,8,2);
+            for(int i=0;i<12;i++)
+            {
+                float a=i*Mathf.PI/6;
+                for(int r=i%2==0?1:10;r<=12;r++){
+                    int x=13+Mathf.RoundToInt(r*Mathf.Cos(a)),y=13+Mathf.RoundToInt(r*Mathf.Sin(a));
+                    c.Box(x-1,y-1,3,3,4); c.Box(x,y,1,1,5);
+                }
+            }
+            c.Disc(13,13,4,1);c.Disc(13,13,3,5);c.Disc(13,13,1,2);
+        },.5f);
+        internal static readonly Sprite Regulator=Draw(75,59,c=>{
+            c.Box(2,0,71,56,0);c.Box(4,2,67,52,2);c.Box(7,9,61,43,1);c.Box(9,11,57,39,7);
+            for(int i=0;i<6;i++){
+                int x=12+i*10;
+                c.Box(x,12,2,38,8);c.Box(x,13,2,6+i%3*3,4);c.Box(x,13,1,5+i%3*3,5);
+            }
+            c.Trim(0,1,75);c.Trim(2,6,71);c.Trim(0,52,75);c.Trim(10,55,55);
+            for(int i=0;i<3;i++) c.Clockface(17+20*i,44,5);
+        });
+        internal static readonly Sprite Books=Draw(53,39,c=>{
+            c.Box(1,0,51,37,0);c.Box(3,1,47,35,2);c.Box(5,4,43,30,1);
+            for(int j=0;j<2;j++){
+                c.Trim(1,1+j*16,51);
+                for(int i=0;i<8;i++){
+                    int x=7+5*i,y=5+16*j,h=8+(i*3+j)%5;
+                    c.Box(x,y,4,h,new[]{8,10,3,7,11}[(i+2*j)%5]);
+                    c.Box(x,y+h-3,4,1,5);c.Box(x,y+1,4,1,4);
+                }
+            }
+            c.Trim(0,34,53);
+        });
+        internal static readonly Sprite Chair=Draw(23,30,c=>{
+            c.Box(2,0,4,10,1);c.Box(17,0,4,10,1);c.Box(2,7,19,19,0);
+            c.Disc(11,20,9,0);c.Disc(11,20,8,3);c.Disc(11,20,7,10);
+            c.Box(4,9,15,12,10);c.Box(4,10,15,4,11);c.Box(5,13,13,1,4);
+            c.Box(11,20,1,2,5);c.Trim(0,12,5);c.Trim(18,12,5);c.Trim(2,5,19);
+        });
+        internal static readonly Sprite Tea=Draw(29,22,c=>{
+            c.Box(4,0,3,10,1);c.Box(22,0,3,10,1);c.Box(1,5,27,12,0);
+            c.Box(2,8,25,8,3);c.Trim(0,4,29);c.Box(4,10,10,5,6);c.Box(5,12,7,1,3);
+            c.Disc(20,15,5,7);c.Disc(20,16,4,8);c.Box(18,19,5,2,5);
+            c.Box(13,17,4,2,9);c.Box(20,13,2,2,9);c.Box(12,9,4,3,6);
+        });
+        internal static readonly Sprite Fern=Draw(23,27,c=>{
+            c.Box(5,1,13,12,0);c.Box(6,2,11,9,2);c.Box(7,3,3,7,3);c.Trim(3,10,17);
+            for(int i=-2;i<=2;i++)
+                for(int j=0;j<=8;j++){
+                    int x=11+i*j/2,y=13+j-Mathf.Abs(i)*j*j/15;
+                    c.Disc(x,y,2,7);c.Disc(x,y+1,1,8);c.Box(x,y+1,1,1,9);
+                }
+        });
+        internal static readonly Sprite Mat=Draw(76,32,c=>{
+            c.Box(0,0,76,32,1);c.Box(1,1,74,30,4);c.Box(2,2,72,28,7);c.Box(4,4,68,24,8);
+            c.Box(5,5,66,22,7);
+            for(int i=0;i<3;i++){
+                c.Disc(17+i*21,16,8,8);c.Disc(17+i*21,16,6,7);c.Disc(17+i*21,16,2,5);
+            }
         });
         internal static readonly Sprite Rug=Draw(122,52,c=>{
             c.Box(2,0,118,52,1);c.Box(3,1,116,50,4);c.Box(4,2,114,48,10);c.Box(7,5,108,42,11);

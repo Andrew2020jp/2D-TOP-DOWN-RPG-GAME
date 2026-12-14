@@ -106,6 +106,13 @@ namespace Cinderport
                         string.IsNullOrEmpty(role) ? "Local Traveler" : role, "LOCAL", world.LocalPoint(id), icoNpc, Hex(0xffe096)));
                 }
             }
+            if (world && game.SceneName == HarborPlaces.ClockHouse)
+                for (int i=0; i<HarborWorld.WorkshopGuests.Length; i++)
+                {
+                    var guest=HarborWorld.WorkshopGuests[i];
+                    fieldPois.Add(new FieldPoi(PoiNpc, "visitor:"+guest.name, guest.name,
+                        HarborPeople.Role(HarborWorld.GuestArt(i)), "VISITOR", guest.foot, icoNpc, Hex(0xffe096)));
+                }
             int exitIdx = 0, randIdx = 0;
             foreach (var ex in FindObjectsOfType<AreaExit>())
             {
