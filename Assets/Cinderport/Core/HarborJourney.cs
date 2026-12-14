@@ -10,6 +10,7 @@ namespace Cinderport
         // Windows player some of the newer original exits have no destination.
         internal bool Cross(string destination, string entrance, AreaExit portal = null)
         {
+            destination = HarborPlaces.Name(destination);
             if (portal)
             {
                 // The waylight menu pauses time, so the normal walk-on trigger
@@ -18,7 +19,7 @@ namespace Cinderport
             }
             else if (Blocked) return false;
             if (!PlayerHealth.Instance || PlayerHealth.Instance.isDead) return false;
-            if (string.IsNullOrEmpty(destination) || !Application.CanStreamedLevelBeLoaded(destination))
+            if (string.IsNullOrEmpty(destination) || !HarborPlaces.CanLoad(destination))
             {
                 ui.Notify("This passage is closed in this build. Take another route.");
                 return false;
@@ -45,7 +46,7 @@ namespace Cinderport
         {
             yield return new WaitForSeconds(.65f);
             ui.Loading(destination);
-            SceneManager.LoadSceneAsync(destination);
+            SceneManager.LoadSceneAsync(HarborPlaces.BuildName(destination));
         }
 
         internal void Sail(string scene)

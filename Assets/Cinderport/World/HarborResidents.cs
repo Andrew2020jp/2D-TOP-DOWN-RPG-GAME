@@ -20,12 +20,12 @@ namespace Cinderport
 
         void BuildField()
         {
-            field = SceneManager.GetActiveScene().name;
+            field = HarborPlaces.Name(SceneManager.GetActiveScene().name);
             foreach (var trigger in FindObjectsOfType<AreaExit>())
             {
                 var box = trigger.GetComponent<Collider2D>();
                 if (box && !string.IsNullOrEmpty(trigger.Destination) &&
-                    Application.CanStreamedLevelBeLoaded(trigger.Destination))
+                    HarborPlaces.CanLoad(trigger.Destination))
                     exits[trigger.Destination] = Approach(field,trigger.Destination,box.bounds.center);
             }
             var maze = FindObjectOfType<ToRandomScene>();
@@ -72,7 +72,7 @@ namespace Cinderport
 #if CINDERPORT_DESKTOP_PREVIEW
                 // The archived player predates the authored NPCs hierarchy.
                 var resident = HarborPeople.All[i];
-                if (!residents && (resident.scene == scene || (i == 7 && scene == "Scene Maze 2")))
+                if (!residents && (resident.scene == scene || (i == 7 && scene == HarborPlaces.ThornMaze)))
                     folk[i] = HarborArt.Place(transform,resident.name,HarborArt.Resident(i),resident.point,1,area < 0 ? 2 : -5);
 #endif
                 if (!folk[i]) continue;
@@ -146,7 +146,7 @@ namespace Cinderport
         {
             name=HarborPlaces.Name(destination);
             if (exits.TryGetValue(destination,out pos)) return true;
-            if (hasRandom && destination == "Scene Maze 1") { pos=randomExit; return true; }
+            if (hasRandom && destination == HarborPlaces.IvyMaze) { pos=randomExit; return true; }
             return false;
         }
 
@@ -194,7 +194,7 @@ namespace Cinderport
             if (HasFerry && !p.NeedsChart) return Sign(out position,out label);
             switch (field)
             {
-                case "Scene tp": return GuideExit(p.NeedsLens ? HarborPeople.Ruins : HarborGame.Home,out position,out label);
+                case HarborPlaces.WaystoneHall: return GuideExit(p.NeedsLens ? HarborPeople.Ruins : HarborGame.Home,out position,out label);
                 case HarborPeople.Yard: return GuideExit(p.NeedsChart?HarborPeople.Ruins:HarborPeople.House,out position,out label);
                 case HarborPeople.House: return GuideExit(HarborPeople.Yard,out position,out label);
                 case HarborPeople.Ruins: return GuideExit(HarborGame.Home,out position,out label);

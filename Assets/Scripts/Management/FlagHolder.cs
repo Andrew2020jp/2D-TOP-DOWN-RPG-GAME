@@ -77,7 +77,7 @@ public class FlagHolder : MonoBehaviour
                 bossDefeatTimestamps[ids[i]] = Time.realtimeSinceStartup - limit + Mathf.Min(limit, remaining[i]);
     }
 
-    // The Managers prefab that survives from Scene1 has an empty list, and a save
+    // The Managers prefab that survives from Lantern Wood has an empty list, and a save
     // is restored before the keeps load. Track the original keeps from the start
     // with the cooldowns set in their scenes.
     private static readonly (string id, float seconds)[] DefaultCooldowns =

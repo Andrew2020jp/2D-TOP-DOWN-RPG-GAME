@@ -33,14 +33,14 @@ namespace Cinderport
         // Spots were checked against the walkable survey of each map and kept at least
         // ~1.8 units from residents, chests, ferry signs and gates.
         static readonly Patch[] Patches = {
-            // Lantern Wood (Scene1). Hero starts near (-1.88,-0.66).
+            // Lantern Wood. Hero starts near (-1.88,-0.66).
             new Patch(HarborGame.Home, 0, -.55f, -.25f),   // 0  first wood, 1.4 from spawn
             new Patch(HarborGame.Home, 0, 2.6f, -1.4f),    // 1
             new Patch(HarborGame.Home, 0, -3.9f, 2.6f),    // 2  on the way to Orin
             new Patch(HarborGame.Home, 1, .9f, -2.4f),     // 3
             new Patch(HarborGame.Home, 1, 2.9f, 2f),       // 4
             new Patch(HarborGame.Home, 2, 7.6f, -5.6f),    // 5
-            // Eastwatch (Scene2): ore between the west entry and Nessa.
+            // Eastwatch: ore between the west entry and Nessa.
             new Patch(HarborPeople.Crossing, 2, -13.2f, -1.8f), // 6
             new Patch(HarborPeople.Crossing, 2, -12.3f, 2.8f),  // 7
             new Patch(HarborPeople.Crossing, 2, -7.6f, -2.1f),  // 8

@@ -41,7 +41,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
     public GameObject player;
 
     const string HEALTH_SLIDER_TEXT = "Health Slider";
-    public string TOWN_TEXT = "Scene1";
+    public string TOWN_TEXT = Cinderport.HarborPlaces.LanternWood;
     readonly int DEATH_HASH = Animator.StringToHash("Death");
 
     protected override void Awake()
@@ -155,7 +155,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
         yield return new WaitForSeconds(2f);
         if (Cinderport.HarborGame.Respawn()) { Destroy(gameObject); yield break; }
         Destroy(gameObject);
-        SceneManager.LoadScene(TOWN_TEXT);
+        SceneManager.LoadScene(Cinderport.HarborPlaces.BuildName(TOWN_TEXT));
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 

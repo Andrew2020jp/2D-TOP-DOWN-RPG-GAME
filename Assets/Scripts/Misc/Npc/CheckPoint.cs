@@ -18,7 +18,7 @@ public class CheckPoint : MonoBehaviour
         if (other.CompareTag("Player") && newTown != null)
         {
             //PlayerHealth.Instance.TOWN_TEXT = newTown;
-            newTown = SceneManager.GetActiveScene().name;
+            newTown = Cinderport.HarborPlaces.Name(SceneManager.GetActiveScene().name);
             PlayerHealth.Instance.TOWN_TEXT = newTown;
             Debug.Log("Town_text is updated to: " + newTown);
         }

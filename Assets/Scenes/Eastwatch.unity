@@ -20505,7 +20505,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene tp
+  sceneToLoad: Waystone Hall
   sceneTransitionName: ruinsTpEntry2
   exitSound: {fileID: 0}
 --- !u!61 &1503169174
@@ -20580,7 +20580,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -3961220008385022935, guid: 43d4e803988ad92459cc77791b1ae93f, type: 3}
       propertyPath: newTown
-      value: Scene2
+      value: Eastwatch
       objectReference: {fileID: 0}
     - target: {fileID: 957835470220830500, guid: 43d4e803988ad92459cc77791b1ae93f, type: 3}
       propertyPath: m_Name
@@ -25814,7 +25814,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene3
+  sceneToLoad: Sunken Grove
   sceneTransitionName: 3Entry-1
   exitSound: {fileID: 0}
 --- !u!61 &1584275856
@@ -25926,8 +25926,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   scenesToLoad:
-  - Scene Maze 1
-  - Scene Maze 2
+  - Ivy Maze
+  - Thorn Maze
   sceneTransitionNames:
   - 2Exit1
   - 2Exit2
@@ -35040,7 +35040,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene1
+  sceneToLoad: Lantern Wood
   sceneTransitionName: EEntry
   exitSound: {fileID: 0}
 --- !u!1001 &4211220084834980682

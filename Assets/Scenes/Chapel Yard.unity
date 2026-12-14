@@ -15163,7 +15163,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene House
+  sceneToLoad: Clock House
   sceneTransitionName: HEntry
 --- !u!61 &1348458106
 BoxCollider2D:
@@ -15257,7 +15257,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene Boss-Andrew
+  sceneToLoad: Ghost Court
   sceneTransitionName: Boss Andrew
 --- !u!61 &1443520254
 BoxCollider2D:
@@ -31945,7 +31945,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene kk
+  sceneToLoad: Bell Ruins
   sceneTransitionName: Basement Exit
 --- !u!114 &5613663169614400231
 MonoBehaviour:

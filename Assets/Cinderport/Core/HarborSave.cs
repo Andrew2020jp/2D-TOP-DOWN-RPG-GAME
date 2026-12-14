@@ -41,6 +41,8 @@ namespace Cinderport
             {
                 var data = JsonUtility.FromJson<HarborSave>(json);
                 if (data == null) return null;
+                data.scene = HarborPlaces.Name(data.scene);
+                data.checkpoint = HarborPlaces.Name(data.checkpoint);
                 if (data.version == 1)
                 {
                     data.growth = new HeroGrowth();

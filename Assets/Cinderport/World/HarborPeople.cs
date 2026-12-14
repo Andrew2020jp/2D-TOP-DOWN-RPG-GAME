@@ -6,7 +6,7 @@ namespace Cinderport
     internal static class HarborPeople
     {
         internal const int First = 10;
-        internal const string Ruins = "Scene kk", Yard = "Scene Basement", House = "Scene House", Crossing = "Scene2";
+        internal const string Ruins = HarborPlaces.BellRuins, Yard = HarborPlaces.ChapelYard, House = HarborPlaces.ClockHouse, Crossing = HarborPlaces.Eastwatch;
         internal static bool Local(int action) => (uint)(action - First) < HarborProgress.FolkCount;
 
         internal readonly struct Resident
@@ -21,16 +21,16 @@ namespace Cinderport
         }
 
         internal static readonly Resident[] All = {
-            new Resident("Linn", "Forest courier", "Scene1", 1.62f, .65f,
+            new Resident("Linn", "Forest courier", HarborPlaces.LanternWood, 1.62f, .65f,
                 "There's salt in the folds of this letter. I ran all the way from the coast with it.",
                 "Mara sent a reply. Two words on a scrap of sailcloth. 'All home.'"),
-            new Resident("Orin", "Pond ferryman", "Scene1", -6.05f, 1.8f,
+            new Resident("Orin", "Pond ferryman", HarborPlaces.LanternWood, -6.05f, 1.8f,
                 "Follow the shore lights. My brother rows the long crossing from the eastern woods.",
                 "I lent the Gull my spare oar. She brought it back wrapped in a brand new sail."),
             new Resident("Nessa", "Cartographer", Crossing, -4.3f, -.92f,
                 "The reef keeps moving on my chart. I have to redraw it after every wave.",
                 "The reef is staying put again. For the first time in weeks, the ink has time to dry."),
-            new Resident("Moss", "Woodcutter", "Scene1", 9.65f, 4.94f,
+            new Resident("Moss", "Woodcutter", HarborPlaces.LanternWood, 9.65f, 4.94f,
                 "Heading east? Take the high path round those two hedges, then turn south for the gap.",
                 "The first order off that ship was a new mast. I'll need a taller tree."),
             new Resident("Ada", "Honey keeper", Crossing, -10f, 5.4f,
@@ -42,16 +42,16 @@ namespace Cinderport
             new Resident("Yva", "Ruin archivist", Ruins, -8.4f, .65f,
                 "Fen keeps a spare lens in his workshop. Take the west arch to the yard, then look east.",
                 "A hundred years of ship names fill this book. I saved the last line for the Gull."),
-            new Resident("Kit", "Hedge scout", "Scene Maze 1", 10.5f, -8.5f,
+            new Resident("Kit", "Hedge scout", HarborPlaces.IvyMaze, 10.5f, -8.5f,
                 "I tied this verse to my ears so I wouldn't lose it. 'Through leaf and briar, carry the fire.'",
                 "I know the way out by heart. 'Through leaf and briar, carry the fire.'"),
-            new Resident("Iona", "Bridge pilgrim", "Scene Before Boss", -.87f, -3.24f,
+            new Resident("Iona", "Bridge pilgrim", HarborPlaces.LanternBridge, -.87f, -3.24f,
                 "This is the verse the wind sings here. 'Across the foam, call them home.'",
                 "Hear the bridge sing it? 'Across the foam, call them home.'"),
             new Resident("Niko", "Bell ringer", Yard, 4.3f, 1.5f,
                 "Follow the lamps up to the house on the right. Fen is in there, still winding his clocks.",
                 "I rang the dawn bell for so long that the rope gave out. Worth it."),
-            new Resident("Morel", "Mushroom picker", "Scene3", 5.1f, 7.03f,
+            new Resident("Morel", "Mushroom picker", HarborPlaces.SunkenGrove, 5.1f, 7.03f,
                 "Here's the verse I sing to find my basket. 'Below the pine, let starlight shine.'",
                 "My basket came back on the tide. 'Below the pine, let starlight shine.'"),
             new Resident("Fen", "Clockmaker", House, -3.12f, 1.38f,
@@ -75,7 +75,7 @@ namespace Cinderport
             new Resident("Finch", "Paper shipwright", "Cinderport", -4.64f, -25.24f,
                 "My paper boats all have names. That yellow one's called Pip. It always sails out first.",
                 "I made a fleet for the Gull. Twenty paper boats chased her all the way to the pier."),
-            new Resident("Coral", "Deep diver", "Scene4", -15.5f, -5.5f,
+            new Resident("Coral", "Deep diver", HarborPlaces.BriarHollow, -15.5f, -5.5f,
                 "An old verse was carved into my diving bell. 'When stars grow dim, follow the hymn.'",
                 "You can hear it in the bell. 'When stars grow dim, follow the hymn.'"),
             new Resident("Reef", "Stranded sailor", Ruins, 6.42f, 1.1f,

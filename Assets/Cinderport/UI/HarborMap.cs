@@ -1405,11 +1405,11 @@ namespace Cinderport
                 id = 0,
                 title = "Cinderport Ferry",
                 role = "Forest Coast Landing",
-                status = onStartPath ? "NEARBY" : "SCENE 1",
+                status = onStartPath ? "NEARBY" : "LANTERN WOOD",
                 statusColor = Hex(0x8cd7ff),
                 detail = onStartPath
                     ? "Follow the compass bearing to the ferry sign beside the starting path to sail to Cinderport."
-                    : "You are deeper in the original region. Return to the forest starting path (Scene1) to board the Cinderport ferry.",
+                    : "You are deeper in the original region. Return to Lantern Wood to board the Cinderport ferry.",
                 chartTag = "Ferry Pier",
                 worldPos = ferryWorld,
                 chartPos = new Vector2(-178f, -106f),

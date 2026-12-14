@@ -32569,7 +32569,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene Basement
+  sceneToLoad: Chapel Yard
   sceneTransitionName: Basement before boss entry
 --- !u!1 &5315187517541691400
 GameObject:

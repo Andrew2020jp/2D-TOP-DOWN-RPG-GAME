@@ -82,14 +82,14 @@ function adapt(file, source) {
             break;
         case "BossShrink.cs":
             // The old player's Grape Boss predates its BossCD and BossBuffs.
-            // Give it the respawn timer and +3 stamina authored in Scene Boss 2.
+            // Give it the respawn timer and +3 stamina authored in Briar Keep.
             replace("flash = GetComponent<Flash>(); // --- NEW: Get the Flash component on startup ---",
                 `flash = GetComponent<Flash>(); // --- NEW: Get the Flash component on startup ---
                 if (!GetComponent<BossCD>()) gameObject.AddComponent<BossCD>().bossId = "GrapeBoss";
                 if (!GetComponent<BossBuffs>()) gameObject.AddComponent<BossBuffs>().staminaIncrease = 3;`);
             break;
         case "CrystalKnightAI.cs":
-            // Likewise restore the Crystal Knight's timer and +5 max HP from Scene Boss.
+            // Likewise restore the Crystal Knight's timer and +5 max HP from Crystal Keep.
             replace("private void Awake()\n    {", `private void Awake()
     {
         if (name.StartsWith("Crystal Knight")) {

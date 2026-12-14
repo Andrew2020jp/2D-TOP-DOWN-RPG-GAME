@@ -1,32 +1,67 @@
+using System.Collections.Generic;
+
 namespace Cinderport
 {
-    // Save and scene transitions always use the original Unity scene names.
-    internal static class HarborPlaces
+    public static class HarborPlaces
     {
-        internal static string Name(string scene)
+        public const string LanternWood = "Lantern Wood";
+        public const string Eastwatch = "Eastwatch";
+        public const string SunkenGrove = "Sunken Grove";
+        public const string BriarHollow = "Briar Hollow";
+        public const string BellRuins = "Bell Ruins";
+        public const string WaystoneHall = "Waystone Hall";
+        public const string ClockHouse = "Clock House";
+        public const string ChapelYard = "Chapel Yard";
+        public const string LanternBridge = "Lantern Bridge";
+        public const string IvyMaze = "Ivy Maze";
+        public const string ThornMaze = "Thorn Maze";
+        public const string CrystalKeep = "Crystal Keep";
+        public const string BriarKeep = "Briar Keep";
+        public const string GhostCourt = "Ghost Court";
+        public const string SlimeKingsHall = "Slime King's Hall";
+        public const string SpiderDen = "Spider Den";
+        public const string OldCrossing = "Old Crossing";
+
+        // Old saves and the archived desktop player still contain pre-rename keys.
+        static readonly Dictionary<string, string> LegacyNames = new Dictionary<string, string>
         {
-            switch (scene)
-            {
-                case "Scene1": return "Lantern Wood";
-                case "Scene2": return "Eastwatch";
-                case "Scene3": return "Sunken Grove";
-                case "Scene4": return "Briar Hollow";
-                case "Scene kk": return "Bell Ruins";
-                case "Scene tp": return "Waystone Hall";
-                case "Scene House": return "Clock House";
-                case "Scene Basement": return "Chapel Yard";
-                case "Scene Before Boss": return "Lantern Bridge";
-                case "Scene Maze 1": return "Ivy Maze";
-                case "Scene Maze 2": return "Thorn Maze";
-                case "Scene Boss": return "Crystal Keep";
-                case "Scene Boss 2": return "Briar Keep";
-                case "Scene Boss-Andrew": return "Ghost Court";
-                case "SlimeKingArea": return "Slime King's Hall";
-                case "Adam Scene": return "Old Crossing";
-                case "Adam Scene small boss": return "Spider Den";
-                default: return scene;
-            }
+            { "Scene1", LanternWood },
+            { "Scene2", Eastwatch },
+            { "Scene3", SunkenGrove },
+            { "Scene4", BriarHollow },
+            { "Scene kk", BellRuins },
+            { "Scene tp", WaystoneHall },
+            { "Scene House", ClockHouse },
+            { "Scene Basement", ChapelYard },
+            { "Scene Before Boss", LanternBridge },
+            { "Scene Maze 1", IvyMaze },
+            { "Scene Maze 2", ThornMaze },
+            { "Scene Boss", CrystalKeep },
+            { "Scene Boss 2", BriarKeep },
+            { "Scene Boss-Andrew", GhostCourt },
+            { "SlimeKingArea", SlimeKingsHall },
+            { "Adam Scene", SpiderDen },
+            { "Adam Scene small boss", OldCrossing },
+        };
+
+        internal static string Name(string scene) =>
+            scene != null && LegacyNames.TryGetValue(scene, out var name) ? name : scene;
+
+        internal static string BuildName(string scene)
+        {
+#if CINDERPORT_DESKTOP_PREVIEW
+            foreach (var pair in LegacyNames)
+                if (pair.Value == scene) return pair.Key;
+#endif
+            return scene;
         }
+
+        internal static bool CanLoad(string scene) =>
+            UnityEngine.Application.CanStreamedLevelBeLoaded(BuildName(scene));
+
+        internal static bool IsBoss(string scene) =>
+            scene == CrystalKeep || scene == BriarKeep || scene == SlimeKingsHall ||
+            scene == OldCrossing || scene == GhostCourt;
 
         internal static string Goal(string scene, int area, HarborProgress p, SupplyPack bag)
         {
@@ -41,7 +76,7 @@ namespace Cinderport
                     return mask == 0 ? "Defeat the spirit guarding Seal I." : "Defeat the spirit guarding Seal II.";
                 return mask == 0 ? "Light the northern seal." : "Light the southern seal.";
             }
-            if (scene == "Scene tp")
+            if (scene == HarborPlaces.WaystoneHall)
                 return p.NeedsLens ? "Take the waystone to Bell Ruins." : "Take the waystone to Lantern Wood.";
             if (p.NeedsSupplies)
             {

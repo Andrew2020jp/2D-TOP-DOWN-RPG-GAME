@@ -57,7 +57,6 @@ namespace Cinderport
         Image fieldInspStatusBg;
         int fieldSelected, fieldLastFocus = -1, fieldGuideIdx = -1;
 
-        static bool IsFieldBossScene(string s) => !string.IsNullOrEmpty(s) && ((s.IndexOf("Boss", StringComparison.OrdinalIgnoreCase) >= 0 && s.IndexOf("Before Boss", StringComparison.OrdinalIgnoreCase) < 0) || string.Equals(s, "SlimeKingArea", StringComparison.OrdinalIgnoreCase));
         static string FieldPlace(string s) { string n = string.IsNullOrEmpty(s) ? null : HarborPlaces.Name(s); return string.IsNullOrEmpty(n) ? (string.IsNullOrEmpty(s) ? "Field" : s) : n; }
         static string FieldShort(string s, int max) => string.IsNullOrEmpty(s) ? "" : s.Length <= max ? s : s.Substring(0, max - 2) + "..";
         static void SetVis(Component c, bool on) { if (c && c.gameObject.activeSelf != on) c.gameObject.SetActive(on); }
@@ -66,7 +65,7 @@ namespace Cinderport
         TMP_Text TightLabel(Transform p, string s, float x, float y, float w, float h, int size, Color c, TextAnchor align = TextAnchor.MiddleLeft, bool bold = false, float minSize = 10f)
         { var t = Label(p, s, x, y, w, h, size, c, align, bold); t.enableWordWrapping = false; t.overflowMode = TextOverflowModes.Ellipsis; t.fontSizeMin = Mathf.Min(size, minSize); return t; }
 
-        bool ShouldShowFieldCompass() => game && game.Area < 0 && HarborSettings.ShowHints && PlayerHealth.Instance && !PlayerHealth.Instance.isDead && game.World && !game.World.Boss && !IsFieldBossScene(game.SceneName);
+        bool ShouldShowFieldCompass() => game && game.Area < 0 && HarborSettings.ShowHints && PlayerHealth.Instance && !PlayerHealth.Instance.isDead && game.World && !game.World.Boss && !HarborPlaces.IsBoss(game.SceneName);
         Vector2 FieldToChart(Vector2 wp, float cw, float ch) => new Vector2((Mathf.Clamp01((wp.x - fieldMinX) / Mathf.Max(0.01f, fieldMaxX - fieldMinX)) - 0.5f) * cw, (Mathf.Clamp01((wp.y - fieldMinY) / Mathf.Max(0.01f, fieldMaxY - fieldMinY)) - 0.5f) * ch);
 
         void EnsureFieldCache()
@@ -106,13 +105,13 @@ namespace Cinderport
             int exitIdx = 0, randIdx = 0;
             foreach (var ex in FindObjectsOfType<AreaExit>())
             {
-                if (!ex || !ex.enabled || !ex.gameObject.activeInHierarchy || string.IsNullOrEmpty(ex.Destination) || !Application.CanStreamedLevelBeLoaded(ex.Destination)) continue;
+                if (!ex || !ex.enabled || !ex.gameObject.activeInHierarchy || string.IsNullOrEmpty(ex.Destination) || !HarborPlaces.CanLoad(ex.Destination)) continue;
                 var col = ex.GetComponent<Collider2D>(); if (col && !col.enabled) continue;
                 Vector2 pos = HarborWorld.Approach(game.SceneName, ex.Destination, col ? col.bounds.center : ex.transform.position);
                 bool dup = false;
                 for (int j = 0; j < fieldPois.Count; j++) if (fieldPois[j].kind == PoiExit && (fieldPois[j].pos - pos).sqrMagnitude < 0.25f) { dup = true; break; }
                 if (dup) continue;
-                bool boss = IsFieldBossScene(ex.Destination);
+                bool boss = HarborPlaces.IsBoss(ex.Destination);
                 fieldPois.Add(new FieldPoi(PoiExit, "exit:" + (exitIdx++), FieldPlace(ex.Destination),
                     boss ? "Boss Passage" : "Area Passage", boss ? "BOSS" : "EXIT", pos, boss ? icoBoss : icoGate, boss ? Hex(0xfd854a) : Mint));
             }
@@ -206,7 +205,7 @@ namespace Cinderport
             if (fieldPixels == null || fieldPixels.Length != MapTexW * MapTexH) fieldPixels = new Color32[MapTexW * MapTexH];
             string sn = game ? game.SceneName : "";
             int[] pal = sn.IndexOf("House", StringComparison.OrdinalIgnoreCase) >= 0 ? new[] { 0x625a70, 0x575066, 0x994a64, 0x534c61, 0x6f433b, 0x9e6352 }
-                : string.Equals(sn, "Scene kk", StringComparison.OrdinalIgnoreCase) ? new[] { 0x667855, 0x5a6d4d, 0x8f8a96, 0x4e6046, 0x49445c, 0x736c8a }
+                : string.Equals(sn, HarborPlaces.BellRuins, StringComparison.OrdinalIgnoreCase) ? new[] { 0x667855, 0x5a6d4d, 0x8f8a96, 0x4e6046, 0x49445c, 0x736c8a }
                 : new[] { 0x528b67, 0x487f5d, 0xb2957a, 0x3e7157, 0x1f363c, 0x335552 };
             byte At(int x, int y) => (uint)x < FieldGridW && (uint)y < FieldGridH ? fieldGrid[y * FieldGridW + x] : (byte)0;
             bool Walk(int x, int y) { byte v = At(x, y); return v >= 1 && v <= 3; }
@@ -250,7 +249,7 @@ namespace Cinderport
             fieldHudGroup = null; fieldHudNeedleImg = fieldHudRingImg = fieldHudLineImg = null; fieldHudKey = fieldHudTarget = fieldHudBearing = null;
             fieldHudMarks.Clear(); shownFieldPad = -1; shownFieldDist = shownFieldDir = int.MinValue;
             shownFieldTarget = shownFieldPinKey = null; shownFieldPinned = shownFieldHasTarget = false;
-            if (!game || game.Area >= 0 || !game.World || game.World.Boss || IsFieldBossScene(game.SceneName)) return;
+            if (!game || game.Area >= 0 || !game.World || game.World.Boss || HarborPlaces.IsBoss(game.SceneName)) return;
 
             EnsureFieldCache();
             var outer = Panel(root, 0f, 0f, FieldHudW + 4f, FieldHudH + 4f, Hex(0x090e20, 0.85f)).rectTransform;

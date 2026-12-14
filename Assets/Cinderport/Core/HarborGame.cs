@@ -24,9 +24,9 @@ namespace Cinderport
         internal bool InArena => Area == 1 || Area == 2;
         internal string Objective => HarborPlaces.Goal(SceneName, Area, Progress, Bag);
         internal HarborScore Score { get; private set; }
-        internal string SceneName => Area >= 0 ? HarborWorld.Names[Area] : SceneManager.GetActiveScene().name;
+        internal string SceneName => Area >= 0 ? HarborWorld.Names[Area] : HarborPlaces.Name(SceneManager.GetActiveScene().name);
         internal HarborSave LastSave { get; private set; }
-        internal const string Home = "Scene1";
+        internal const string Home = HarborPlaces.LanternWood;
         const string Menu = "Main Menu";
         string saveSlot = HarborSave.Slot;
         HarborSave restore;
@@ -167,15 +167,16 @@ namespace Cinderport
                 busy = false;
                 return;
             }
-            int zone = HarborWorld.Index(scene.name);
+            var level = HarborPlaces.Name(scene.name);
+            int zone = HarborWorld.Index(level);
             // Without its own scene in Build Settings, a port area is hosted in the home scene.
-            if (zone < 0 && scene.name == Home && HarborWorld.Index(target) >= 0)
+            if (zone < 0 && level == Home && HarborWorld.Index(target) >= 0)
             {
                 zone = HarborWorld.Index(target);
                 Host(scene);
             }
             target = null;
-            if (zone >= 0 || !OriginalBoss(scene.name))
+            if (zone >= 0 || !HarborPlaces.IsBoss(level))
             {
                 World = FindObjectOfType<HarborWorld>();
                 if (!World) World = new GameObject("Harbor World").AddComponent<HarborWorld>();
@@ -236,7 +237,7 @@ namespace Cinderport
             busy = false;
             SuppressInput();
             ui.Play();
-            if (!InArena && !OriginalBoss(SceneName)) Save();
+            if (!InArena && !HarborPlaces.IsBoss(SceneName)) Save();
             ui.Arrived();
         }
 
@@ -275,8 +276,8 @@ namespace Cinderport
             Progress = restore.quest.Copy();
             if (Progress.NeedsChart) port = false;
             string scene = port ? HarborWorld.Names[0] : restore.scene;
-            if (OriginalBoss(scene)) scene = Checkpoint(restore.checkpoint);
-            if (HarborWorld.Index(scene) < 0 && !Application.CanStreamedLevelBeLoaded(scene)) scene = Home;
+            if (HarborPlaces.IsBoss(scene)) scene = Checkpoint(restore.checkpoint);
+            if (HarborWorld.Index(scene) < 0 && !HarborPlaces.CanLoad(scene)) scene = Home;
             Travel(scene);
         }
 
@@ -292,8 +293,8 @@ namespace Cinderport
             Time.timeScale = 1;
             ui.Loading(scene);
             target = scene;
-            if (next >= 0 && !Application.CanStreamedLevelBeLoaded(scene)) scene = Home;
-            SceneManager.LoadSceneAsync(scene);
+            if (next >= 0 && !HarborPlaces.CanLoad(scene)) scene = Home;
+            SceneManager.LoadSceneAsync(HarborPlaces.BuildName(scene));
         }
 
         static void Host(Scene scene)
@@ -410,11 +411,8 @@ namespace Cinderport
             ui.Won(boss,gold,xp);
         }
 
-        static bool OriginalBoss(string scene) => scene == "Scene Boss" || scene == "Scene Boss 2" ||
-            scene == "SlimeKingArea" || scene == "Adam Scene small boss" || scene == "Scene Boss-Andrew";
-
         static string Checkpoint(string name) =>
-            name == "Scene2" && Application.CanStreamedLevelBeLoaded(name) ? name : Home;
+            name == HarborPlaces.Eastwatch && HarborPlaces.CanLoad(name) ? name : Home;
 
         public static bool Respawn()
         {
@@ -435,7 +433,7 @@ namespace Cinderport
         {
             var life = PlayerHealth.Instance;
             var stats = PlayerStatManager.Instance;
-            bool originalBoss = OriginalBoss(SceneName);
+            bool originalBoss = HarborPlaces.IsBoss(SceneName);
             var save = new HarborSave {
                 growth = Growth.Copy(), mana = Mathf.Clamp(Mana, 0, Growth.MaxMana),
                 energy = Stamina.Instance ? Stamina.Instance.CurrentStamina : 3,

@@ -13473,7 +13473,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene tp
+  sceneToLoad: Waystone Hall
   sceneTransitionName: ruinsTpEntry
   exitSound: {fileID: 0}
 --- !u!61 &550528234
@@ -19592,7 +19592,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene2
+  sceneToLoad: Eastwatch
   sceneTransitionName: WEntry
   exitSound: {fileID: 0}
 --- !u!114 &5403871322416138801

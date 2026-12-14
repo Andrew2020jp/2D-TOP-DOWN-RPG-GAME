@@ -242,7 +242,7 @@ MonoBehaviour:
   damageReductionMultiplier: 1
   vcam: {fileID: 0}
   player: {fileID: 0}
-  TOWN_TEXT: Scene1
+  TOWN_TEXT: Lantern Wood
 --- !u!114 &3378337842344286749
 MonoBehaviour:
   m_ObjectHideFlags: 0

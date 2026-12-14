@@ -9,7 +9,7 @@ public class MainMenu : MonoBehaviour
 
     public void PlayGame()
     {
-        SceneManager.LoadSceneAsync("Scene1");
+        SceneManager.LoadSceneAsync(Cinderport.HarborPlaces.BuildName(Cinderport.HarborPlaces.LanternWood));
     }
 
     public void QuitGame()

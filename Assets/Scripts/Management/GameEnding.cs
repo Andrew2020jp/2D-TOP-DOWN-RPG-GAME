@@ -11,7 +11,7 @@ public class GameEnding : MonoBehaviour
 {
     // Scenes whose boss death triggers the ending. Add more scene names here
     // if another boss should also end the game.
-    private static readonly string[] finalBossScenes = { "Scene Boss-Andrew" };
+    private static readonly string[] finalBossScenes = { Cinderport.HarborPlaces.GhostCourt };
 
     // The boss is identified by its GameObject name containing this text
     // (matches the "Big Ghost " prefab instance, but not its summoned "Ghost" minions).
@@ -37,7 +37,7 @@ public class GameEnding : MonoBehaviour
     {
         foreach (string sceneName in finalBossScenes)
         {
-            if (scene.name == sceneName)
+            if (Cinderport.HarborPlaces.Name(scene.name) == sceneName)
             {
                 new GameObject("Game Ending Watcher").AddComponent<GameEnding>();
                 return;

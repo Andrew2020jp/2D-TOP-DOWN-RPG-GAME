@@ -23581,7 +23581,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene2
+  sceneToLoad: Eastwatch
   sceneTransitionName: 3To2
   exitSound: {fileID: 0}
 --- !u!61 &1299367909
@@ -34498,7 +34498,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene Boss 2
+  sceneToLoad: Briar Keep
   sceneTransitionName: BossEntry2
   exitSound: {fileID: 0}
 --- !u!61 &1961361898

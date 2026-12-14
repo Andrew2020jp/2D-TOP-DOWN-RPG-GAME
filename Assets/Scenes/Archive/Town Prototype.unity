@@ -92852,7 +92852,7 @@ GameObject:
   - component: {fileID: 1787841545}
   - component: {fileID: 1787841544}
   m_Layer: 0
-  m_Name: ToScene1
+  m_Name: To Lantern Wood
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -92870,7 +92870,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene1
+  sceneToLoad: Lantern Wood
   sceneTransitionName: E1Entry
   exitSound: {fileID: 0}
 --- !u!61 &1787841545
@@ -95452,7 +95452,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene kk
+  sceneToLoad: Bell Ruins
   sceneTransitionName: ruinsEntry
   exitSound: {fileID: 0}
 --- !u!61 &2084650913

@@ -110,15 +110,15 @@ namespace Cinderport
             }
             if(area<0)
             {
-                bool direct=!Application.CanStreamedLevelBeLoaded("Scene tp");
+                bool direct=!HarborPlaces.CanLoad(HarborPlaces.WaystoneHall);
                 foreach(var exit in FindObjectsOfType<AreaExit>())
                 {
                     if(!exit.isActiveAndEnabled || !exit.TryGetComponent(out Collider2D bounds) || !bounds.enabled) continue;
                     string dest=exit.Destination;
-                    if(string.IsNullOrEmpty(dest) || !Application.CanStreamedLevelBeLoaded(dest)) continue;
+                    if(string.IsNullOrEmpty(dest) || !HarborPlaces.CanLoad(dest)) continue;
                     bool oldWaystone=direct && ((field==HarborGame.Home && dest==HarborPeople.Ruins) ||
                                           (field==HarborPeople.Ruins && dest==HarborGame.Home));
-                    if(field!="Scene tp" && dest!="Scene tp" && !oldWaystone) continue;
+                    if(field!=HarborPlaces.WaystoneHall && dest!=HarborPlaces.WaystoneHall && !oldWaystone) continue;
                     if(TryLanding(bounds,out Vector2 at))
                         PutLight(PortalBase+waylights.Count,at,HarborPlaces.Name(dest)+" Portal",Vector2.up*.97f,-1,exit);
                 }

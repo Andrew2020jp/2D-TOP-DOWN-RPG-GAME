@@ -27,11 +27,11 @@ namespace Cinderport
         [MenuItem("Cinderport/Open Scene/Main Menu", priority = 20)]
         public static void OpenMainMenu() => Open("Main Menu");
 
-        [MenuItem("Cinderport/Open Scene/Scene1 (Lantern Wood)", priority = 21)]
-        public static void OpenScene1() => Open("Scene1");
+        [MenuItem("Cinderport/Open Scene/Lantern Wood", priority = 21)]
+        public static void OpenLanternWood() => Open(HarborPlaces.LanternWood);
 
-        [MenuItem("Cinderport/Open Scene/Scene2 (Eastwatch)", priority = 22)]
-        public static void OpenScene2() => Open("Scene2");
+        [MenuItem("Cinderport/Open Scene/Eastwatch", priority = 22)]
+        public static void OpenEastwatch() => Open(HarborPlaces.Eastwatch);
 
         [MenuItem("Cinderport/Open Scene/Cinderport (Harbor Town)", priority = 23)]
         public static void OpenCinderport() => Open("Cinderport");

@@ -15854,7 +15854,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b403b5c1c7c598146ac9aef7ae2ba618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sceneToLoad: Scene Basement
+  sceneToLoad: Chapel Yard
   sceneTransitionName: A1Entry
   exitSound: {fileID: 0}
 --- !u!4 &8377098692807870866

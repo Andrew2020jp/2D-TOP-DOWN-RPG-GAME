@@ -7,7 +7,7 @@ public class AreaExit : MonoBehaviour
 {
     [SerializeField] private string sceneToLoad;
     [SerializeField] private string sceneTransitionName;
-    public string Destination => sceneToLoad;
+    public string Destination => Cinderport.HarborPlaces.Name(sceneToLoad);
     internal string Entrance => sceneTransitionName;
 
     [Header("Audio Settings")]

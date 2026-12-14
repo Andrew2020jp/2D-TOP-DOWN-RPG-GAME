@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -19,10 +20,13 @@ namespace Cinderport
                 throw new InvalidOperationException("Run the scene check in a dedicated Unity batch process.");
             int count = 0;
             var roster = new HashSet<int>();
-            foreach (var entry in EditorBuildSettings.scenes.Where(entry => entry.enabled))
+            var entries = EditorBuildSettings.scenes.Where(entry => entry.enabled).ToArray();
+            var levels = new HashSet<string>(entries.Select(entry => Path.GetFileNameWithoutExtension(entry.path)));
+            if (levels.Count != entries.Length) throw new InvalidOperationException("Duplicate scene name");
+            foreach (var entry in entries)
             {
                 var scene = EditorSceneManager.OpenScene(entry.path, OpenSceneMode.Single);
-                Check(scene, roster);
+                Check(scene, roster, levels);
                 Debug.Log("Cinderport scene OK " + scene.name);
                 count++;
             }
@@ -32,7 +36,7 @@ namespace Cinderport
             Debug.Log("Cinderport scenes checked " + count);
         }
 
-        static void Check(Scene scene, HashSet<int> roster)
+        static void Check(Scene scene, HashSet<int> roster, HashSet<string> levels)
         {
             var roots = scene.GetRootGameObjects();
             T[] Find<T>() where T : Component =>
@@ -40,6 +44,18 @@ namespace Cinderport
             void Require(bool ok, string why)
             {
                 if (!ok) throw new InvalidOperationException(scene.name + " - " + why);
+            }
+            foreach (var exit in Find<AreaExit>())
+            {
+                var destination = new SerializedObject(exit).FindProperty("sceneToLoad").stringValue;
+                Require(levels.Contains(destination), "missing exit destination on " + exit.name + " -> " + destination);
+            }
+            foreach (var maze in Find<ToRandomScene>())
+            {
+                var choices = new SerializedObject(maze).FindProperty("scenesToLoad");
+                Require(choices.arraySize > 0, "empty random exit");
+                for (int i = 0; i < choices.arraySize; i++)
+                    Require(levels.Contains(choices.GetArrayElementAtIndex(i).stringValue), "missing maze destination");
             }
             var rows = Find<SkillCooldownUI>();
             if (scene.name == "Main Menu")
@@ -51,9 +67,9 @@ namespace Cinderport
             }
             var inventory = Find<ActiveInventory>().Single();
             var residents = Find<HarborResident>();
-            if (scene.name == "Scene1" || scene.name == "Scene2")
+            if (scene.name == HarborPlaces.LanternWood || scene.name == HarborPlaces.Eastwatch)
             {
-                var expected = scene.name == "Scene1" ? new[] { "Linn", "Orin", "Moss" } : new[] { "Nessa", "Ada", "Bryn" };
+                var expected = scene.name == HarborPlaces.LanternWood ? new[] { "Linn", "Orin", "Moss" } : new[] { "Nessa", "Ada", "Bryn" };
                 Require(expected.All(name => residents.Any(n => n.Valid && n.Character == name)), "opening residents");
             }
             if (residents.Length > 0)
