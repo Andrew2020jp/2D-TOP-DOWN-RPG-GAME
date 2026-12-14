@@ -218,7 +218,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         if (tired || (recovering && stamina && stamina.CurrentStamina < Mathf.Min(stamina.MaxStamina, energy + Stamina.RollCost)))
         {
             if (!recovering && HarborGame.Instance)
-                HarborGame.Instance.Notify("Catch your breath. Hold attack to resume.");
+                HarborGame.Instance.Notify("Recover stamina. Hold [ "+HarborSettings.AttackHint+" ] to resume.");
             recovering = held;
             Present(defense);
             return;

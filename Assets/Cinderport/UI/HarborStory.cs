@@ -264,7 +264,7 @@ namespace Cinderport
             curtain=Fill(root,Hex(0x081328));
         }
 
-        // First-victory boss aftermath CGs use a low bottom subtitle bar so neither
+        // Boss aftermath CGs use a low bottom subtitle bar so neither
         // left-framed nor right-framed travelers and relics are covered.
         internal void ShowAftermath(int id, Action finish)
         {
@@ -280,7 +280,7 @@ namespace Cinderport
             Panel(bar, 0, 38, 760, 2, Gold);
             Label(bar, (entry.place + "   /   " + entry.title).ToUpperInvariant(), 0, 16, 712, 24, 14, Gold, TextAnchor.MiddleCenter, true);
             Label(bar, entry.caption, 0, -14, 712, 34, 21, Cream, TextAnchor.MiddleCenter);
-            ActionButton(root, "Continue", 468, -310, 188, finish, true, 48);
+            ActionButton(root, HarborSettings.UsingPad ? "Continue   [A]" : "Continue   [Enter]", 463, -310, 250, finish, true, 48);
             Select(0);
             shotBegan = Time.unscaledTime;
             curtain = Fill(root, Hex(0x081328));
@@ -300,7 +300,7 @@ namespace Cinderport
             Panel(bar, 0, 38, 760, 2, Gold);
             Label(bar, profile.cgTitle.ToUpperInvariant(), 0, 16, 712, 24, 14, Gold, TextAnchor.MiddleCenter, true);
             Label(bar, profile.cgCaption, 0, -14, 712, 34, 21, Cream, TextAnchor.MiddleCenter);
-            ActionButton(root, "Continue", 468, -310, 188, finish, true, 48);
+            ActionButton(root, HarborSettings.UsingPad ? "Continue   [A]" : "Continue   [Enter]", 463, -310, 250, finish, true, 48);
             Select(0);
             shotBegan = Time.unscaledTime;
             curtain = Fill(root, Hex(0x081328));

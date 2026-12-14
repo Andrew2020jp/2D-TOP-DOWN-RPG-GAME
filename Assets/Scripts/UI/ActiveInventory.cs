@@ -138,10 +138,9 @@ public class ActiveInventory : Singleton<ActiveInventory>
         }
         if (pad != null)
         {
-            if (pad.dpad.up.wasPressedThisFrame) target = 0;
-            else if (pad.dpad.right.wasPressedThisFrame) target = 1;
-            else if (pad.dpad.down.wasPressedThisFrame) target = 2;
-            else if (pad.dpad.left.wasPressedThisFrame) target = 3;
+            if (pad.dpad.up.isPressed || pad.dpad.down.isPressed) return;
+            if (pad.dpad.right.wasPressedThisFrame) target = Step(SelectedSlot, 1);
+            else if (pad.dpad.left.wasPressedThisFrame) target = Step(SelectedSlot, -1);
             else if (HarborSettings.FifthPressed(pad)) target = 4;
         }
         if (target < 0)

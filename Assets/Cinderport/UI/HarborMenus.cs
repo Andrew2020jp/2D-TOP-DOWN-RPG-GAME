@@ -174,7 +174,7 @@ namespace Cinderport
                 var img=Panel(frame,-310+i*76,-228,62,62,have?Color.white:Hex(0x6884a6,.36f),HarborArt.Supply(kind));
                 img.preserveAspect=true;
             }
-            Label(frame,HarborSettings.UsingPad || !HarborSettings.HasDrinkKey || !HarborSettings.HasBuffKey || !HarborSettings.HasCycleKey ?
+            Label(frame,HarborSettings.UsingPad ? "D-pad Up   Drink\nD-pad Down   Use buff" : !HarborSettings.HasDrinkKey || !HarborSettings.HasBuffKey || !HarborSettings.HasCycleKey ?
                 "Use any supply from this page." : "H   Drink     /     G   Use buff\nT   Cycle buffs",110,-228,300,50,16,Grey);
             ActionButton(frame,"Back",385,-228,210,close,true,48);
             Select(selected);
@@ -182,7 +182,7 @@ namespace Cinderport
 
         void MusicBox(int chosen=-1)
         {
-            void Leave() { game.Score.FollowScene(); Settings(0,7); }
+            void Leave() { game.Score.FollowScene(); Settings(0,CategoryCount+4); }
             Begin(Page.Music,Leave);
             var frame=Frame(root,0,0,790,598);
             Label(frame,"Music box",0,211,600,57,35,Gold,TextAnchor.MiddleCenter,true);

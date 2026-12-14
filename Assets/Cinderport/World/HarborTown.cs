@@ -158,13 +158,27 @@ namespace Cinderport
             TownBlock(x,y+h*.15f,h*.36f,h*.29f);
         }
         void Flowers(float x,float y,float h=1f) => Prop(5,new Vector2(x,y),h,-23);
-        void Cargo(float x,float y,float h=1.4f) => Prop(7,new Vector2(x,y),h,-11);
+        void Cargo(float x,float y,float h=1.4f)
+        {
+            var stack=Prop(7,new Vector2(x,y),h,-11);
+            CargoFootprint(stack);
+        }
+
+        void CargoFootprint(SpriteRenderer stack)
+        {
+            // The atlas has clear corners above the side barrels. Keep the
+            // stepped top solid without blocking the space beside the rope.
+            var b=stack.bounds;
+            TownBlock(b.center.x,b.min.y+b.size.y*.32f,b.size.x*.88f,b.size.y*.60f);
+            TownBlock(b.center.x,b.min.y+b.size.y*.76f,b.size.x*.54f,b.size.y*.32f);
+        }
         void Bazaar(int id,float x,float y,float h,float width=0)
         {
             var pt=new Vector2(x,y);
             if(id!=11) Shadow(pt,h*.82f,.32f);
             var sr=HarborArt.Place(transform,"Quay "+id,HarborArt.Market(id),pt,h,id==11?-22:-12);
-            if(width>0) TownBlock(x,y+h*.19f,width,h*.38f);
+            if(id==5) CargoFootprint(sr);
+            else if(width>0) TownBlock(x,y+h*.19f,width,h*.38f);
             if(id==11) { sails.Add(sr); moorings.Add(pt); }
             if(id==10 || id==2)
             {

@@ -145,6 +145,7 @@ namespace Cinderport
             BuildLights();
             BuildInland();
             AddDiscoveries();
+            if(field==HarborPeople.House) BuildWorkshop();
             BuildForage();
             if (area<0) AddRoadScouts();
             guide = HarborArt.Place(transform,"Destination",BossArt.Square,Vector2.zero,.17f,15);
@@ -198,6 +199,7 @@ namespace Cinderport
                 if (area < 0) folk[id].sortingOrder = player.position.y < p.y + .38f ? -1 : 2;
                 poses[id].Pose(p,left,close);
             }
+            if(visitors!=null) WorkshopTick(ref best,ref nearest);
             UpdateCompanions(ref best, ref nearest, ref range, ref speaker);
             if (treasure)
             {

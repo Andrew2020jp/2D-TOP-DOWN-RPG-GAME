@@ -319,6 +319,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Ghost (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 532801645815160673, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3110568380927448001, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
       propertyPath: m_LocalScale.x
       value: 2.5793
@@ -8678,6 +8682,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Ghost (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 532801645815160673, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3110568380927448001, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
       propertyPath: m_LocalScale.x
       value: 2.5793
@@ -9099,6 +9107,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Ghost (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 532801645815160673, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3110568380927448001, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
       propertyPath: m_LocalScale.x
       value: 2.5793
@@ -9171,6 +9183,10 @@ PrefabInstance:
     - target: {fileID: 532801645815160673, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
       propertyPath: m_Name
       value: Ghost
+      objectReference: {fileID: 0}
+    - target: {fileID: 532801645815160673, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3110568380927448001, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
       propertyPath: m_LocalScale.x
@@ -10478,6 +10494,10 @@ PrefabInstance:
     - target: {fileID: 532801645815160673, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
       propertyPath: m_Name
       value: Ghost (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 532801645815160673, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3110568380927448001, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
       propertyPath: m_LocalScale.x

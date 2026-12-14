@@ -60,8 +60,11 @@ namespace Cinderport
             (Keyboard.current != null && Keyboard.current[Keys[11]].wasPressedThisFrame) ||
             (PadGuard != null && PadGuard.wasPressedThisFrame) ||
             (GuardMouse != null && GuardMouse.wasPressedThisFrame && !SkillCooldownUI.PointerOverBar);
-        public static string GuardHint => UsingPad ? PadGuardHint : RightAttack ? "LMB" : "RMB";
-        public static string AttackHint => UsingPad ? "RT" : RightAttack ? "RMB" : "LMB";
+        public static string GuardHint => UsingPad ? PadGuardHint : RightAttack ? "Left click" : "Right click";
+        public static string AttackHint => UsingPad ? "RT" : RightAttack ? "Right click" : "Left click";
+        public static string MoveHint => UsingPad ? "Left stick" :
+            KeyName(0)+" "+KeyName(2)+" "+KeyName(1)+" "+KeyName(3);
+        public static string GuardButtons => UsingPad ? GuardHint : GuardHint+" or "+KeyName(11);
         public static string RollHint => UsingPad ? "A" : KeyName(4);
         public static string UseHint => UsingPad ? "B" : KeyName(8);
         public static string MapHint => UsingPad ? "View" : KeyName(12);
@@ -87,6 +90,7 @@ namespace Cinderport
                 pad.buttonSouth.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame ||
                 pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame ||
                 pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame)) UsingPad = true;
+            if (Cursor.visible == UsingPad) Cursor.visible = !UsingPad;
             lastPointer = pointer;
         }
 

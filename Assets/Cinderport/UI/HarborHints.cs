@@ -65,29 +65,27 @@ namespace Cinderport
             switch(p.basicsStep)
             {
                 case 1:
-                    string move=pad?"Left stick":HarborSettings.KeyName(0)+" "+HarborSettings.KeyName(2)+" "+
-                        HarborSettings.KeyName(1)+" "+HarborSettings.KeyName(3);
-                    basicsAction.text=move+"    Move around";
-                    basicsDetail.text=HarborSettings.UseHint+" to gather or talk nearby. Pause to skip this lesson.";
+                    basicsAction.text="[ "+HarborSettings.MoveHint+" ]    Move around";
+                    basicsDetail.text="[ "+HarborSettings.UseHint+" ] Gather / talk     [ "+(pad?"Start":"Esc")+" ] Pause / skip";
                     if(ready && hero.MoveIntent.sqrMagnitude>.01f) practiced+=Time.deltaTime;
                     progress=practiced/.35f;
                     complete=progress>=1;
                     break;
                 case 2:
-                    basicsAction.text=HarborSettings.AttackHint+"    Attack";
-                    basicsDetail.text=pad?"Face a direction and swing. No target needed.":"Aim with the mouse and swing. No target needed.";
+                    basicsAction.text="[ "+HarborSettings.AttackHint+" ]    Attack";
+                    basicsDetail.text=pad?"Aim with the right stick. Hold RT to keep attacking.":"Aim with the mouse. Hold the button to keep attacking.";
                     complete=ready && weapon.AttacksStarted!=initialAttacks;
                     break;
                 case 3:
-                    basicsAction.text="Hold "+HarborSettings.GuardHint+"    Guard";
+                    basicsAction.text="Hold [ "+HarborSettings.GuardButtons+" ]    Guard";
                     basicsDetail.text="Block to reduce damage. Keep holding until the bar fills.";
                     practiced=ready && defense.Guarding ? practiced+Time.deltaTime : 0;
                     progress=practiced/.55f;
                     complete=progress>=1;
                     break;
                 case 4:
-                    basicsAction.text=HarborSettings.RollHint+"    Roll";
-                    basicsDetail.text="Release guard, then move and roll to dodge. Rolls cost stamina.";
+                    basicsAction.text="[ "+HarborSettings.RollHint+" ]    Roll";
+                    basicsDetail.text="Release guard. Move with "+HarborSettings.MoveHint+" and roll to dodge.";
                     complete=ready && defense.Rolls!=initialRolls;
                     break;
             }
@@ -99,7 +97,7 @@ namespace Cinderport
             if(p.basicsStep==0)
             {
                 basics.gameObject.SetActive(false);
-                Notify("Basics complete! Try perfect guards and counters at a practice post.");
+                Notify("Perfect guard? Press [ "+HarborSettings.AttackHint+" ] to counter. Try a practice post.");
                 game.Save();
             }
         }
@@ -241,6 +239,7 @@ namespace Cinderport
         string NearbyAction(int id)
         {
             var p=game.Progress;
+            if(HarborWorld.WorkshopGuest(id)) return "Talk to "+HarborWorld.WorkshopGuests[id-HarborWorld.WorkshopBase].name;
             if(id==HarborWorld.ArchiveDoor) return "Inspect the loose page";
             if(id==HarborWorld.ThreadBell) return p.Replied(4) ? "Ring Linn's bell" : "Tug the silk";
             if(id==HarborWorld.Outpost) return game.AtLevelCap ? "Watch Outpost    /    Rest & shop" : "Watch Outpost    /    Rest, shop & level up";

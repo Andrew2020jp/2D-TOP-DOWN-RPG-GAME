@@ -52,6 +52,8 @@ namespace Cinderport
                 Fill(root,Hex(0x060c20,next==Page.Loading?1:.69f),true);
         }
 
+        void OnDisable() => Cursor.visible=true;
+
         void Update()
         {
             HarborSettings.UpdateDevice();
@@ -76,8 +78,8 @@ namespace Cinderport
                 if(HarborSettings.Equipment) { Equipment(Play); return; }
                 if(HarborSettings.BagShortcut) { Pack(Play); return; }
                 if(HarborSettings.CycleShortcut) { game.CycleBuff(); return; }
-                if(HarborSettings.BuffShortcut) { game.UseQuickBuff(); return; }
-                if(HarborSettings.DrinkShortcut) { game.TryQuickDrink(); return; }
+                if(HarborSettings.BuffShortcut || (pad!=null && pad.dpad.down.wasPressedThisFrame)) { game.UseQuickBuff(); return; }
+                if(HarborSettings.DrinkShortcut || (pad!=null && pad.dpad.up.wasPressedThisFrame)) { game.TryQuickDrink(); return; }
                 if(game.World && HarborSettings.Interact)
                 {
                     int action=game.World.Nearby;
@@ -109,6 +111,7 @@ namespace Cinderport
                 if(selected>=0) focus=selected;
             }
             if(page==Page.Equipment && ArmoryNavigation(pad)) return;
+            if(page==Page.Settings && SettingsNavigation(pad)) return;
             bool previous = Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.LeftArrow);
             bool next = Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.RightArrow);
             if(pad!=null)
@@ -169,6 +172,8 @@ namespace Cinderport
                 bossMeter.anchoredPosition=new Vector2(-230,-15);
                 hint=HudText(0,242,505,36,17,Cream);
             }
+            counterPrompt=HudText(0,105,348,38,21,Gold);
+            counterPrompt.transform.parent.gameObject.SetActive(false);
             toast=BottomText(208,620,40,19,Mint);
             toast.transform.parent.gameObject.SetActive(false);
             toastEnd=0;
@@ -192,11 +197,16 @@ namespace Cinderport
             return Label(plate.transform,"",0,0,w-20,h-4,size,c,TextAnchor.MiddleCenter,true);
         }
 
+        TMP_Text counterPrompt;
+
         void UpdateHud()
         {
             UpdateVitals();
             if(game.Area<0) UpdateFieldCompass(); else UpdateCompass();
             UpdateJourneyHud();
+            bool counter=drill==0 && HeroDefense.Instance && HeroDefense.Instance.CounterReady;
+            counterPrompt.transform.parent.gameObject.SetActive(counter);
+            if(counter) counterPrompt.text="[ "+HarborSettings.AttackHint+" ]    Counter now!";
             var world=game.World;
             if(toast) toast.transform.parent.gameObject.SetActive(Time.unscaledTime<toastEnd);
             if(prompt && world)
@@ -265,7 +275,7 @@ namespace Cinderport
         internal void Talk(int npc)
         {
             talkId=npc;
-            lines=StoryLines(npc);
+            lines=HarborWorld.WorkshopGuest(npc) ? new[]{HarborWorld.WorkshopGuests[npc-HarborWorld.WorkshopBase].line} : StoryLines(npc);
             line=0;
             Dialogue();
         }
@@ -275,9 +285,10 @@ namespace Cinderport
             Begin(Page.Dialog,Play);
             var frame=Frame(root,0,-151,840,304);
             bool companion = HarborCompanions.IsAction(talkId);
-            bool extra = HarborPeople.Local(talkId);
+            bool guest = HarborWorld.WorkshopGuest(talkId);
+            bool extra = guest || HarborPeople.Local(talkId);
             int compId = HarborCompanions.FromAction(talkId);
-            int person = talkId-HarborPeople.First;
+            int person = guest ? HarborWorld.GuestArt(talkId-HarborWorld.WorkshopBase) : talkId-HarborPeople.First;
             var portraitSprite = companion ? HarborArt.CompanionPortrait(compId) :
                 extra ? HarborArt.Resident(person) : HarborArt.Citizen(talkId,true);
             var image=Panel(frame,-309,12,128,160,Color.white,portraitSprite);
@@ -296,7 +307,7 @@ namespace Cinderport
             {
                 var p=game.Progress;
                 text=companion ? (p.Recruited(compId) ? "Bring along" : "Invite to party") :
-                    extra ? LocalAction(person) :
+                    guest ? "Goodbye" : extra ? LocalAction(person) :
                     talkId==3 && p.NeedsPip?"Watch the bay":
                     talkId==0 && p.stage==0 && !p.NeedsPip?"Accept charter":
                     talkId==0 && p.stage==3?"Collect bounty":
@@ -307,7 +318,7 @@ namespace Cinderport
             }
             advance=()=>{
                 if(!end) { line++; Dialogue(); return; }
-                FinishConversation();
+                if(guest) Play(); else FinishConversation();
             };
             bool market=end && extra && person==4 && !HarborErrand.Field[0].Done(game.Progress);
             ActionButton(frame,"Leave",market?-175:-117,-85,market?120:172,Play);
