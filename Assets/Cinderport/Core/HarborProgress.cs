@@ -60,6 +60,35 @@ namespace Cinderport
         // to zero when loading a save made before the companions arrived.
         public const int CompanionCount = 3;
         public int companions, following;
+
+        // Two bits per fixed skill, in roster order. Old saves start at rank one.
+        public int companionTraining;
+        public int CompanionRank(int id, int skill) => Recruited(id) && (uint)skill < 3
+            ? 1 + ((companionTraining >> (2 * (id * 3 + skill))) & 3) : 0;
+        public int PassiveRank(int id) => Following(id) ? CompanionRank(id, 2) : 0;
+
+        bool ValidTraining()
+        {
+            if ((uint)companionTraining >= 1 << 18) return false;
+            for (int i = 0; i < CompanionCount; i++)
+            {
+                if (!Recruited(i) && ((companionTraining >> (6 * i)) & 63) != 0) return false;
+                for (int j = 0; j < 3; j++)
+                    if (CompanionRank(i, j) > 3) return false;
+            }
+            return true;
+        }
+
+        public static int TrainingCost(int rank) => rank == 1 ? 12 : rank == 2 ? 30 : 0;
+
+        public bool Train(int id, int skill, int expectedRank, Func<int, bool> spend)
+        {
+            int cost = TrainingCost(expectedRank);
+            if (cost == 0 || CompanionRank(id, skill) != expectedRank || !spend(cost)) return false;
+            companionTraining += 1 << (2 * (id * 3 + skill));
+            return true;
+        }
+
         public int RecruitedCount => Count(companions);
         public bool Recruited(int id) => (uint)id < CompanionCount && (companions & (1 << id)) != 0;
         public bool Following(int id) => Recruited(id) && (following & (1 << id)) != 0;
@@ -235,7 +264,7 @@ namespace Cinderport
             (index == 0 || index == 1) && (stage == index + Kiln || stage >= Complete) &&
             !(index == 1 && NeedsLens);
 
-        public bool Valid => ValidSkills && stage >= Commission && stage <= Legend &&
+        public bool Valid => ValidSkills && ValidTraining() && stage >= Commission && stage <= Legend &&
                              forgeRank >= 0 && forgeRank <= MaxRank &&
                              vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
                              staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&

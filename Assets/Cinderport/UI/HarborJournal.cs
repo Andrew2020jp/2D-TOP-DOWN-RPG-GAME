@@ -115,21 +115,28 @@ namespace Cinderport
                 var row=Panel(frame,0,122-i*134,860,120,Blue).transform;
                 var portrait=Panel(row,-368,0,98,104,met?Color.white:Hex(0x090e24),HarborArt.CompanionPortrait(i));
                 portrait.preserveAspect=true;
-                var combat = HarborCompanions.Combat[i];
                 Label(row,profile.name+"   /   "+profile.role,-95,36,420,32,21,met?Gold:Grey,TextAnchor.MiddleLeft,true);
-                Label(row,met ? combat.skillName+"   /   "+combat.skillSummary : profile.location,-95,8,420,25,15,Mint,TextAnchor.MiddleLeft);
+                if (!met) Label(row,profile.location,-95,8,420,25,15,Mint,TextAnchor.MiddleLeft);
+                else for (int j=0;j<3;j++)
+                {
+                    float x=-290+j*125;
+                    Panel(row,x,5,30,30,Color.white,HarborArt.CompanionSkillIcon(i*3+j));
+                    Label(row,"Lv. "+p.CompanionRank(i,j),x+54,5,68,26,16,j==2?Gold:Mint,TextAnchor.MiddleLeft,true);
+                }
                 Label(row,met?profile.bio:profile.hint,-95,-28,420,46,16,met?Cream:Grey,TextAnchor.MiddleLeft);
                 if (met)
                 {
                     int id=i, toggleIndex=buttons.Count;
-                    ActionButton(row,following?"Following":"At home",200,0,152,()=>{
+                    ActionButton(row,following?"Following":"At home",200,-24,152,()=>{
                         p.SetFollowing(id,!p.Following(id));
                         game.Save();
                         game.RefreshCompanions();
                         CompanionsPage(close,toggleIndex);
-                    },following,46).name="CompanionToggle "+i;
+                    },following,41).name="CompanionToggle "+i;
                     int cgIndex=buttons.Count;
-                    ActionButton(row,"View CG",346,0,122,()=>ShowCompanionCG(id,()=>CompanionsPage(close,cgIndex)),false,46).name="CompanionCG "+i;
+                    ActionButton(row,"View CG",346,-24,122,()=>ShowCompanionCG(id,()=>CompanionsPage(close,cgIndex)),false,41).name="CompanionCG "+i;
+                    int skillsIndex=buttons.Count;
+                    ActionButton(row,"Skills",266,25,282,()=>CompanionSkills(id,()=>CompanionsPage(close,skillsIndex)),false,41).name="CompanionSkills "+i;
                 }
                 else
                 {
@@ -138,6 +145,66 @@ namespace Cinderport
             }
             ActionButton(frame,"Back",0,-240,200,close,true);
             Select(Mathf.Clamp(selected,0,buttons.Count-1));
+        }
+
+        string CompanionEffect(int key, int rank)
+        {
+            int lv=game.Growth.Level;
+            int damage=HarborCompanions.AttackDamage(key/3,lv)+rank-1;
+            float mana=HarborCompanions.AriaManaRestore(lv);
+            switch(key)
+            {
+                case 0: return $"Charge and knock foes back for {damage} damage.";
+                case 1: return $"Stun nearby foes and deal {rank} damage.";
+                case 2: return $"Recover {rank*2} extra stamina per second during regen.";
+                case 3: return $"Fire a homing star for {damage} damage.";
+                case 4: return $"Slow foes around a target and deal {rank} damage.";
+                case 5: return $"Recover {rank*.5f:0.0} extra MP per second during regen.";
+                case 6: return $"Restore {rank} HP and {mana} MP when you are hurt.";
+                case 7: return $"Restore {mana+2*(rank-1)} MP and repel nearby foes for {damage} damage.";
+                default: return $"Your Heal skill restores {rank} extra HP.";
+            }
+        }
+
+        void CompanionSkills(int id, Action back, int selected=0)
+        {
+            Begin(Page.People,back);
+            var p=game.Progress;
+            var frame=Frame(root,0,0,970,620);
+            Panel(frame,-400,246,78,86,Color.white,HarborArt.CompanionPortrait(id)).preserveAspect=true;
+            Label(frame,HarborCompanions.All[id].name+"   /   Skills",-90,264,510,40,29,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,p.Following(id)?"Following   /   Skills active":"At home   /   Skills inactive",-90,228,510,30,18,Mint,TextAnchor.MiddleLeft);
+            Label(frame,GoldNow+" G",316,247,225,44,24,Gold,TextAnchor.MiddleRight,true);
+            Panel(frame,0,195,874,2,Edge);
+            for(int j=0;j<3;j++)
+            {
+                int slot=j, key=id*3+slot, rank=p.CompanionRank(id,slot);
+                string title=HarborCompanions.SkillNames[key];
+                int cost=HarborProgress.TrainingCost(rank);
+                var row=Panel(frame,0,121-j*133,876,120,Blue).transform;
+                Panel(row,-374,0,88,88,Color.white,HarborArt.CompanionSkillIcon(key));
+                Label(row,title+"    Lv. "+rank+" / 3",-65,31,500,35,23,Cream,TextAnchor.MiddleLeft,true);
+                Label(row,CompanionEffect(key,rank),-65,-3,500,30,18,Cream,TextAnchor.MiddleLeft);
+                float cooldown=slot==0?HarborCompanions.ActionCooldown(id,game.Growth.Level):HarborCompanions.SecondaryCooldown;
+                Label(row,slot==2?"PASSIVE":$"AUTO  {slot+1}     /     {cooldown:0.#}s cooldown",-65,-36,500,26,16,slot==2?Gold:Mint,TextAnchor.MiddleLeft,true);
+                if(cost==0 || cost>GoldNow)
+                {
+                    Label(row,cost==0?"Max level":"Need "+cost+" G",317,0,200,40,20,cost==0?Gold:Grey);
+                    continue;
+                }
+                int focusIndex=buttons.Count;
+                Action refresh=()=>CompanionSkills(id,back,focusIndex);
+                ActionButton(row,"Upgrade   "+cost+" G",317,0,196,()=>{
+                    Confirm(title+"   Lv. "+(rank+1),CompanionEffect(key,rank+1),"Spend "+cost+" G",()=>{
+                        var bank=EconomyManager.Instance;
+                        if(bank && p==game.Progress && p.Train(id,slot,rank,bank.SpendGold)) game.Save();
+                        refresh();
+                    },refresh);
+                },true).name="Train "+slot;
+            }
+            Label(frame,"Fixed skills   /   Active only while following",-130,-253,600,34,17,Grey,TextAnchor.MiddleLeft);
+            ActionButton(frame,"Back",335,-253,190,back);
+            Select(Mathf.Min(selected,buttons.Count-1));
         }
 
         void Errands(Action close)

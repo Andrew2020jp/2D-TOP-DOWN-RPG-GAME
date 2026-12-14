@@ -24,7 +24,7 @@ namespace Cinderport
         }
 
         internal static readonly Entry[] All = {
-            new Entry("Heal", "Recover one heart. Only casts when you are hurt.", Stamina.HealCost, 0, true),
+            new Entry("Heal", "Recover health. Only casts when you are hurt.", Stamina.HealCost, 0, true),
             new Entry("Lightning", "Call a storm of lightning strikes around you.", HeroGrowth.LightningCost),
             new Entry("Shield", "Become immune to damage for a short time.", HeroGrowth.ShieldCost),
             new Entry("Fireball", "Launch a fireball that bursts on contact and burns the ground.", 10, 4),

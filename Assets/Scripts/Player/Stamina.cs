@@ -19,7 +19,11 @@ public class Stamina : Singleton<Stamina>
     void Update()
     {
         if (energy < MaxStamina && Time.time >= recoverAt && !HarborGame.Blocked)
-            energy = Mathf.Min(MaxStamina, energy + 28f * Time.deltaTime);
+        {
+            var game = HarborGame.Instance;
+            int bonus = game ? 2 * game.Progress.PassiveRank(HarborCompanions.Kael) : 0;
+            energy = Mathf.Min(MaxStamina, energy + (28f + bonus) * Time.deltaTime);
+        }
     }
 
     public bool Spend(int cost)

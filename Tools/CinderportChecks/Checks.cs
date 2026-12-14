@@ -122,6 +122,35 @@ class Checks
 
     static void Companions()
     {
+        var trained = new HarborProgress();
+        int paid = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            Assert(!trained.Train(i, 0, 1, cost => true));
+            Assert(trained.Recruit(i));
+            for (int j = 0; j < 3; j++)
+            {
+                Assert(!trained.Train(i, j, 1, cost => false));
+                for (int rank = 1; rank <= 2; rank++)
+                {
+                    Assert(trained.CompanionRank(i, j) == rank);
+                    Assert(trained.Train(i, j, rank, cost => { paid += cost; return true; }));
+                    Assert(!trained.Train(i, j, rank, cost => { paid += cost; return true; }));
+                    Assert(trained.Valid);
+                }
+                Assert(!trained.Train(i, j, 3, cost => true));
+            }
+            trained.SetFollowing(i, false);
+            Assert(trained.PassiveRank(i) == 0 && trained.CompanionRank(i, 2) == 3);
+            trained.SetFollowing(i, true);
+            Assert(trained.PassiveRank(i) == 3);
+        }
+        Assert(paid == 9 * 42 && trained.Copy().companionTraining == trained.companionTraining);
+        Assert(!new HarborProgress { companionTraining = 1 }.Valid);
+        trained.companionTraining = 3;
+        Assert(!trained.Valid);
+        trained.companionTraining = 1 << 18;
+        Assert(!trained.Valid);
         foreach (bool story in new[] { false, true })
         {
             var progress = new HarborProgress { journey = story };

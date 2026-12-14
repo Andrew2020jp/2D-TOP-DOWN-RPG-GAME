@@ -119,7 +119,15 @@ namespace Cinderport
         public static readonly CombatSpec[] Combat = {
             new CombatSpec("Shield Bash", "Melee shield charge with heavy knockback", 4.6f, 1.55f, .12f, .20f, .14f),
             new CombatSpec("Starlight Bolt", "Ranged homing starlight magic bolt", 7.8f, 7.8f, .14f, .22f, .14f),
-            new CombatSpec("Mending Chime", "Restores HP & MP and repels close foes", 6.5f, 6.5f, .14f, .24f, .16f)
+            new CombatSpec("Mending Chime", "Restores HP & MP when the hero is hurt", 6.5f, 6.5f, .14f, .24f, .16f)
+        };
+
+        public const float SecondaryCooldown = 8f;
+
+        public static readonly string[] SkillNames = {
+            Combat[Kael].skillName, "Ground Slam", "Trail Pace",
+            Combat[Luna].skillName, "Moonfrost", "Clear Mind",
+            Combat[Aria].skillName, "Resonance", "Tender Care"
         };
 
         public static int AttackDamage(int id, int heroLevel)
@@ -127,7 +135,7 @@ namespace Cinderport
             int lv = heroLevel < 1 ? 1 : heroLevel;
             if (id == Kael) return 1 + lv / 6;         // 1 (Lv 1-5), 2 (Lv 6-11), 3 (Lv 12+)
             if (id == Luna) return 1 + (lv + 2) / 6;   // 1 (Lv 1-3), 2 (Lv 4-9),  3 (Lv 10+)
-            if (id == Aria) return 1;                   // Ward bell pulse when hero is full HP
+            if (id == Aria) return 1;                   // Resonance pulse
             return 0;
         }
 

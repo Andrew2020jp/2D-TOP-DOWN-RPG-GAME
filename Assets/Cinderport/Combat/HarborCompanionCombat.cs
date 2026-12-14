@@ -61,11 +61,32 @@ namespace Cinderport
             return bestTarget != null;
         }
 
-        internal static int ExecuteKaelBash(Vector2 origin, Vector2 dir, int heroLevel, AudioSource sfx)
+        internal static void ExecutePulse(Vector2 at, bool frost, int rank)
+        {
+            const float radius = 2.2f;
+            var color = frost ? new Color(.5f, .84f, 1f) : new Color(1f, .63f, .21f);
+            InlandCombat.Play(frost ? "chime" : "thud", .32f);
+            InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, at, Vector3.one * .35f,
+                Vector3.one * radius * 2, color, .9f, .3f, 11);
+            BossArt.Burst(InlandCombat.FxRoot, at, color, Color.white, 12, 1, radius * 2, .04f, .13f, .4f, order:12);
+            int count = Physics2D.OverlapCircleNonAlloc(at, radius, ScanHits);
+            Seen.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                var col = ScanHits[i];
+                if (!col || !col.enabled) continue;
+                var target = ArmoryStrike.Target(col);
+                if (IsValidHostile(target) && ArmoryStrike.Visible(at, col, target) && Seen.Add(target))
+                    ArmoryStrike.Apply(target, rank, frost ? HitKind.Frost : HitKind.Slam, 3);
+            }
+            Seen.Clear();
+        }
+
+        internal static int ExecuteKaelBash(Vector2 origin, Vector2 dir, int heroLevel, AudioSource sfx, int rank)
         {
             if (dir.sqrMagnitude < .001f) dir = Vector2.right;
             dir.Normalize();
-            int dmg = HarborCompanions.AttackDamage(HarborCompanions.Kael, heroLevel);
+            int dmg = HarborCompanions.AttackDamage(HarborCompanions.Kael, heroLevel) + rank - 1;
             Vector2 hitCenter = origin + dir * .72f + Vector2.up * .25f;
             int n = Physics2D.OverlapCircleNonAlloc(hitCenter, 1.25f, ScanHits);
             int totalDealt = 0;
@@ -95,11 +116,11 @@ namespace Cinderport
             return totalDealt;
         }
 
-        internal static CompanionStarBolt ExecuteLunaCast(Vector2 origin, Vector2 dir, Component lockTarget, int heroLevel, AudioSource sfx)
+        internal static CompanionStarBolt ExecuteLunaCast(Vector2 origin, Vector2 dir, Component lockTarget, int heroLevel, AudioSource sfx, int rank)
         {
             if (dir.sqrMagnitude < .001f) dir = Vector2.right;
             dir.Normalize();
-            int dmg = HarborCompanions.AttackDamage(HarborCompanions.Luna, heroLevel);
+            int dmg = HarborCompanions.AttackDamage(HarborCompanions.Luna, heroLevel) + rank - 1;
             Vector2 muzzle = origin + dir * .46f + Vector2.up * .36f;
             if (sfx)
             {
@@ -111,7 +132,7 @@ namespace Cinderport
             return CompanionStarBolt.Launch(muzzle, dir, lockTarget, dmg);
         }
 
-        internal static bool ExecuteAriaChime(Vector2 origin, Vector2 heroFeet, bool healHero, int heroLevel, AudioSource sfx)
+        internal static bool ExecuteAriaChime(Vector2 origin, Vector2 heroFeet, bool healHero, int heroLevel, AudioSource sfx, int rank)
         {
             Vector2 bellPos = origin + Vector2.up * .38f;
             if (sfx)
@@ -130,7 +151,7 @@ namespace Cinderport
             bool helped = false;
             if (healHero && life && !life.isDead && life.Life < life.MaxLife)
             {
-                int heal = HarborCompanions.AriaHealAmount(heroLevel);
+                int heal = HarborCompanions.AriaHealAmount(heroLevel) + rank - 1;
                 for (int i = 0; i < heal; i++) life.HealPlayer();
                 if (game) game.RestoreMana(HarborCompanions.AriaManaRestore(heroLevel));
                 Vector2 heroPos = heroFeet + Vector2.up * .40f;
@@ -140,15 +161,15 @@ namespace Cinderport
                     6, .6f, 1.5f, .04f, .07f, .35f, order: 13);
                 helped = true;
             }
-            else
+            else if (!healHero)
             {
                 if (game && game.Mana < game.Growth.MaxMana)
                 {
-                    game.RestoreMana(HarborCompanions.AriaManaRestore(heroLevel));
+                    game.RestoreMana(HarborCompanions.AriaManaRestore(heroLevel) + 2 * (rank - 1));
                     helped = true;
                 }
                 // Gentle ward pulse repels enemies crowding close to Aria or the Hero.
-                int dmg = HarborCompanions.AttackDamage(HarborCompanions.Aria, heroLevel);
+                int dmg = HarborCompanions.AttackDamage(HarborCompanions.Aria, heroLevel) + rank - 1;
                 int n = Physics2D.OverlapCircleNonAlloc(bellPos, 2.25f, ScanHits);
                 Seen.Clear();
                 for (int i = 0; i < n; i++)
@@ -157,7 +178,7 @@ namespace Cinderport
                     if (!col || !col.enabled) continue;
                     var target = ArmoryStrike.Target(col);
                     if (!target || !Seen.Add(target) || !IsValidHostile(target)) continue;
-                    if (ArmoryStrike.Apply(target, dmg, HitKind.Normal, 6.5f) > 0) helped = true;
+                    if (ArmoryStrike.Visible(bellPos, col, target) && ArmoryStrike.Apply(target, dmg, HitKind.Normal, 6.5f) > 0) helped = true;
                 }
                 Seen.Clear();
             }

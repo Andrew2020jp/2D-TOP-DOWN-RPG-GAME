@@ -80,7 +80,7 @@ namespace Cinderport
             if (guardBuffLeft > 0) guardBuffLeft = Mathf.Max(0, guardBuffLeft - dt);
             if (speedBuffLeft > 0) speedBuffLeft = Mathf.Max(0, speedBuffLeft - dt);
             if (regenDelay > 0) regenDelay -= dt;
-            else Mana = Mathf.Min(Growth.MaxMana, Mana + Growth.Regen * dt);
+            else Mana = Mathf.Min(Growth.MaxMana, Mana + (Growth.Regen + .5f * Progress.PassiveRank(HarborCompanions.Luna)) * dt);
         }
 
         internal void RestoreMana(float amount)

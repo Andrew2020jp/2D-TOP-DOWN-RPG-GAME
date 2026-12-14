@@ -48,10 +48,10 @@ namespace Cinderport
             public bool playerIgnored;
             public CombatState combatState;
             public float stateTimer;
-            public float cooldownLeft;
+            public bool secondary;
             public Vector2 combatDir = Vector2.right;
             public Component combatTarget;
-            public bool ariaHealMode;
+            public Vector2 castPoint;
 
             public Actor(int id, Transform root, Rigidbody2D rb, CircleCollider2D collider,
                 SpriteRenderer body, SpriteRenderer shadow, Sprite[] frames, Sprite[] attackFrames, Vector2 startPos)
@@ -69,6 +69,8 @@ namespace Cinderport
             }
         }
 
+        // Roster timers survive rebuilding the formation when a companion rests.
+        readonly float[,] readyAt = new float[HarborCompanions.Count, 2];
         readonly List<Actor> actors = new List<Actor>();
         readonly List<Vector2> trail = new List<Vector2>(160);
         readonly HashSet<Collider2D> ignoredHostiles = new HashSet<Collider2D>();
@@ -504,7 +506,6 @@ namespace Cinderport
                 Vector2 target = new Vector2(slotX[assigned], slotY[assigned]);
                 actor.lastTarget = target;
 
-                if (actor.cooldownLeft > 0) actor.cooldownLeft = Mathf.Max(0, actor.cooldownLeft - dt);
                 bool overrideVelocity = false;
                 Vector2 combatVel = Vector2.zero;
                 if (combatAllowed)
@@ -669,18 +670,27 @@ namespace Cinderport
                     {
                         actor.combatState = CombatState.Active;
                         actor.stateTimer = spec.active;
-                        if (actor.id == HarborCompanions.Kael)
+                        int slot = actor.secondary ? 1 : 0;
+                        int rank = HarborGame.Instance.Progress.CompanionRank(actor.id, slot);
+                        readyAt[actor.id, slot] = Time.time + spec.active + spec.recover +
+                            (actor.secondary ? HarborCompanions.SecondaryCooldown : HarborCompanions.ActionCooldown(actor.id, heroLevel));
+                        if (actor.secondary && actor.id != HarborCompanions.Aria)
                         {
-                            HarborCompanionCombat.ExecuteKaelBash(pos, actor.combatDir, heroLevel, sound);
+                            bool frost = actor.id == HarborCompanions.Luna;
+                            HarborCompanionCombat.ExecutePulse(frost ? actor.castPoint : pos + Vector2.up * .25f, frost, rank);
+                        }
+                        else if (actor.id == HarborCompanions.Kael)
+                        {
+                            HarborCompanionCombat.ExecuteKaelBash(pos, actor.combatDir, heroLevel, sound, rank);
                             combatVel = actor.combatDir * 5.2f;
                         }
                         else if (actor.id == HarborCompanions.Luna)
                         {
-                            HarborCompanionCombat.ExecuteLunaCast(pos, actor.combatDir, actor.combatTarget, heroLevel, sound);
+                            HarborCompanionCombat.ExecuteLunaCast(pos, actor.combatDir, actor.combatTarget, heroLevel, sound, rank);
                         }
                         else if (actor.id == HarborCompanions.Aria)
                         {
-                            HarborCompanionCombat.ExecuteAriaChime(pos, heroFeet, actor.ariaHealMode, heroLevel, sound);
+                            HarborCompanionCombat.ExecuteAriaChime(pos, heroFeet, !actor.secondary, heroLevel, sound, rank);
                         }
                     }
                     return;
@@ -688,7 +698,7 @@ namespace Cinderport
                 if (actor.combatState == CombatState.Active)
                 {
                     overrideVelocity = true;
-                    combatVel = actor.id == HarborCompanions.Kael
+                    combatVel = !actor.secondary && actor.id == HarborCompanions.Kael
                         ? actor.combatDir * Mathf.Lerp(0f, 4.6f, Mathf.Clamp01(actor.stateTimer / spec.active))
                         : Vector2.zero;
                     if (actor.stateTimer <= 0)
@@ -703,12 +713,32 @@ namespace Cinderport
                 {
                     actor.combatState = CombatState.None;
                     actor.combatTarget = null;
-                    actor.cooldownLeft = HarborCompanions.ActionCooldown(actor.id, heroLevel);
                 }
                 return;
             }
 
-            if (actor.cooldownLeft > 0) return;
+            bool primaryReady = Time.time >= readyAt[actor.id, 0];
+            bool secondaryReady = Time.time >= readyAt[actor.id, 1];
+            if (!primaryReady && !secondaryReady) return;
+            actor.secondary = false;
+            if (actor.id != HarborCompanions.Aria && !primaryReady)
+            {
+                Vector2 center = pos + Vector2.up * .25f;
+                float range = actor.id == HarborCompanions.Kael ? 2.2f : spec.detectRange;
+                if (HarborCompanionCombat.FindTarget(center, heroFeet, range, spec.detectRange + 1f,
+                    true, out var foe, out var point))
+                {
+                    actor.secondary = true;
+                    actor.combatTarget = foe;
+                    actor.castPoint = point;
+                    actor.combatDir = (point - center).normalized;
+                    actor.combatState = CombatState.Windup;
+                    actor.stateTimer = spec.windup;
+                    overrideVelocity = true;
+                    combatVel = Vector2.zero;
+                }
+                return;
+            }
 
             if (actor.id == HarborCompanions.Kael)
             {
@@ -752,17 +782,16 @@ namespace Cinderport
                 var life = PlayerHealth.Instance;
                 var game = HarborGame.Instance;
                 bool needHeal = life && !life.isDead && life.Life < life.MaxLife;
-                if (needHeal)
+                if (primaryReady && needHeal)
                 {
                     Vector2 toHero = heroFeet - pos;
                     actor.combatDir = toHero.sqrMagnitude > .01f ? toHero.normalized : lastMoveDir;
-                    actor.ariaHealMode = true;
                     actor.combatState = CombatState.Windup;
                     actor.stateTimer = spec.windup;
                     overrideVelocity = true;
                     combatVel = Vector2.zero;
                 }
-                else if (HarborCompanionCombat.FindTarget(pos + Vector2.up * .25f, heroFeet,
+                else if (secondaryReady && HarborCompanionCombat.FindTarget(pos + Vector2.up * .25f, heroFeet,
                              spec.detectRange, spec.detectRange, false, out var target, out var targetPt))
                 {
                     bool needMana = game && game.Mana < game.Growth.MaxMana - 1f;
@@ -771,7 +800,7 @@ namespace Cinderport
                     {
                         Vector2 delta = targetPt - pos;
                         actor.combatDir = delta.sqrMagnitude > .01f ? delta.normalized : lastMoveDir;
-                        actor.ariaHealMode = false;
+                        actor.secondary = true;
                         actor.combatTarget = target;
                         actor.combatState = CombatState.Windup;
                         actor.stateTimer = spec.windup;
