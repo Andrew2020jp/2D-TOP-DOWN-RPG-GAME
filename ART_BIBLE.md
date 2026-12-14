@@ -90,7 +90,7 @@
 | Tide Shrine | 弯月形外缘、潮纹 | 水面先回缩，再出现白色浪边 |
 | Slime King's Hall | 弹性圆顶、小王冠 | 身体压扁，落点出现收束的圆影 |
 | Ghost Court | 中空披风、断开的衣摆 | 烛火同时倾斜，地面浮现空心印记 |
-| Crystal Keep | 棱角肩甲、竖直晶簇 | 晶面逐片反光，地面亮起直线 |
+| Crystal Keep | 双弯金角、冰蓝宽肩、双钳晶臂与浮空晶尾（见 [Crystal Knight.png](Assets/Sprites/Crystal%20Knight.png)） | 晶面逐片反光，地面亮起直线 |
 | Briar Keep | 成串果实、缠绕藤蔓 | 枝叶向内卷，危险区用锯齿外缘 |
 | Spider Den | 低伏躯干、放射状长足 | 蛛丝绷紧，网结依次亮起 |
 
@@ -137,11 +137,11 @@
 
 #### 05 · 水晶要塞 · 红点 / It Followed Me Home
 
-![旅人举起心形棱镜，一道细小红光映上鼻尖，骑士的轮廓静留在右侧晶壁中](Docs/Art/Crystal-Warden-Aftermath.png)
+![旅人举起心形棱镜，一道细小红光映上鼻尖，双金角浮空水晶骑士静映在右侧晶壁中](Docs/Art/Crystal-Warden-Aftermath.png)
 
 > “It followed me home.”
 
-**样图 05（Crystal Warden · 遗物：Prism Heart）**　近景聚焦左侧旅人双手捧起的多面棱镜之心，一束细小的红光折射到旅人鼻尖，呼应回港后 Mara 书桌上滑过的那道红点。右侧高耸的蓝晶壁中仍静静映着水晶骑士的盔甲轮廓，洞顶裂口透出晴朗的天光。
+**样图 05（Crystal Warden · 遗物：Prism Heart）**　近景聚焦左侧旅人双手捧起的多面棱镜之心，一束细小的红光折射到旅人鼻尖，呼应回港后 Mara 书桌上滑过的那道红点。右侧高耸的蓝晶壁中按游戏原版精灵造型静静映着双弯金角、冰蓝肩甲与无腿浮空晶尾的水晶骑士，洞顶裂口透出晴朗的天光。
 
 #### 06 · 荆棘要塞 · 第一滴雨 / One Drop
 
