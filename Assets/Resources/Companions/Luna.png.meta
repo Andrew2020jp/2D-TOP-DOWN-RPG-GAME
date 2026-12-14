@@ -48,7 +48,7 @@ TextureImporter:
   spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 310
+  spritePixelsToUnits: 298
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 0
   alphaUsage: 1
@@ -100,12 +100,12 @@ TextureImporter:
       name: Luna_0
       rect:
         serializedVersion: 2
-        x: 23
-        y: 987
-        width: 321
-        height: 417
+        x: 51
+        y: 857
+        width: 360
+        height: 399
       alignment: 9
-      pivot: {x: 0.529595, y: 0.083932854}
+      pivot: {x: 0.53055555, y: 0.085213035}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -121,12 +121,12 @@ TextureImporter:
       name: Luna_1
       rect:
         serializedVersion: 2
-        x: 384
-        y: 987
-        width: 321
-        height: 417
+        x: 446
+        y: 857
+        width: 360
+        height: 399
       alignment: 9
-      pivot: {x: 0.5264797, y: 0.08872902}
+      pivot: {x: 0.5138889, y: 0.0802005}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -142,12 +142,12 @@ TextureImporter:
       name: Luna_2
       rect:
         serializedVersion: 2
-        x: 746
-        y: 987
-        width: 321
-        height: 417
+        x: 845
+        y: 857
+        width: 360
+        height: 399
       alignment: 9
-      pivot: {x: 0.5264797, y: 0.08872902}
+      pivot: {x: 0.53333336, y: 0.0802005}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -163,12 +163,12 @@ TextureImporter:
       name: Luna_3
       rect:
         serializedVersion: 2
-        x: 23
-        y: 511
-        width: 321
-        height: 417
+        x: 51
+        y: 450
+        width: 360
+        height: 399
       alignment: 9
-      pivot: {x: 0.5451713, y: 0.07434053}
+      pivot: {x: 0.5277778, y: 0.06265664}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -184,12 +184,12 @@ TextureImporter:
       name: Luna_4
       rect:
         serializedVersion: 2
-        x: 384
-        y: 511
-        width: 321
-        height: 417
+        x: 446
+        y: 450
+        width: 360
+        height: 399
       alignment: 9
-      pivot: {x: 0.5482866, y: 0.07434053}
+      pivot: {x: 0.51111114, y: 0.05764411}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -205,12 +205,12 @@ TextureImporter:
       name: Luna_5
       rect:
         serializedVersion: 2
-        x: 746
-        y: 511
-        width: 321
-        height: 417
+        x: 845
+        y: 450
+        width: 360
+        height: 399
       alignment: 9
-      pivot: {x: 0.5482866, y: 0.07434053}
+      pivot: {x: 0.49722221, y: 0.05764411}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -226,12 +226,12 @@ TextureImporter:
       name: Luna_6
       rect:
         serializedVersion: 2
-        x: 23
-        y: 33
-        width: 321
-        height: 417
+        x: 51
+        y: 32
+        width: 360
+        height: 399
       alignment: 9
-      pivot: {x: 0.48598132, y: 0.05755396}
+      pivot: {x: 0.46388888, y: 0.04511278}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -247,12 +247,12 @@ TextureImporter:
       name: Luna_7
       rect:
         serializedVersion: 2
-        x: 384
-        y: 33
-        width: 321
-        height: 417
+        x: 446
+        y: 32
+        width: 360
+        height: 399
       alignment: 9
-      pivot: {x: 0.48598132, y: 0.04796163}
+      pivot: {x: 0.4611111, y: 0.04511278}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -268,12 +268,12 @@ TextureImporter:
       name: Luna_8
       rect:
         serializedVersion: 2
-        x: 746
-        y: 33
-        width: 321
-        height: 417
+        x: 845
+        y: 32
+        width: 360
+        height: 399
       alignment: 9
-      pivot: {x: 0.48598132, y: 0.04556355}
+      pivot: {x: 0.45555556, y: 0.037593983}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []

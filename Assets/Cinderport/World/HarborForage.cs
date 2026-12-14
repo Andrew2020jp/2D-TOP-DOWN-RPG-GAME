@@ -210,6 +210,8 @@ namespace Cinderport
             foreach (var hit in Physics2D.OverlapBoxAll(centre, box, 0))
             {
                 if (!hit || hit.isTrigger || hit == plot.solid) continue;
+                var comp = hit.GetComponentInParent<HarborCompanionBody>();
+                if (comp && comp.following) continue;
                 if (player && hit.transform.root == player.root) return true;
                 var rb = hit.attachedRigidbody;
                 if (rb && rb.bodyType == RigidbodyType2D.Dynamic) return true;

@@ -48,7 +48,7 @@ TextureImporter:
   spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 330
+  spritePixelsToUnits: 295
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 0
   alphaUsage: 1
@@ -100,12 +100,12 @@ TextureImporter:
       name: Aria_0
       rect:
         serializedVersion: 2
-        x: 76
-        y: 975
-        width: 269
-        height: 404
+        x: 54
+        y: 888
+        width: 320
+        height: 388
       alignment: 9
-      pivot: {x: 0.4832714, y: 0.074257426}
+      pivot: {x: 0.50625, y: 0.072164945}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -121,12 +121,12 @@ TextureImporter:
       name: Aria_1
       rect:
         serializedVersion: 2
-        x: 403
-        y: 975
-        width: 269
-        height: 404
+        x: 438
+        y: 888
+        width: 320
+        height: 388
       alignment: 9
-      pivot: {x: 0.49814126, y: 0.074257426}
+      pivot: {x: 0.496875, y: 0.079896905}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -142,12 +142,12 @@ TextureImporter:
       name: Aria_2
       rect:
         serializedVersion: 2
-        x: 737
-        y: 975
-        width: 269
-        height: 404
+        x: 833
+        y: 888
+        width: 320
+        height: 388
       alignment: 9
-      pivot: {x: 0.4944238, y: 0.074257426}
+      pivot: {x: 0.49375, y: 0.072164945}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -163,12 +163,12 @@ TextureImporter:
       name: Aria_3
       rect:
         serializedVersion: 2
-        x: 76
-        y: 529
-        width: 269
-        height: 404
+        x: 54
+        y: 472
+        width: 320
+        height: 388
       alignment: 9
-      pivot: {x: 0.43866172, y: 0.047029704}
+      pivot: {x: 0.503125, y: 0.064432986}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -184,12 +184,12 @@ TextureImporter:
       name: Aria_4
       rect:
         serializedVersion: 2
-        x: 403
-        y: 529
-        width: 269
-        height: 404
+        x: 438
+        y: 472
+        width: 320
+        height: 388
       alignment: 9
-      pivot: {x: 0.464684, y: 0.05940594}
+      pivot: {x: 0.528125, y: 0.064432986}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -205,12 +205,12 @@ TextureImporter:
       name: Aria_5
       rect:
         serializedVersion: 2
-        x: 737
-        y: 529
-        width: 269
-        height: 404
+        x: 833
+        y: 472
+        width: 320
+        height: 388
       alignment: 9
-      pivot: {x: 0.464684, y: 0.047029704}
+      pivot: {x: 0.515625, y: 0.05670103}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -226,12 +226,12 @@ TextureImporter:
       name: Aria_6
       rect:
         serializedVersion: 2
-        x: 76
-        y: 66
-        width: 269
-        height: 404
+        x: 54
+        y: 50
+        width: 320
+        height: 388
       alignment: 9
-      pivot: {x: 0.5018587, y: 0.056930695}
+      pivot: {x: 0.50625, y: 0.043814432}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -247,12 +247,12 @@ TextureImporter:
       name: Aria_7
       rect:
         serializedVersion: 2
-        x: 403
-        y: 66
-        width: 269
-        height: 404
+        x: 438
+        y: 50
+        width: 320
+        height: 388
       alignment: 9
-      pivot: {x: 0.51301116, y: 0.056930695}
+      pivot: {x: 0.5125, y: 0.043814432}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -268,12 +268,12 @@ TextureImporter:
       name: Aria_8
       rect:
         serializedVersion: 2
-        x: 737
-        y: 66
-        width: 269
-        height: 404
+        x: 833
+        y: 50
+        width: 320
+        height: 388
       alignment: 9
-      pivot: {x: 0.51301116, y: 0.056930695}
+      pivot: {x: 0.503125, y: 0.043814432}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []

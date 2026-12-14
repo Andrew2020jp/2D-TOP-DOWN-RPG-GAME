@@ -362,10 +362,10 @@ namespace Cinderport
             if (Party) Party.SnapToPlayer();
         }
 
-        internal void RefreshCompanions()
+        internal void RefreshCompanions(int newlyRecruitedId = -1)
         {
             if (World) World.RefreshCompanions();
-            if (Party) Party.Refresh();
+            if (Party) Party.Refresh(newlyRecruitedId);
         }
 
         internal void SuppressInput() => ignoreUntil = Time.frameCount + 1;

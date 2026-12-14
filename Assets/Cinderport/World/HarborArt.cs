@@ -79,9 +79,9 @@ namespace Cinderport
             Slice(greet ? "Greetings" : "Citizens", id, Citizens[id], id == 1 ? 1.02f : id == 0 ? 1.28f : 1.16f);
 
         static readonly RectInt[] CompanionArt = {
-            new RectInt(92, 107, 461, 725),
-            new RectInt(565, 112, 616, 719),
-            new RectInt(1250, 176, 444, 655)
+            new RectInt(115, 19, 534, 719),
+            new RectInt(704, 42, 618, 696),
+            new RectInt(1372, 109, 512, 629)
         };
         public static Sprite CompanionPortrait(int id) =>
             Slice("Companions", id, CompanionArt[id], 1, .5f);

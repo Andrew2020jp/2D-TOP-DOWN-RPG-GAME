@@ -23,6 +23,7 @@ namespace Cinderport
         readonly Sprite[] resting = new Sprite[4];
         readonly SpriteRenderer[] homeCompanions = new SpriteRenderer[HarborCompanions.Count];
         readonly SpriteRenderer[] homeCompanionShadows = new SpriteRenderer[HarborCompanions.Count];
+        readonly GameObject[] homeCompanionBlocks = new GameObject[HarborCompanions.Count];
         readonly Vector2[] homeCompanionPoints = new Vector2[HarborCompanions.Count];
         bool built;
         Transform player;
@@ -255,6 +256,7 @@ namespace Cinderport
         void BuildCompanions()
         {
             string sceneName = area < 0 ? field : Names[area];
+            var heroSprite = player ? player.GetComponent<SpriteRenderer>() : null;
             for (int id = 0; id < HarborCompanions.Count; id++)
             {
                 if (!HarborCompanions.HomeInScene(id, sceneName)) continue;
@@ -267,13 +269,30 @@ namespace Cinderport
                     sr = HarborArt.Place(transform, "Companion " + profile.key, frames[0],
                         new Vector2(profile.defaultX, profile.defaultY), 1, profile.order);
                 }
+                if (heroSprite && heroSprite.sharedMaterial)
+                    sr.sharedMaterial = heroSprite.sharedMaterial;
                 homeCompanions[id] = sr;
-                homeCompanionPoints[id] = sr.transform.position;
+                Vector2 pt = sr.transform.position;
+                homeCompanionPoints[id] = pt;
                 var shadow = HarborArt.Place(transform, "Companion Shadow " + profile.key, BossArt.Ellipse,
-                    homeCompanionPoints[id], 1, area < 0 ? 0 : -25);
+                    pt, 1, area < 0 ? 0 : -25);
                 shadow.color = new Color(.07f, .04f, .16f, .5f);
                 shadow.transform.localScale = new Vector3(.84f, .24f, 1);
                 homeCompanionShadows[id] = shadow;
+
+                // Solid non-trigger foot collider matching HarborResident so home companions are physical bodies.
+                var blocker = new GameObject("Companion Block " + profile.key) { layer = gameObject.layer };
+                blocker.transform.SetParent(transform, false);
+                blocker.transform.position = new Vector3(pt.x, pt.y, 0);
+                var box = blocker.AddComponent<BoxCollider2D>();
+                box.offset = new Vector2(0, .24f);
+                box.size = new Vector2(.52f, .44f);
+                var body = blocker.AddComponent<HarborCompanionBody>();
+                body.companionId = id;
+                body.following = false;
+                homeCompanionBlocks[id] = blocker;
+                if (area == 0 && pt.x < 100f)
+                    PortPlan.Obstacle(new Rect(pt.x - .26f, pt.y + .02f, .52f, .44f));
             }
             RefreshCompanions();
         }
@@ -287,10 +306,12 @@ namespace Cinderport
                 bool show = p == null || !p.Following(id);
                 homeCompanions[id].gameObject.SetActive(show);
                 if (homeCompanionShadows[id]) homeCompanionShadows[id].gameObject.SetActive(show);
+                if (homeCompanionBlocks[id]) homeCompanionBlocks[id].SetActive(show);
             }
         }
 
         internal Vector2 CompanionPoint(int id) => homeCompanionPoints[id];
+        internal bool HasHomeCompanion(int id) => (uint)id < HarborCompanions.Count && homeCompanions[id];
 
         void UpdateCompanions(ref float best, ref int nearest, ref float speakerRange, ref int speaker)
         {
@@ -308,6 +329,7 @@ namespace Cinderport
                 float d = Vector2.Distance(player.position, p + Vector2.up * .22f);
                 if (d < best) { best = d; nearest = HarborCompanions.ActionBase + id; }
                 if (d < speakerRange) { speakerRange = d; speaker = HarborCompanions.ActionBase + id; }
+                sr.flipX = player.position.x < p.x;
                 if (area < 0) sr.sortingOrder = player.position.y < p.y + .38f ? -1 : 2;
             }
         }

@@ -416,13 +416,13 @@ namespace Cinderport
                 if (p.Recruit(comp))
                 {
                     game.Save();
-                    game.RefreshCompanions();
+                    game.RefreshCompanions(comp);
                     ShowCompanionCG(comp, () => { Play(); Notify(profile.name + " joined your party!"); });
                     return;
                 }
                 p.SetFollowing(comp, true);
                 game.Save();
-                game.RefreshCompanions();
+                game.RefreshCompanions(comp);
                 Play();
                 Notify(profile.name + " is following you again.");
                 return;

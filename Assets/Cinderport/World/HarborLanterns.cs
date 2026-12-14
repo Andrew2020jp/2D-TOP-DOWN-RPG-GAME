@@ -149,6 +149,7 @@ namespace Cinderport
                 {
                     if(c==gate || c.GetComponent<AreaExit>() || c.GetComponent<ToRandomScene>()) { free=false; break; }
                     if(c.isTrigger || c.transform.root==player.root || c.GetComponentInParent<EnemyHealth>() ||
+                        c.GetComponentInParent<HarborCompanionBody>() ||
                         c.name.Contains("Confiner") || c.GetComponentInParent<Camera>()) continue;
                     free=false;break;
                 }

@@ -142,6 +142,78 @@ class Checks
         }
         Assert(!HarborCompanions.IsAction(HarborCompanions.ActionBase - 1));
         Assert(!HarborCompanions.IsAction(HarborCompanions.ActionBase + HarborCompanions.Count));
+
+        // Verify 4-beat companion gait across all 4 directions:
+        // Row 0 = Side 3/4 (flipX for left), Row 1 = Down, Row 2 = Up,
+        // and consecutive non-idle footfalls strictly alternate 1 <-> 2.
+        (float dx, float dy, int row, bool flip)[] dirs = {
+            (1, 0, 0, false), (-1, 0, 0, true), (0, -1, 1, false), (0, 1, 2, false)
+        };
+        foreach (var d in dirs)
+        {
+            var gait = default(CompanionGait);
+            int lastFoot = 0;
+            int stepChanges = 0;
+            for (int step = 1; step <= 40; step++)
+            {
+                gait.Advance(d.dx * .17f, d.dy * .17f, .17f, step * .04f);
+                Assert(gait.Row == d.row && gait.FlipX == d.flip && gait.Walking);
+                int col = gait.Column;
+                Assert(col >= 0 && col <= 2 && gait.Frame == d.row * 3 + col);
+                if (col != 0 && col != lastFoot)
+                {
+                    if (lastFoot != 0) Assert(col != lastFoot);
+                    lastFoot = col;
+                    stepChanges++;
+                }
+                else if (col != 0)
+                {
+                    // Same foot can stay down for 2 sub-steps while fraction < 1,
+                    // wait: step=.17f and stride=.34f means 2 ticks per beat, so check beat transitions below.
+                }
+            }
+            Assert(stepChanges >= 8);
+            // Stepping exactly 1 full stride (.34f) per tick must strictly produce 1, 0, 2, 0, 1, 0, 2, 0...
+            var crisp = default(CompanionGait);
+            int[] expected = { 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0 };
+            for (int k = 0; k < expected.Length; k++)
+            {
+                crisp.Advance(d.dx * .34f, d.dy * .34f, .34f, (k + 1) * .04f);
+                Assert(crisp.Column == expected[k] && crisp.Row == d.row && crisp.FlipX == d.flip);
+            }
+            // Stopping resets cleanly to idle column 0.
+            crisp.Advance(0, 0, 0, 2.0f);
+            Assert(!crisp.Walking && crisp.Column == 0 && crisp.Row == d.row);
+        }
+
+        // Verify IdleFan keeps all 3 companions separated >= MinSeparation and clear of hero.
+        float[] fx = new float[3], fy = new float[3];
+        foreach (var d in dirs)
+        {
+            CompanionSpacing.IdleFan(d.dx, d.dy, 3, fx, fy);
+            for (int i = 0; i < 3; i++)
+            {
+                float heroDist = (float)Math.Sqrt(fx[i] * fx[i] + fy[i] * fy[i]);
+                Assert(heroDist >= .95f);
+                for (int j = i + 1; j < 3; j++)
+                {
+                    float dx = fx[i] - fx[j], dy = fy[i] - fy[j];
+                    float pairDist = (float)Math.Sqrt(dx * dx + dy * dy);
+                    Assert(pairDist >= CompanionSpacing.MinSeparation);
+                }
+            }
+        }
+
+        // Verify AssignSlots reverses cleanly on 180-degree U-turns with zero path crossing.
+        int[] order = new int[3];
+        CompanionSpacing.AssignSlots(3,
+            new[] { 3f, 2f, 1f }, new[] { 0f, 0f, 0f },
+            new[] { 1f, 2f, 3f }, new[] { 0f, 0f, 0f }, order);
+        Assert(order[0] == 2 && order[1] == 1 && order[2] == 0);
+        CompanionSpacing.AssignSlots(3,
+            new[] { 1f, 2f, 3f }, new[] { 0f, 0f, 0f },
+            new[] { 1f, 2f, 3f }, new[] { 0f, 0f, 0f }, order);
+        Assert(order[0] == 0 && order[1] == 1 && order[2] == 2);
     }
 
     static void Mail()

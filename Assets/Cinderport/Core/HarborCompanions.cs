@@ -98,4 +98,147 @@ namespace Cinderport
         public static bool HomeInScene(int id, string scene) =>
             (uint)id < Count && All[id].scene == scene;
     }
+
+    // 4-beat gait for 3x3 companion sheets:
+    // Row 0 (0..2) = side 3/4 right (flipX for left)
+    // Row 1 (3..5) = front down
+    // Row 2 (6..8) = back up
+    // Every direction alternates 0 -> 1 -> 0 -> 2 so no foot ever repeats twice in a row.
+    public struct CompanionGait
+    {
+        static readonly int[] Cycle = { 0, 1, 0, 2 };
+        enum Facing { Right, Left, Down, Up }
+        Facing facing;
+        float fraction, holdUntil;
+        int step;
+
+        public bool Walking { get; private set; }
+        public bool FlipX => facing == Facing.Left;
+        public int Row => facing == Facing.Down ? 1 : facing == Facing.Up ? 2 : 0;
+        public int Column => Walking ? Cycle[step] : 0;
+        public int Frame => Row * 3 + Column;
+
+        void Rest()
+        {
+            step = 0;
+            fraction = holdUntil = 0;
+        }
+
+        public void SetFacing(float x, float y)
+        {
+            if (x * x + y * y <= .0001f) return;
+            bool vertical = System.Math.Abs(y) > System.Math.Abs(x) * 1.1f;
+            var next = vertical ? (y > 0 ? Facing.Up : Facing.Down)
+                                : (x < 0 ? Facing.Left : Facing.Right);
+            if (next != facing) Rest();
+            facing = next;
+        }
+
+        public void Advance(float dx, float dy, float distance, float now)
+        {
+            bool moving = dx * dx + dy * dy > .00001f;
+            if (moving)
+            {
+                bool vertical = System.Math.Abs(dy) * (Row != 0 ? 1.18f : 1f) >= System.Math.Abs(dx);
+                var next = vertical ? (dy > 0 ? Facing.Up : Facing.Down)
+                                    : (dx < 0 ? Facing.Left : Facing.Right);
+                if (next != facing) Rest();
+                facing = next;
+            }
+            if (moving && distance > .001f && distance < 1.5f)
+            {
+                fraction += distance / .34f;
+                int frames = (int)fraction;
+                if (frames > 0)
+                {
+                    fraction -= frames;
+                    step = (step + frames) & 3;
+                }
+                holdUntil = now + .085f;
+            }
+            Walking = moving && now < holdUntil;
+            if (!Walking) Rest();
+        }
+    }
+
+    // Pure geometry helpers for companion spacing and anti-stacking separation.
+    public static class CompanionSpacing
+    {
+        public const float BodyRadius = .26f;
+        public const float MinSeparation = .88f;
+        public const float TrailSpacing = 1.04f;
+
+        // Computes separated candidate offsets behind a facing direction for up to 3 companions.
+        // Guaranteed pairwise distance >= MinSeparation and distance from origin >= 0.92.
+        public static void IdleFan(float faceX, float faceY, int count, float[] outX, float[] outY)
+        {
+            float len = (float)System.Math.Sqrt(faceX * faceX + faceY * faceY);
+            float bx = len > .001f ? -faceX / len : -1f;
+            float by = len > .001f ? -faceY / len : 0f;
+            // Perpendicular vector
+            float px = -by, py = bx;
+            for (int i = 0; i < count; i++)
+            {
+                if (count == 1)
+                {
+                    outX[i] = bx * 1.04f;
+                    outY[i] = by * 1.04f;
+                }
+                else if (count == 2)
+                {
+                    float side = i == 0 ? -.52f : .52f;
+                    outX[i] = bx * 1.04f + px * side;
+                    outY[i] = by * 1.04f + py * side;
+                }
+                else
+                {
+                    // Staggered column behind hero: strictly ordered by distance so
+                    // walking forward never causes slot crossings, with pairwise separation >= 0.96.
+                    if (i == 0) { outX[i] = bx * 1.02f; outY[i] = by * 1.02f; }
+                    else if (i == 1) { outX[i] = bx * 1.90f - px * .48f; outY[i] = by * 1.90f - py * .48f; }
+                    else { outX[i] = bx * 2.74f + px * .44f; outY[i] = by * 2.74f + py * .44f; }
+                }
+            }
+        }
+
+        static readonly int[,] Perms3 = {
+            { 0, 1, 2 }, { 0, 2, 1 }, { 1, 0, 2 },
+            { 1, 2, 0 }, { 2, 0, 1 }, { 2, 1, 0 }
+        };
+
+        // Minimum-squared-distance bijection between up to 3 followers and their target slots.
+        // Eliminates path crossings and shoulder-bumping when the hero reverses direction.
+        public static void AssignSlots(int count, float[] posX, float[] posY, float[] slotX, float[] slotY, int[] assignment)
+        {
+            if (count <= 0) return;
+            if (count == 1) { assignment[0] = 0; return; }
+            if (count == 2)
+            {
+                float keep = DistSq(posX[0], posY[0], slotX[0], slotY[0]) + DistSq(posX[1], posY[1], slotX[1], slotY[1]);
+                float swap = DistSq(posX[0], posY[0], slotX[1], slotY[1]) + DistSq(posX[1], posY[1], slotX[0], slotY[0]);
+                assignment[0] = swap < keep ? 1 : 0;
+                assignment[1] = swap < keep ? 0 : 1;
+                return;
+            }
+            float best = float.MaxValue;
+            int bestRow = 0;
+            for (int r = 0; r < 6; r++)
+            {
+                int a = Perms3[r, 0], b = Perms3[r, 1], c = Perms3[r, 2];
+                float cost = DistSq(posX[0], posY[0], slotX[a], slotY[a])
+                           + DistSq(posX[1], posY[1], slotX[b], slotY[b])
+                           + DistSq(posX[2], posY[2], slotX[c], slotY[c]);
+                if (cost < best) { best = cost; bestRow = r; }
+            }
+            assignment[0] = Perms3[bestRow, 0];
+            assignment[1] = Perms3[bestRow, 1];
+            assignment[2] = Perms3[bestRow, 2];
+        }
+
+        static float DistSq(float ax, float ay, float bx, float by)
+        {
+            float dx = ax - bx, dy = ay - by;
+            return dx * dx + dy * dy;
+        }
+    }
 }

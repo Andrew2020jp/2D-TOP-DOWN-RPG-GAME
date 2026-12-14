@@ -211,6 +211,8 @@ namespace Cinderport
             stamina.UseStamina();
 
             rolling = true;
+            if (HarborGame.Instance && HarborGame.Instance.Party)
+                HarborGame.Instance.Party.SetRollPassThrough(true);
             guarding = false;
             rollDir = dir.normalized;
             rollStart = Time.time;
@@ -250,6 +252,8 @@ namespace Cinderport
         void EndRoll()
         {
             rolling = false;
+            if (HarborGame.Instance && HarborGame.Instance.Party)
+                HarborGame.Instance.Party.SetRollPassThrough(false);
             nextRollAt = Time.time + RollRecover;
             if (rb && !(knockback && knockback.GettingKnockedBack)) rb.velocity = Vector2.zero;
             if (trail) trail.emitting = false;
@@ -290,6 +294,8 @@ namespace Cinderport
                 var hit = casts[i];
                 var other = hit.collider;
                 if (!other || other.isTrigger || other.transform.IsChildOf(transform)) continue;
+                var companion = other.GetComponentInParent<HarborCompanionBody>();
+                if (companion && companion.following) continue;
                 var owner = other.attachedRigidbody;
                 if (owner && owner.bodyType == RigidbodyType2D.Dynamic) continue;
                 if (hit.distance <= 1e-4f && Vector2.Dot(hit.normal, dir) > -.1f) continue; // already touching, moving away

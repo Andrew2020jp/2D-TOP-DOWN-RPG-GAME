@@ -348,6 +348,7 @@ public class SpiderBossAI : MonoBehaviour
         {
             Collider2D c = leapHits[i].collider;
             if (c == null || c.isTrigger || c.attachedRigidbody == rb) continue;
+            if (c.GetComponentInParent<Cinderport.HarborCompanionBody>() != null) continue;
             if (player != null && c.transform.IsChildOf(player)) continue;
             dist = Mathf.Min(dist, Mathf.Max(0f, leapHits[i].distance - 0.02f));
         }

@@ -62,8 +62,22 @@ namespace Cinderport
             if (Mathf.Abs(delta.x) > .06f) left = delta.x < 0;
             speed = Mathf.MoveTowards(speed, Mathf.Min(pace, Mathf.Sqrt(2*Acceleration*d)), Acceleration*dt);
             float step = Mathf.Min(d, speed * dt);
-            if (box.Cast(delta / d, Solids, Hits, step + .045f) > 0) { Rest(.84f); return; }
+            if (Blocked(delta / d, step + .045f)) { Rest(.84f); return; }
             body.MovePosition(here + delta * (step / d));
+        }
+
+        bool Blocked(Vector2 dir, float dist)
+        {
+            int n = box.Cast(dir, Solids, Hits, dist);
+            for (int i = 0; i < n; i++)
+            {
+                var c = Hits[i].collider;
+                if (!c || c.isTrigger) continue;
+                var comp = c.GetComponentInParent<HarborCompanionBody>();
+                if (comp && comp.following) continue;
+                return true;
+            }
+            return false;
         }
 
         void Rest(float seconds)
@@ -98,7 +112,7 @@ namespace Cinderport
         {
             Vector2 delta = to - from;
             float length = delta.magnitude;
-            if (length < .14f || box.Cast(delta / length, Solids, Hits, length + .09f) > 0) return false;
+            if (length < .14f || Blocked(delta / length, length + .09f)) return false;
             // Avoid cutting across the channel or the gap between two piers.
             int samples = Mathf.CeilToInt(length * 4);
             for (int i=1;i<=samples;i++)
