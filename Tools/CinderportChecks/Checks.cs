@@ -58,13 +58,23 @@ class Checks
         Assert(quest.Defeat(0)==0 && quest.TalkToCaptain()==10 && quest.TalkToCaptain()==0 && quest.stage==1);
         Assert(quest.Defeat(1)==0 && quest.Defeat(0)==20 && quest.Defeat(0)==0 && quest.CanEnter(1));
         Assert(quest.Defeat(1)==30 && quest.stage==3 && quest.TalkToCaptain()==30 && quest.stage==4);
+        Assert(quest.Defeat(0)==0 && quest.Defeat(1)==0);
+        // Extended story: stage 4 -> 5 (Inland charter) -> 5 inland bosses -> 6 (Legend).
+        Assert(quest.TalkToCaptain()==15 && quest.stage==HarborProgress.Inland && quest.Valid);
+        Assert(quest.TalkToCaptain()==0 && !quest.AllInlandCleared);
+        for(int i=0; i<HarborProgress.InlandBossCount; i++)
+        {
+            Assert(!quest.InlandCleared(i) && quest.RecordInlandBoss(i) && quest.InlandCleared(i) && !quest.RecordInlandBoss(i));
+            Assert(quest.InlandCount==i+1 && quest.Valid);
+        }
+        Assert(quest.AllInlandCleared && quest.TalkToCaptain()==60 && quest.stage==HarborProgress.Legend && quest.Valid);
         Assert(quest.TalkToCaptain()==0 && quest.Defeat(0)==0 && quest.Defeat(1)==0);
         for(int i=1; i<=3;i++){
             Assert(!quest.TryForge(i*10-1,out var cost)&&cost==0);
             Assert(quest.TryForge(i*10,out cost)&&cost==10*i);
         }
-        Assert(quest.AttackBonus==4 && !quest.TryForge(999,out var unused));
-        for(int npc=0;npc<4;npc++) for(int stage=0;stage<5;stage++){
+        Assert(quest.AttackBonus==6 && !quest.TryForge(999,out var unused));
+        for(int npc=0;npc<4;npc++) for(int stage=0;stage<=HarborProgress.Legend;stage++){
             Assert(HarborLore.Objective(stage).Length <55);
             var pages=HarborLore.Talk(npc,stage);
             Assert(pages.Length>=1 && pages.Length<=3);
@@ -72,6 +82,7 @@ class Checks
         }
         Journey();
         Supplies();
+        ShopAndRelics();
         Chests();
         BossBuffs();
         Districts();
@@ -153,7 +164,10 @@ class Checks
             }
             Assert(p.SignalMask(side)==3 && p.Defeat(side)==20+10*side && p.Valid);
         }
-        Assert(p.TalkToCaptain()==30 && p.TalkToCaptain()==0 && p.Valid);
+        Assert(p.TalkToCaptain()==30 && p.stage==HarborProgress.Complete && p.Valid);
+        Assert(p.TalkToCaptain()==15 && p.stage==HarborProgress.Inland && p.Valid);
+        for(int b=0; b<HarborProgress.InlandBossCount; b++) Assert(p.RecordInlandBoss(b));
+        Assert(p.TalkToCaptain()==60 && p.TalkToCaptain()==0 && p.stage==HarborProgress.Legend && p.Valid);
         for(int side=0;side<=1;side++) Assert(p.CanEnter(side) && p.Defeat(side)==0);
         Assert(!p.Copy().ClearHerald(4));
         var broken=p.Copy();
@@ -178,10 +192,35 @@ class Checks
         pack.Tick(1000);
         Assert(pack.Ready(30) && !copy.Ready(0) && !copy.FirstGather(30));
         Assert(!copy.Ready(31) && !copy.FirstGather(-1));
-        for(int k=0;k<4;k++) Assert(pack.Add(k,120)==99 && pack.Full(k) && pack.Add(k,1)==0);
-        Assert(pack.Valid && pack.Add(4,1)==0 && pack.Count(4)==0);
+        for(int k=0;k<SupplyPack.Kinds;k++) Assert(pack.Add(k,120)==99 && pack.Full(k) && pack.Add(k,1)==0 && pack.Take(k,2) && pack.Count(k)==97);
+        Assert(pack.Valid && pack.Add(SupplyPack.Kinds,1)==0 && pack.Count(SupplyPack.Kinds)==0 && !pack.Take(SupplyPack.Kinds));
         copy.regrow[0]=float.PositiveInfinity;
         Assert(!copy.Valid && pack.Valid);
+    }
+
+    static void ShopAndRelics()
+    {
+        var p = new HarborProgress();
+        for (int i = 0; i < HarborProgress.MaxVitalityRelics; i++)
+        {
+            int price = p.VitalityPrice;
+            Assert(!p.TryBuyVitality(price - 1, out var cost) && cost == 0);
+            Assert(p.TryBuyVitality(price, out cost) && cost == price && p.Valid);
+        }
+        Assert(!p.TryBuyVitality(999, out _));
+        for (int i = 0; i < HarborProgress.MaxStaminaRelics; i++)
+        {
+            int price = p.StaminaPrice;
+            Assert(!p.TryBuyStamina(price - 1, out var cost) && cost == 0);
+            Assert(p.TryBuyStamina(price, out cost) && cost == price && p.Valid);
+        }
+        Assert(!p.TryBuyStamina(999, out _));
+        Assert(HarborMarket.Items.Length == SupplyPack.Kinds);
+        Assert(HarborMarket.InlandBosses.Length == HarborProgress.InlandBossCount);
+        for (int i = 0; i < HarborMarket.InlandBosses.Length; i++)
+            Assert(HarborMarket.InlandIdForScene(HarborMarket.InlandBosses[i].scene) == i);
+        var invalidLegend = new HarborProgress { stage = HarborProgress.Legend };
+        Assert(!invalidLegend.Valid);
     }
 
     static void Districts()

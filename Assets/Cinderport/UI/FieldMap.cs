@@ -90,9 +90,12 @@ namespace Cinderport
                 fieldPois.Add(new FieldPoi(PoiFerry, "ferry", "Cinderport Ferry", "Harbor Crossing", "FERRY", world.Spots[HarborWorld.Ferry], icoBoat, Hex(0x8cd7ff), "Ferry"));
             if (world)
                 foreach(var light in world.Waylights)
-                    if (light.portal)
-                        fieldPois.Add(new FieldPoi(PoiFerry,LightKey(light),light.title,"Portal waylight","PORTAL",
-                            light.point,HarborWorld.Lantern,Color.white,"Waylight"));
+                    if (light.portal || light.action == HarborWorld.Outpost || light.action == HarborWorld.CrossingPortal)
+                        fieldPois.Add(new FieldPoi(PoiFerry,LightKey(light),light.title,
+                            light.action == HarborWorld.Outpost ? "Watch Outpost & Shop" : "Portal waylight",
+                            light.action == HarborWorld.Outpost ? "OUTPOST" : "PORTAL",
+                            light.point,HarborWorld.Lantern,Color.white,
+                            light.action == HarborWorld.Outpost ? "Outpost" : "Waylight"));
             if (world && world.Locals != null)
             {
                 for (int i = 0; i < world.Locals.Count; i++)

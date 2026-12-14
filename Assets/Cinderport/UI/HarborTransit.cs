@@ -8,17 +8,20 @@ namespace Cinderport
         void WaylightMenu(HarborWorld.Waylight light, int selected=-1)
         {
             if (!game.World || game.World.LightFor(light.action)!=light) { Play(); return; }
+            bool restored = HarborGame.RestoreStatus(false);
             Begin(Page.Waylight,Play);
             int action=light.action;
             var build=game.Growth;
-            var frame=Frame(root,0,0,608,524);
-            Panel(frame,-209,155,115,115,Hex(0x357970,.35f),BossArt.SoftDisc);
-            Panel(frame,-209,156,78,110,Color.white,HarborWorld.Lantern).preserveAspect=true;
-            Label(frame,"W A Y L I G H T",46,200,375,28,16,Mint,TextAnchor.MiddleLeft,true);
-            Label(frame,light.title,46,153,375,54,33,Gold,TextAnchor.MiddleLeft,true);
+            var frame=Frame(root,0,0,608,548);
+            Panel(frame,-209,165,115,115,Hex(0x357970,.35f),BossArt.SoftDisc);
+            Panel(frame,-209,166,78,110,Color.white,HarborWorld.Lantern).preserveAspect=true;
+            Label(frame,"W A Y L I G H T",46,210,375,28,16,Mint,TextAnchor.MiddleLeft,true);
+            Label(frame,light.title,46,164,375,54,32,Gold,TextAnchor.MiddleLeft,true);
             string next=build.Maxed ? "All attributes mastered" : build.Ready ? "Choose an attribute" :
                 (build.Price-build.experience)+" XP to the next level";
-            Label(frame,next,46,110,375,34,18,Cream,TextAnchor.MiddleLeft);
+            Label(frame,next,46,122,375,32,18,Cream,TextAnchor.MiddleLeft);
+            Label(frame,restored ? "HP, MP & Stamina fully restored!" : "HP, MP & Stamina are full.",
+                46,92,375,26,15,Mint,TextAnchor.MiddleLeft,true);
             Panel(frame,0,67,482,2,Edge);
             Label(frame,"Lv. "+build.Level,-140,34,202,35,21,Cream,TextAnchor.MiddleLeft,true);
             Label(frame,build.Maxed?"MAX":build.experience+" / "+build.Price+" XP",95,34,291,35,19,
@@ -30,17 +33,20 @@ namespace Cinderport
             bool locked=game.Area==0 && (action==4 || action==5) && !game.Progress.CanEnter(action-4) ||
                 game.Area>=3 && action==3 && game.World.RouteMask!=3;
             string destination=light.portal ? "Travel to "+HarborPlaces.Name(light.portal.Destination) :
+                action==HarborWorld.Outpost ? "Open supply market" :
+                action==HarborWorld.CrossingPortal ? "Travel to Old Crossing   /   Spider Den" :
                 action==HarborWorld.Signpost ? "Travel to a district" :
-                action==HarborWorld.Ferry && game.Area==0 && !game.Progress.journey ? "Sail to Lantern Wood" :
                 action==HarborWorld.Ferry ? (game.Area==0 ? "Board the ferry" :
                     game.Progress.NeedsLens && game.SceneName!=HarborPeople.Ruins ? "Sail to Bell Ruins" : "Sail to Cinderport") :
                 game.Area>=3 ? action==0 ? "Return to Cinderport" : "Enter "+HarborWorld.Names[game.Area-2] :
                 action==4 ? "West gate   /   Ashen Causeway" : "East gate   /   Saltwind Reach";
             if(locked) destination="Gate sealed   /   View objective";
 
-            ActionButton(frame,destination,0,-49,476,()=>{
+            ActionButton(frame,destination,0,-52,476,()=>{
                 if(!game.World || game.World.LightFor(action)!=light) { Play(); return; }
                 if(locked){ Play(); Notify("Gate sealed.  "+game.Objective); return; }
+                if(action==HarborWorld.Outpost) { OpenShop(HarborMarket.ShopOutfitter,()=>WaylightMenu(light,0)); return; }
+                if(action==HarborWorld.CrossingPortal) { game.Sail(HarborPlaces.OldCrossing); return; }
                 if(light.portal)
                 {
                     if (!game.Cross(light.portal.Destination,light.portal.Entrance,light.portal)) Play();
@@ -51,8 +57,8 @@ namespace Cinderport
                 game.Interact(action,light);
             },!build.Ready && !locked);
             ActionButton(frame,build.Maxed ? "Attributes" : build.Ready ? "Level up    /    Ready" : "Level up",
-                0,-111,476,()=>LevelUp(()=>WaylightMenu(light,1)),build.Ready);
-            ActionButton(frame,"Leave",0,-191,224,Play,false,45);
+                0,-116,476,()=>LevelUp(()=>WaylightMenu(light,1)),build.Ready);
+            ActionButton(frame,"Leave",0,-198,224,Play,false,45);
             Select(selected >= 0 ? selected : build.Ready || locked ? 1 : 0);
         }
 
@@ -90,7 +96,7 @@ namespace Cinderport
                 ActionButton(frame,title,x,y,375,()=>{
                     game.World.Ride(id);
                     Play();
-                    Notify("Welcome to "+title);
+                    Notify("Welcome to "+title+"   /   HP, MP & Stamina restored");
                 },false,45);
             }
             ActionButton(frame,"View map",196,-154,375,()=>OpenAtlas(()=>PostsMenu(close)),false,45);

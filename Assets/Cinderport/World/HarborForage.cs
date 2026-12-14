@@ -5,7 +5,8 @@ namespace Cinderport
 {
     // Gathering nodes on the original maps and the harbor routes. Each node has a
     // fixed id (its index in Patches) so the regrowth clock in SupplyPack stays
-    // valid across scenes and saves. Nodes have no collider, so they never block a path.
+    // valid across scenes and saves. Ready nodes carry a solid footprint collider
+    // that clears on harvest and waits for the spot to empty before regrowing.
     public sealed partial class HarborWorld
     {
         public const int GatherBase = 100;
@@ -13,6 +14,10 @@ namespace Cinderport
         internal static readonly string[] SupplyNames = { "Wood", "Herbs", "Ore" };
         static readonly float[] RegrowSeconds = { 40f, 50f, 65f };
         static readonly float[] BodyScale = { 1f, .82f, .88f };
+        static readonly Vector2[] FootprintSize = {
+            new Vector2(.76f, .48f), new Vector2(.62f, .40f), new Vector2(.68f, .44f)
+        };
+        static readonly float[] FootprintLift = { .26f, .22f, .24f };
         static readonly Color[] SupplyTint = {
             new Color(.86f,.6f,.32f), new Color(.5f,.96f,.44f), new Color(.68f,.82f,1f)
         };
@@ -76,6 +81,7 @@ namespace Cinderport
             internal int id, kind, phase; // phase 0 idle, 1 growing back, 2 being picked
             internal Vector2 at;
             internal SpriteRenderer body, glow, shade;
+            internal BoxCollider2D solid;
             internal Vector3 size;
             internal bool shown;
             internal float clock, glowLevel;
@@ -115,6 +121,22 @@ namespace Cinderport
                 plot.body = SceneArt("Supply " + i) ?? HarborArt.Place(transform, SupplyNames[patch.kind], HarborArt.Supply(patch.kind), at,
                     BodyScale[patch.kind], fieldMap ? 2 : -5);
                 plot.size = plot.body.transform.localScale;
+                if (fieldMap)
+                {
+                    plot.shade.transform.localPosition = new Vector3(at.x, at.y, .70f);
+                    plot.glow.transform.localPosition = new Vector3(at.x, at.y + .08f, .64f);
+                    var pos = plot.body.transform.position;
+                    plot.body.transform.position = new Vector3(pos.x, pos.y, .58f);
+                }
+                var blocker = new GameObject("Supply block " + i) { layer = gameObject.layer };
+                blocker.transform.SetParent(transform, false);
+                blocker.transform.position = new Vector3(at.x, at.y, 0);
+                float baseScale = BodyScale[patch.kind];
+                float sx = baseScale > 0 ? Mathf.Abs(plot.size.x) / baseScale : 1f;
+                float sy = baseScale > 0 ? Mathf.Abs(plot.size.y) / baseScale : 1f;
+                plot.solid = blocker.AddComponent<BoxCollider2D>();
+                plot.solid.offset = new Vector2(0, FootprintLift[patch.kind] * sy);
+                plot.solid.size = new Vector2(FootprintSize[patch.kind].x * sx, FootprintSize[patch.kind].y * sy);
                 plot.shown = bag != null && bag.Ready(i);
                 Show(plot, plot.shown);
                 plots.Add(plot);
@@ -129,6 +151,7 @@ namespace Cinderport
         void Show(Plot plot, bool visible)
         {
             plot.body.enabled = plot.glow.enabled = visible;
+            if (plot.solid) plot.solid.enabled = visible;
             plot.body.transform.localScale = plot.size;
             plot.body.transform.localRotation = Quaternion.identity;
             plot.body.color = Color.white;
@@ -150,8 +173,15 @@ namespace Cinderport
                 bool ready = bag != null && bag.Ready(plot.id);
                 if (plot.phase != 2)
                 {
-                    if (ready && !plot.shown) Grow(plot);
+                    if (ready && !plot.shown) { if (!Occupied(plot)) Grow(plot); }
                     else if (!ready && plot.shown) { plot.shown = false; Show(plot, false); }
+                }
+                if (area < 0 && plot.shown)
+                {
+                    float split = plot.at.y + (plot.solid ? plot.solid.offset.y : .24f);
+                    bool front = hero.y < split;
+                    plot.body.sortingOrder = front ? 0 : 2;
+                    plot.glow.sortingOrder = front ? 0 : 1;
                 }
                 Animate(plot, dt, now);
                 if (!ready || !plot.shown || plot.phase == 2) continue;
@@ -166,6 +196,21 @@ namespace Cinderport
                 if (pick < best || !person) { best = pick; nearest = GatherBase + chosen; }
             }
             Fly(dt, hero);
+        }
+
+        bool Occupied(Plot plot)
+        {
+            if (!plot.solid) return false;
+            Vector2 centre = plot.at + plot.solid.offset;
+            Vector2 box = plot.solid.size + new Vector2(.18f, .18f);
+            foreach (var hit in Physics2D.OverlapBoxAll(centre, box, 0))
+            {
+                if (!hit || hit.isTrigger || hit == plot.solid) continue;
+                if (player && hit.transform.root == player.root) return true;
+                var rb = hit.attachedRigidbody;
+                if (rb && rb.bodyType == RigidbodyType2D.Dynamic) return true;
+            }
+            return false;
         }
 
         void Grow(Plot plot)
@@ -303,6 +348,7 @@ namespace Cinderport
 
             plot.phase = 2;
             plot.clock = 0;
+            if (plot.solid) plot.solid.enabled = false;
             var fly = HarborArt.Place(transform, "Picked " + name, HarborArt.Supply(kind), plot.at, .55f, 20);
             flyers.Add(new Flyer { sprite = fly, from = plot.at + Vector2.up * .2f });
             BossArt.Burst(transform, plot.at + Vector2.up * .4f, SupplyTint[kind], Color.white, 9, .6f, 1.8f, .035f, .08f, .5f, .4f);

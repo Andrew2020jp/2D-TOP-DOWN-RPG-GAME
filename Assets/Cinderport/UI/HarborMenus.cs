@@ -46,8 +46,8 @@ namespace Cinderport
                 ()=>game.Sail(HarborWorld.Names[0]),false,h);
             else if(game.Area==0 && game.World.Inside) ActionButton(frame,"Step outside",x,y,w,
                 ()=>{ game.World.Outside(); Play(); },false,h);
-            else if(game.Area==0) ActionButton(frame,p.journey?"Board ferry":"Return to forest",x,y,w,
-                ()=>{ if(p.journey) Sailing(Pause); else game.Sail(HarborGame.Home); },false,h);
+            else if(game.Area==0) ActionButton(frame,"Board ferry",x,y,w,
+                ()=>Sailing(Pause),false,h);
             else ActionButton(frame,"Guest book",x,y,w,()=>Guests(Pause,0),false,h);
             ActionButton(frame,"Save and leave",-x,y,w,game.QuitToMenu,false,h);
             Panel(frame,0,-145,749,2,Edge);
@@ -62,18 +62,22 @@ namespace Cinderport
         void Sailing(Action close)
         {
             Begin(Page.Sailing,close);
-            var frame=Frame(root,0,0,620,488);
-            Label(frame,"South pier",0,177,526,58,34,Gold,TextAnchor.MiddleCenter,true);
-            Label(frame,"Which shore shall we row to?",0,126,520,38,20,Cream);
-            string[] destinations={HarborGame.Home,HarborPeople.Crossing,HarborPeople.Ruins};
-            int target=game.Progress.NeedsLens?2:0;
+            var p=game.Progress;
+            var frame=Frame(root,0,0,620,520);
+            Label(frame,"South pier",0,200,526,58,34,Gold,TextAnchor.MiddleCenter,true);
+            Label(frame,"Which shore shall we row to?",0,150,520,38,20,Cream);
+            string[] destinations={HarborGame.Home,HarborPeople.Crossing,HarborPeople.Ruins,HarborPlaces.OldCrossing};
+            bool inland=p.stage>=HarborProgress.Complete;
+            int target=p.NeedsLens?2:p.stage==HarborProgress.Inland && !p.InlandCleared(4)?3:0;
             for(int i=0;i<destinations.Length;i++)
             {
                 string scene=destinations[i];
-                ActionButton(frame,HarborPlaces.Name(scene)+(i==2 && target==2?"    /    Fen's lens":""),
-                    0,58-i*63,390,()=>game.Sail(scene),i==target);
+                string label=HarborPlaces.Name(scene);
+                if(i==2 && p.NeedsLens) label+="    /    Fen's lens";
+                if(i==3 && inland) label+="    /    Spider Den";
+                ActionButton(frame,label,0,92-i*58,420,()=>game.Sail(scene),i==target);
             }
-            ActionButton(frame,"Stay in port",0,-158,280,close);
+            ActionButton(frame,"Stay in port",0,-168,280,close);
             Select(target);
         }
 
@@ -90,46 +94,77 @@ namespace Cinderport
             Select(0);
         }
 
+        // Button order inside the backpack: five "Use" buttons, then the recipes, then Back.
+        const int PackBrew=5;
+        static readonly int[] Consumables={HarborMarket.Tonic,HarborMarket.Elixir,HarborMarket.Whetstone,
+            HarborMarket.Ward,HarborMarket.Draught};
+
+        string BuffLeft(int kind)
+        {
+            float left=kind==HarborMarket.Whetstone ? game.AttackBuffLeft :
+                kind==HarborMarket.Ward ? game.GuardBuffLeft :
+                kind==HarborMarket.Draught ? game.SpeedBuffLeft : 0;
+            return left>0 ? "   /   "+Mathf.CeilToInt(left)+"s" : "";
+        }
+
         void Pack(Action close,int selected=0,string message=null)
         {
             Begin(Page.Pack,close);
-            var frame=Frame(root,0,0,944,602);
+            var frame=Frame(root,0,0,1040,630);
             var p=game.Progress;
-            var life=PlayerHealth.Instance;
-            Label(frame,"Backpack",-218,239,388,55,35,Gold,TextAnchor.MiddleLeft,true);
-            Label(frame,"HP  "+life.Life+" / "+life.MaxLife+"        MP  "+Mathf.FloorToInt(game.Mana)+" / "+game.Growth.MaxMana+
-                "        "+EconomyManager.Instance.CurrentGold+" G",156,237,515,44,19,Cream,TextAnchor.MiddleRight,true);
-            Panel(frame,0,198,838,2,Edge);
-            for(int i=0;i<4;i++)
+            var bag=game.Bag;
+            Label(frame,"Backpack",-340,268,300,54,35,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,VitalsLine()+"      "+GoldNow+" G",170,268,640,40,18,Cream,TextAnchor.MiddleRight,true);
+            Panel(frame,0,232,960,2,Edge);
+
+            // Consumables: icon, name, effect, count and a Use button each.
+            for(int i=0;i<Consumables.Length;i++)
             {
-                float x=(i-1.5f)*211;
-                Panel(frame,x,105,194,146,Blue);
-                Panel(frame,x,126,85,82,Color.white,HarborArt.Supply(i)).preserveAspect=true;
-                Label(frame,(i==3?"Tonics":HarborWorld.SupplyNames[i])+"   x "+game.Bag.Count(i),x,62,177,39,21,Cream,TextAnchor.MiddleCenter,true);
+                var info=HarborMarket.Items[Consumables[i]];
+                int kind=info.kind;
+                float x=(i-2)*192;
+                int have=bag.Count(kind);
+                Panel(frame,x,140,180,168,Blue);
+                Panel(frame,x,196,50,50,have>0?Color.white:Hex(0x6884a6,.5f),HarborArt.Supply(info.icon)).preserveAspect=true;
+                Label(frame,info.name,x,158,170,26,17,Gold,TextAnchor.MiddleCenter,true);
+                Label(frame,info.effect,x,124,166,40,14,Cream);
+                Label(frame,"x "+have+BuffLeft(kind),x,84,170,26,17,have>0?Mint:Grey,TextAnchor.MiddleCenter,true);
+                ActionButton(frame,"Use",x,28,170,()=>Pack(close,Array.IndexOf(Consumables,kind),game.UseConsumable(kind)),
+                    false,42);
             }
+
             string note=p.NeedsSupplies ? "Set aside for Orin     /     2 wood and 1 herb" :
                 p.NeedsChart ? "Set aside for Nessa     /     2 ore" :
-                "The boatyard in Cinderport buys your spare wood and ore.";
-            Label(frame,message??note,0,-5,821,46,19,message==null?Gold:Mint);
-            string[] recipes={"Drink tonic","Brew tonic","Boatyard trade"};
-            string[] costs={"+4 HP   /   +12 MP","2 herbs","1 wood + 1 ore   /   +5 G"};
-            for(int i=0;i<recipes.Length;i++)
+                "Shops in Cinderport sell tonics, elixirs and battle supplies.";
+            Label(frame,message??note,0,-16,940,32,19,message==null?Gold:Mint,TextAnchor.MiddleCenter,true);
+            Panel(frame,0,-40,960,2,Edge);
+
+            // Raw materials and the two field recipes.
+            Label(frame,"Raw materials",-410,-62,160,26,16,Grey,TextAnchor.MiddleLeft,true);
+            for(int i=0;i<3;i++)
             {
-                float x=278*(i-1);
-                int id=i;
-                ActionButton(frame,recipes[i],x,-67,261,()=>Pack(close,id,game.UseSupplies(id)),i==0 && game.Bag.tonics>0);
-                Label(frame,costs[i],x,-120,268,37,17,Grey);
+                float x=-408+i*158;
+                Panel(frame,x,-108,150,60,Blue);
+                Panel(frame,x-45,-108,46,46,Color.white,HarborArt.Supply(i)).preserveAspect=true;
+                Label(frame,HarborWorld.SupplyNames[i]+"  x "+bag.Count(i),x+26,-108,92,40,18,Cream,TextAnchor.MiddleLeft,true);
             }
-            Panel(frame,0,-162,838,2,Edge);
-            Label(frame,"Keepsakes",-351,-223,138,50,21,Gold,TextAnchor.MiddleLeft,true);
+            ActionButton(frame,"Brew tonic   /   2 herbs",250,-72,440,()=>Pack(close,PackBrew,game.UseSupplies(1)),
+                game.Spare(1)>=2,42);
+            ActionButton(frame,"Boatyard trade   /   1 wood + 1 ore = +5 G",250,-122,440,
+                ()=>Pack(close,PackBrew+1,game.UseSupplies(2)),false,42);
+            Panel(frame,0,-170,960,2,Edge);
+
+            Label(frame,"Keepsakes",-430,-228,130,50,20,Gold,TextAnchor.MiddleLeft,true);
             for(int i=0;i<4;i++)
             {
                 int kind=i==0?5:i==1?4:5+i;
                 bool have=i==0?p.letter:i==1?p.chart:i==2?p.stage>=2:p.lens;
-                var img=Panel(frame,-225+i*91,-222,69,70,have?Color.white:Hex(0x6884a6,.36f),HarborArt.Supply(kind));
+                var img=Panel(frame,-310+i*76,-228,62,62,have?Color.white:Hex(0x6884a6,.36f),HarborArt.Supply(kind));
                 img.preserveAspect=true;
             }
-            ActionButton(frame,"Back",290,-222,238,close);
+            Label(frame,HarborSettings.UsingPad || !HarborSettings.HasDrinkKey ? "Use tonics and elixirs from this page." :
+                "Press H in the field to quick-drink a tonic or elixir.",110,-228,300,50,16,Grey);
+            ActionButton(frame,"Back",385,-228,210,close,true,48);
             Select(selected);
         }
 

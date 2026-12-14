@@ -42,7 +42,7 @@ namespace Cinderport
             new Resident("Yva", "Ruin archivist", Ruins, -8.4f, .65f,
                 "Fen keeps a spare lens in his workshop. Take the west arch to the yard, then look east.",
                 "A hundred years of ship names fill this book. I saved the last line for the Gull."),
-            new Resident("Kit", "Hedge scout", HarborPlaces.IvyMaze, 10.5f, -8.5f,
+            new Resident("Kit", "Hedge scout", HarborPlaces.IvyMaze, 12.7f, -8.72f,
                 "I tied this verse to my ears so I wouldn't lose it. 'Through leaf and briar, carry the fire.'",
                 "I know the way out by heart. 'Through leaf and briar, carry the fire.'"),
             new Resident("Iona", "Bridge pilgrim", HarborPlaces.LanternBridge, -.87f, -3.24f,

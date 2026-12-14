@@ -14,24 +14,42 @@ namespace Cinderport
         }
 
         static readonly Shot[] Morning = {
-            new Shot("Woodland","LANTERN WOOD   /   BEFORE SUNRISE",
+            new Shot("Woodland","CHAPTER 1.1   /   LANTERN WOOD",
                 "On Lantern Night, every boat carries a wish to the sea. Orin's old ferry needs two planks before it can carry yours.")
         };
         static readonly Shot[] Opening = {
-            new Shot("Harbor","THE LAST CROSSING   /   DUSK",
+            new Shot("Harbor","CHAPTER 1.2   /   THE LAST CROSSING",
                 "Two flashes from the lighthouse. Two from the Gull. Every evening, Pip and Mum say goodnight across the bay."),
-            new Shot("Sundown","CINDERPORT   /   THE NIGHT OF THE STORM",
+            new Shot("Sundown","CHAPTER 1.2   /   THE NIGHT OF THE STORM",
                 "A gale tears through the lanterns. The tower goes dark. Out beyond the reef, the ship calls once. Pip waits for a second flash.")
         };
         static readonly Shot[] Dispatch = {
-            new Shot("Dispatch","PIP'S LETTER   /   LANTERN WOOD",
+            new Shot("Dispatch","CHAPTER 1.1   /   PIP'S LETTER",
                 "\"Come to the quay for Lantern Night. When Mum's ship flashes twice, we'll ring this bell together. Love, Pip.\"")
         };
         static readonly Shot[] Ending = {
-            new Shot("Harbor","LIGHTHOUSE WATCH   /   BEFORE DAWN",
+            new Shot("Harbor","CHAPTER 1.4   /   LIGHTHOUSE WATCH",
                 "The new lens turns. Pip rings the little bell twice. Far out on the black water, a light blinks back."),
-            new Shot("Daybreak","THE GULL   /   FIRST LIGHT",
+            new Shot("Daybreak","CHAPTER 1.4   /   THE GULL",
                 "Two flashes. Then two more, just for luck. By the time the ropes are tied, Pip is already in Mum's arms.")
+        };
+        // Chapter 1.5: Captain Mara's inland charter.
+        static readonly Shot[] InlandCharter = {
+            new Shot("Harbor","CHAPTER 1.5   /   THE INLAND CHARTER",
+                "Captain Mara unrolls a map older than the lighthouse. Five keeps ring the inland roads, and every one is dark."),
+            new Shot("Woodland","CHAPTER 1.5   /   THE FIVE KEEPS",
+                "Past Bell Ruins wait the Slime King's Hall and the Ghost Court. Beyond Eastwatch rise the Crystal and Briar Keeps."),
+            new Shot("Sundown","CHAPTER 1.5   /   PAST OLD CROSSING",
+                "And past Old Crossing, the Spider Den. Each keeper hoards a relic. Bring all five home, and the old roads wake.")
+        };
+        // Chapter 1.6: all five relics returned (Chapter 1 finale).
+        static readonly Shot[] OldRoadsRestored = {
+            new Shot("Harbor","CHAPTER 1.6   /   THE OLD ROADS RESTORED",
+                "Five relics on the harbor office desk: a crown, a seal, a prism heart, a thorn chalice and a silk astrolabe."),
+            new Shot("Woodland","CHAPTER 1.6   /   THE INLAND ROADS",
+                "One by one the waystones glow. Carts roll from Eastwatch to Bell Ruins without a single spirit in sight."),
+            new Shot("Daybreak","CHAPTER 1.6   /   CHAPTER 1 COMPLETE",
+                "Captain Mara pins the champion crest to your coat. Pip rings the bell twice, then twice more. Every road leads home.")
         };
         Shot[] Homecoming()
         {
@@ -206,6 +224,19 @@ namespace Cinderport
                     "Take the east gate through Saltwind Reach. You can still see the Gull from there." };
                 if(p.stage==3) return new[] { "Hold the lens steady, Pip. The flame goes here. Now, traveler, have you still got that bell?",
                     "The light's turning! Your bounty is 30 gold, 40 XP and one point of lasting damage. Listen..." };
+                if(p.stage==HarborProgress.Complete) return new[] {
+                    "The Gull is home, and Pip hasn't stopped ringing that bell. But my scouts bring darker news.",
+                    "Five old keeps beyond the woods hold relics that once kept our roads safe. Their keepers have woken.",
+                    "Take my inland charter. Cinderport will pay for every relic you bring back to this office." };
+                if(p.stage==HarborProgress.Inland && !p.AllInlandCleared) return new[] {
+                    "You've returned "+p.InlandCount+" of 5 relics. Your journal lists each keep and the road to it.",
+                    "Rest with Sera and arm up at Bram's forge. The ferry now sails straight to Old Crossing." };
+                if(p.stage==HarborProgress.Inland) return new[] {
+                    "All five relics! The Tidegel Crown, the Warden's Seal, the Prism Heart, the Chalice, the Astrolabe.",
+                    "Take this champion crest. Cinderport and every old road beyond it owe you their light." };
+                if(p.stage==HarborProgress.Legend) return new[] {
+                    "The Gull sails the inland canals now. Pip insists on riding up front to wave at every keep.",
+                    "The keepers still stir sometimes. Visit them whenever you like, champion." };
             }
             if(npc==3 && p.journey)
             {
@@ -215,7 +246,16 @@ namespace Cinderport
                 if(p.stage==0) return new[] { "She always flashes twice. Please, go find Captain Mara in Bell Square." };
                 if(p.NeedsLens) return new[] { "A crack right down the middle. I'll keep the flame safe. Please bring the spare from Fen." };
                 if(p.stage==3) return new[] { "Mara has the lens. I'm going up to the lantern room. Wait where you can see the water!" };
-                if(p.stage==4) return new[] { "Can I tell you a secret? Mum saw the light before she heard me. She rang her bell anyway." };
+                if(p.stage==HarborProgress.Complete) return new[] {
+                    "Can I tell you a secret? Mum saw the light before she heard me. She rang her bell anyway.",
+                    "Captain Mara keeps staring at an old inland map. I think she has another job for you!" };
+                if(p.stage==HarborProgress.Inland && !p.AllInlandCleared) return new[] {
+                    "You've found "+p.InlandCount+" of 5 relics! Mum says the keepers are older than the lighthouse.",
+                    "The ferry on the South Pier goes straight to Old Crossing now. The Spider Den is just past it." };
+                if(p.stage==HarborProgress.Inland) return new[] {
+                    "All five relics? Run, run! Captain Mara is waiting for you up at the Harbor Office!" };
+                if(p.stage==HarborProgress.Legend) return new[] {
+                    "Mum let me ring the big bell for the old roads. Twice, then twice more, just for luck!" };
             }
             return HarborLore.Talk(npc,p.stage);
         }
@@ -236,8 +276,13 @@ namespace Cinderport
             if(id==HarborProgress.Fen && p.NeedsLens) return "Take lens";
             if(id==HarborProgress.Grete && (p.CanReturnSong || p.songReturned)) return "Play the song";
             if(HarborProgress.CarriesVerse(id) && !p.Met(id)) return "Learn verse";
+            if(MarketFolk(id)) return "Open market";
             return "Goodbye";
         }
+
+        // Traders who open the Traveler's Supply Market once any story beat is done:
+        // Bea, Anya, Moss, Ada, Yva and Niko.
+        static bool MarketFolk(int id) => id==14 || id==47 || id==3 || id==4 || id==6 || id==9;
 
         void ChooseWish(Action leave)
         {
@@ -262,7 +307,16 @@ namespace Cinderport
         {
             var p=game.Progress;
             bool letter=p.NeedsLetter, storm=p.NeedsPip, ending=p.stage==HarborProgress.Collect;
+            bool charter=talkId==0 && p.stage==HarborProgress.Complete;
+            bool legend=talkId==0 && p.stage==HarborProgress.Inland && p.AllInlandCleared;
+            // Bram's tempers and charms are chosen inside his shop instead of on close.
+            if (talkId==1) { OpenShop(HarborMarket.ShopSmithy,Play); return; }
             string message=game.Service(talkId);
+            if (talkId==2)
+            {
+                OpenShop(HarborMarket.ShopApothecary,Play,0,"HP, MP & Stamina restored. Browse the apothecary.");
+                return;
+            }
             void Resume() { Play(); Notify(message); }
             int visitor=talkId-HarborPeople.First;
             var job=HarborErrand.For(visitor);
@@ -279,10 +333,14 @@ namespace Cinderport
             }
             if(visitor==34) { message=game.Service(2); Resume(); return; }
             if(visitor==35) { OpenAtlas(Play); return; }
-            if(visitor==39) { Pack(Play,1); return; }
+            if(visitor==39) { Pack(Play,PackBrew); return; }
             if (letter && p.letter) Show(Dispatch,Resume);
             else if (storm && p.sawStorm) Show(Opening,Resume);
             else if (ending && p.stage==HarborProgress.Complete) Show(Homecoming(),Resume);
+            else if (charter && p.stage==HarborProgress.Inland) Show(InlandCharter,Resume);
+            else if (legend && p.stage==HarborProgress.Legend) Show(OldRoadsRestored,Resume);
+            else if (MarketFolk(visitor))
+                OpenShop(HarborMarket.ShopOutfitter,Play,0,message==game.Objective ? null : message);
             else
             {
                 if (talkId==HarborPeople.First+HarborProgress.Grete && p.songReturned)

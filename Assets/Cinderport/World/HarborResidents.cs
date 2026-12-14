@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
 
 namespace Cinderport
 {
@@ -8,7 +9,10 @@ namespace Cinderport
     {
         readonly Transform[] feet = new Transform[HarborProgress.FolkCount];
         readonly SpriteRenderer[] folk = new SpriteRenderer[HarborProgress.FolkCount];
+        readonly Rigidbody2D[] folkMovers = new Rigidbody2D[HarborProgress.FolkCount];
         readonly Vector3[] naturalSize = new Vector3[HarborProgress.FolkCount];
+        static readonly Vector2 FolkBlockOffset = new Vector2(0, .26f);
+        static readonly Vector2 FolkBlockSize = new Vector2(.56f, .49f);
         readonly Dictionary<string,Vector2> exits = new Dictionary<string,Vector2>();
         public readonly List<int> Locals = new List<int>();
         public bool HasFerry { get; private set; }
@@ -44,6 +48,7 @@ namespace Cinderport
                 case HarborPeople.Crossing: Spots[Ferry] = Mark("Ferry", 8.55f, 5.14f); break;
                 case HarborPeople.Ruins: Spots[Ferry] = Mark("Ferry", 6.03f, -.85f); break;
                 case HarborPeople.House: Spots[Ferry] = Mark("Ferry", 7.6f, -5.26f); break;
+                case HarborPlaces.OldCrossing: Spots[Ferry] = Mark("Ferry", -8.9f, -7.8f); break;
                 default: return;
             }
             HasFerry = true;
@@ -76,19 +81,41 @@ namespace Cinderport
                     folk[i] = HarborArt.Place(transform,resident.name,HarborArt.Resident(i),resident.point,1,area < 0 ? 2 : -5);
 #endif
                 if (!folk[i]) continue;
-                // Keep narrow passageways open. Only the original four townsfolk
-                // have solid bodies. Talk range is measured from each sprite's feet.
-                Vector2 p = LocalPoint(i);
+                Vector2 p = PrepareResidentSpace(i, LocalPoint(i));
                 Locals.Add(i);
                 if(area==0) nativePoints[i]=p;
                 var shadow = HarborArt.Place(transform,"Footprint",BossArt.Ellipse,p,1,area < 0 ? 0 : -25);
                 feet[i] = shadow.transform;
                 shadow.color = new Color(.07f,.04f,.16f,.52f);
                 shadow.transform.localScale = new Vector3(.88f,.25f,1);
+                // Keep the solid footprint on an unscaled, unrotated child so idle
+                // breathing and stroll tilt never jitter physics contacts.
+                var blocker = new GameObject("Resident block " + i) { layer = gameObject.layer };
+                blocker.transform.SetParent(transform, false);
+                blocker.transform.position = new Vector3(p.x, p.y, 0);
+                var box = blocker.AddComponent<BoxCollider2D>();
+                box.offset = FolkBlockOffset;
+                box.size = FolkBlockSize;
+                if (area == 0 && CanStroll(i))
+                {
+                    var mover = blocker.AddComponent<Rigidbody2D>();
+                    mover.bodyType = RigidbodyType2D.Kinematic;
+                    mover.gravityScale = 0;
+                    mover.freezeRotation = true;
+                    folkMovers[i] = mover;
+                }
+                else if (area == 0 && p.x < 100f)
+                {
+                    PortPlan.Obstacle(new Rect(
+                        p.x - FolkBlockSize.x * .5f,
+                        p.y + FolkBlockOffset.y - FolkBlockSize.y * .5f,
+                        FolkBlockSize.x, FolkBlockSize.y));
+                }
                 naturalSize[i] = folk[i].transform.localScale;
                 HarborGaze.Wear(folk[i],i);
             }
             BuildLights();
+            BuildInland();
             AddDiscoveries();
             BuildForage();
             guide = HarborArt.Place(transform,"Destination",BossArt.Square,Vector2.zero,.17f,15);
@@ -97,6 +124,27 @@ namespace Cinderport
             sigil = HarborArt.Place(transform,"Destination border",BossArt.Square,Vector2.zero,.27f,14);
             sigil.color = new Color(.15f,.09f,.19f);
             sigil.transform.localRotation = guide.transform.localRotation;
+        }
+
+        // Briar Hollow's entrance is a one-tile corridor; carve a single hedge tile
+        // above Coral's spot so her solid body never seals off the tunnel.
+        Vector2 PrepareResidentSpace(int id, Vector2 p)
+        {
+            if (area >= 0 || field != HarborPlaces.BriarHollow || id != 18) return p;
+            if ((p - new Vector2(-15.5f, -5.5f)).sqrMagnitude > .36f &&
+                (p - new Vector2(-15.5f, -4.85f)).sqrMagnitude > .36f) return p;
+            var cell = new Vector3Int(-16, -5, 0);
+            foreach (var map in FindObjectsOfType<Tilemap>())
+            {
+                if (!map.TryGetComponent(out TilemapCollider2D col) || col.isTrigger || !col.enabled) continue;
+                if (!map.HasTile(cell)) continue;
+                map.SetTile(cell, null);
+                col.ProcessTilemapChanges();
+            }
+            var alcove = new Vector2(-15.5f, -4.85f);
+            var t = folk[id].transform;
+            t.position = new Vector3(alcove.x, alcove.y, t.position.z);
+            return alcove;
         }
 
         void UpdateLocals(ref float best, ref int nearest)
@@ -127,6 +175,7 @@ namespace Cinderport
                 if (d < best) { best = d; nearest = Practice; }
             }
             if (area==0) CheckTown(ref best,ref nearest);
+            UpdateInland(ref best,ref nearest);
             UpdateForage(ref best,ref nearest);
             bool show = GuideTarget(out Vector2 goal,out _) && HarborSettings.ShowHints;
             guide.enabled = sigil.enabled = show;
@@ -161,9 +210,10 @@ namespace Cinderport
                     position=PortPlan.Waypoint(TownPosition,pin);
                     return true;
                 }
-                int goal = p.NeedsPip ? 3 : p.NeedsLens ? Ferry : p.stage==1 ? 4 : p.stage==2 ? 5 : 0;
+                int goal = p.NeedsPip ? 3 : p.NeedsLens ? Ferry : p.stage==1 ? 4 : p.stage==2 ? 5 :
+                    p.stage==HarborProgress.Inland && !p.AllInlandCleared ? Ferry : 0;
                 position=PortPlan.Waypoint(TownPosition,Spots[goal]); label=goal==0 ? "Mara" : goal==3 ? "Pip" : goal==Ferry ? "Ferry" : goal==4 ? "West gate" : "East gate";
-                return p.stage!=HarborProgress.Complete;
+                return p.stage!=HarborProgress.Legend;
             }
             if (area >= 3)
             {
@@ -191,6 +241,31 @@ namespace Cinderport
                 return GuideExit(HarborPeople.Crossing,out position,out label);
             if (p.NeedsLens && field == HarborPeople.Ruins)
                 return GuideExit(HarborPeople.Yard,out position,out label);
+            if (p.stage == HarborProgress.Inland && !p.AllInlandCleared)
+            {
+                if (field == HarborPlaces.OldCrossing && !p.InlandCleared(4))
+                    return GuideExit(HarborPlaces.SpiderDen, out position, out label);
+                if (field == HarborPlaces.WaystoneHall && !p.InlandCleared(4) && hasCrossingPortal)
+                { position = crossingPortalPoint; label = "Old Crossing"; return true; }
+                if (field == HarborPeople.Ruins && !p.InlandCleared(0))
+                    return GuideExit(HarborPlaces.SlimeKingsHall, out position, out label);
+                if (field == HarborPeople.Ruins && !p.InlandCleared(1))
+                    return GuideExit(HarborPeople.Yard, out position, out label);
+                if (field == HarborPeople.Yard && !p.InlandCleared(1))
+                    return GuideExit(HarborPlaces.GhostCourt, out position, out label);
+                if (field == HarborPeople.Crossing && !p.InlandCleared(2))
+                    return GuideExit(HarborPlaces.IvyMaze, out position, out label);
+                if ((field == HarborPlaces.IvyMaze || field == HarborPlaces.ThornMaze) && !p.InlandCleared(2))
+                    return GuideExit(HarborPlaces.LanternBridge, out position, out label);
+                if (field == HarborPlaces.LanternBridge && !p.InlandCleared(2))
+                    return GuideExit(HarborPlaces.CrystalKeep, out position, out label);
+                if (field == HarborPeople.Crossing && !p.InlandCleared(3))
+                    return GuideExit(HarborPlaces.SunkenGrove, out position, out label);
+                if (field == HarborPlaces.SunkenGrove && !p.InlandCleared(3))
+                    return GuideExit(HarborPlaces.BriarHollow, out position, out label);
+                if (field == HarborPlaces.BriarHollow && !p.InlandCleared(3))
+                    return GuideExit(HarborPlaces.BriarKeep, out position, out label);
+            }
             if (HasFerry && !p.NeedsChart) return Sign(out position,out label);
             switch (field)
             {

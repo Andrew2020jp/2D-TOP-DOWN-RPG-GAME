@@ -27,6 +27,7 @@ namespace Cinderport
             busy = true;
             if (portal)
             {
+                HarborGame.RestoreStatus(false);
                 ui.Clear();
                 Time.timeScale=1;
             }
@@ -52,8 +53,10 @@ namespace Cinderport
         internal void Sail(string scene)
         {
             if (busy) return;
+            HarborGame.RestoreStatus(false);
             if (scene == HarborPeople.Ruins) fieldLanding = new Vector2(4.6f, -.6f);
             if (scene == HarborPeople.Crossing) fieldLanding = new Vector2(7.35f, 4.8f);
+            if (scene == HarborPlaces.OldCrossing) fieldLanding = new Vector2(-8.15f, -5.17f);
             Save();
             Travel(scene);
         }
@@ -63,8 +66,7 @@ namespace Cinderport
             if (Progress.NeedsChart) { ui.Notify("Ferry closed. Repair the compass with Nessa."); return; }
             if (Area == 0)
             {
-                if (Progress.journey) ui.Sailing();
-                else Sail(Home);
+                ui.Sailing();
             }
             else if (World && World.HasFerry)
             {
@@ -141,18 +143,12 @@ namespace Cinderport
             switch(recipe)
             {
                 case 0:
-                    if (Bag.tonics < 1) return "Brew a tonic with two herbs first.";
-                    if (life.IsAtFullHealth && Mana >= Growth.MaxMana) return "Your HP and MP are already full.";
-                    Bag.tonics--;
-                    life.RestoreLife(life.MaxLife,life.Life + 4,life.DefenseMultiplier);
-                    Mana=Mathf.Min(Growth.MaxMana,Mana+12);
-                    result = "Tonic used. You feel the warmth of the wood.";
-                    break;
+                    return UseConsumable(HarborMarket.Tonic);
                 case 1:
                     if (Spare(1)<2) return "You need two spare herbs.";
                     if (Bag.Add(3,1)==0) return "Your tonic pouch is full.";
                     Bag.herbs-=2;
-                    result = "You brewed a tonic.";
+                    result = "You brewed a River Tonic.";
                     break;
                 case 2:
                     if (Area!=0) return "Trade at the market in Cinderport.";
@@ -165,6 +161,116 @@ namespace Cinderport
             }
             Save();
             return result;
+        }
+
+        internal string UseConsumable(int kind)
+        {
+            var life = PlayerHealth.Instance;
+            if (!life || life.isDead || busy || inMenu) return "Cannot use items now.";
+            if (Bag.Count(kind) < 1) return "You do not have any " + HarborMarket.Items[kind].name + ".";
+            string msg;
+            switch (kind)
+            {
+                case HarborMarket.Tonic:
+                    if (life.IsAtFullHealth && Mana >= Growth.MaxMana) return "Your HP and MP are already full.";
+                    Bag.Take(kind);
+                    life.RestoreLife(life.MaxLife, life.Life + 5, life.DefenseMultiplier);
+                    Mana = Mathf.Min(Growth.MaxMana, Mana + 18);
+                    msg = "Drank River Tonic   /   +5 HP, +18 MP";
+                    break;
+                case HarborMarket.Elixir:
+                    bool staFull = !Stamina.Instance || Stamina.Instance.CurrentStamina >= Stamina.Instance.MaxStamina;
+                    if (life.IsAtFullHealth && Mana >= Growth.MaxMana && staFull) return "HP, MP and Stamina are already full.";
+                    Bag.Take(kind);
+                    RestoreStatus(false);
+                    msg = "Drank Sunburst Elixir   /   Full HP, MP & Stamina!";
+                    break;
+                case HarborMarket.Whetstone:
+                    Bag.Take(kind);
+                    attackBuffLeft = HarborMarket.AttackBuffDuration;
+                    msg = "Cinder Whetstone applied   /   +3 Attack for 60s";
+                    break;
+                case HarborMarket.Ward:
+                    Bag.Take(kind);
+                    guardBuffLeft = HarborMarket.GuardBuffDuration;
+                    msg = "Aegis Salve applied   /   -35% damage taken for 60s";
+                    break;
+                case HarborMarket.Draught:
+                    Bag.Take(kind);
+                    speedBuffLeft = HarborMarket.SpeedBuffDuration;
+                    msg = "Gale Draught drunk   /   +28% speed & haste for 45s";
+                    break;
+                default:
+                    return "";
+            }
+            if (ui) ui.PlayChime();
+            Save();
+            return msg;
+        }
+
+        internal bool TryQuickDrink()
+        {
+            var life = PlayerHealth.Instance;
+            if (!life || life.isDead || Blocked) return false;
+            int pick = Bag.Count(HarborMarket.Tonic) > 0 ? HarborMarket.Tonic :
+                       Bag.Count(HarborMarket.Elixir) > 0 ? HarborMarket.Elixir : -1;
+            if (pick < 0)
+            {
+                Notify("No tonics or elixirs in pack. Visit a shop or brew with 2 herbs.");
+                return false;
+            }
+            string msg = UseConsumable(pick);
+            Notify(msg);
+            return true;
+        }
+
+        internal string BuyItem(int kind)
+        {
+            if ((uint)kind >= HarborMarket.Items.Length || !EconomyManager.Instance) return "Item unavailable.";
+            var info = HarborMarket.Items[kind];
+            if (Bag.Full(kind)) return "Your pack cannot hold more " + info.name + ".";
+            if (EconomyManager.Instance.CurrentGold < info.buyPrice)
+                return "Need " + info.buyPrice + " G to buy " + info.name + ".";
+            EconomyManager.Instance.SpendGold(info.buyPrice);
+            Bag.Add(kind, 1);
+            Save();
+            return "Bought " + info.name + "   /   " + Bag.Count(kind) + " in pack";
+        }
+
+        internal string SellSupply(int kind)
+        {
+            if ((uint)kind > 2 || !EconomyManager.Instance) return "Cannot sell that item.";
+            if (Spare(kind) < 1) return "No spare " + HarborMarket.Items[kind].name + " to sell.";
+            var info = HarborMarket.Items[kind];
+            Bag.Take(kind, 1);
+            EconomyManager.Instance.AddGold(info.sellPrice);
+            Save();
+            return "Sold 1 " + info.name + "   /   +" + info.sellPrice + " G";
+        }
+
+        internal string BuyRelic(int relic)
+        {
+            if (!EconomyManager.Instance || !PlayerHealth.Instance) return "Unavailable.";
+            int gold = EconomyManager.Instance.CurrentGold;
+            if (relic == 0)
+            {
+                if (Progress.vitalityRelics >= HarborProgress.MaxVitalityRelics) return "Vitality Charm is at maximum.";
+                if (!Progress.TryBuyVitality(gold, out int cost)) return "Need " + Progress.VitalityPrice + " G.";
+                EconomyManager.Instance.SpendGold(cost);
+                PlayerHealth.Instance.BuffMaxHealth(2);
+                Save();
+                return "Vitality Charm!   +2 Permanent Max HP";
+            }
+            if (relic == 1)
+            {
+                if (Progress.staminaRelics >= HarborProgress.MaxStaminaRelics) return "Windrunner Charm is at maximum.";
+                if (!Progress.TryBuyStamina(gold, out int cost)) return "Need " + Progress.StaminaPrice + " G.";
+                EconomyManager.Instance.SpendGold(cost);
+                if (Stamina.Instance) Stamina.Instance.IncreaseMaxStamina(1);
+                Save();
+                return "Windrunner Charm!   +1 Permanent Max Stamina";
+            }
+            return "";
         }
 
         void UseRoute(int spot)

@@ -35,8 +35,8 @@ public class PlayerController : Singleton<PlayerController>
     private float shieldCooldownTimer = 0f;
 
     // 0 = ready, 1 = just used; the skill UI reads these to draw cooldown overlays
-    private static float SkillScale => Cinderport.HarborGame.Instance
-        ? Cinderport.HarborGame.Instance.Growth.CooldownScale : 1f;
+    private static float SkillScale => (Cinderport.HarborGame.Instance
+        ? Cinderport.HarborGame.Instance.Growth.CooldownScale : 1f) * Cinderport.HarborGame.SpeedCooldownScale;
     public float HealCooldownProgress { get { return healCooldown > 0 ? Mathf.Clamp01(healCooldownTimer / healCooldown) : 0f; } }
     public float SpinAttackCooldownProgress { get { return spinAttackCooldown > 0 ? Mathf.Clamp01(spinAttackCooldownTimer / spinAttackCooldown) : 0f; } }
     public float ShieldCooldownProgress { get { return shieldCooldown > 0 ? Mathf.Clamp01(shieldCooldownTimer / shieldCooldown) : 0f; } }
@@ -128,7 +128,7 @@ public class PlayerController : Singleton<PlayerController>
             defense.RollStep(Time.fixedDeltaTime);
             return;
         }
-        float scale = defense ? defense.MoveScale : 1f;
+        float scale = (defense ? defense.MoveScale : 1f) * Cinderport.HarborGame.SpeedMoveScale;
         rb.MovePosition(rb.position + movement * (moveSpeed * scale * Time.fixedDeltaTime));
     }
 

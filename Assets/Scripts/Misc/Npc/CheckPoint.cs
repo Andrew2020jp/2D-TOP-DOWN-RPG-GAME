@@ -13,6 +13,8 @@ public class CheckPoint : MonoBehaviour
 
     }
 
+    private float nextHealTime;
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (other.CompareTag("Player") && newTown != null)
@@ -20,6 +22,11 @@ public class CheckPoint : MonoBehaviour
             //PlayerHealth.Instance.TOWN_TEXT = newTown;
             newTown = Cinderport.HarborPlaces.Name(SceneManager.GetActiveScene().name);
             PlayerHealth.Instance.TOWN_TEXT = newTown;
+            if (Time.time >= nextHealTime)
+            {
+                nextHealTime = Time.time + 2f;
+                Cinderport.HarborGame.RestoreStatus(true);
+            }
             Debug.Log("Town_text is updated to: " + newTown);
         }
     }

@@ -24,7 +24,7 @@ namespace Cinderport
 
         public void Write(string slot)
         {
-            version = 3;
+            version = 4;
             string old = PlayerPrefs.GetString(slot);
             if (Decode(old) != null) PlayerPrefs.SetString(slot + ".previous", old);
             PlayerPrefs.SetString(slot, JsonUtility.ToJson(this));
@@ -60,7 +60,12 @@ namespace Cinderport
                     if (data.scene == HarborWorld.Names[0]) data.useSpawn = true;
                     data.version = 3;
                 }
-                if (data.version == 3 && data.quest != null && data.quest.Valid &&
+                if (data.version == 3)
+                {
+                    // New fields on SupplyPack and HarborProgress default safely to 0.
+                    data.version = 4;
+                }
+                if (data.version == 4 && data.quest != null && data.quest.Valid &&
                     data.growth != null && data.growth.Valid && data.bag != null && data.bag.Valid &&
                     data.mana >= 0 && data.mana <= data.growth.MaxMana &&
                     data.energy >= 0 && data.energy <= data.stamina &&

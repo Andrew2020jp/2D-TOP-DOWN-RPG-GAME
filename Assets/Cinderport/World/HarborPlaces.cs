@@ -61,7 +61,7 @@ namespace Cinderport
 
         internal static bool IsBoss(string scene) =>
             scene == CrystalKeep || scene == BriarKeep || scene == SlimeKingsHall ||
-            scene == OldCrossing || scene == GhostCourt;
+            scene == SpiderDen || scene == GhostCourt;
 
         internal static string Goal(string scene, int area, HarborProgress p, SupplyPack bag)
         {
@@ -77,7 +77,23 @@ namespace Cinderport
                 return mask == 0 ? "Light the northern seal." : "Light the southern seal.";
             }
             if (scene == HarborPlaces.WaystoneHall)
+            {
+                if (p.stage == HarborProgress.Inland && !p.InlandCleared(4))
+                    return "Use the Old Crossing waylight to reach Spider Den.";
                 return p.NeedsLens ? "Take the waystone to Bell Ruins." : "Take the waystone to Lantern Wood.";
+            }
+            if (scene == HarborPlaces.OldCrossing)
+                return p.InlandCleared(4) ? "Use the ferry or waystone to return." : "Cross east to Spider Den and defeat Brood Weaver.";
+            if (p.stage == HarborProgress.Inland)
+            {
+                if (p.AllInlandCleared) return area == 0 ? "Return to Captain Mara with all five relics." : "Sail back to Cinderport and report to Mara.";
+                for (int i = 0; i < HarborMarket.InlandBosses.Length; i++)
+                {
+                    if (p.InlandCleared(i)) continue;
+                    var info = HarborMarket.InlandBosses[i];
+                    return "Relics " + p.InlandCount + " / 5   /   " + info.route;
+                }
+            }
             if (p.NeedsSupplies)
             {
                 if (scene != HarborGame.Home) return "Return to Lantern Wood for Orin.";

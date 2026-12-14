@@ -16,6 +16,12 @@ public class EnemyHealth : MonoBehaviour
     public int CurrentHealth => currentHealth;
     public int StartingHealth => startingHealth;
     public bool Defeated => defeated;
+    public void ScaleHealth(int newMax)
+    {
+        if (defeated || Invulnerable || newMax <= 0) return;
+        startingHealth = newMax;
+        currentHealth = newMax;
+    }
     // Gates such as the ghost blocker use int.MinValue to mean "cannot be destroyed".
     private bool Invulnerable => startingHealth == int.MinValue;
 
@@ -36,8 +42,14 @@ public class EnemyHealth : MonoBehaviour
             if (flash) StartCoroutine(flash.FlashRoutine());
             return;
         }
+        if (TryGetComponent<Cinderport.IBossEncounter>(out var bossEncounter))
+        {
+            damage = bossEncounter.FilterDamage(damage);
+            if (damage <= 0) return;
+        }
         currentHealth -= damage;
-        if (knockback && PlayerController.Instance)
+        if (TryGetComponent<Cinderport.IEnemyHooks>(out var hooks)) hooks.OnDamaged(damage);
+        if (knockback && PlayerController.Instance && !TryGetComponent<Cinderport.IBossEncounter>(out _))
             knockback.GetKnockedBack(PlayerController.Instance.transform, knockBackThrust);
         if (flash)
         {
@@ -68,7 +80,13 @@ public class EnemyHealth : MonoBehaviour
                 name.Contains("Big Ghost");
             if (alive)
             {
-                Cinderport.HarborGame.AwardExperience(boss ? 60 : 12);
+                if (TryGetComponent<Cinderport.IBossEncounter>(out var bossEncounter))
+                    bossEncounter.OnBossDefeated();
+                else
+                {
+                    Cinderport.HarborGame.AwardExperience(boss ? 60 : 12);
+                    if (TryGetComponent<Cinderport.IEnemyHooks>(out var hooks)) hooks.OnKilled();
+                }
                 if (TryGetComponent<FlagRaiser>(out var flag)) flag.MarkDefeated();
                 if (bossBuffs != null)
                 {

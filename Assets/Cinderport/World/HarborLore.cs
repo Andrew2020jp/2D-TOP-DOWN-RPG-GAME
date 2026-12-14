@@ -6,7 +6,9 @@ namespace Cinderport
     /// Original dialogue, NPC identities, and quest objectives for Cinderport.
     /// NPC IDs: 0 = Harbor Master, 1 = Old Blacksmith, 2 = Harbor Herbalist, 3 = Lighthouse Apprentice.
     /// Stages:  0 = Unaccepted, 1 = West Kiln (Kiln Warden), 2 = Tide Shrine (Tide Oracle),
-    ///          3 = Claim Reward, 4 = Completed / Replayable.
+    ///          3 = Claim Reward, 4 = Beacon lit (inland charter offered),
+    ///          5 = Act IV, the five inland relics, 6 = Act V, the old roads restored.
+    /// Every objective stays under 55 characters and every dialogue page under 106.
     /// </summary>
     public static class HarborLore
     {
@@ -32,7 +34,9 @@ namespace Cinderport
             "Enter West Kiln and defeat Kiln Warden.",
             "Head east to Tide Shrine and defeat Tide Oracle.",
             "Return to Captain Mara for your reward.",
-            "Harbor saved! Revisit either boss anytime."
+            "Beacon lit! Visit Mara for the inland charter.",
+            "Recover all five inland relics for Captain Mara.",
+            "All roads restored! Revisit any boss anytime."
         };
 
         private static readonly string[][][] Dialogues =
@@ -66,11 +70,25 @@ namespace Cinderport
                     "Both shores are quiet! Claim 30 gold, 40 XP and +1 lasting damage for restoring the beacon.",
                     "Every sailor on this coast owes you a safe berth. The harbor is yours whenever you return."
                 },
-                // Stage 4: Completed / replayable
+                // Stage 4: Beacon lit, inland charter offered
                 new[]
                 {
-                    "Clear skies and calm berths at last. Trade ships are already lining up beyond the breakwater.",
-                    "If you miss the thrill, both the West Kiln and Tide Shrine gates stay open for a rematch."
+                    "Clear skies and calm berths at last. Yet my scouts say the old inland roads are still cursed.",
+                    "Five keeps beyond the woods each hoard a relic that once guarded those roads.",
+                    "Take my inland charter, and Cinderport will pay well for every relic you bring home."
+                },
+                // Stage 5: Act IV, recovering the five inland relics
+                new[]
+                {
+                    "Five keeps: Slime King's Hall, Ghost Court, Crystal Keep, Briar Keep and the Spider Den.",
+                    "Each keeper guards its relic jealously. Your travel journal tracks every relic you recover.",
+                    "Stock up at Sera's Apothecary and Bram's Forge & Provisions before you march on a keep."
+                },
+                // Stage 6: Act V, the old roads restored
+                new[]
+                {
+                    "Five relics on my desk and every old road open again. Cinderport never had a finer champion.",
+                    "The keepers still stir now and then. Visit any of them whenever you want to test that crest."
                 }
             },
 
@@ -104,7 +122,19 @@ namespace Cinderport
                 // Stage 4
                 new[]
                 {
-                    "My bellows never sleep. Stop by anytime if your gear still has room for a temper before a rematch."
+                    "My bellows never sleep. Bram's Forge & Provisions has tempers, charms and whetstones for a rematch.",
+                    "Mara's been poring over an inland map all week. Whatever she asks next, come see me first."
+                },
+                // Stage 5
+                new[]
+                {
+                    "Inland keeps, eh? Welcome to Bram's Forge & Provisions. Whetstones add bite, salves blunt blows.",
+                    "A Windrunner Charm lends extra stamina for rolling past webs and thorns. Temper while you can."
+                },
+                // Stage 6
+                new[]
+                {
+                    "Every old road open and my anvil still ringing! Bram's Forge & Provisions is yours, champion."
                 }
             },
 
@@ -138,7 +168,18 @@ namespace Cinderport
                 // Stage 4
                 new[]
                 {
-                    "My kettle stays warm day and night. Rest here for free anytime before revisiting either arena."
+                    "My kettle stays warm day and night. Rest at Sera's Apothecary for free before any rematch."
+                },
+                // Stage 5
+                new[]
+                {
+                    "The inland keeps reek of rot and old magic. Rest at Sera's Apothecary for free between journeys.",
+                    "Carry River Tonics and a Sunburst Elixir. A Vitality Charm will strengthen your heart for good."
+                },
+                // Stage 6
+                new[]
+                {
+                    "The roads smell of pine and rain again, not rot. Sera's Apothecary is always open for you."
                 }
             },
 
@@ -173,7 +214,18 @@ namespace Cinderport
                 new[]
                 {
                     "West leads to West Kiln, east leads to Tide Shrine. Both gates stay open if you want a rematch!",
-                    "Need the forest again? The ferry waits down on the south pier whenever you want to sail back."
+                    "Captain Mara has a new charter for you. Something about five old keeps beyond the woods!"
+                },
+                // Stage 5
+                new[]
+                {
+                    "Slime King's Hall and Ghost Court lie past Bell Ruins. Crystal and Briar Keep lie past Eastwatch.",
+                    "The Spider Den is beyond Old Crossing. The South Pier ferry sails straight there now!"
+                },
+                // Stage 6
+                new[]
+                {
+                    "All five relics home! I drew every old road on my map. Want to race me to Eastwatch someday?"
                 }
             }
         };

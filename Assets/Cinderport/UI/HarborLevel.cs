@@ -158,8 +158,10 @@ namespace Cinderport
         }
 
         Gauge hp, mp, stamina;
-        TMP_Text levelLabel, goldLabel, experienceLabel;
+        TMP_Text levelLabel, goldLabel, experienceLabel, buffLabel;
+        GameObject buffStrip;
         int shownGold, shownLevel, shownExperience;
+        string shownBuffs;
         bool shownLight, shownLevelKey;
 
         Gauge Meter(Transform parent, string name, float y, Color color)
@@ -196,6 +198,14 @@ namespace Cinderport
             hp=Meter(panel,"HP",9,Hex(0xf35c65));
             mp=Meter(panel,"MP",-15,Hex(0x64baff));
             stamina=Meter(panel,"STA",-39,Hex(0x81deb3));
+            var strip=Panel(root,0,0,294,28,Hex(0x0b1126,.88f)).rectTransform;
+            strip.anchorMin=strip.anchorMax=new Vector2(0,1);
+            strip.anchoredPosition=new Vector2(167,-156);
+            Panel(strip,-145,0,4,28,Mint);
+            buffLabel=Label(strip,"",2,0,276,24,13,Mint,TextAnchor.MiddleLeft,true);
+            buffStrip=strip.gameObject;
+            buffStrip.SetActive(false);
+            shownBuffs=null;
         }
 
         void UpdateVitals()
@@ -224,6 +234,26 @@ namespace Cinderport
                 experienceLabel.color = build.Ready ? Gold : Mint;
                 shownLevel = build.Level;
                 shownExperience = build.experience;
+            }
+            if (buffStrip && buffLabel)
+            {
+                int a = Mathf.CeilToInt(game.AttackBuffLeft);
+                int g = Mathf.CeilToInt(game.GuardBuffLeft);
+                int s = Mathf.CeilToInt(game.SpeedBuffLeft);
+                int drinks = game.Bag.tonics + game.Bag.elixirs;
+                string line = "";
+                if (a > 0) line += "ATK+3 " + a + "s";
+                if (g > 0) line += (line.Length > 0 ? "  " : "") + "WARD " + g + "s";
+                if (s > 0) line += (line.Length > 0 ? "  " : "") + "HASTE " + s + "s";
+                if (drinks > 0 && HarborSettings.HasDrinkKey && !HarborSettings.UsingPad)
+                    line += (line.Length > 0 ? "  |  " : "") + "[H] Drink x" + drinks;
+                bool show = line.Length > 0;
+                if (buffStrip.activeSelf != show) buffStrip.SetActive(show);
+                if (show && line != shownBuffs)
+                {
+                    shownBuffs = line;
+                    buffLabel.text = line;
+                }
             }
         }
     }

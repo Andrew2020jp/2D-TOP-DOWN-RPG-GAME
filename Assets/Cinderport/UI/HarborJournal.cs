@@ -7,16 +7,18 @@ namespace Cinderport
     {
         static string Chapter(HarborProgress p)
         {
-            if (p.NeedsSupplies) return "The old ferry";
-            if (p.NeedsLetter) return "A letter that rings";
-            if (p.NeedsChart) return "A needle for Nessa";
-            if (p.NeedsPip) return "Lantern Night";
-            if (p.stage==0) return "One flash offshore";
-            if (p.stage==1) return "A living coal";
-            if (p.NeedsLens) return "The clockmaker's glass";
-            if (p.stage==2) return "Through salt water";
-            if (p.stage==3) return "A light for the Gull";
-            return "All home";
+            if (p.NeedsSupplies) return "1.1   The old ferry";
+            if (p.NeedsLetter) return "1.1   A letter that rings";
+            if (p.NeedsChart) return "1.1   A needle for Nessa";
+            if (p.NeedsPip) return "1.2   Lantern Night";
+            if (p.stage==0) return "1.2   One flash offshore";
+            if (p.stage==1) return "1.2   A living coal";
+            if (p.NeedsLens) return "1.3   The clockmaker's glass";
+            if (p.stage==2) return "1.3   Through salt water";
+            if (p.stage==3) return "1.4   A light for the Gull";
+            if (p.stage==HarborProgress.Inland) return p.AllInlandCleared ? "1.5   Five relics, one desk" : "1.5   The five inland relics";
+            if (p.stage>=HarborProgress.Legend) return "1.6   The old roads restored";
+            return p.journey ? "1.4   All home" : "1.4   The beacon relit";
         }
 
         static string Diary(HarborProgress p)
@@ -34,8 +36,16 @@ namespace Cinderport
                 "Fen wrapped the glass in an old tide table. Only the Oracle's water can wash away the salt inside it. The east gate leads to the seals of Saltwind Reach." :
                 "The western smoke is lifting. The Tide Oracle still drives waves against the pier. Take the east gate and follow the seals across Saltwind Reach.";
             if (p.stage==3) return "The water in the glass is perfectly still. Captain Mara is waiting at the harbor office. I can hear a little bell in my pocket.";
+            if (p.stage==HarborProgress.Inland)
+            {
+                string found = "So far I have recovered "+p.InlandCount+" of 5.";
+                if (p.AllInlandCleared) return "The crown, the seal, the prism heart, the chalice and the astrolabe are all in my pack. Captain Mara is waiting at the harbor office to see them.";
+                return "Mara's charter names five keeps along the old inland roads. Each keeper hoards a relic that once kept the roads safe. "+found;
+            }
+            if (p.stage>=HarborProgress.Legend) return "Five relics rest in the harbor office. The waystones glow, carts roll inland, and Pip rings the bell twice for every traveler who comes home.";
+            if (!p.journey) return "The beacon burns again and both shores are calm. Captain Mara has been studying an old inland map, and she has asked for me by name.";
             if (p.wish>0) return "I wrote, '"+HarborPeople.Wishes[p.wish]+"' "+HarborPeople.WishAnswer(p.wish);
-            return "Two lights on the water, two on the tower. This morning the Gull is tied up at the quay. The old roads are open. I think I'll stay a little longer.";
+            return "Two lights on the water, two on the tower. This morning the Gull is tied up at the quay. Captain Mara says she has one more charter for me.";
         }
 
         void Journal() => Book(page==Page.Pause?(Action)Pause:Play);
@@ -44,7 +54,7 @@ namespace Cinderport
             Begin(Page.Journal,close);
             var p=game.Progress;
             var frame=Frame(root,0,0,1030,600);
-            Label(frame,"Travel journal",-246,238,424,60,35,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,"Travel journal   /   Chapter 1",-216,238,484,60,33,Gold,TextAnchor.MiddleLeft,true);
             Label(frame,HarborPlaces.Name(game.SceneName),238,238,433,53,21,Cream,TextAnchor.MiddleRight,true);
             Panel(frame,0,194,924,2,Edge);
             Panel(frame,54,15,2,320,Edge);
@@ -68,13 +78,15 @@ namespace Cinderport
                 p.Verses+" / 4 verses for Grete in Cinderport",280,-108,367,42,17,p.CanReturnSong?Gold:Grey,TextAnchor.MiddleLeft,true);
             Panel(frame,0,-165,924,2,Edge);
             Action resume=()=>Book(close);
-            ActionButton(frame,"Back",-398,-226,130,close,true);
-            ActionButton(frame,"Guest book   "+p.People+" / "+HarborProgress.FolkCount,-205,-226,230,()=>Guests(resume,0));
-            ActionButton(frame,"Map",-15,-226,123,()=>OpenAtlas(resume));
-            ActionButton(frame,"Errands",141,-226,161,()=>Errands(resume));
+            ActionButton(frame,"Back",-440,-226,110,close,true);
+            ActionButton(frame,"Guest book   "+p.People+" / "+HarborProgress.FolkCount,-272,-226,206,()=>Guests(resume,0));
+            ActionButton(frame,"Map",-111,-226,96,()=>OpenAtlas(resume));
+            ActionButton(frame,"Errands",9,-226,124,()=>Errands(resume));
+            ActionButton(frame,"Inland relics  "+p.InlandCount+" / "+HarborProgress.InlandBossCount,181,-226,200,
+                ()=>InlandRelics(resume),p.stage==HarborProgress.Inland && p.AllInlandCleared);
             if(p.journey)
-                ActionButton(frame,"Replay memories",349,-226,226,()=>Memories(resume));
-            else ActionButton(frame,"Backpack",349,-226,226,()=>Pack(resume));
+                ActionButton(frame,"Replay memories",386,-226,190,()=>Memories(resume));
+            else ActionButton(frame,"Backpack",386,-226,190,()=>Pack(resume));
             Select(0);
         }
 
@@ -108,23 +120,56 @@ namespace Cinderport
             Select(0);
         }
 
+        // The five keeps of Chapter 1.5: keeper, relic, road and status.
+        void InlandRelics(Action close)
+        {
+            Begin(Page.People,close);
+            var p=game.Progress;
+            var frame=Frame(root,0,0,948,600);
+            Label(frame,"Chapter 1.5   /   Inland relics",-177,238,481,56,30,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,"Recovered   "+p.InlandCount+" / "+HarborProgress.InlandBossCount,274,237,285,44,20,Mint,TextAnchor.MiddleRight,true);
+            Panel(frame,0,200,840,2,Edge);
+            bool chartered=p.stage>=HarborProgress.Inland;
+            for (int i=0;i<HarborMarket.InlandBosses.Length;i++)
+            {
+                var boss=HarborMarket.InlandBosses[i];
+                bool done=p.InlandCleared(boss.id);
+                var row=Panel(frame,0,150-i*80,842,72,Blue).transform;
+                Panel(row,-395,0,15,15,done?Gold:Edge).transform.localRotation=Quaternion.Euler(0,0,45);
+                Label(row,boss.title,-215,14,300,32,20,done?Gold:Cream,TextAnchor.MiddleLeft,true);
+                Label(row,"Relic   /   "+boss.relic,-215,-15,300,28,17,done?Mint:Grey,TextAnchor.MiddleLeft);
+                Label(row,boss.route.Replace(" -> ","  >  "),130,0,340,60,16,Cream,TextAnchor.MiddleLeft);
+                Label(row,done?"Recovered":chartered?"Active":"Sealed",362,0,110,40,19,
+                    done?Mint:chartered?Gold:Grey,TextAnchor.MiddleRight,true);
+            }
+            string note=!chartered ? "Light the beacon, then take Captain Mara's inland charter." :
+                p.stage>=HarborProgress.Legend ? "Every relic is home. The old roads are restored." :
+                p.AllInlandCleared ? "All five relics found! Return to Captain Mara." :
+                "Recover each relic, then return to Captain Mara.";
+            Label(frame,note,-124,-246,598,40,18,p.AllInlandCleared?Gold:Mint,TextAnchor.MiddleLeft,true);
+            ActionButton(frame,"Back",322,-246,196,close,true);
+            Select(0);
+        }
+
         void Memories(Action close)
         {
             Begin(Page.People,close);
             var p=game.Progress;
-            var frame=Frame(root,0,0,656,500);
-            Label(frame,"Memories",0,184,522,66,33,Gold,TextAnchor.MiddleCenter,true);
+            var frame=Frame(root,0,0,656,560);
+            Label(frame,"Chapter 1   /   Memories",0,222,522,66,32,Gold,TextAnchor.MiddleCenter,true);
             Action again=()=>Memories(close);
             void SceneButton(string label,int i,bool known,Shot[] sequence)
             {
-                if (known) ActionButton(frame,label,0,104-i*58,412,()=>Show(sequence,again));
-                else Label(frame,"Undiscovered",0,104-i*58,386,45,18,Grey);
+                if (known) ActionButton(frame,label,0,150-i*56,412,()=>Show(sequence,again));
+                else Label(frame,"Undiscovered",0,150-i*56,386,45,18,Grey);
             }
-            SceneButton("A forest morning",0,true,Morning);
-            SceneButton("Pip's letter",1,p.letter,Dispatch);
-            SceneButton("Lantern Night",2,p.sawStorm,Opening);
-            SceneButton("Homecoming",3,p.stage==HarborProgress.Complete,Homecoming());
-            ActionButton(frame,"Back",0,-169,222,close,true);
+            SceneButton("1.1   A forest morning",0,true,Morning);
+            SceneButton("1.1   Pip's letter",1,p.letter,Dispatch);
+            SceneButton("1.2   Lantern Night",2,p.sawStorm,Opening);
+            SceneButton("1.4   Homecoming",3,p.stage>=HarborProgress.Complete,Homecoming());
+            SceneButton("1.5   The inland charter",4,p.stage>=HarborProgress.Inland,InlandCharter);
+            SceneButton("1.6   The old roads",5,p.stage>=HarborProgress.Legend,OldRoadsRestored);
+            ActionButton(frame,"Back",0,-206,222,close,true);
             Select(0);
         }
 
@@ -146,7 +191,7 @@ namespace Cinderport
                 if(known) HarborGaze.Portrait(portrait,id);
                 Label(card.transform,known?person.name:"?",-53,38,148,32,21,known?Gold:Grey,TextAnchor.MiddleLeft,true);
                 Label(card.transform,HarborPeople.Location(id),117,38,201,34,16,Mint,TextAnchor.MiddleRight);
-                string quote=known ? (p.stage==4 ? person.after:person.before) : "Look for the "+person.role.ToLowerInvariant()+".";
+                string quote=known ? (p.stage>=HarborProgress.Complete ? person.after:person.before) : "Look for the "+person.role.ToLowerInvariant()+".";
                 Label(card.transform,quote,44,-15,345,66,16,known?Cream:Grey,TextAnchor.MiddleLeft);
             }
             const int spreads=HarborProgress.FolkCount/6;

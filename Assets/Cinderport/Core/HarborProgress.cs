@@ -6,10 +6,17 @@ namespace Cinderport
     [Serializable]
     public sealed class HarborProgress
     {
-        public const int Commission = 0, Kiln = 1, Shrine = 2, Collect = 3, Complete = 4;
+        public const int Commission = 0, Kiln = 1, Shrine = 2, Collect = 3, Complete = 4, Inland = 5, Legend = 6;
         public const int MaxRank = 3;
+        public const int MaxVitalityRelics = 3, MaxStaminaRelics = 2;
+        public const int InlandBossCount = 5;
         public int stage;
         public int forgeRank;
+        // Extended story: five revitalized inland bosses & permanent shop relics.
+        // Bit order: 0 Slime King, 1 Dread Magistrate (Ghost Court),
+        // 2 Crystal Warden (Crystal Keep), 3 Briar Sovereign (Briar Keep), 4 Brood Weaver (Spider Den).
+        public int inlandBosses;
+        public int vitalityRelics, staminaRelics;
 
         // Existing saves and free exploration start outside the story prologue.
         // A bit belongs to a particular signal, resident or herald, never to an array index in a scene.
@@ -137,14 +144,47 @@ namespace Cinderport
             return true;
         }
 
+        public bool InlandCleared(int id) => (uint)id < InlandBossCount && (inlandBosses & (1 << id)) != 0;
+        public int InlandCount => Count(inlandBosses);
+        public bool AllInlandCleared => InlandCount >= InlandBossCount;
+        public bool RecordInlandBoss(int id)
+        {
+            if ((uint)id >= InlandBossCount || InlandCleared(id)) return false;
+            inlandBosses |= 1 << id;
+            return true;
+        }
+        public int VitalityPrice => 35 + vitalityRelics * 15;
+        public int StaminaPrice => 40 + staminaRelics * 20;
+        public bool TryBuyVitality(int gold, out int cost)
+        {
+            cost = 0;
+            if (vitalityRelics >= MaxVitalityRelics || gold < VitalityPrice) return false;
+            cost = VitalityPrice;
+            vitalityRelics++;
+            return true;
+        }
+        public bool TryBuyStamina(int gold, out int cost)
+        {
+            cost = 0;
+            if (staminaRelics >= MaxStaminaRelics || gold < StaminaPrice) return false;
+            cost = StaminaPrice;
+            staminaRelics++;
+            return true;
+        }
+
         public int Price => 10 + forgeRank * 10;
-        public int AttackBonus => forgeRank + (stage == Complete ? 1 : 0);
+        public int AttackBonus => forgeRank + (stage >= Complete ? 1 : 0) + (stage >= Legend ? 2 : 0);
         public bool CanEnter(int index) =>
-            (index == 0 || index == 1) && (stage == index + Kiln || stage == Complete) &&
+            (index == 0 || index == 1) && (stage == index + Kiln || stage >= Complete) &&
             !(index == 1 && NeedsLens);
 
-        public bool Valid => stage >= Commission && stage <= Complete &&
-                             forgeRank >= 0 && forgeRank <= MaxRank && (uint)signals <= 15 &&
+        public bool Valid => stage >= Commission && stage <= Legend &&
+                             forgeRank >= 0 && forgeRank <= MaxRank &&
+                             vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
+                             staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&
+                             (uint)inlandBosses < (1 << InlandBossCount) &&
+                             (stage < Legend || AllInlandCleared) &&
+                             (uint)signals <= 15 &&
                              SignalMask(0) != 2 && SignalMask(1) != 2 && (uint)heralds <= 15 &&
                              (uint)chests < (1 << ChestCount) && (brokenChests & ~chests) == 0 &&
                              (uint)bossBuffs < (1 << BossBuffCount) &&
@@ -158,12 +198,14 @@ namespace Cinderport
         {
             if (stage == Commission && !NeedsChart && !NeedsPip) { stage = Kiln; return 10; }
             if (stage == Collect) { stage = Complete; return 30; }
+            if (stage == Complete) { stage = Inland; return 15; }
+            if (stage == Inland && AllInlandCleared) { stage = Legend; return 60; }
             return 0;
         }
 
         public int Defeat(int index)
         {
-            if (!CanEnter(index) || stage == Complete) return 0;
+            if (!CanEnter(index) || stage >= Complete) return 0;
             stage++;
             return index == 0 ? 20 : 30;
         }

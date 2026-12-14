@@ -9,7 +9,7 @@ namespace Cinderport
 {
     public sealed partial class HarborUI : MonoBehaviour
     {
-        enum Page { None, Main, Play, Pause, Equipment, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Music, Pack, Waylight }
+        enum Page { None, Main, Play, Pause, Equipment, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Music, Pack, Waylight, Shop }
         Page page;
         HarborGame game => HarborGame.Instance;
         int changedAt, talkId, line;
@@ -73,6 +73,7 @@ namespace Cinderport
                 if(level) { LevelUp(Play); return; }
                 if(HarborSettings.Equipment) { Equipment(Play); return; }
                 if(HarborSettings.BagShortcut) { Pack(Play); return; }
+                if(HarborSettings.DrinkShortcut) { game.TryQuickDrink(); return; }
                 if(game.World && HarborSettings.Interact)
                 {
                     int action=game.World.Nearby;
@@ -140,7 +141,8 @@ namespace Cinderport
             Begin(Page.Play);
             var world=game.World;
             BuildVitals();
-            if(!game.InArena)
+            bool hasBossHud = game.InArena || (game.ActiveInlandBoss != null && !game.ActiveInlandBoss.IsDefeated);
+            if(!hasBossHud)
             {
                 if(world)
                 {
@@ -156,7 +158,7 @@ namespace Cinderport
                 bossName=Label(plate,"",0,15,480,36,22,Cream,TextAnchor.MiddleCenter,true);
                 Panel(plate,0,-15,466,16,Hex(0x5b505f));
                 Panel(plate,0,-15,462,12,Ink);
-                bossMeter=Panel(plate,0,-15,460,10,game.Area==1?Hex(0xfd854a):Mint).rectTransform;
+                bossMeter=Panel(plate,0,-15,460,10,game.Area==1?Hex(0xfd854a):game.Area==2?Mint:Gold).rectTransform;
                 bossMeter.pivot=new Vector2(0,.5f);
                 bossMeter.anchoredPosition=new Vector2(-230,-15);
                 hint=HudText(0,242,505,36,17,Cream);
@@ -213,10 +215,37 @@ namespace Cinderport
             {
                 var boss=world.Boss;
                 bossName.text=boss.Title+"     /     Phase "+boss.Phase+"     /     "+boss.Health+" HP";
-                bossMeter.sizeDelta=new Vector2(460f*boss.Health/boss.MaxHealth,10f);
+                bossMeter.sizeDelta=new Vector2(460f*boss.Health/Mathf.Max(1,boss.MaxHealth),10f);
                 hint.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(boss.Hint));
                 hint.text=boss.Hint;
             }
+            else if(bossName && game.ActiveInlandBoss != null)
+            {
+                var ib = game.ActiveInlandBoss;
+                bool alive = !ib.IsDefeated && ib.Health > 0;
+                bossName.transform.parent.gameObject.SetActive(alive);
+                if (alive)
+                {
+                    bossName.text = ib.Title + "     /     Phase " + ib.Phase + "     /     " + ib.Health + " HP";
+                    bossMeter.sizeDelta = new Vector2(460f * ib.Health / Mathf.Max(1, ib.MaxHealth), 10f);
+                    hint.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(ib.Hint));
+                    hint.text = ib.Hint;
+                }
+                else
+                {
+                    hint.transform.parent.gameObject.SetActive(false);
+                }
+            }
+            else if(bossName)
+            {
+                bossName.transform.parent.gameObject.SetActive(false);
+                if (hint) hint.transform.parent.gameObject.SetActive(false);
+            }
+        }
+
+        internal void PlayChime()
+        {
+            if (sound) sound.PlayOneShot(BossArt.Synth("chime"), .45f);
         }
 
         internal void Notify(string message)
@@ -256,8 +285,10 @@ namespace Cinderport
                     talkId==3 && p.NeedsPip?"Watch the bay":
                     talkId==0 && p.stage==0 && !p.NeedsPip?"Accept charter":
                     talkId==0 && p.stage==3?"Collect bounty":
-                    talkId==1 && p.forgeRank<HarborProgress.MaxRank?"Temper  /  "+p.Price+" gold":
-                    talkId==2?"Rest for free":"Goodbye";
+                    talkId==0 && p.stage==4?"Take inland charter":
+                    talkId==0 && p.stage==5 && p.AllInlandCleared?"Claim champion crest":
+                    talkId==1?"Forge & shop":
+                    talkId==2?"Apothecary & rest":"Goodbye";
             }
             advance=()=>{
                 if(!end) { line++; Dialogue(); return; }

@@ -11,7 +11,21 @@ namespace Cinderport
         public static HarborGame Instance { get; private set; }
         public static bool Blocked => Time.timeScale == 0 || (Instance && (Instance.busy ||
             Instance.inMenu || Time.frameCount <= Instance.ignoreUntil));
-        public static int HarborBonus => Instance ? Instance.Progress.AttackBonus + Instance.Growth.AttackBonus : 0;
+        public static int HarborBonus => Instance
+            ? Instance.Progress.AttackBonus + Instance.Growth.AttackBonus + (Instance.AttackBuffActive ? HarborMarket.WhetstoneBonus : 0)
+            : 0;
+        public static bool GuardBuffActive => Instance && Instance.guardBuffLeft > 0;
+        public static bool SpeedBuffActive => Instance && Instance.speedBuffLeft > 0;
+        public static float SpeedMoveScale => SpeedBuffActive ? HarborMarket.SpeedBuffMoveMultiplier : 1f;
+        public static float SpeedCooldownScale => SpeedBuffActive ? HarborMarket.SpeedBuffCooldownScale : 1f;
+        internal bool AttackBuffActive => attackBuffLeft > 0;
+        internal float AttackBuffLeft => attackBuffLeft;
+        internal float GuardBuffLeft => guardBuffLeft;
+        internal float SpeedBuffLeft => speedBuffLeft;
+        float attackBuffLeft, guardBuffLeft, speedBuffLeft;
+
+        internal static event System.Action<string, int> OnSceneReady;
+        internal IBossEncounter ActiveInlandBoss { get; set; }
         public HeroGrowth Growth { get; private set; } = new HeroGrowth();
         public SupplyPack Bag { get; private set; } = new SupplyPack();
         public float Mana { get; private set; }
@@ -58,9 +72,13 @@ namespace Cinderport
         void Update()
         {
             if (Blocked || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
-            Bag.Tick(Time.deltaTime);
-            if (regenDelay > 0) regenDelay -= Time.deltaTime;
-            else Mana = Mathf.Min(Growth.MaxMana, Mana + Growth.Regen * Time.deltaTime);
+            float dt = Time.deltaTime;
+            Bag.Tick(dt);
+            if (attackBuffLeft > 0) attackBuffLeft = Mathf.Max(0, attackBuffLeft - dt);
+            if (guardBuffLeft > 0) guardBuffLeft = Mathf.Max(0, guardBuffLeft - dt);
+            if (speedBuffLeft > 0) speedBuffLeft = Mathf.Max(0, speedBuffLeft - dt);
+            if (regenDelay > 0) regenDelay -= dt;
+            else Mana = Mathf.Min(Growth.MaxMana, Mana + Growth.Regen * dt);
         }
 
         public static bool SpendMana(int cost)
@@ -88,6 +106,53 @@ namespace Cinderport
         public static void OriginalBossDefeated()
         {
             if (Instance) Instance.Save();
+        }
+
+        public static bool RestoreStatus(bool notify = true)
+        {
+            var g = Instance;
+            var life = PlayerHealth.Instance;
+            if (!g || !life || life.isDead) return false;
+            bool changed = !life.IsAtFullHealth || g.Mana < g.Growth.MaxMana - .05f ||
+                (Stamina.Instance && Stamina.Instance.CurrentStamina < Stamina.Instance.MaxStamina);
+            life.RestoreLife(life.MaxLife, life.MaxLife, life.DefenseMultiplier);
+            g.Mana = g.Growth.MaxMana;
+            g.regenDelay = 0;
+            if (Stamina.Instance)
+            {
+                Stamina.Instance.ResetStamina();
+                Stamina.Instance.UpdateStaminaImages();
+            }
+            if (changed)
+            {
+                var p = PlayerController.Instance ? (Vector2)PlayerController.Instance.transform.position : Vector2.zero;
+                var host = g.World ? g.World.transform : g.transform;
+                BossArt.Burst(host, p + Vector2.up * .25f, new Color(.48f, 1f, .84f), Color.white,
+                    12, .7f, 2.2f, .04f, .09f, .5f, -.2f, .3f, true, 12);
+                if (g.ui) g.ui.PlayChime();
+                if (notify) g.Notify("Waylight restored HP, MP & Stamina.");
+            }
+            return changed;
+        }
+
+        internal void RecordInlandVictory(int bossId)
+        {
+            if (bossId < 0 || bossId >= HarborMarket.InlandBosses.Length) return;
+            var info = HarborMarket.InlandBosses[bossId];
+            bool first = Progress.RecordInlandBoss(bossId);
+            if (first && EconomyManager.Instance) EconomyManager.Instance.AddGold(info.gold);
+            int xp = Growth.Earn(first ? info.xp : 25);
+            Save();
+            if (first)
+            {
+                string msg = info.relic + " recovered!   +" + info.gold + " G" +
+                    (xp > 0 ? "   +" + xp + " XP" : "") +
+                    "   (" + Progress.InlandCount + " / " + HarborProgress.InlandBossCount + ")";
+                if (Progress.AllInlandCleared && Progress.stage == HarborProgress.Inland)
+                    msg += "   /   Return to Captain Mara!";
+                Notify(msg);
+            }
+            else Notify(info.title + " defeated again!" + (xp > 0 ? "   +" + xp + " XP" : ""));
         }
 
         public static bool ClaimOriginalBossBuff(string bossId)
@@ -154,6 +219,7 @@ namespace Cinderport
             Time.timeScale = 1;
             inMenu = scene.name == Menu;
             World = null;
+            ActiveInlandBoss = null;
             Score.FollowScene();
             ui.Clear();
             if (inMenu)
@@ -224,6 +290,7 @@ namespace Cinderport
                 Apply(restore);
                 restore = null;
             }
+            OnSceneReady?.Invoke(SceneName, zone);
             if (CameraController.Instance && zone < 0 && FindObjectOfType<Cinemachine.CinemachineVirtualCamera>())
                 CameraController.Instance.SetPlayerCameraFollow();
             if (UIFade.Instance) UIFade.Instance.FadeToClear();
@@ -264,6 +331,7 @@ namespace Cinderport
             Bag = new SupplyPack();
             Mana = Growth.MaxMana;
             regenDelay = 0;
+            attackBuffLeft = guardBuffLeft = speedBuffLeft = 0;
             Travel(port ? HarborWorld.Names[0] : Home);
         }
 
@@ -342,6 +410,12 @@ namespace Cinderport
             }
             else if(Blocked) return;
             if (id >= 100 && World) World.Gather(id);
+            else if (id == HarborWorld.Outpost)
+            {
+                RestoreStatus(false);
+                ui.OpenShop(HarborMarket.ShopOutfitter, ui.Play, 0, "HP, MP & Stamina restored at the Watch Outpost.");
+            }
+            else if (id == HarborWorld.CrossingPortal) Sail(HarborPlaces.OldCrossing);
             else if (Area == 0 && id >= 60) World.TownAction(id);
             else if (HarborPeople.Local(id)) ui.Talk(id);
             else if (id == HarborWorld.Treasure && World) World.Claim();
@@ -371,12 +445,19 @@ namespace Cinderport
             }
             if (npc == 0)
             {
+                int beforeStage = Progress.stage;
                 int bonus = Progress.TalkToCaptain();
                 if (bonus == 0) return Objective;
                 bank.AddGold(bonus);
-                int xp = Growth.Earn(40);
+                int xp = Growth.Earn(beforeStage == HarborProgress.Inland ? 100 : beforeStage == HarborProgress.Complete ? 25 : 40);
+                if (beforeStage == HarborProgress.Inland && PlayerHealth.Instance)
+                    PlayerHealth.Instance.BuffMaxHealth(2);
                 Save();
                 string reward = "+" + bonus + " gold" + (xp > 0 ? " and +" + xp + " XP" : "");
+                if (beforeStage == HarborProgress.Complete)
+                    return "Inland Charter accepted!  " + reward + ". Recover the five relics.";
+                if (beforeStage == HarborProgress.Inland)
+                    return "The old roads are free!  " + reward + ", +2 Attack & +2 Max HP!";
                 return Progress.stage == HarborProgress.Complete
                     ? "Beacon restored!  " + reward + ", +1 permanent damage"
                     : reward + (Growth.Ready ? ". Level up at a waylight." : ".");

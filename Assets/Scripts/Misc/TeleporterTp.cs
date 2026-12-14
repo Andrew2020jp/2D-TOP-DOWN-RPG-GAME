@@ -10,11 +10,15 @@ public class TeleporterTp : MonoBehaviour
     {
         if (other.CompareTag("Player"))
         {
+            Cinderport.HarborGame.RestoreStatus(true);
             if(teleportDestinations.Length > 0)
             {
                 int randomIndex = Random.Range(0, teleportDestinations.Length);
                 Transform chosen = teleportDestinations[randomIndex];
-                other.transform.position = chosen.position;
+                if (Cinderport.HarborGame.Instance)
+                    Cinderport.HarborGame.Instance.Position(chosen.position);
+                else
+                    other.transform.position = chosen.position;
             }
         }
     }

@@ -31,6 +31,8 @@ namespace Cinderport
         public static bool LevelShortcut => CanShortcut && Input.GetKeyDown(KeyCode.C);
         public static bool HasBagKey => Array.IndexOf(Keys, Key.B) < 0;
         public static bool BagShortcut => HasBagKey && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame;
+        public static bool HasDrinkKey => Array.IndexOf(Keys, Key.H) < 0;
+        public static bool DrinkShortcut => HasDrinkKey && Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame;
         public static bool QuickSwap => Keyboard.current != null && Keyboard.current[Keys[9]].wasPressedThisFrame;
         public static bool Equipment => Keyboard.current != null && Keyboard.current[Keys[10]].wasPressedThisFrame;
         public static bool Atlas => (Keyboard.current != null && Keyboard.current[Keys[12]].wasPressedThisFrame) ||

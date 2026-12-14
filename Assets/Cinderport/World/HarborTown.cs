@@ -329,9 +329,12 @@ namespace Cinderport
             }
         }
 
+        static bool CanStroll(int id) =>
+            id>=24 && id!=34 && id!=35 && id!=36 && id!=39 && id!=37 && id!=44;
+
         Vector2 Stroll(int id,Vector2 p)
         {
-            if(id<24 || id==34 || id==35 || id==36 || id==39 || id==37 || id==44) return p;
+            if(!CanStroll(id)) return p;
             Vector2 origin=nativePoints[id];
             float wait=Time.time*.61f+id*51.3f;
             float offset=Mathf.Clamp(Mathf.Sin(wait)*1.42f,-1,1);
@@ -347,7 +350,13 @@ namespace Cinderport
             }
             else folk[id].transform.localRotation=Quaternion.identity;
             folk[id].transform.position=next;
-            feet[id].position=new Vector2(next.x,origin.y);
+            var foot=new Vector2(next.x,origin.y);
+            feet[id].position=foot;
+            if(folkMovers[id])
+            {
+                folkMovers[id].position=foot;
+                folkMovers[id].transform.position=foot;
+            }
             return next;
         }
 
@@ -406,6 +415,7 @@ namespace Cinderport
             if(!game.Progress.Visited(district)) return;
             RoomIndex=-1;
             game.Position(PostPoint(district)+Vector2.down*1.00f);
+            HarborGame.RestoreStatus(false);
             Nearby=-1;
             SetCamera(player.position);
             game.SuppressInput();

@@ -63,6 +63,8 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     private void OnCollisionStay2D(Collision2D other)
     {
+        if (other.gameObject.TryGetComponent<EnemyHealth>(out var eh) && eh.Defeated) return;
+        if (other.gameObject.TryGetComponent<Cinderport.InlandBoss>(out var inlandBoss) && inlandBoss.SuppressContact) return;
         EnemyAI enemy = other.gameObject.GetComponent<EnemyAI>();
 
         if (enemy)
@@ -114,7 +116,8 @@ public class PlayerHealth : Singleton<PlayerHealth>
         }
 
         // Calculate reduced damage (Rounding to nearest int since your health is int)
-        int finalDamage = Mathf.RoundToInt(damageAmount * damageReductionMultiplier);
+        float mult = damageReductionMultiplier * (Cinderport.HarborGame.GuardBuffActive ? Cinderport.HarborMarket.GuardBuffMultiplier : 1f);
+        int finalDamage = Mathf.RoundToInt(damageAmount * mult);
         if (finalDamage < 1 && damageAmount > 0) finalDamage = 1; // Ensure they take at least 1 damage
         float thrust = knockBackThrustAmount * Cinderport.HeroDefense.KnockScale(blocked);
 
