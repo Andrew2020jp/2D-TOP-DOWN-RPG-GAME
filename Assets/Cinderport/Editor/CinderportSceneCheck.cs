@@ -75,8 +75,11 @@ namespace Cinderport
                     break;
                 case 3:
                     var grape = Active<BossShrink>();
-                    require(!boss.GetComponent<EnemyHealth>() && Link(grape,"projectilePrefab") &&
+                    var projectile = Link(grape, "projectilePrefab") as GameObject;
+                    require(!boss.GetComponent<EnemyHealth>() && projectile &&
                         Link(Active<GrapeBossAI>(), "enemyType") == grape, "volley survival fight");
+                    require(!projectile.GetComponentsInChildren<AudioSource>(true).Any(s => s.clip && s.playOnAwake),
+                        "sound plays on every grape spawn");
                     break;
                 case 4:
                     var spider = Active<SpiderBossAI>();
@@ -94,6 +97,13 @@ namespace Cinderport
             void Require(bool ok, string why)
             {
                 if (!ok) throw new InvalidOperationException(scene.name + " - " + why);
+            }
+            // Death and transition clips belong to gameplay events, including on inactive spawns.
+            foreach (var source in Find<AudioSource>())
+            {
+                if (!source.clip || !source.playOnAwake) continue;
+                Require(!source.GetComponent<EnemyAudioController>() && !source.GetComponent<AreaExit>() &&
+                    !source.GetComponent<ToRandomScene>(), "autoplay on " + source.name + " / " + source.clip.name);
             }
             foreach (var exit in Find<AreaExit>())
             {

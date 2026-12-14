@@ -153,11 +153,11 @@
 
 #### 07 · 蜘蛛巢穴 · 通往早市的路 / Wheels on the Road
 
-![洞口蛛网垂落，旅人举起丝线星盘望向晴朗山谷与赶早市的货车，绿影蜘蛛退入阴影](Docs/Art/Brood-Weaver-Aftermath.png)
+![洞口蛛网垂落，旅人右手提着小星盘望向山谷与早市货车，绿影蜘蛛退入阴影](Docs/Art/Brood-Weaver-Aftermath.png)
 
 > “Wheels on the road again.”
 
-**样图 07（Brood Weaver · 遗物：Silk Astrolabe）**　从幽暗洞穴内部向外望去。断开的蛛网垂挂在洞口两侧，左侧旅人举起缀有紫晶坠饰的金色丝线星盘，望向阳光明媚的山谷小道与路上的集市货车；右侧半透明绿影蜘蛛悄然退回洞壁阴影中。
+**样图 07（Brood Weaver · 遗物：Silk Astrolabe）**　从幽暗洞穴内部向外望去。断开的蛛网垂挂在洞口两侧。左侧旅人屈起右肘，手背朝向镜头，在胸前提住吊环。金色小星盘与紫晶坠饰垂在膝前，旅人望向阳光下的山谷小道和赶早市的货车。右侧半透明绿影蜘蛛悄然退回洞壁阴影中。
 
 **播放约定与验收备注**　七张战后 CG 均已出图并归档至 [Docs/Art](Docs/Art/)，同时以 `AftermathKiln`–`AftermathSpider` 接入运行时 [StreamingAssets](Assets/StreamingAssets/Cinderport/)，统一为 1672 × 941 无字 PNG（与现有章节 CG 规格一致），主角黑发翘毛、紫围巾、棕色背包与紫金菱形挂坠连续统一。每个存档首次击败对应 Boss 自动展示，重战直接结算；奖励与进度先保存，跳过或回看均不重复发放；字幕由低矮居中的半透明字幕条独立显示（不遮挡 04、05、07 左侧或其余四张右侧的主角与遗物），无配音。玩家可在日志的「Replay memories → Victory gallery」或「Inland relics / Inland mail → Gallery」中随时回看已解锁插画（故事与自由探索存档通用，兼容旧存档）。
 
