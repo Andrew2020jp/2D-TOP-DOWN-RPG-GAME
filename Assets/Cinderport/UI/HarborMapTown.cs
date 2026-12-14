@@ -256,7 +256,7 @@ namespace Cinderport
                     id = i,
                     isLandmark = true,
                     title = title,
-                    role = known ? "Waylight / Level up" : "Discover on foot",
+                    role = !known ? "Discover on foot" : game.AtLevelCap ? "Waylight / Rest" : "Waylight / Level up",
                     status = known ? "VISITED" : "UNVISITED",
                     statusColor = known ? Mint : Grey,
                     detail = DistrictTips[i],

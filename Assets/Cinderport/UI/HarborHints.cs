@@ -87,7 +87,7 @@ namespace Cinderport
                 bool letter=p.mended && p.NeedsLetter;
                 bool road=p.letter && p.NeedsChart && game.SceneName==HarborGame.Home;
                 bool lesson=p.NeedsChart && game.SceneName==HarborPeople.Crossing && game.Bag.ore>=2;
-                bool learn=game.Growth.Ready && p.NeedsPip && game.SceneName==HarborPeople.Crossing;
+                bool learn=game.LevelReady && p.NeedsPip && game.SceneName==HarborPeople.Crossing;
                 showIntro=drill==0 && (letter || road || lesson || learn);
                 if(showIntro)
                 {
@@ -111,9 +111,9 @@ namespace Cinderport
         {
             var p=game.Progress;
             if(id==HarborWorld.ThreadBell) return p.Replied(4) ? "Ring Linn's bell" : "Tug the silk";
-            if(id==HarborWorld.Outpost) return "Watch Outpost    /    Rest, shop & level up";
+            if(id==HarborWorld.Outpost) return game.AtLevelCap ? "Watch Outpost    /    Rest & shop" : "Watch Outpost    /    Rest, shop & level up";
             if(id==HarborWorld.CrossingPortal) return "Old Crossing Gate    /    Travel to Old Crossing";
-            if(game.World.LightFor(id)!=null) return "Waylight    /    Rest, travel or level up";
+            if(game.World.LightFor(id)!=null) return game.AtLevelCap ? "Waylight    /    Rest & travel" : "Waylight    /    Rest, travel or level up";
             if(HarborWorld.IsGather(id)) return game.World.GatherLabel(id);
             if(HarborPeople.Local(id))
             {

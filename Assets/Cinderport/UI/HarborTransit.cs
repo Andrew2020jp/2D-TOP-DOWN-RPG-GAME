@@ -12,23 +12,27 @@ namespace Cinderport
             Begin(Page.Waylight,Play);
             int action=light.action;
             var build=game.Growth;
+            bool capped=game.AtLevelCap, ready=game.LevelReady;
             var frame=Frame(root,0,0,608,548);
             Panel(frame,-209,165,115,115,Hex(0x357970,.35f),BossArt.SoftDisc);
             Panel(frame,-209,166,78,110,Color.white,HarborWorld.Lantern).preserveAspect=true;
             Label(frame,"W A Y L I G H T",46,210,375,28,16,Mint,TextAnchor.MiddleLeft,true);
             Label(frame,light.title,46,164,375,54,32,Gold,TextAnchor.MiddleLeft,true);
-            string next=build.Maxed ? "All attributes mastered" : build.Ready ? "Choose an attribute" :
+            string next=build.Maxed ? "All attributes mastered" :
+                capped ? "Chapter "+game.Progress.Chapter+" level cap reached" :
+                ready ? "Choose an attribute" :
                 (build.Price-build.experience)+" XP to the next level";
             Label(frame,next,46,122,375,32,18,Cream,TextAnchor.MiddleLeft);
             Label(frame,restored ? "HP, MP & Stamina fully restored!" : "HP, MP & Stamina are full.",
                 46,92,375,26,15,Mint,TextAnchor.MiddleLeft,true);
             Panel(frame,0,67,482,2,Edge);
             Label(frame,"Lv. "+build.Level,-140,34,202,35,21,Cream,TextAnchor.MiddleLeft,true);
-            Label(frame,build.Maxed?"MAX":build.experience+" / "+build.Price+" XP",95,34,291,35,19,
-                build.Ready?Mint:Cream,TextAnchor.MiddleRight,true);
+            Label(frame,build.Maxed ? "MAX" : capped ? build.experience+" XP banked" :
+                build.experience+" / "+build.Price+" XP",95,34,291,35,19,
+                ready?Mint:Cream,TextAnchor.MiddleRight,true);
             Panel(frame,0,5,482,8,Edge);
-            float width=482*(build.Maxed?1:Mathf.Clamp01((float)build.experience/build.Price));
-            Panel(frame,(width-482)*.5f,5,width,8,build.Ready?Gold:Mint);
+            float width=482*(capped?1:Mathf.Clamp01((float)build.experience/build.Price));
+            Panel(frame,(width-482)*.5f,5,width,8,ready?Gold:Mint);
 
             bool locked=game.Area==0 && (action==4 || action==5) && !game.Progress.CanEnter(action-4) ||
                 game.Area>=3 && action==3 && game.World.RouteMask!=3;
@@ -55,11 +59,11 @@ namespace Cinderport
                 if(action==HarborWorld.Signpost) { PostsMenu(()=>WaylightMenu(light,0)); return; }
                 // The same journey and seal checks apply to every travel path.
                 game.Interact(action,light);
-            },!build.Ready && !locked);
-            ActionButton(frame,build.Maxed ? "Attributes" : build.Ready ? "Level up    /    Ready" : "Level up",
-                0,-116,476,()=>LevelUp(()=>WaylightMenu(light,1)),build.Ready);
+            },!ready && !locked);
+            ActionButton(frame,capped ? "Attributes" : ready ? "Level up    /    Ready" : "Level up",
+                0,-116,476,()=>LevelUp(()=>WaylightMenu(light,1)),ready);
             ActionButton(frame,"Leave",0,-198,224,Play,false,45);
-            Select(selected >= 0 ? selected : build.Ready || locked ? 1 : 0);
+            Select(selected >= 0 ? selected : ready || (locked && !capped) ? 1 : 0);
         }
 
         internal void Discovered(int district)

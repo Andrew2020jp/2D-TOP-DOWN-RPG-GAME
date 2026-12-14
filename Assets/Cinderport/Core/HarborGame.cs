@@ -101,7 +101,7 @@ namespace Cinderport
             var growth = Instance.Growth;
             int earned = growth.Earn(amount);
             if (earned > 0)
-                Instance.ui.Notify("+" + earned + " XP" + (growth.Ready ? "     /     Level up at a waylight" : ""));
+                Instance.ui.Notify("+" + earned + " XP" + (Instance.LevelReady ? "     /     Level up at a waylight" : ""));
         }
 
         public static void OriginalBossDefeated()
@@ -195,6 +195,8 @@ namespace Cinderport
             if (Instance) Instance.ui.Notify("Guarded!");
         }
 
+        internal bool AtLevelCap => Growth.AtCap(Progress.LevelCap, Progress.StatCap);
+        internal bool LevelReady => Growth.ReadyFor(Progress.LevelCap, Progress.StatCap);
         internal bool CanLevelHere => !busy && !inMenu && World && PlayerHealth.Instance &&
             !PlayerHealth.Instance.isDead && World.NearestLight(true)!=null;
 
@@ -501,7 +503,7 @@ namespace Cinderport
                     return "The old roads are free!  " + reward + ", +2 Attack & +2 Max HP!";
                 return Progress.stage == HarborProgress.Complete
                     ? "Beacon restored!  " + reward + ", +1 permanent damage"
-                    : reward + (Growth.Ready ? ". Level up at a waylight." : ".");
+                    : reward + (LevelReady ? ". Level up at a waylight." : ".");
             }
             if (npc == 1)
             {

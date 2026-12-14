@@ -364,7 +364,7 @@ namespace Cinderport
 
             g.Save();
             string text = "+1 " + name + "   /   " + bag.Count(kind) + " in pack";
-            if (xp > 0) text += "   /   +" + xp + " XP" + (g.Growth.Ready ? "   /   Level up at a waylight" : "");
+            if (xp > 0) text += "   /   +" + xp + " XP" + (g.LevelReady ? "   /   Level up at a waylight" : "");
             g.Notify(text);
         }
     }

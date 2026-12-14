@@ -1303,7 +1303,8 @@ namespace Cinderport
                     role = east ? "West Return Gate" : "East Return Gate",
                     status = "RETURN",
                     statusColor = Hex(0x8cd7ff),
-                    detail = "Level up at this waylight or travel back to Cinderport.",
+                    detail = game.AtLevelCap ? "Rest here or travel back to Cinderport." :
+                        "Level up at this waylight or travel back to Cinderport.",
                     chartTag = "To Port",
                     worldPos = p0,
                     chartPos = WorldToChart(p0, area, FullChartW, FullChartH),
@@ -1355,7 +1356,7 @@ namespace Cinderport
                     status = ready ? "OPEN" : "SEALED",
                     statusColor = ready ? theme : Grey,
                     detail = ready
-                        ? "Level up here or challenge the " + (east ? "Tide Oracle." : "Kiln Warden.")
+                        ? (game.AtLevelCap ? "Rest here" : "Level up here") + " or challenge the " + (east ? "Tide Oracle." : "Kiln Warden.")
                         : "Sealed until both " + sealName + " I and II are lit in sequence (" + ((s1 ? 1 : 0) + (s2 ? 1 : 0)) + "/2).",
                     chartTag = bossZone,
                     worldPos = p3,

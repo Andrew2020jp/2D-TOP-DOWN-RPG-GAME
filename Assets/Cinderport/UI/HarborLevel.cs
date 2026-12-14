@@ -59,7 +59,7 @@ namespace Cinderport
             else
             {
                 EnsureFieldCache();
-                fieldPinKey=light.portal ? LightKey(light) : "ferry";
+                fieldPinKey=LightKey(light);
                 fieldPinLabel="Waylight";
             }
             Play();
@@ -72,13 +72,13 @@ namespace Cinderport
             var build = game.Growth;
             var p = game.Progress;
             int levelCap = p.LevelCap, statCap = p.StatCap;
-            bool atLevelCap = build.AtCap(levelCap, statCap);
-            bool ready = build.ReadyFor(levelCap, statCap);
+            bool atLevelCap = game.AtLevelCap;
+            bool ready = game.LevelReady;
             var frame = Frame(root,0,0,884,620);
             bool here=game.CanLevelHere;
             var light=game.World ? game.World.NearestLight(here) : null;
-            Label(frame,here?"Level up":"Character", -247,250,282,58,37,Gold,TextAnchor.MiddleLeft,true);
-            string level = "Lv. " + build.Level + " / " + levelCap;
+            Label(frame,here && !atLevelCap ? "Level up" : "Character", -247,250,282,58,37,Gold,TextAnchor.MiddleLeft,true);
+            string level = "Lv. " + build.Level + (build.Level > levelCap ? "" : " / " + levelCap);
             if (!atLevelCap) level += "   >   " + (build.Level + 1);
             Label(frame,level,1,249,254,50,24,Cream,TextAnchor.MiddleCenter,true);
             string points = build.Maxed ? "Max level" : atLevelCap ? "Ch. " + p.Chapter + " cap (" + build.experience + " XP)" : build.experience + " / " + build.Price + " XP";
@@ -110,15 +110,14 @@ namespace Cinderport
                 string before=StatValue(stat,build);
                 string after=capped ? (rank >= HeroGrowth.RankLimit ? "MAX" : "CAP") : StatValue(stat,preview);
                 if(i%2==0) Panel(frame,0,y,790,50,Hex(0x1c2b48));
-                if (!here)
+                if (!here || atLevelCap)
                 {
                     Label(frame,StatNames[i],-309,y,156,40,20,Cream,TextAnchor.MiddleCenter,true);
                 }
                 else ActionButton(frame,StatNames[i],-309,y,156,()=> {
                     if(capped || !ready)
                     {
-                        feedback.text=atLevelCap ? "Chapter " + p.Chapter + " level cap reached (Lv. " + levelCap + ")." :
-                            rank >= statCap ? StatNames[id] + " reached Chapter " + p.Chapter + " rank cap (" + statCap + ")." :
+                        feedback.text=rank >= statCap ? StatNames[id] + " reached Chapter " + p.Chapter + " rank cap (" + statCap + ")." :
                             "Earn " + (build.Price-build.experience) + " more XP to reach level " + (build.Level+1) + ".";
                         feedback.color=Gold;
                         return;
@@ -136,7 +135,7 @@ namespace Cinderport
                                 " increased. Progress saved." : "Could not level up.");
                         },cancel);
                 },!capped && ready,40);
-                Label(frame,rank+" / "+statCap,-187,y,81,40,17,Grey);
+                Label(frame,rank > statCap ? rank.ToString() : rank+" / "+statCap,-187,y,81,40,17,Grey);
                 Label(frame,before,-103,y,77,38,18,Cream);
                 Label(frame,">",-53,y,19,38,16,Grey);
                 Label(frame,after,-4,y,82,38,18,capped ? Grey : Mint,TextAnchor.MiddleCenter,true);
@@ -169,7 +168,7 @@ namespace Cinderport
         GameObject buffStrip;
         int shownGold, shownLevel, shownExperience;
         string shownBuffs;
-        bool shownLight, shownLevelKey;
+        bool shownLight, shownLevelKey, shownLevelCap;
 
         Gauge Meter(Transform parent, string name, float y, Color color)
         {
@@ -229,16 +228,23 @@ namespace Cinderport
                 goldLabel.text = cash + " G";
                 shownGold = cash;
             }
-            bool near=build.Ready && game.CanLevelHere;
+            bool ready=game.LevelReady;
+            bool near=ready && game.CanLevelHere;
             bool shortcut=HarborSettings.CanShortcut && !HarborSettings.UsingPad;
-            if (shownLevel != build.Level || shownExperience != build.experience || shownLight!=near || shownLevelKey!=shortcut)
+            bool capped=game.AtLevelCap;
+            if (shownLevel != build.Level || shownExperience != build.experience || shownLight!=near ||
+                shownLevelKey!=shortcut || shownLevelCap!=capped)
             {
+                // Rebuild the nearby prompt even if we leveled up without moving.
+                if (shownLevelCap!=capped) shownNearby=-1;
+                shownLevelCap=capped;
                 shownLight=near;
                 shownLevelKey=shortcut;
                 levelLabel.text = "Lv. " + build.Level;
-                experienceLabel.text = build.Maxed ? "MAX" : !build.Ready ? build.experience + " / " + build.Price + " XP" :
+                experienceLabel.text = build.Maxed ? "MAX" : capped ? "Ch. " + game.Progress.Chapter + " cap" :
+                    !ready ? build.experience + " / " + build.Price + " XP" :
                     near ? shortcut ? "[ C ] Level up" : "Level up!" : "XP ready";
-                experienceLabel.color = build.Ready ? Gold : Mint;
+                experienceLabel.color = ready ? Gold : Mint;
                 shownLevel = build.Level;
                 shownExperience = build.experience;
             }

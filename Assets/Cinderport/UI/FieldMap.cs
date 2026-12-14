@@ -81,7 +81,8 @@ namespace Cinderport
             BakeFieldTerrain(world);
         }
 
-        static string LightKey(HarborWorld.Waylight light) => "waylight:"+light.action;
+        static string LightKey(HarborWorld.Waylight light) =>
+            light.action == HarborWorld.Ferry ? "ferry" : "waylight:" + light.action;
 
         void CollectFieldPois(HarborWorld world)
         {
@@ -471,11 +472,18 @@ namespace Cinderport
             if (fieldInspMeta) fieldInspMeta.text = e.role + "   /   " + (d.magnitude < 1.8f ? "Here" : Bearings[BearingIndex(d)] + " " + CachedDistance(d.magnitude));
             if (fieldInspBody)
             {
-                string desc = e.kind == PoiFerry ?
-                    (game.Progress.NeedsChart ? "Finish the forest tasks for a working compass." :
-                     e.key!="ferry" ? "Use the waylight to level up or take this portal." :
-                     game.Progress.NeedsLens && game.SceneName != HarborPeople.Ruins ? "Level up or sail to Bell Ruins to find Fen." : "Level up or sail to Cinderport.") : e.kind == PoiNpc ? e.role + " stationed in " + fieldPlace + "."
-                    : e.kind == PoiGuide ? "Current guided target in " + fieldPlace + "." : "Passage leading to " + e.title + ".";
+                string desc;
+                if (e.kind == PoiFerry)
+                {
+                    string option = game.AtLevelCap ? "Rest" : "Level up";
+                    desc = game.Progress.NeedsChart ? "Finish the forest tasks for a working compass." :
+                        e.key == "waylight:" + HarborWorld.Outpost ? option + " or shop at this outpost." :
+                        e.key != "ferry" ? option + " or take this portal." :
+                        game.Progress.NeedsLens && game.SceneName != HarborPeople.Ruins ?
+                            option + " or sail to Bell Ruins to find Fen." : option + " or sail to Cinderport.";
+                }
+                else desc = e.kind == PoiNpc ? e.role + " stationed in " + fieldPlace + "." :
+                    e.kind == PoiGuide ? "Current guided target in " + fieldPlace + "." : "Passage leading to " + e.title + ".";
                 string act = HarborSettings.UsingPad ? "Press A" : "Click / Enter";
                 string tip = e.kind == PoiGuide ? (string.IsNullOrEmpty(fieldPinKey) ? "Tracked on HUD. No fast travel." : act + " to track goal. No fast travel.")
                     : (pinned ? act + " to clear HUD pin." : act + " to pin on HUD. No fast travel.");

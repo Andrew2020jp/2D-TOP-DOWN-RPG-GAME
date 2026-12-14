@@ -28,7 +28,7 @@ namespace Cinderport
         public static string KeyName(int index) => Keys[index] == Key.Space ? "Space" : Keys[index].ToString();
         // The character shortcut gives way to any remapped action.
         public static bool CanShortcut => Array.IndexOf(Keys, Key.C) < 0;
-        public static bool LevelShortcut => CanShortcut && Input.GetKeyDown(KeyCode.C);
+        public static bool LevelShortcut => CanShortcut && Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame;
         public static bool HasBagKey => Array.IndexOf(Keys, Key.B) < 0;
         public static bool BagShortcut => HasBagKey && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame;
         public static bool HasDrinkKey => Array.IndexOf(Keys, Key.H) < 0;

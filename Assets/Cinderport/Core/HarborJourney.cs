@@ -96,7 +96,7 @@ namespace Cinderport
                 int xp = Growth.RepairCompass();
                 Save();
                 return "Compass repaired" + (xp > 0 ? "   /   +" + xp + " XP" : "") +
-                    (Growth.Ready ? "   /   Level up at the ferry light" : "   /   Sail northeast");
+                    (LevelReady ? "   /   Level up at the ferry light" : "   /   Sail northeast");
             }
             if (id == HarborProgress.Doran && p.TryStamp())
             {

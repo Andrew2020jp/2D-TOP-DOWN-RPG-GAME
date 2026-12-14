@@ -26,8 +26,8 @@ namespace Cinderport
             ActionButton(frame,"Resume",x,y,w,Play,true,h);
             ActionButton(frame,"Map     /     "+HarborSettings.MapHint,-x,y,w,()=>OpenAtlas(Pause),false,h);
             y-=61;
-            ActionButton(frame,game.CanLevelHere ? "Level up   /   Lv. "+growth.Level : "Character   /   Lv. "+growth.Level,
-                x,y,w,()=>LevelUp(Pause),growth.Ready && game.CanLevelHere,h);
+            ActionButton(frame,game.CanLevelHere && !game.AtLevelCap ? "Level up   /   Lv. "+growth.Level : "Character   /   Lv. "+growth.Level,
+                x,y,w,()=>LevelUp(Pause),game.LevelReady && game.CanLevelHere,h);
             ActionButton(frame,pad?"Journal":"Journal     /     Tab",-x,y,w,Journal,false,h);
             y-=61;
             ActionButton(frame,pad || !HarborSettings.HasBagKey ? "Backpack" : "Backpack     /     B",x,y,w,()=>Pack(Pause),false,h);
