@@ -431,6 +431,25 @@ class Checks
             gait.Advance(0,0,distance,1.2f);
             Assert(gait.Vertical && !gait.Up && !gait.Walking);
         }
+        // Exact step boundaries, mixed physics/render rates and pause/resume.
+        foreach (bool vertical in new[]{true,false})
+        {
+            var loop = new TravelerGait();
+            int steps = vertical ? 4 : 6;
+            float interval = vertical ? .34f : .38f;
+            for (int i=0; i<steps*3; i++)
+            {
+                loop.Advance(vertical?0:1, vertical?1:0, interval, 1+i*.02f);
+                Assert(loop.Walking && loop.Step==(i+1)%steps);
+            }
+            bool inRange = true;
+            for (int i=0;i<4096;i++)
+            {
+                loop.Advance(vertical?0:1, vertical?-1:0, (i%5)*.08f, 2+i*.02f);
+                inRange &= loop.Step>=0 && loop.Step<steps;
+            }
+            Assert(inRange);
+        }
         foreach(int side in new[]{1,-1})
         {
             gait.Advance(side,0,.38f,2);
