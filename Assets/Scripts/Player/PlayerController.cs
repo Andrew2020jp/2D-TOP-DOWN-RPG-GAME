@@ -4,8 +4,10 @@ using UnityEngine;
 
 public class PlayerController : Singleton<PlayerController>
 {
-    public bool FacingLeft { get { return facingLeft; } }
-
+    // Weapons use the aim direction independently of the walking animation.
+    public bool FacingLeft { get; private set; }
+    internal Vector2 MoveIntent => isActiveAndEnabled && !Cinderport.HarborGame.Blocked &&
+        !knockback.GettingKnockedBack ? movement : Vector2.zero;
 
     [SerializeField] private float moveSpeed = 1f;
     [SerializeField] private float dashSpeed = 4f;
@@ -24,13 +26,10 @@ public class PlayerController : Singleton<PlayerController>
     private Vector2 movement;
     private Rigidbody2D rb;
     private Animator myAnimator;
-    private SpriteRenderer mySpriteRender;
     private Knockback knockback;
     private float startingMoveSpeed;
 
-    private bool facingLeft = false;
     private Cinderport.HeroDefense defense;
-    private Cinderport.TravelerSkin skin;
     private float healCooldownTimer = 0f;
     private float spinAttackCooldownTimer = 0f;
     private float shieldCooldownTimer = 0f;
@@ -50,13 +49,11 @@ public class PlayerController : Singleton<PlayerController>
         playerControls = new PlayerControls();
         rb = GetComponent<Rigidbody2D>();
         myAnimator = GetComponent<Animator>();
-        mySpriteRender = GetComponent<SpriteRenderer>();
         knockback = GetComponent<Knockback>();
         // Older scenes can still supply a player without the new components.
         defense = GetComponent<Cinderport.HeroDefense>();
         if (!defense) defense = gameObject.AddComponent<Cinderport.HeroDefense>();
-        skin = GetComponent<Cinderport.TravelerSkin>();
-        if (!skin) skin = gameObject.AddComponent<Cinderport.TravelerSkin>();
+        if (!GetComponent<Cinderport.TravelerSkin>()) gameObject.AddComponent<Cinderport.TravelerSkin>();
     }
 
     private void Start()
@@ -140,16 +137,7 @@ public class PlayerController : Singleton<PlayerController>
         if (defense && defense.Rolling && Mathf.Abs(defense.RollDirection.x) > .05f)
             aimDirection = defense.RollDirection;
 
-        if (aimDirection.x < 0f)
-        {
-            if (!skin || !skin.VerticalFacing) mySpriteRender.flipX = true;
-            facingLeft = true;
-        }
-        else
-        {
-            if (!skin || !skin.VerticalFacing) mySpriteRender.flipX = false;
-            facingLeft = false;
-        }
+        FacingLeft = aimDirection.x < 0f;
     }
 
     private void Dash()
@@ -157,7 +145,7 @@ public class PlayerController : Singleton<PlayerController>
         if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead) return;
         // The Dash key now rolls: one stamina, toward the move input or else the aim.
         // The old dash covered moveSpeed * dashSpeed for 0.2 s; the roll scales from that.
-        if (defense) defense.TryRoll(movement, startingMoveSpeed * dashSpeed * .2f, myTrailRenderer);
+        if (defense) defense.TryRoll(playerControls.Movement.Move.ReadValue<Vector2>(), startingMoveSpeed * dashSpeed * .2f, myTrailRenderer);
     }
 
     internal float SkillDuration(int index) =>

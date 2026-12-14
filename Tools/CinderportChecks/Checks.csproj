@@ -12,6 +12,7 @@
     <Compile Include="../../Assets/Cinderport/Core/HarborAftermath.cs" />
     <Compile Include="../../Assets/Cinderport/Core/SupplyPack.cs" />
     <Compile Include="../../Assets/Cinderport/Core/HeroGrowth.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/TravelerGait.cs" />
     <Compile Include="../../Assets/Cinderport/Core/HarborErrands.cs" />
     <Compile Include="../../Assets/Cinderport/World/HarborLore.cs" />
   </ItemGroup>

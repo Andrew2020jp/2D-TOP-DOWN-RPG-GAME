@@ -7,20 +7,19 @@ namespace Cinderport
     [DefaultExecutionOrder(-50), DisallowMultipleComponent]
     public sealed class TravelerSkin : MonoBehaviour
     {
-        enum Facing { Side, Down, Up }
         static readonly int[] VerticalSteps = { 0, 1, 0, 2 };
 
         static Sprite[] sideFrames;
         static Sprite[] verticalFrames;
         SpriteRenderer body, footprint;
+        PlayerController controller;
         HeroDefense defense;
         PlayerHealth health;
         Vector2 previous;
-        Facing facing = Facing.Side;
-        float stride, holdStep, blinkAt;
+        TravelerGait gait;
+        float blinkAt;
         int pose;
         bool useVertical;
-        public bool VerticalFacing => useVertical;
 
         static Sprite Frame(int id, int x, int y, int width, int height, int centre, int sole) =>
             HarborArt.TravelerFrame(id, new RectInt(x,y,width,height),centre,sole);
@@ -57,6 +56,7 @@ namespace Cinderport
         void Awake()
         {
             body = GetComponent<SpriteRenderer>();
+            controller = GetComponent<PlayerController>();
             defense = GetComponent<HeroDefense>();
             health = GetComponent<PlayerHealth>();
             if (sideFrames == null || !sideFrames[0]) sideFrames = SideFrames();
@@ -76,30 +76,23 @@ namespace Cinderport
             float distance = delta.magnitude;
             previous = p;
 
-            // Dedicated combat/status poses always use side silhouettes.
-            if (health && health.isDead) { useVertical = false; pose = 11; return; }
-            if (defense && defense.Rolling) { useVertical = false; pose = 10; return; }
-            if (defense && (defense.Guarding || defense.Countering)) { useVertical = false; pose = 3; return; }
+            var input = controller ? controller.MoveIntent : Vector2.zero;
+            bool rolling = defense && defense.Rolling;
+            if (rolling) input = defense.RollDirection;
+            gait.Advance(input.x, input.y, rolling ? 0 : distance, Time.time);
 
-            // Measure real motion rather than pressed keys to avoid running in place against walls.
-            if (distance > .001f && distance < 1.5f)
+            useVertical = false;
+            if (health && health.isDead) { pose = 11; return; }
+            if (rolling) { pose = 10; return; }
+            if (defense && (defense.Countering || (defense.Guarding && !gait.Vertical)))
             {
-                if (Mathf.Abs(delta.y) > Mathf.Abs(delta.x) * 1.1f)
-                    facing = delta.y > 0f ? Facing.Up : Facing.Down;
-                else if (Mathf.Abs(delta.x) > .0005f)
-                    facing = Facing.Side;
-
-                float cycle = facing == Facing.Side ? 6f : 4f;
-                float stepLen = facing == Facing.Side ? .38f : .34f;
-                stride = Mathf.Repeat(stride + distance / stepLen, cycle);
-                holdStep = Time.time + .055f;
+                pose = 3;
+                return;
             }
 
-            if (facing == Facing.Side)
+            if (!gait.Vertical)
             {
-                useVertical = false;
-                if (Time.time < holdStep) { pose = 4 + ((int)stride % 6); return; }
-                stride = 0;
+                if (gait.Walking) { pose = 4 + gait.Step; return; }
                 if (Time.time >= blinkAt)
                 {
                     if (Time.time < blinkAt + .095f) { pose = 2; return; }
@@ -110,14 +103,13 @@ namespace Cinderport
             }
 
             useVertical = true;
-            int rowBase = facing == Facing.Up ? 4 : 0;
-            if (Time.time < holdStep)
+            int rowBase = gait.Up ? 4 : 0;
+            if (gait.Walking)
             {
-                pose = rowBase + VerticalSteps[(int)stride % VerticalSteps.Length];
+                pose = rowBase + VerticalSteps[gait.Step];
                 return;
             }
-            stride = 0;
-            if (facing == Facing.Down)
+            if (!gait.Up)
             {
                 if (Time.time >= blinkAt)
                 {
@@ -136,7 +128,8 @@ namespace Cinderport
         {
             if (Time.timeScale > 0) UpdatePose();
             body.sprite = useVertical ? verticalFrames[pose] : sideFrames[pose];
-            if (useVertical) body.flipX = false;
+            bool combatPose = !useVertical && (pose == 3 || pose == 10 || pose == 11);
+            body.flipX = combatPose && controller ? controller.FacingLeft : gait.Left;
             footprint.sortingLayerID = body.sortingLayerID;
             footprint.sortingOrder = body.sortingOrder - 1;
             float shadowW = !useVertical && pose == 11 ? 1.2f : !useVertical && pose == 10 ? .68f : .84f;

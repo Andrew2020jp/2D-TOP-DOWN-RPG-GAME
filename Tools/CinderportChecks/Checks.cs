@@ -90,7 +90,8 @@ class Checks
         Mail();
         Aftermath();
         ChapterCaps();
-        Console.WriteLine("PASS " + checks + " checks across leveling, story, resources, districts, requests, mail, armory, aftermath, caps and rewards.");
+        WalkDirections();
+        Console.WriteLine("PASS " + checks + " checks across movement, leveling, story, resources, districts, requests, mail, armory, aftermath, caps and rewards.");
     }
 
     static void Mail()
@@ -405,6 +406,43 @@ class Checks
                 Assert(!p.RecordInlandBoss(k) && HarborAftermath.UnlockedCount(p) == 3 + k);
             }
             Assert(HarborAftermath.UnlockedCount(p) == HarborAftermath.Count && p.Valid);
+        }
+    }
+
+    static void WalkDirections()
+    {
+        var gait = new TravelerGait();
+        // W and S must turn immediately, even when a wall blocks movement.
+        gait.Advance(0,1,0,1);
+        Assert(gait.Up && gait.Vertical && !gait.Walking);
+        gait.Advance(0,1,.34f,1.02f);
+        Assert(gait.Up && gait.Walking && gait.Step==1);
+        gait.Advance(0,1,0,1.04f);
+        Assert(gait.Walking && gait.Step==1);
+        gait.Advance(0,1,.68f,1.06f);
+        Assert(gait.Step==3);
+        gait.Advance(0,1,0,1.14f);
+        Assert(gait.Up && !gait.Walking && gait.Step==0);
+        gait.Advance(0,-1,0,1.16f);
+        Assert(gait.Vertical && !gait.Up && !gait.Left && !gait.Walking);
+        // Release, knockback and a teleport cannot turn a stationary hero.
+        foreach(float distance in new[]{0f,.14f,20f})
+        {
+            gait.Advance(0,0,distance,1.2f);
+            Assert(gait.Vertical && !gait.Up && !gait.Walking);
+        }
+        foreach(int side in new[]{1,-1})
+        {
+            gait.Advance(side,0,.38f,2);
+            Assert(!gait.Vertical && gait.Left==(side<0) && gait.Step==1);
+            gait.Advance(side,1,.1f,2.02f);
+            Assert(gait.Up && !gait.Left);
+            gait.Advance(.72f*side,.7f,.08f,2.04f);
+            Assert(gait.Up);
+            gait.Advance(side,-1,.08f,2.06f);
+            Assert(gait.Vertical && !gait.Up);
+            gait.Advance(side,.38f,.08f,2.08f);
+            Assert(!gait.Vertical && gait.Left==(side<0));
         }
     }
 

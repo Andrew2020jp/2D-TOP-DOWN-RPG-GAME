@@ -36,7 +36,9 @@ public static class AimInput
             }
         }
 
-        Vector3 mouseWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+        var view = Camera.main;
+        if (!view || Mouse.current == null) return Vector2.right;
+        Vector3 mouseWorld = view.ScreenToWorldPoint(Mouse.current.position.ReadValue());
         Vector2 direction = mouseWorld - origin;
         return direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.right;
     }
