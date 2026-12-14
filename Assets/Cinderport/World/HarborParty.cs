@@ -11,6 +11,8 @@ namespace Cinderport
     {
         static readonly int[] WalkCycle = { 0, 1, 0, 2 };
         static readonly Sprite[][] SheetCache = new Sprite[HarborCompanions.Count][];
+        // TravelerSkin places the hero's transform 0.44 units above the boot sole.
+        const float HeroFootOffset = .44f;
 
         readonly struct Actor
         {
@@ -61,17 +63,18 @@ namespace Cinderport
             Refresh();
         }
 
+        Vector2 HeroFeet => (Vector2)player.position + Vector2.down * HeroFootOffset;
+
         internal void SnapToPlayer()
         {
             if (!player) return;
-            Vector2 p = player.position;
-            lastPlayerPos = p;
+            Vector2 feet = HeroFeet;
+            lastPlayerPos = feet;
             trail.Clear();
-            trail.Add(p);
+            trail.Add(feet);
             for (int i = 0; i < actors.Count; i++)
             {
-                var offset = new Vector2(-(i + 1) * .85f, (i % 2 == 0 ? -.18f : .18f));
-                Vector2 pos = p + offset;
+                Vector2 pos = feet + new Vector2(-(i + 1) * .85f, 0f);
                 actors[i].root.position = new Vector3(pos.x, pos.y, 0);
                 gaits[actors[i].id] = default;
             }
@@ -105,8 +108,8 @@ namespace Cinderport
                 var shadow = BossArt.NewSprite(go.transform, "Shadow", BossArt.Ellipse,
                     new Color(.07f, .04f, .16f, .46f), baseOrder - 2);
                 shadow.sortingLayerID = layerId;
-                shadow.transform.localPosition = new Vector3(0, -.04f, 0);
-                shadow.transform.localScale = new Vector3(.82f, .22f, 1);
+                shadow.transform.localPosition = new Vector3(0, -.02f, 0);
+                shadow.transform.localScale = new Vector3(.74f, .20f, 1);
                 actors.Add(new Actor(id, go.transform, body, shadow, frames));
             }
             initialized = false;
@@ -117,7 +120,7 @@ namespace Cinderport
         void LateUpdate()
         {
             if (!player || actors.Count == 0 || Time.timeScale <= 0) return;
-            Vector2 p = player.position;
+            Vector2 p = HeroFeet;
             if (!initialized || Vector2.Distance(p, lastPlayerPos) > 3.5f)
             {
                 SnapToPlayer();
@@ -140,11 +143,8 @@ namespace Cinderport
             for (int i = 0; i < actors.Count; i++)
             {
                 var actor = actors[i];
-                float targetDist = 1.05f * (i + 1);
+                float targetDist = .92f * (i + 1);
                 Vector2 target = SampleTrail(targetDist);
-                // Slight lateral fan when multiple companions stand behind the player.
-                if (actors.Count > 1)
-                    target += new Vector2(0, (i - (actors.Count - 1) * .5f) * .16f);
 
                 Vector2 current = actor.root.position;
                 Vector2 diff = target - current;
@@ -188,7 +188,7 @@ namespace Cinderport
 
         Vector2 SampleTrail(float distanceBack)
         {
-            if (trail.Count == 0) return player.position;
+            if (trail.Count == 0) return HeroFeet;
             float walked = 0;
             for (int i = trail.Count - 1; i > 0; i--)
             {
