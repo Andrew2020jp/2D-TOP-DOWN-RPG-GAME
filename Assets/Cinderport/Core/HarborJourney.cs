@@ -322,7 +322,7 @@ namespace Cinderport
         {
             if (busy || Area < 3 || !PlayerHealth.Instance || PlayerHealth.Instance.isDead ||
                 !Progress.ClearHerald(id)) return;
-            int xp = Growth.Earn(12);
+            int xp = Progress.ShareCombatXp(Growth, 12);
             int part = Area == 3 ? HarborArmory.Chitin : HarborArmory.Spirit;
             string drops = Bag.AddMaterial(part, 1) > 0 ? "+1 " + HarborArmory.Materials[part] + "   /   " : "";
             if (Bag.AddMaterial(HarborArmory.Shard, 1) > 0) drops += "+1 Cinder shard   /   ";

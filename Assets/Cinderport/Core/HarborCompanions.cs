@@ -130,26 +130,28 @@ namespace Cinderport
             Combat[Aria].skillName, "Resonance", "Tender Care"
         };
 
-        public static int AttackDamage(int id, int heroLevel)
+        public static int AttackDamage(int id, int companionLevel)
         {
-            int lv = heroLevel < 1 ? 1 : heroLevel;
+            int lv = companionLevel < 1 ? 1 : companionLevel;
             if (id == Kael) return 1 + lv / 6;         // 1 (Lv 1-5), 2 (Lv 6-11), 3 (Lv 12+)
             if (id == Luna) return 1 + (lv + 2) / 6;   // 1 (Lv 1-3), 2 (Lv 4-9),  3 (Lv 10+)
             if (id == Aria) return 1;                   // Resonance pulse
             return 0;
         }
 
-        public static float ActionCooldown(int id, int heroLevel)
+        public static float ActionCooldown(int id, int companionLevel)
         {
-            int lv = heroLevel < 1 ? 1 : heroLevel;
-            if (id == Kael) return lv >= 10 ? 2.1f : 2.4f;
-            if (id == Luna) return lv >= 10 ? 2.3f : 2.6f;
-            if (id == Aria) return lv >= 12 ? 7.5f : lv >= 6 ? 8.5f : 9.5f;
+            int steps = System.Math.Max(0, System.Math.Min(14, companionLevel - 1));
+            if (id == Kael) return 2.4f - .03f * steps;
+            if (id == Luna) return 2.6f - .05f * steps;
+            if (id == Aria) return 9.5f - .15f * steps;
             return 3f;
         }
 
-        public static int AriaHealAmount(int heroLevel) => 1;
-        public static float AriaManaRestore(int heroLevel) => heroLevel >= 8 ? 6f : 4f;
+        public static float BashForce(int level) => 11f + .5f * (level - 1);
+        public static float BoltSpeed(int level) => 10.5f + .3f * (level - 1);
+        public static int AriaHealAmount(int companionLevel) => companionLevel >= 10 ? 2 : 1;
+        public static float AriaManaRestore(int companionLevel) => 4 + (companionLevel - 1) / 3;
     }
 
     // 4-beat gait for 3x3 companion sheets:

@@ -115,7 +115,7 @@ namespace Cinderport
                 var row=Panel(frame,0,122-i*134,860,120,Blue).transform;
                 var portrait=Panel(row,-368,0,98,104,met?Color.white:Hex(0x090e24),HarborArt.CompanionPortrait(i));
                 portrait.preserveAspect=true;
-                Label(row,profile.name+"   /   "+profile.role,-95,36,420,32,21,met?Gold:Grey,TextAnchor.MiddleLeft,true);
+                Label(row,profile.name+(met?"   Lv. "+p.CompanionLevel(i):"")+"   /   "+profile.role,-95,36,420,32,21,met?Gold:Grey,TextAnchor.MiddleLeft,true);
                 if (!met) Label(row,profile.location,-95,8,420,25,15,Mint,TextAnchor.MiddleLeft);
                 else for (int j=0;j<3;j++)
                 {
@@ -143,13 +143,14 @@ namespace Cinderport
                     Label(row,"Not yet met",280,0,220,36,18,Grey,TextAnchor.MiddleCenter);
                 }
             }
-            ActionButton(frame,"Back",0,-240,200,close,true);
+            Label(frame,"Combat XP split among "+p.PartySize+"   /   Includes hero",-125,-246,580,40,17,Mint,TextAnchor.MiddleLeft);
+            ActionButton(frame,"Back",310,-246,200,close,true);
             Select(Mathf.Clamp(selected,0,buttons.Count-1));
         }
 
         string CompanionEffect(int key, int rank)
         {
-            int lv=game.Growth.Level;
+            int lv=game.Progress.CompanionLevel(key/3);
             int damage=HarborCompanions.AttackDamage(key/3,lv)+rank-1;
             float mana=HarborCompanions.AriaManaRestore(lv);
             switch(key)
@@ -160,7 +161,7 @@ namespace Cinderport
                 case 3: return $"Fire a homing star for {damage} damage.";
                 case 4: return $"Slow foes around a target and deal {rank} damage.";
                 case 5: return $"Recover {rank*.5f:0.0} extra MP per second during regen.";
-                case 6: return $"Restore {rank} HP and {mana} MP when you are hurt.";
+                case 6: return $"Restore {HarborCompanions.AriaHealAmount(lv)+rank-1} HP and {mana} MP when you are hurt.";
                 case 7: return $"Restore {mana+2*(rank-1)} MP and repel nearby foes for {damage} damage.";
                 default: return $"Your Heal skill restores {rank} extra HP.";
             }
@@ -172,8 +173,19 @@ namespace Cinderport
             var p=game.Progress;
             var frame=Frame(root,0,0,970,620);
             Panel(frame,-400,246,78,86,Color.white,HarborArt.CompanionPortrait(id)).preserveAspect=true;
-            Label(frame,HarborCompanions.All[id].name+"   /   Skills",-90,264,510,40,29,Gold,TextAnchor.MiddleLeft,true);
-            Label(frame,p.Following(id)?"Following   /   Skills active":"At home   /   Skills inactive",-90,228,510,30,18,Mint,TextAnchor.MiddleLeft);
+            int lv=p.CompanionLevel(id), floor=HarborProgress.XpAtLevel(lv);
+            int xp=p.CompanionXp(id)-floor, goal=HarborProgress.XpAtLevel(lv+1)-floor;
+            string progress=lv==p.LevelCap?"Chapter cap":xp+" / "+goal+" XP";
+            Label(frame,HarborCompanions.All[id].name+"    Lv. "+lv,-190,265,310,40,28,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,progress,98,265,248,32,19,Mint,TextAnchor.MiddleRight,true);
+            Panel(frame,98,242,248,5,Blue);
+            float width=lv==p.LevelCap?248:248f*xp/goal;
+            if(width>0) Panel(frame,-26+width/2,242,width,5,Mint);
+            int power=HarborCompanions.AttackDamage(id,lv);
+            string stats=id==HarborCompanions.Kael ? $"ATK  {power}     Knockback  {HarborCompanions.BashForce(lv):0.#}" :
+                id==HarborCompanions.Luna ? $"Magic  {power}     Bolt speed  {HarborCompanions.BoltSpeed(lv):0.#}" :
+                $"Healing  {HarborCompanions.AriaHealAmount(lv)}     Mana  {HarborCompanions.AriaManaRestore(lv)}";
+            Label(frame,stats+"     Recovery  "+HarborCompanions.ActionCooldown(id,lv).ToString("0.##")+"s",-35,218,620,30,18,Mint,TextAnchor.MiddleLeft);
             Label(frame,GoldNow+" G",316,247,225,44,24,Gold,TextAnchor.MiddleRight,true);
             Panel(frame,0,195,874,2,Edge);
             for(int j=0;j<3;j++)
@@ -185,8 +197,8 @@ namespace Cinderport
                 Panel(row,-374,0,88,88,Color.white,HarborArt.CompanionSkillIcon(key));
                 Label(row,title+"    Lv. "+rank+" / 3",-65,31,500,35,23,Cream,TextAnchor.MiddleLeft,true);
                 Label(row,CompanionEffect(key,rank),-65,-3,500,30,18,Cream,TextAnchor.MiddleLeft);
-                float cooldown=slot==0?HarborCompanions.ActionCooldown(id,game.Growth.Level):HarborCompanions.SecondaryCooldown;
-                Label(row,slot==2?"PASSIVE":$"AUTO  {slot+1}     /     {cooldown:0.#}s cooldown",-65,-36,500,26,16,slot==2?Gold:Mint,TextAnchor.MiddleLeft,true);
+                float cooldown=slot==0?HarborCompanions.ActionCooldown(id,lv):HarborCompanions.SecondaryCooldown;
+                Label(row,slot==2?"PASSIVE":$"AUTO  {slot+1}     /     {cooldown:0.##}s cooldown",-65,-36,500,26,16,slot==2?Gold:Mint,TextAnchor.MiddleLeft,true);
                 if(cost==0 || cost>GoldNow)
                 {
                     Label(row,cost==0?"Max level":"Need "+cost+" G",317,0,200,40,20,cost==0?Gold:Grey);
@@ -202,7 +214,7 @@ namespace Cinderport
                     },refresh);
                 },true).name="Train "+slot;
             }
-            Label(frame,"Fixed skills   /   Active only while following",-130,-253,600,34,17,Grey,TextAnchor.MiddleLeft);
+            Label(frame,p.Following(id)?"Following   /   Fixed skills active":"At home   /   No combat XP or skill effects",-130,-253,600,34,17,Grey,TextAnchor.MiddleLeft);
             ActionButton(frame,"Back",335,-253,190,back);
             Select(Mathf.Min(selected,buttons.Count-1));
         }

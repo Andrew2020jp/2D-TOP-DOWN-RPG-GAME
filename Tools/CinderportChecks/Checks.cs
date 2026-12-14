@@ -122,6 +122,25 @@ class Checks
 
     static void Companions()
     {
+        for (int mask = 0; mask < 8; mask++)
+        {
+            var party = new HarborProgress { companions = 7, following = mask };
+            var hero = new HeroGrowth();
+            int size = party.PartySize;
+            Assert(party.ShareCombatXp(hero, 60) == 60 / size);
+            for (int j = 0; j < size; j++) party.ShareCombatXp(hero, 25);
+            Assert(hero.experience == 60 / size + 25 && party.Valid);
+            for (int id = 0; id < 3; id++)
+            {
+                Assert(party.CompanionXp(id) == (party.Following(id) ? hero.experience : 0));
+                Assert(party.CompanionLevel(id) == (party.Following(id) ? (hero.experience >= 54 ? 3 : 2) : 1));
+            }
+            party.ShareCombatXp(hero, int.MaxValue);
+            Assert(party.Valid && party.Copy().CompanionLevel(0) == (party.Following(0) ? 15 : 1));
+        }
+        Assert(!new HarborProgress { kaelXp = 1 }.Valid);
+        Assert(!new HarborProgress { companions = 7, ariaXp = -1 }.Valid);
+        Assert(!new HarborProgress { nextShare = 4 }.Valid);
         var trained = new HarborProgress();
         int paid = 0;
         for (int i = 0; i < 3; i++)

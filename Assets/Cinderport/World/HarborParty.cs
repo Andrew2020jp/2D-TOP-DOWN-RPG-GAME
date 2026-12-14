@@ -443,7 +443,6 @@ namespace Cinderport
             float dt = Time.fixedDeltaTime;
             var game = HarborGame.Instance;
             var life = PlayerHealth.Instance;
-            int heroLevel = game ? game.Growth.Level : 1;
             bool combatAllowed = game && !HarborGame.Blocked && !game.InMenu && game.Area != 0 &&
                 life && !life.isDead &&
                 !(game.Progress.NeedsChart && (game.SceneName == HarborGame.Home || game.SceneName == HarborPeople.Crossing));
@@ -510,7 +509,7 @@ namespace Cinderport
                 Vector2 combatVel = Vector2.zero;
                 if (combatAllowed)
                 {
-                    StepCombat(actor, pos, feet, heroLevel, dt, ref target, ref overrideVelocity, ref combatVel);
+                    StepCombat(actor, pos, feet, game.Progress.CompanionLevel(actor.id), dt, ref target, ref overrideVelocity, ref combatVel);
                 }
                 else if (actor.combatState != CombatState.None)
                 {
@@ -655,7 +654,7 @@ namespace Cinderport
             }
         }
 
-        void StepCombat(Actor actor, Vector2 pos, Vector2 heroFeet, int heroLevel, float dt,
+        void StepCombat(Actor actor, Vector2 pos, Vector2 heroFeet, int companionLevel, float dt,
             ref Vector2 moveTarget, ref bool overrideVelocity, ref Vector2 combatVel)
         {
             var spec = HarborCompanions.Combat[actor.id];
@@ -673,7 +672,7 @@ namespace Cinderport
                         int slot = actor.secondary ? 1 : 0;
                         int rank = HarborGame.Instance.Progress.CompanionRank(actor.id, slot);
                         readyAt[actor.id, slot] = Time.time + spec.active + spec.recover +
-                            (actor.secondary ? HarborCompanions.SecondaryCooldown : HarborCompanions.ActionCooldown(actor.id, heroLevel));
+                            (actor.secondary ? HarborCompanions.SecondaryCooldown : HarborCompanions.ActionCooldown(actor.id, companionLevel));
                         if (actor.secondary && actor.id != HarborCompanions.Aria)
                         {
                             bool frost = actor.id == HarborCompanions.Luna;
@@ -681,16 +680,16 @@ namespace Cinderport
                         }
                         else if (actor.id == HarborCompanions.Kael)
                         {
-                            HarborCompanionCombat.ExecuteKaelBash(pos, actor.combatDir, heroLevel, sound, rank);
+                            HarborCompanionCombat.ExecuteKaelBash(pos, actor.combatDir, companionLevel, sound, rank);
                             combatVel = actor.combatDir * 5.2f;
                         }
                         else if (actor.id == HarborCompanions.Luna)
                         {
-                            HarborCompanionCombat.ExecuteLunaCast(pos, actor.combatDir, actor.combatTarget, heroLevel, sound, rank);
+                            HarborCompanionCombat.ExecuteLunaCast(pos, actor.combatDir, actor.combatTarget, companionLevel, sound, rank);
                         }
                         else if (actor.id == HarborCompanions.Aria)
                         {
-                            HarborCompanionCombat.ExecuteAriaChime(pos, heroFeet, !actor.secondary, heroLevel, sound, rank);
+                            HarborCompanionCombat.ExecuteAriaChime(pos, heroFeet, !actor.secondary, companionLevel, sound, rank);
                         }
                     }
                     return;

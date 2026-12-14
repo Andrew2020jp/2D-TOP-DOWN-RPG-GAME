@@ -125,10 +125,16 @@ namespace Cinderport
         public static void AwardExperience(int amount)
         {
             if (!Instance || Instance.busy || Instance.inMenu || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
-            var growth = Instance.Growth;
-            int earned = growth.Earn(amount);
-            if (earned > 0)
-                Instance.ui.Notify("+" + earned + " XP" + (Instance.LevelReady ? "     /     Level up at a waylight" : ""));
+            var p = Instance.Progress;
+            int before = p.CompanionLevel(0) + p.CompanionLevel(1) + p.CompanionLevel(2);
+            int earned = p.ShareCombatXp(Instance.Growth, amount);
+            if (earned <= 0 && p.PartySize == 1 || amount <= 0) return;
+            string msg = "+" + earned + " XP";
+            if (p.PartySize > 1) msg += "   /   Split " + amount + " XP among " + p.PartySize;
+            if (before < p.CompanionLevel(0) + p.CompanionLevel(1) + p.CompanionLevel(2))
+                msg += "   /   Companion level up!";
+            else if (Instance.LevelReady) msg += "   /   Level up at a waylight";
+            Instance.ui.Notify(msg);
         }
 
         public static void OriginalBossDefeated()
@@ -190,7 +196,7 @@ namespace Cinderport
                 bossId == 1 ? HarborArmory.Spirit : HarborArmory.Chitin;
             CollectForgeLoot(part, true);
             if (first && EconomyManager.Instance) EconomyManager.Instance.AddGold(info.gold);
-            int xp = Growth.Earn(first ? info.xp : 25);
+            int xp = Progress.ShareCombatXp(Growth, first ? info.xp : 25);
             string reward = CollectEquipment();
             Save();
             if (first)
@@ -572,7 +578,7 @@ namespace Cinderport
             int gold = Progress.Defeat(boss);
             CollectForgeLoot(boss == 0 ? HarborArmory.Spark : HarborArmory.Spirit, true);
             if (gold > 0) EconomyManager.Instance.AddGold(gold);
-            int xp = Growth.Earn(gold == 0 ? 40 : boss == 0 ? 90 : 120);
+            int xp = Progress.ShareCombatXp(Growth, gold == 0 ? 40 : boss == 0 ? 90 : 120);
             string reward = CollectEquipment();
             Save();
             int aftermath = gold > 0 ? HarborAftermath.ForHarborBoss(boss) : -1;

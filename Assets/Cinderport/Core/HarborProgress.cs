@@ -61,6 +61,49 @@ namespace Cinderport
         public const int CompanionCount = 3;
         public int companions, following;
 
+        // Lifetime XP keeps level and progress in sync across chapter cap changes.
+        public int kaelXp, lunaXp, ariaXp, nextShare;
+        public int PartySize => 1 + Count(following);
+        public int CompanionXp(int id) => id == 0 ? kaelXp : id == 1 ? lunaXp : id == 2 ? ariaXp : 0;
+        public static int XpAtLevel(int level) => (level - 1) * (24 + 3 * (level - 2));
+
+        public int CompanionLevel(int id)
+        {
+            if (!Recruited(id)) return 0;
+            int xp = CompanionXp(id), level = 1;
+            while (level < LevelCap && xp >= XpAtLevel(level + 1)) level++;
+            return level;
+        }
+
+        bool ValidPartyXp()
+        {
+            if ((uint)nextShare > CompanionCount) return false;
+            for (int id = 0; id < CompanionCount; id++)
+                if (CompanionXp(id) < 0 || (!Recruited(id) && CompanionXp(id) != 0)) return false;
+            return true;
+        }
+
+        // Rotate indivisible points among the current party, including the hero.
+        public int ShareCombatXp(HeroGrowth hero, int amount)
+        {
+            if (amount <= 0) return 0;
+            int size = PartySize, share = amount / size, remainder = amount % size;
+            int start = nextShare % size, index = 0;
+            int Portion(int slot) => share + ((slot + size - start) % size < remainder ? 1 : 0);
+            if (remainder > 0) nextShare = (start + remainder) % size;
+            int earned = hero.Earn(Portion(0));
+            for (int id = 0; id < CompanionCount; id++)
+            {
+                if (!Following(id)) continue;
+                int xp = CompanionXp(id);
+                xp += Math.Min(int.MaxValue - xp, Portion(++index));
+                if (id == 0) kaelXp = xp;
+                else if (id == 1) lunaXp = xp;
+                else ariaXp = xp;
+            }
+            return earned;
+        }
+
         // Two bits per fixed skill, in roster order. Old saves start at rank one.
         public int companionTraining;
         public int CompanionRank(int id, int skill) => Recruited(id) && (uint)skill < 3
@@ -264,7 +307,7 @@ namespace Cinderport
             (index == 0 || index == 1) && (stage == index + Kiln || stage >= Complete) &&
             !(index == 1 && NeedsLens);
 
-        public bool Valid => ValidSkills && ValidTraining() && stage >= Commission && stage <= Legend &&
+        public bool Valid => ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
                              forgeRank >= 0 && forgeRank <= MaxRank &&
                              vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
                              staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&
