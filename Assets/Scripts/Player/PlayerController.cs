@@ -30,6 +30,7 @@ public class PlayerController : Singleton<PlayerController>
 
     private bool facingLeft = false;
     private Cinderport.HeroDefense defense;
+    private Cinderport.TravelerSkin skin;
     private float healCooldownTimer = 0f;
     private float spinAttackCooldownTimer = 0f;
     private float shieldCooldownTimer = 0f;
@@ -54,7 +55,8 @@ public class PlayerController : Singleton<PlayerController>
         // Older scenes can still supply a player without the new components.
         defense = GetComponent<Cinderport.HeroDefense>();
         if (!defense) defense = gameObject.AddComponent<Cinderport.HeroDefense>();
-        if (!GetComponent<Cinderport.TravelerSkin>()) gameObject.AddComponent<Cinderport.TravelerSkin>();
+        skin = GetComponent<Cinderport.TravelerSkin>();
+        if (!skin) skin = gameObject.AddComponent<Cinderport.TravelerSkin>();
     }
 
     private void Start()
@@ -140,12 +142,12 @@ public class PlayerController : Singleton<PlayerController>
 
         if (aimDirection.x < 0f)
         {
-            mySpriteRender.flipX = true;
+            if (!skin || !skin.VerticalFacing) mySpriteRender.flipX = true;
             facingLeft = true;
         }
         else
         {
-            mySpriteRender.flipX = false;
+            if (!skin || !skin.VerticalFacing) mySpriteRender.flipX = false;
             facingLeft = false;
         }
     }

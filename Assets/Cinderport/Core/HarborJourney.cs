@@ -147,7 +147,7 @@ namespace Cinderport
                     return UseConsumable(HarborMarket.Tonic);
                 case 1:
                     if (Spare(1)<2) return "You need two spare herbs.";
-                    if (Bag.Add(3,1)==0) return "Your tonic pouch is full.";
+                    if (Bag.AddCapped(3,1)==0) return "Your tonic pouch is full (" + SupplyPack.TonicCap + " max).";
                     Bag.herbs-=2;
                     result = "You brewed a River Tonic.";
                     break;
@@ -173,17 +173,21 @@ namespace Cinderport
             switch (kind)
             {
                 case HarborMarket.Tonic:
+                    if (DrinkCooldownLeft > 0f) return "Wait " + Mathf.CeilToInt(DrinkCooldownLeft) + "s before drinking again.";
                     if (life.IsAtFullHealth && Mana >= Growth.MaxMana) return "Your HP and MP are already full.";
                     Bag.Take(kind);
                     life.RestoreLife(life.MaxLife, life.Life + 5, life.DefenseMultiplier);
                     Mana = Mathf.Min(Growth.MaxMana, Mana + 18);
+                    drinkCooldownUntil = Time.time + HarborMarket.DrinkCooldown;
                     msg = "Drank River Tonic   /   +5 HP, +18 MP";
                     break;
                 case HarborMarket.Elixir:
+                    if (DrinkCooldownLeft > 0f) return "Wait " + Mathf.CeilToInt(DrinkCooldownLeft) + "s before drinking again.";
                     bool staFull = !Stamina.Instance || Stamina.Instance.CurrentStamina >= Stamina.Instance.MaxStamina;
                     if (life.IsAtFullHealth && Mana >= Growth.MaxMana && staFull) return "HP, MP and Stamina are already full.";
                     Bag.Take(kind);
                     RestoreStatus(false);
+                    drinkCooldownUntil = Time.time + HarborMarket.DrinkCooldown;
                     msg = "Drank Sunburst Elixir   /   Full HP, MP & Stamina!";
                     break;
                 case HarborMarket.Whetstone:
@@ -229,13 +233,17 @@ namespace Cinderport
         {
             if ((uint)kind >= HarborMarket.Items.Length || !EconomyManager.Instance) return "Item unavailable.";
             var info = HarborMarket.Items[kind];
-            if (Bag.Full(kind)) return "Your pack cannot hold more " + info.name + ".";
+            if (!HarborMarket.AvailableInShop(kind, Progress))
+                return info.name + " unlocks after relighting the beacon.";
+            if (Bag.FullForCarry(kind))
+                return "Pouch full (" + SupplyPack.CarryCap(kind) + " max) for " + info.name + ".";
             if (EconomyManager.Instance.CurrentGold < info.buyPrice)
                 return "Need " + info.buyPrice + " G to buy " + info.name + ".";
             EconomyManager.Instance.SpendGold(info.buyPrice);
-            Bag.Add(kind, 1);
+            Bag.AddCapped(kind, 1);
             Save();
-            return "Bought " + info.name + "   /   " + Bag.Count(kind) + " in pack";
+            int cap = SupplyPack.CarryCap(kind);
+            return "Bought " + info.name + "   /   " + Bag.Count(kind) + (cap < SupplyPack.Limit ? " / " + cap : " in pack");
         }
 
         internal string SellSupply(int kind)

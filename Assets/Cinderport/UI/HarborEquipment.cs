@@ -93,7 +93,7 @@ namespace Cinderport
             var entry = HarborArmory.Catalog[preview];
             int existing = data.SlotOf(preview);
             int rank = data.RefineLevel(preview);
-            var price = data.Cost(preview);
+            var price = data.Cost(preview, game.Progress);
             var panel = Frame(root, 0, 0, 1160, 648);
             Label(panel, smith ? "Bram's smithy" : "Armory", -365, 266, 352, 54, 36, Gold, TextAnchor.MiddleLeft, true);
             string totals = smith ? GoldNow + " G     " + game.Spare(0) + " wood     " + game.Spare(1) +
@@ -178,7 +178,7 @@ namespace Cinderport
                     }
                 }, true, 47);
             }
-            else Label(details, "Forge for  " + PriceLine(price), 0, -141, 332, 62, 18, Grey, TextAnchor.MiddleCenter, true);
+            else Label(details, price.gold > 0 ? "Forge for  " + PriceLine(price) : "Story milestone reward", 0, -141, 332, 62, 18, Grey, TextAnchor.MiddleCenter, true);
 
             Panel(panel, 0, -219, 1082, 2, Edge);
             if (smith && price.gold > 0)
@@ -202,7 +202,9 @@ namespace Cinderport
             }
             else
             {
-                string help = smith ? "Fully refined. Choose another weapon to work on." :
+                string help = smith ? (!owned ? entry.unlockHint :
+                    rank < HarborArmory.MaxRefine ? "Refined to Chapter " + game.Progress.Chapter + " cap (+" + rank + "). Finish Chapter 1 for +" + HarborArmory.MaxRefine + "." :
+                    "Fully refined. Choose another weapon to work on.") :
                     (HarborSettings.UsingPad ? "LB / RB" : "1 - 5") + "  select a slot. Choose a weapon, then confirm on the right.";
                 Label(panel, message ?? help, -130, -264, 820, 52, 18, message != null ? Mint : Grey, TextAnchor.MiddleLeft);
             }

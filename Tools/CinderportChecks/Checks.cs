@@ -89,7 +89,8 @@ class Checks
         Armory();
         Mail();
         Aftermath();
-        Console.WriteLine("PASS " + checks + " checks across leveling, story, resources, districts, requests, mail, armory, aftermath and rewards.");
+        ChapterCaps();
+        Console.WriteLine("PASS " + checks + " checks across leveling, story, resources, districts, requests, mail, armory, aftermath, caps and rewards.");
     }
 
     static void Mail()
@@ -161,18 +162,19 @@ class Checks
             }
             var weapon=a.Copy();
             var bag=new SupplyPack{wood=99,herbs=99,ore=99};
+            var free=new HarborProgress();
             for(int rank=weapon.IsUnlocked(id)?0:-1;rank<HarborArmory.MaxRefine;rank++)
             {
-                var cost=weapon.Cost(id);
-                Assert(cost.Affordable(cost.gold,bag,p) && !cost.Affordable(cost.gold-1,bag,p));
+                var cost=weapon.Cost(id,free);
+                Assert(cost.Affordable(cost.gold,bag,free) && !cost.Affordable(cost.gold-1,bag,free));
                 var saved=bag.Copy();
-                Assert(!weapon.TryCraft(id,rank,cost.gold-1,bag,p,out int spent)&&spent==0);
-                Assert(weapon.TryCraft(id,rank,cost.gold,bag,p,out spent)&&spent==cost.gold);
-                Assert(!weapon.TryCraft(id,rank,cost.gold,bag,p,out spent)&&spent==0);
+                Assert(!weapon.TryCraft(id,rank,cost.gold-1,bag,free,out int spent)&&spent==0);
+                Assert(weapon.TryCraft(id,rank,cost.gold,bag,free,out spent)&&spent==cost.gold);
+                Assert(!weapon.TryCraft(id,rank,cost.gold,bag,free,out spent)&&spent==0);
                 Assert(saved.ore-bag.ore==cost.ore && saved.wood-bag.wood==cost.wood && saved.herbs-bag.herbs==cost.herbs);
                 Assert(weapon.Valid && weapon.IsUnlocked(id) && weapon.RefineLevel(id)==rank+1 && a.RefineLevel(id)==0);
             }
-            Assert(!weapon.TryCraft(id,HarborArmory.MaxRefine,9999,bag,p,out _));
+            Assert(!weapon.TryCraft(id,HarborArmory.MaxRefine,9999,bag,free,out _));
         }
         var reserved=new SupplyPack{wood=2,ore=2,herbs=1};
         Assert(!a.TryCraft(HarborArmory.Spear,-1,100,reserved,p,out _) && reserved.wood==2 && reserved.ore==2);
@@ -404,5 +406,58 @@ class Checks
             }
             Assert(HarborAftermath.UnlockedCount(p) == HarborAftermath.Count && p.Valid);
         }
+    }
+
+    static void ChapterCaps()
+    {
+        // Chapter 1 level cap (Lv. 15) and stat rank cap (Rank 3 per stat).
+        var p = new HarborProgress { journey = true, mended = true, letter = true, chart = true, sawStorm = true, stage = HarborProgress.Kiln };
+        Assert(p.Chapter == 1 && p.LevelCap == 15 && p.StatCap == 3 && p.RefineCap == 2);
+        var g = new HeroGrowth { experience = 50000 };
+        Assert(g.Train(Stat.Health, p.LevelCap, p.StatCap));
+        Assert(g.Train(Stat.Health, p.LevelCap, p.StatCap));
+        Assert(g.Train(Stat.Health, p.LevelCap, p.StatCap));
+        Assert(!g.Train(Stat.Health, p.LevelCap, p.StatCap) && g.Rank(Stat.Health) == 3);
+        int trained = 3;
+        for (int s = 1; s < HeroGrowth.StatCount; s++)
+            while (g.Train((Stat)s, p.LevelCap, p.StatCap)) trained++;
+        Assert(g.Level == p.LevelCap && trained == p.LevelCap - 1 && g.AtCap(p.LevelCap, p.StatCap) && !g.ReadyFor(p.LevelCap, p.StatCap));
+        int banked = g.experience;
+        Assert(g.Earn(50) == 50 && g.experience == banked + 50 && g.Valid);
+        // Existing high-level saves above Chapter 1 cap stay valid.
+        var legacyHigh = new HeroGrowth { ranks = new[] { 6, 6, 6, 6, 6, 6 } };
+        Assert(legacyHigh.Valid && legacyHigh.Level == 37);
+
+        // Story boss/milestone weapons cannot be forged ahead of their unlock; refine caps at +2 before Legend.
+        var a = ArmoryData.Create(false);
+        var bag = new SupplyPack { wood = 50, herbs = 50, ore = 50 };
+        Assert(HarborArmory.CanForge(HarborArmory.Spear, p) && HarborArmory.CanForge(HarborArmory.Scattergun, p));
+        foreach (int locked in new[] { HarborArmory.KilnHammer, HarborArmory.TideBoomerang, HarborArmory.TwinDaggers, HarborArmory.FrostGrimoire })
+        {
+            Assert(!HarborArmory.CanForge(locked, p));
+            Assert(a.Cost(locked, p).gold == 0);
+            Assert(!a.TryCraft(locked, -1, 999, bag, p, out _));
+        }
+        Assert(a.TryCraft(HarborArmory.Sword, 0, 999, bag, p, out _));
+        Assert(a.TryCraft(HarborArmory.Sword, 1, 999, bag, p, out _));
+        Assert(!a.TryCraft(HarborArmory.Sword, 2, 999, bag, p, out _) && a.RefineLevel(HarborArmory.Sword) == 2);
+        p.stage = HarborProgress.Legend;
+        p.inlandBosses = (1 << HarborProgress.InlandBossCount) - 1;
+        Assert(p.RefineCap == HarborArmory.MaxRefine && a.TryCraft(HarborArmory.Sword, 2, 999, bag, p, out _) && a.RefineLevel(HarborArmory.Sword) == 3);
+
+        // Potion pouch caps + shop stage unlock + old-save compatibility.
+        Assert(SupplyPack.CarryCap(0) == 99 && SupplyPack.CarryCap(1) == 99 && SupplyPack.CarryCap(2) == 99);
+        Assert(SupplyPack.CarryCap(HarborMarket.Tonic) == 5 && SupplyPack.CarryCap(HarborMarket.Elixir) == 2);
+        Assert(SupplyPack.CarryCap(HarborMarket.Whetstone) == 2 && SupplyPack.CarryCap(HarborMarket.Ward) == 2 && SupplyPack.CarryCap(HarborMarket.Draught) == 2);
+        var pouch = new SupplyPack();
+        Assert(pouch.AddCapped(HarborMarket.Tonic, 10) == 5 && pouch.FullForCarry(HarborMarket.Tonic));
+        Assert(pouch.AddCapped(HarborMarket.Elixir, 10) == 2 && pouch.FullForCarry(HarborMarket.Elixir));
+        var legacyPack = new SupplyPack { tonics = 25, elixirs = 12 };
+        Assert(legacyPack.Valid && legacyPack.FullForCarry(HarborMarket.Tonic) && legacyPack.AddCapped(HarborMarket.Tonic, 1) == 0);
+        var early = new HarborProgress { journey = true, stage = HarborProgress.Kiln };
+        Assert(HarborMarket.AvailableInShop(HarborMarket.Tonic, early) && !HarborMarket.AvailableInShop(HarborMarket.Elixir, early));
+        var relit = new HarborProgress { journey = true, stage = HarborProgress.Complete };
+        Assert(HarborMarket.AvailableInShop(HarborMarket.Elixir, relit));
+        Assert(HarborMarket.AvailableInShop(HarborMarket.Elixir, new HarborProgress { journey = false }));
     }
 }

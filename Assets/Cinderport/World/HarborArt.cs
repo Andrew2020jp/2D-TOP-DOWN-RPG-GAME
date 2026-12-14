@@ -52,11 +52,17 @@ namespace Cinderport
             return Sprites[key] = sprite;
         }
 
-        internal static Sprite TravelerFrame(int id, RectInt rect, int centre, int sole)
+        internal static Sprite TravelerFrame(int id, RectInt rect, int centre, int sole) =>
+            TravelerSheetFrame("Traveler", id, rect, centre, sole);
+
+        internal static Sprite TravelerVerticalFrame(int id, RectInt rect, int centre, int sole) =>
+            TravelerSheetFrame("TravelerVertical", id, rect, centre, sole);
+
+        static Sprite TravelerSheetFrame(string sheet, int id, RectInt rect, int centre, int sole)
         {
             // A single pixel density across all poses keeps the head size steady.
             const float pixelsPerUnit = 224f;
-            return Slice("Traveler", id, rect, rect.height / pixelsPerUnit,
+            return Slice(sheet, id, rect, rect.height / pixelsPerUnit,
                 (rect.yMax - sole + .44f * pixelsPerUnit) / rect.height,
                 (centre - rect.x) / (float)rect.width);
         }

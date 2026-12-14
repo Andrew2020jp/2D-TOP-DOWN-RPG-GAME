@@ -50,13 +50,18 @@ namespace Cinderport
             {
                 var info = HarborMarket.Items[stock[i]];
                 int kind = info.kind, slot = buttons.Count;
+                int cap = SupplyPack.CarryCap(kind);
+                bool available = HarborMarket.AvailableInShop(kind, p);
+                bool full = bag.FullForCarry(kind);
                 float y = 146 - i * 66;
                 var row = Panel(frame, 0, y, 900, 60, Blue).transform;
-                Panel(row, -418, 0, 50, 50, Color.white, HarborArt.Supply(info.icon)).preserveAspect = true;
-                Label(row, info.name, -262, 12, 236, 28, 19, Gold, TextAnchor.MiddleLeft, true);
-                Label(row, "In pack   x " + bag.Count(kind), -262, -14, 236, 24, 16, Mint, TextAnchor.MiddleLeft);
-                Label(row, info.effect, 40, 0, 340, 50, 17, Cream, TextAnchor.MiddleLeft);
-                ActionButton(row, "Buy   /   " + info.buyPrice + " G", 340, 0, 196, () =>
+                Panel(row, -418, 0, 50, 50, available ? Color.white : Hex(0x8896b0), HarborArt.Supply(info.icon)).preserveAspect = true;
+                Label(row, info.name, -262, 12, 236, 28, 19, available ? Gold : Grey, TextAnchor.MiddleLeft, true);
+                string countLine = cap < SupplyPack.Limit ? "Pouch   " + bag.Count(kind) + " / " + cap : "In pack   x " + bag.Count(kind);
+                Label(row, available ? countLine : "Relight beacon", -262, -14, 236, 24, 16, available ? (full ? Gold : Mint) : Grey, TextAnchor.MiddleLeft);
+                Label(row, info.effect, 40, 0, 340, 50, 17, available ? Cream : Grey, TextAnchor.MiddleLeft);
+                string btnLabel = !available ? "Locked" : full ? "Pouch full" : "Buy   /   " + info.buyPrice + " G";
+                ActionButton(row, btnLabel, 340, 0, 196, () =>
                 {
                     int before = game.Bag.Count(kind);
                     string result = game.BuyItem(kind);

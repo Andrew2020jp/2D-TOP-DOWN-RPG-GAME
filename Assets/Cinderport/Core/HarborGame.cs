@@ -198,11 +198,14 @@ namespace Cinderport
         internal bool CanLevelHere => !busy && !inMenu && World && PlayerHealth.Instance &&
             !PlayerHealth.Instance.isDead && World.NearestLight(true)!=null;
 
+        internal float DrinkCooldownLeft => Mathf.Max(0f, drinkCooldownUntil - Time.time);
+        float drinkCooldownUntil;
+
         internal bool Train(HeroGrowth.Stat stat)
         {
             // Recheck at confirmation so neither a stale menu nor a shortcut can
             // spend XP after the hero has left a waylight.
-            if (!CanLevelHere || !Growth.Train(stat))
+            if (!CanLevelHere || !Growth.Train(stat, Progress.LevelCap, Progress.StatCap))
                 return false;
             if (stat == HeroGrowth.Stat.Health)
             {
@@ -244,6 +247,7 @@ namespace Cinderport
             enteredScene = true;
             StopAllCoroutines();
             aftermathRoutine = null;
+            drinkCooldownUntil = 0f;
             busy = true;
             Time.timeScale = 1;
             inMenu = scene.name == Menu;
@@ -363,6 +367,7 @@ namespace Cinderport
             Mana = Growth.MaxMana;
             regenDelay = 0;
             attackBuffLeft = guardBuffLeft = speedBuffLeft = 0;
+            drinkCooldownUntil = 0f;
             Travel(port ? HarborWorld.Names[0] : Home);
         }
 
@@ -375,6 +380,7 @@ namespace Cinderport
             Progress = restore.quest.Copy();
             Armory = restore.armory.Copy();
             attackBuffLeft = guardBuffLeft = speedBuffLeft = 0;
+            drinkCooldownUntil = 0f;
             if (Progress.NeedsChart) port = false;
             string scene = port ? HarborWorld.Names[0] : restore.scene;
             if (HarborPlaces.IsBoss(scene)) scene = Checkpoint(restore.checkpoint);

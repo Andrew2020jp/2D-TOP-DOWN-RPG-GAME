@@ -11,7 +11,22 @@ namespace Cinderport
         public const int Nodes = 31;
         public const int Kinds = 8;
         public const int Limit = 99;
+        public const int TonicCap = 5, ElixirCap = 2, BuffCap = 2;
         public const float LongestRegrow = 600f;
+
+        // Raw materials stack to 99; field consumables use Chapter 1 pouch caps.
+        public static int CarryCap(int kind)
+        {
+            switch (kind)
+            {
+                case 3: return TonicCap;
+                case 4: return ElixirCap;
+                case 5:
+                case 6:
+                case 7: return BuffCap;
+                default: return Limit;
+            }
+        }
         const int AllNodes = int.MaxValue >> (31 - Nodes);
 
         public int wood, herbs, ore, tonics;
@@ -56,6 +71,17 @@ namespace Cinderport
         }
 
         internal bool Full(int kind) => Count(kind) >= Limit;
+        internal bool FullForCarry(int kind) => Count(kind) >= CarryCap(kind);
+
+        internal int AddCapped(int kind, int amount)
+        {
+            if ((uint)kind >= Kinds || amount <= 0) return 0;
+            int have = Count(kind);
+            int gain = Math.Min(amount, Math.Max(0, CarryCap(kind) - have));
+            if (gain <= 0) return 0;
+            Set(kind, have + gain);
+            return gain;
+        }
 
         void Set(int kind, int value)
         {

@@ -70,48 +70,55 @@ namespace Cinderport
         {
             Begin(Page.Level,close);
             var build = game.Growth;
+            var p = game.Progress;
+            int levelCap = p.LevelCap, statCap = p.StatCap;
+            bool atLevelCap = build.AtCap(levelCap, statCap);
+            bool ready = build.ReadyFor(levelCap, statCap);
             var frame = Frame(root,0,0,884,620);
             bool here=game.CanLevelHere;
             var light=game.World ? game.World.NearestLight(here) : null;
             Label(frame,here?"Level up":"Character", -247,250,282,58,37,Gold,TextAnchor.MiddleLeft,true);
-            string level = "Lv. " + build.Level;
-            if (!build.Maxed) level += "   >   " + (build.Level + 1);
-            Label(frame,level,1,249,238,50,25,Cream,TextAnchor.MiddleCenter,true);
-            string points = build.Maxed ? "Max level" : build.experience + " / " + build.Price + " XP";
-            Label(frame,points,264,249,250,50,24,build.Ready ? Mint : Cream,TextAnchor.MiddleRight,true);
+            string level = "Lv. " + build.Level + " / " + levelCap;
+            if (!atLevelCap) level += "   >   " + (build.Level + 1);
+            Label(frame,level,1,249,254,50,24,Cream,TextAnchor.MiddleCenter,true);
+            string points = build.Maxed ? "Max level" : atLevelCap ? "Ch. " + p.Chapter + " cap (" + build.experience + " XP)" : build.experience + " / " + build.Price + " XP";
+            Label(frame,points,264,249,260,50,22,ready ? Mint : Cream,TextAnchor.MiddleRight,true);
             Panel(frame,0,209,778,8,Edge);
-            float width = build.Maxed ? 778 : 778 * Mathf.Clamp01((float)build.experience / build.Price);
-            Panel(frame,(width-778)/2,209,width,8,build.Ready ? Gold : Mint);
+            float width = atLevelCap ? 778 : 778 * Mathf.Clamp01((float)build.experience / build.Price);
+            Panel(frame,(width-778)/2,209,width,8,ready ? Gold : Mint);
 
             Label(frame,"STAT",-309,176,156,28,15,Grey,TextAnchor.MiddleCenter,true);
             Label(frame,"RANK",-187,176,80,28,15,Grey,TextAnchor.MiddleCenter,true);
             Label(frame,"NOW    /    NEXT",-52,176,168,28,15,Grey,TextAnchor.MiddleCenter,true);
             Label(frame,"EFFECT",221,176,325,28,15,Grey,TextAnchor.MiddleLeft,true);
-            string instruction=build.Maxed ? "All stats are at maximum rank." : !here ? LevelHint(light) :
-                light.title+" waylight     /     "+(build.Ready ? "Choose one attribute to raise." :
+            string instruction=build.Maxed ? "All stats are at maximum rank." :
+                atLevelCap ? "Chapter " + p.Chapter + " level cap reached (Lv. " + levelCap + "). Extra XP is banked." :
+                !here ? LevelHint(light) :
+                light.title+" waylight     /     "+(ready ? "Choose one attribute to raise." :
                 "Earn "+(build.Price-build.experience)+" more XP to level up.");
             var feedback=Label(frame,message ?? instruction,
-                0,-183,764,42,18,message!=null ? Mint : build.Ready ? Gold : Grey);
+                0,-183,764,42,18,message!=null ? Mint : ready ? Gold : Grey);
             for(int i=0; i<HeroGrowth.StatCount; i++)
             {
                 int id=i;
                 Stat stat=(Stat)i;
                 float y=131-i*53;
                 int rank=build.Rank(stat);
-                bool capped=rank>=HeroGrowth.RankLimit;
+                bool capped=rank>=statCap || atLevelCap;
                 var preview=build.Copy();
                 if(!capped) preview.ranks[id]++;
                 string before=StatValue(stat,build);
-                string after=capped ? "MAX" : StatValue(stat,preview);
+                string after=capped ? (rank >= HeroGrowth.RankLimit ? "MAX" : "CAP") : StatValue(stat,preview);
                 if(i%2==0) Panel(frame,0,y,790,50,Hex(0x1c2b48));
                 if (!here)
                 {
                     Label(frame,StatNames[i],-309,y,156,40,20,Cream,TextAnchor.MiddleCenter,true);
                 }
                 else ActionButton(frame,StatNames[i],-309,y,156,()=> {
-                    if(capped || !build.Ready)
+                    if(capped || !ready)
                     {
-                        feedback.text=capped ? StatNames[id] + " is at maximum rank." :
+                        feedback.text=atLevelCap ? "Chapter " + p.Chapter + " level cap reached (Lv. " + levelCap + ")." :
+                            rank >= statCap ? StatNames[id] + " reached Chapter " + p.Chapter + " rank cap (" + statCap + ")." :
                             "Earn " + (build.Price-build.experience) + " more XP to reach level " + (build.Level+1) + ".";
                         feedback.color=Gold;
                         return;
@@ -128,14 +135,14 @@ namespace Cinderport
                             LevelUp(close,id,success ? "Level " + build.Level + "     /     " + StatNames[id] +
                                 " increased. Progress saved." : "Could not level up.");
                         },cancel);
-                },!capped && build.Ready,40);
-                Label(frame,rank+" / "+HeroGrowth.RankLimit,-187,y,81,40,17,Grey);
+                },!capped && ready,40);
+                Label(frame,rank+" / "+statCap,-187,y,81,40,17,Grey);
                 Label(frame,before,-103,y,77,38,18,Cream);
                 Label(frame,">",-53,y,19,38,16,Grey);
                 Label(frame,after,-4,y,82,38,18,capped ? Grey : Mint,TextAnchor.MiddleCenter,true);
                 Label(frame,Benefits[i],220,y,325,44,17,Cream,TextAnchor.MiddleLeft);
             }
-            bool track=!here && light!=null && game.Area<=0 && !build.Maxed;
+            bool track=!here && light!=null && game.Area<=0 && !atLevelCap;
             if(track) ActionButton(frame,"Track waylight",-124,-246,229,()=>TrackLight(light),true,43);
             ActionButton(frame,"Back",track ? 124 : 0,-246,210,close,false,43);
             Select(selected);

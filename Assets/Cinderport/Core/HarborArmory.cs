@@ -61,14 +61,29 @@ namespace Cinderport
             new Entry("FlintlockScattergun", "Flintlock Scattergun", "SPREAD", "Five sparks fan out. No gold cost.",
                 8.5f, 2, 1.08f, new Recipe(24, 2, 0, 3), "Open 3 salvage chests or forge at Bram's."),
             new Entry("TwinDaggers", "Twin Daggers", "CRITICAL", "Every third connecting slash deals double damage.",
-                1.75f, 1, .26f, new Recipe(20, 0, 2, 2), "Defeat an inland boss or forge at Bram's."),
+                1.75f, 1, .26f, new Recipe(20, 0, 2, 2), "Defeat any inland boss to unlock."),
             new Entry("KilnHammer", "Kiln Hammer", "STUN", "Wind up a shockwave that stuns ordinary foes for 0.9 s.",
-                2.5f, 6, 1.15f, new Recipe(32, 3, 0, 4), "Beat the Kiln Warden or forge at Bram's."),
+                2.5f, 6, 1.15f, new Recipe(32, 3, 0, 4), "Defeat the Kiln Warden to unlock."),
             new Entry("TideBoomerang", "Tide Boomerang", "RETURN", "Cuts through foes once on each leg of its flight.",
-                9.5f, 3, 1.12f, new Recipe(28, 0, 3, 3), "Beat the Tide Oracle or forge at Bram's."),
+                9.5f, 3, 1.12f, new Recipe(28, 0, 3, 3), "Defeat the Tide Oracle to unlock."),
             new Entry("FrostGrimoire", "Frost Grimoire", "FROST", "Twin seeking shards slow ordinary foes by 45% for 2.5 s.",
-                11, 2, .8f, new Recipe(30, 0, 4, 2), "Recover 3 inland relics or forge at Bram's.")
+                11, 2, .8f, new Recipe(30, 0, 4, 2), "Recover 3 inland relics to unlock.")
         };
+
+        // Boss and milestone weapons cannot be forged ahead of their story unlock.
+        public static bool CanForge(int id, HarborProgress p)
+        {
+            if ((uint)id >= WeaponCount || id < LegacyCount) return false;
+            if (p == null || !p.journey) return true;
+            switch (id)
+            {
+                case KilnHammer: return p.stage >= HarborProgress.Shrine;
+                case TideBoomerang: return p.stage >= HarborProgress.Collect;
+                case TwinDaggers: return p.InlandCount >= 1;
+                case FrostGrimoire: return p.InlandCount >= 3;
+                default: return true;
+            }
+        }
 
         internal static readonly Recipe[] Refinements = {
             new Recipe(12, 1, 0, 1), new Recipe(20, 0, 2, 2), new Recipe(32, 2, 2, 3)
@@ -142,12 +157,15 @@ namespace Cinderport
             return true;
         }
 
-        public HarborArmory.Recipe Cost(int id)
+        public HarborArmory.Recipe Cost(int id) => Cost(id, null);
+
+        public HarborArmory.Recipe Cost(int id, HarborProgress quest)
         {
             if ((uint)id >= HarborArmory.WeaponCount) return default;
-            if (!IsUnlocked(id)) return HarborArmory.Catalog[id].forge;
+            if (!IsUnlocked(id)) return HarborArmory.CanForge(id, quest) ? HarborArmory.Catalog[id].forge : default;
             int rank = refine[id];
-            return rank < HarborArmory.MaxRefine ? HarborArmory.Refinements[rank] : default;
+            int cap = quest != null ? quest.RefineCap : HarborArmory.MaxRefine;
+            return rank < cap && rank < HarborArmory.MaxRefine ? HarborArmory.Refinements[rank] : default;
         }
 
         // The caller supplies the rank seen at confirmation (-1 for a locked weapon).
@@ -155,7 +173,7 @@ namespace Cinderport
         public bool TryCraft(int id, int expectedRank, int money, SupplyPack bag, HarborProgress quest, out int spent)
         {
             spent = 0;
-            var price = Cost(id);
+            var price = Cost(id, quest);
             if (!price.Affordable(money, bag, quest) || (IsUnlocked(id) ? refine[id] : -1) != expectedRank)
                 return false;
             if (price.wood > 0) bag.Take(0, price.wood);

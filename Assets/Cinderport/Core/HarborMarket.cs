@@ -26,10 +26,19 @@ namespace Cinderport
         public const float AttackBuffDuration = 60f;
         public const float GuardBuffDuration = 60f;
         public const float SpeedBuffDuration = 45f;
+        public const float DrinkCooldown = 5f;
         public const int WhetstoneBonus = 3;
         public const float GuardBuffMultiplier = 0.65f;
         public const float SpeedBuffMoveMultiplier = 1.28f;
         public const float SpeedBuffCooldownScale = 0.75f;
+
+        // Sunburst Elixir unlocks in shops once the lighthouse is relit (Chapter 1.5+).
+        public static bool AvailableInShop(int kind, HarborProgress p)
+        {
+            if ((uint)kind >= Items.Length) return false;
+            if (kind == Elixir && p != null && p.journey && p.stage < HarborProgress.Complete) return false;
+            return true;
+        }
 
         public readonly struct ItemInfo
         {

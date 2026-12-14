@@ -25,8 +25,17 @@ namespace Cinderport
         }
 
         public bool Maxed => Level == 1 + RankLimit * StatCount;
+        public bool AtCap(int maxLevel, int maxRank) => Level >= maxLevel || Maxed || AllStatsAt(maxRank);
         public int Price => 40 + (Level - 1) * 15;
         public bool Ready => !Maxed && experience >= Price;
+        public bool ReadyFor(int maxLevel, int maxRank) => !AtCap(maxLevel, maxRank) && experience >= Price;
+
+        bool AllStatsAt(int maxRank)
+        {
+            for (int i = 0; i < StatCount; i++)
+                if (ranks[i] < maxRank && ranks[i] < RankLimit) return false;
+            return true;
+        }
         public int HealthBonus => 2 * Rank(Stat.Health);
         public int StaminaBonus => Rank(Stat.Stamina);
         public int MaxMana => 30 + 10 * Rank(Stat.Magic);
@@ -60,9 +69,12 @@ namespace Cinderport
 
         internal int RepairCompass() => Earn(Level == 1 ? Math.Max(12, Price - experience) : 12);
 
-        public bool Train(Stat stat)
+        public bool Train(Stat stat) => Train(stat, 1 + RankLimit * StatCount, RankLimit);
+
+        public bool Train(Stat stat, int maxLevel, int maxRank)
         {
-            if ((uint)stat >= StatCount || !Ready || Rank(stat) >= RankLimit) return false;
+            int cap = Math.Min(RankLimit, Math.Max(0, maxRank));
+            if ((uint)stat >= StatCount || Level >= maxLevel || !Ready || Rank(stat) >= cap) return false;
             experience -= Price;
             ranks[(int)stat]++;
             return true;
