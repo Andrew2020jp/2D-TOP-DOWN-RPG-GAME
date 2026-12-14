@@ -99,6 +99,9 @@ namespace Cinderport
             {
                 if (!ok) throw new InvalidOperationException(scene.name + " - " + why);
             }
+            if (scene.name == HarborPlaces.ClockHouse)
+                Require(!Find<EnemyHealth>().Any(e => e.gameObject.activeInHierarchy) &&
+                        !Find<WayfarerEnemy>().Any(e => e.gameObject.activeInHierarchy), "Enemies in Fen's workshop");
             // Death and transition clips belong to gameplay events, including on inactive spawns.
             foreach (var source in Find<AudioSource>())
             {

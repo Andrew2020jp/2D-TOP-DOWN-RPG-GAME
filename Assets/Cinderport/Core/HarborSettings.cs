@@ -90,6 +90,7 @@ namespace Cinderport
                 pad.buttonSouth.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame ||
                 pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame ||
                 pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame)) UsingPad = true;
+            if (Cursor.visible == UsingPad) Cursor.visible = !UsingPad;
             lastPointer = pointer;
         }
 

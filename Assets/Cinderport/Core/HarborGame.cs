@@ -210,6 +210,8 @@ namespace Cinderport
         IEnumerator PresentInlandAftermath(int aftermathId, string expectedScene, string message)
         {
             yield return new WaitForSeconds(.55f);
+            while (!busy && !inMenu && SceneName == expectedScene && ui && !ui.IsPlaying && PlayerHealth.Instance && !PlayerHealth.Instance.isDead)
+                yield return null;
             aftermathRoutine = null;
             if (busy || inMenu || SceneName != expectedScene || !PlayerHealth.Instance || PlayerHealth.Instance.isDead || !ui || !ui.IsPlaying)
             {
@@ -231,23 +233,23 @@ namespace Cinderport
             int xp = Progress.ShareCombatXp(Growth, first ? info.xp : 25);
             string reward = CollectEquipment();
             Save();
+            string msg = info.title + "  /  Boss core" + (xp > 0 ? "   +" + xp + " XP" : "");
             if (first)
             {
-                string msg = info.relic + "  /  Boss core   +" + info.gold + " G" +
+                msg = info.relic + "  /  Boss core   +" + info.gold + " G" +
                     (xp > 0 ? "   +" + xp + " XP" : "") +
                     "   (" + Progress.InlandCount + " / " + HarborProgress.InlandBossCount + ")";
                 if (Progress.AllInlandCleared && Progress.stage == HarborProgress.Inland)
                     msg += "   /   Return to Captain Mara!";
-                string toastMsg = reward == null ? msg : info.relic + "    /    Unlocked " + reward;
-                int aftermath = HarborAftermath.ForInlandBoss(bossId);
-                if (aftermath >= 0 && ui)
-                {
-                    CancelAftermath();
-                    aftermathRoutine = StartCoroutine(PresentInlandAftermath(aftermath, SceneName, toastMsg));
-                }
-                else Notify(toastMsg);
             }
-            else Notify(info.title + "  /  Boss core" + (xp > 0 ? "   +" + xp + " XP" : ""));
+            if (reward != null) msg = info.relic + "    /    Unlocked " + reward;
+            int aftermath = HarborAftermath.ForInlandBoss(bossId);
+            if (aftermath >= 0 && ui)
+            {
+                CancelAftermath();
+                aftermathRoutine = StartCoroutine(PresentInlandAftermath(aftermath, SceneName, msg));
+            }
+            else Notify(msg);
         }
 
         public static bool ClaimOriginalBossBuff(string bossId)
@@ -531,7 +533,8 @@ namespace Cinderport
                 ui.Play();
             }
             else if(Blocked) return;
-            if (id >= 100 && World) World.Gather(id);
+            if (HarborWorld.WorkshopGuest(id) && SceneName==HarborPlaces.ClockHouse) ui.Talk(id);
+            else if (id >= 100 && World) World.Gather(id);
             else if (id == HarborWorld.Outpost)
             {
                 RestoreStatus(false);
@@ -615,7 +618,7 @@ namespace Cinderport
             int xp = Progress.ShareCombatXp(Growth, gold == 0 ? 40 : boss == 0 ? 90 : 120);
             string reward = CollectEquipment();
             Save();
-            int aftermath = gold > 0 ? HarborAftermath.ForHarborBoss(boss) : -1;
+            int aftermath = HarborAftermath.ForHarborBoss(boss);
             if (aftermath >= 0 && ui)
                 ui.ShowAftermath(aftermath, () => ui.Won(boss, gold, xp, reward));
             else

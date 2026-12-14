@@ -239,6 +239,7 @@ namespace Cinderport
         string NearbyAction(int id)
         {
             var p=game.Progress;
+            if(HarborWorld.WorkshopGuest(id)) return "Talk to "+HarborWorld.WorkshopGuests[id-HarborWorld.WorkshopBase].name;
             if(id==HarborWorld.ArchiveDoor) return "Inspect the loose page";
             if(id==HarborWorld.ThreadBell) return p.Replied(4) ? "Ring Linn's bell" : "Tug the silk";
             if(id==HarborWorld.Outpost) return game.AtLevelCap ? "Watch Outpost    /    Rest & shop" : "Watch Outpost    /    Rest, shop & level up";

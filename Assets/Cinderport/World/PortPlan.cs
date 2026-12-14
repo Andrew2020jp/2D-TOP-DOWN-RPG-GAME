@@ -45,7 +45,7 @@ namespace Cinderport
             internal readonly float height, width;
             internal Building(int kind,float x,float y,float h,float w)
             { art=kind; foot=new Vector2(x,y); height=h; width=w; }
-            internal Rect Base => new Rect(foot.x-width*.5f,foot.y,width,Mathf.Min(2.45f,height*.43f));
+            internal Rect Base => new Rect(foot.x-width*.5f,foot.y,width,height);
         }
         // Negative indices refer to the four original city buildings (1..4).
         internal static readonly Building[] Homes = {

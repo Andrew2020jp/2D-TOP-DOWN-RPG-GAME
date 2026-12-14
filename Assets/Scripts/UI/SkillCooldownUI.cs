@@ -18,8 +18,7 @@ public class SkillCooldownUI : MonoBehaviour
     private static readonly Color Gold = new Color32(255, 204, 110, 255);
     private static readonly Color Quiet = new Color32(124, 134, 158, 255);
     private static readonly string[] Numbers = { "1", "2", "3", "4", "5" };
-    internal static string PadHint(int id) => id==4 ? HarborSettings.FifthHint : PadHints[id];
-    private static readonly string[] PadHints = { "Up", "Right", "Down", "Left", "LT", "Y", "RB", "LB" };
+    private static readonly string[] PadSkills = { "Y", "RB", "LB" };
     private RectTransform fury;
     private static SkillCooldownUI instance;
     private sealed class Cell
@@ -179,7 +178,7 @@ public class SkillCooldownUI : MonoBehaviour
         bool drink = index == 4;
         string key = drink ? (HarborSettings.HasDrinkKey ? "H" : "Use") :
             (HarborSettings.HasBuffKey ? "G" : "Use");
-        SetLabel(cell, HarborSettings.UsingPad ? HarborMarket.Items[kind].shortTag : key,
+        SetLabel(cell, HarborSettings.UsingPad ? (drink ? "Up" : "Down") : key,
             !drink && HarborSettings.HasCycleKey && !HarborSettings.UsingPad ? "T" : null);
         float left = drink ? game.DrinkCooldownLeft : kind == HarborMarket.Whetstone ? game.AttackBuffLeft :
             kind == HarborMarket.Ward ? game.GuardBuffLeft : game.SpeedBuffLeft;
@@ -243,7 +242,7 @@ public class SkillCooldownUI : MonoBehaviour
         cells[0].icon.sprite = inventory.Icon(selected);
         CountBadge(cells[0], info.Rank, "+");
         float remaining = active.Remaining(info, out float duration);
-        SetLabel(cells[0], HarborSettings.UsingPad ? PadHint(selected) : Numbers[selected], swap);
+        SetLabel(cells[0], HarborSettings.UsingPad ? "L/R" : Numbers[selected], swap);
         bool tired = !Stamina.Instance || Stamina.Instance.CurrentStamina < info.Energy;
         DrawState(0, true, hover == 0, tired || gold < info.Cost || game.Mana < info.Mana,
             duration > 0 ? remaining / duration : 0, remaining, since);
@@ -252,7 +251,7 @@ public class SkillCooldownUI : MonoBehaviour
         for (int i=0; i<3; i++)
         {
             int index = Weapons + i;
-            SetLabel(cells[index], HarborSettings.UsingPad ? PadHints[ActiveInventory.SlotCount + i] : HarborSettings.KeyName(i+5));
+            SetLabel(cells[index], HarborSettings.UsingPad ? PadSkills[i] : HarborSettings.KeyName(i+5));
             int id = player.SkillAt(i);
             var entry = HarborSkills.All[id];
             if (cells[index].kind != id)
