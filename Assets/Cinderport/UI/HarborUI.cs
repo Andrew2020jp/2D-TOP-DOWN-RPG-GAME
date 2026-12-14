@@ -132,6 +132,7 @@ namespace Cinderport
             Begin(Page.Loading);
             if(HarborPlaces.IsArena(HarborPlaces.Name(name)))
             {
+                if(UIFade.Instance) UIFade.Instance.ClearImmediate();
                 var banner=Panel(root,0,247,430,62,Hex(0x08112b,.90f)).transform;
                 Panel(banner,0,-30,430,2,Gold);
                 Label(banner,HarborPlaces.Name(name),0,1,410,52,28,Cream,TextAnchor.MiddleCenter,true);

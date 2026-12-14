@@ -353,6 +353,7 @@ namespace Cinderport
                 if (!World) World = new GameObject("Harbor World").AddComponent<HarborWorld>();
                 World.area = zone;
             }
+            if (HarborPlaces.IsArena(level) && UIFade.Instance) UIFade.Instance.ClearImmediate();
             if (restore != null && FlagHolder.Instance)
             {
                 FlagHolder.Instance.isSpecialEnemyDefeated = restore.openPath;

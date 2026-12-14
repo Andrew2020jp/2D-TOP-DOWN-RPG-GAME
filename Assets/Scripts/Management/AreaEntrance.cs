@@ -8,11 +8,12 @@ public class AreaEntrance : MonoBehaviour
 
     private void Start()
     {
-        if (transitionName == SceneManagement.Instance.SceneTransitionName)
+        if (SceneManagement.Instance && PlayerController.Instance &&
+            transitionName == SceneManagement.Instance.SceneTransitionName)
         {
             PlayerController.Instance.transform.position = this.transform.position;
-            CameraController.Instance.SetPlayerCameraFollow();
-            UIFade.Instance.FadeToClear();  // show screen when entering area(loading)
+            if (CameraController.Instance) CameraController.Instance.SetPlayerCameraFollow();
+            if (UIFade.Instance) UIFade.Instance.FadeToClear();
         }
     }
 }

@@ -11,7 +11,19 @@ public class UIFade : Singleton<UIFade>
 
     private IEnumerator fadeRoutine;
 
+    public void ClearImmediate()
+    {
+        if (fadeRoutine != null) StopCoroutine(fadeRoutine);
+        fadeRoutine = null;
+        if (!fadeScreen) return;
+        var color = fadeScreen.color;
+        color.a = 0;
+        fadeScreen.color = color;
+        fadeScreen.raycastTarget = false;
+    }
+
     public void FadeToBlack() {
+        fadeScreen.raycastTarget = true;
         if (fadeRoutine != null) {
             StopCoroutine(fadeRoutine);
         }
@@ -37,5 +49,6 @@ public class UIFade : Singleton<UIFade>
             fadeScreen.color = new Color(fadeScreen.color.r, fadeScreen.color.g, fadeScreen.color.b, alpha);
             yield return null;
         }
+        fadeScreen.raycastTarget = targetAlpha > 0;
     }
 }
