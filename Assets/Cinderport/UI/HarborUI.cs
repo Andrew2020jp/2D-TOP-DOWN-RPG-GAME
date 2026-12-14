@@ -48,8 +48,8 @@ namespace Cinderport
             Time.timeScale=game.InMenu || next==Page.Play || next==Page.Loading ? 1 : 0;
             game.SuppressInput();
             if(game.InMenu && next!=Page.Story && (next!=Page.Main || !titleScreen)) Backdrop();
-            if(next!=Page.Main && next!=Page.Play && next!=Page.Story)
-                Fill(root,Hex(0x060c20,next==Page.Loading?1:.69f),true);
+            if(next!=Page.Main && next!=Page.Play && next!=Page.Story && next!=Page.Loading)
+                Fill(root,Hex(0x060c20,.69f),true);
         }
 
         void OnDisable() => Cursor.visible=true;
@@ -130,6 +130,14 @@ namespace Cinderport
         internal void Loading(string name)
         {
             Begin(Page.Loading);
+            if(HarborPlaces.IsArena(HarborPlaces.Name(name)))
+            {
+                var banner=Panel(root,0,247,430,62,Hex(0x08112b,.90f)).transform;
+                Panel(banner,0,-30,430,2,Gold);
+                Label(banner,HarborPlaces.Name(name),0,1,410,52,28,Cream,TextAnchor.MiddleCenter,true);
+                return;
+            }
+            Fill(root,Hex(0x060c20),true);
             Label(root,HarborPlaces.Name(name),0,8,900,70,35,Cream,TextAnchor.MiddleCenter,true);
             Panel(root,0,-39,118,3,Gold);
         }

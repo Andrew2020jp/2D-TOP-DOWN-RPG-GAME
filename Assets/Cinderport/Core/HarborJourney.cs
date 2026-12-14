@@ -38,6 +38,13 @@ namespace Cinderport
             else if (destination==HarborPeople.Ruins && entrance=="ruinsEntry")
                 fieldLanding=new Vector2(-15.12f,-8.84f);
             if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(entrance);
+            // Boss entrances keep the departure scene visible until the arena is ready.
+            if (HarborPlaces.IsArena(destination))
+            {
+                ui.Loading(destination);
+                SceneManager.LoadSceneAsync(HarborPlaces.BuildName(destination));
+                return true;
+            }
             if (UIFade.Instance) UIFade.Instance.FadeToBlack();
             StartCoroutine(CrossAfterFade(destination));
             return true;

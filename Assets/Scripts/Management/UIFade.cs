@@ -33,7 +33,7 @@ public class UIFade : Singleton<UIFade>
     private IEnumerator FadeRoutine(float targetAlpha) {
         while (!Mathf.Approximately(fadeScreen.color.a, targetAlpha))
         {
-            float alpha = Mathf.MoveTowards(fadeScreen.color.a, targetAlpha, fadeSpeed * Time.deltaTime);
+            float alpha = Mathf.MoveTowards(fadeScreen.color.a, targetAlpha, fadeSpeed * Time.unscaledDeltaTime);
             fadeScreen.color = new Color(fadeScreen.color.r, fadeScreen.color.g, fadeScreen.color.b, alpha);
             yield return null;
         }

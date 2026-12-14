@@ -59,6 +59,9 @@ namespace Cinderport
         internal static bool CanLoad(string scene) =>
             UnityEngine.Application.CanStreamedLevelBeLoaded(BuildName(scene));
 
+        internal static bool IsArena(string scene) =>
+            IsBoss(scene) || scene == "West Kiln" || scene == "Tide Shrine";
+
         internal static bool IsBoss(string scene) =>
             scene == CrystalKeep || scene == BriarKeep || scene == SlimeKingsHall ||
             scene == SpiderDen || scene == GhostCourt;
