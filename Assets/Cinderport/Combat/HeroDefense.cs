@@ -351,6 +351,7 @@ namespace Cinderport
         {
             float now = Time.time;
             perfectGuards++;
+            if (controller) controller.Charge(15);
             if (Stamina.Instance) Stamina.Instance.RefreshStamina(18);
             counterUntil = now + CounterWindow;
             safeUntil = now + PerfectSafe;

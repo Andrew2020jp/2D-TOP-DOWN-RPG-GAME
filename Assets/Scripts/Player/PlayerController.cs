@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Cinderport;
 
 public class PlayerController : Singleton<PlayerController>
 {
@@ -30,6 +31,11 @@ public class PlayerController : Singleton<PlayerController>
     private float startingMoveSpeed;
 
     private Cinderport.HeroDefense defense;
+    readonly float[] extraTimers = new float[6];
+    internal int Fury { get; private set; }
+    internal void Charge(int amount) => Fury = Mathf.Min(100, Fury + amount);
+    internal int SkillAt(int slot) => HarborGame.Instance ? HarborGame.Instance.Progress.Skill(slot) : slot;
+
     private float healCooldownTimer = 0f;
     private float spinAttackCooldownTimer = 0f;
     private float shieldCooldownTimer = 0f;
@@ -59,9 +65,9 @@ public class PlayerController : Singleton<PlayerController>
     private void Start()
     {
         playerControls.Combat.Dash.performed += _ => Dash();
-        playerControls.Combat.Heal.performed += _ => Heal();
-        playerControls.Combat.SpinAttack.performed += _ => SpinAttack();
-        playerControls.Combat.Shield.performed += _ => Shield();
+        playerControls.Combat.Heal.performed += _ => UseSkill(0);
+        playerControls.Combat.SpinAttack.performed += _ => UseSkill(1);
+        playerControls.Combat.Shield.performed += _ => UseSkill(2);
 
         startingMoveSpeed = moveSpeed;
 
@@ -93,6 +99,8 @@ public class PlayerController : Singleton<PlayerController>
     {
         // Advance timers at the current rate so a Focus upgrade keeps the same fraction charged.
         float elapsed = Time.deltaTime / SkillScale;
+        for (int i = 0; i < extraTimers.Length; i++)
+            extraTimers[i] = Mathf.Max(0, extraTimers[i] - elapsed);
         if (healCooldownTimer > 0f) { healCooldownTimer -= elapsed; }
         if (spinAttackCooldownTimer > 0f) { spinAttackCooldownTimer -= elapsed; }
         if (shieldCooldownTimer > 0f) { shieldCooldownTimer -= elapsed; }
@@ -149,20 +157,41 @@ public class PlayerController : Singleton<PlayerController>
     }
 
     internal float SkillDuration(int index) =>
-        (index == 0 ? healCooldown : index == 1 ? spinAttackCooldown : shieldCooldown) * SkillScale;
+        (index == 0 ? healCooldown : index == 1 ? spinAttackCooldown : index == 2 ? shieldCooldown :
+            HarborSkills.All[index].seconds) * SkillScale;
 
     internal float SkillProgress(int index) =>
-        index == 0 ? HealCooldownProgress : index == 1 ? SpinAttackCooldownProgress : ShieldCooldownProgress;
+        index == 0 ? HealCooldownProgress : index == 1 ? SpinAttackCooldownProgress : index == 2 ? ShieldCooldownProgress :
+            extraTimers[index - 3] / HarborSkills.All[index].seconds;
 
     internal float SkillRemaining(int index) => SkillDuration(index) * SkillProgress(index);
 
     internal void UseSkill(int index)
     {
-        switch (index)
+        if ((uint)index >= 3 || !InlandCombat.CanAct || Acting) return;
+        int id = SkillAt(index);
+        switch (id)
         {
             case 0: Heal(); break;
             case 1: SpinAttack(); break;
             case 2: Shield(); break;
+            default:
+                if (extraTimers[id - 3] > 0 || !HarborGame.Instance.Progress.KnowsSkill(id)) return;
+                var skill = HarborSkills.All[id];
+                if (id >= 7)
+                {
+                    if (Fury < 100) { HarborGame.Instance.Notify("Build Fury by landing hits or parrying."); return; }
+                    Fury = 0;
+                }
+                else if (skill.stamina)
+                {
+                    if (!Stamina.Instance || !Stamina.Instance.Spend(skill.cost))
+                    { HarborGame.Instance.Notify("Need " + skill.cost + " stamina."); return; }
+                }
+                else if (!HarborGame.SpendMana(skill.cost)) return;
+                extraTimers[id - 3] = skill.seconds;
+                HarborSkills.Cast(id, transform);
+                break;
         }
     }
 

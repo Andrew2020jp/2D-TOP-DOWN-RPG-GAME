@@ -17,6 +17,30 @@ namespace Cinderport
         public int StatCap => Chapter1StatCap;
         public int RefineCap => !journey || stage >= Legend ? Chapter1RefineCap :
             stage < Shrine ? 2 : stage < Collect ? 3 : InlandCount < 3 ? 4 : Chapter1RefineCap;
+        // A zero loadout preserves Heal / Lightning / Shield in existing saves.
+        public int skillLoadout;
+        public int Skill(int slot) => skillLoadout == 0 ? slot : (skillLoadout >> (slot * 4)) & 15;
+        public bool KnowsSkill(int id) => (uint)id < 9 && (!journey || id < 7 ||
+            stage >= (id == 7 ? Shrine : Collect));
+
+        public bool EquipSkill(int slot, int id)
+        {
+            if ((uint)slot >= 3 || !KnowsSkill(id) || id >= 7 && slot != 2) return false;
+            int old = Skill(slot);
+            int packed = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                int next = i == slot ? id : Skill(i) == id ? old : Skill(i);
+                if (next >= 7 && i != 2) return false;
+                packed |= next << (4 * i);
+            }
+            skillLoadout = packed;
+            return true;
+        }
+
+        bool ValidSkills => (uint)skillLoadout < 4096 && Skill(0) < 7 && Skill(1) < 7 &&
+            KnowsSkill(Skill(2)) && Skill(0) != Skill(1) && Skill(0) != Skill(2) && Skill(1) != Skill(2);
+
         public int stage;
         public int forgeRank;
         // Extended story: five revitalized inland bosses & permanent shop relics.
@@ -211,7 +235,7 @@ namespace Cinderport
             (index == 0 || index == 1) && (stage == index + Kiln || stage >= Complete) &&
             !(index == 1 && NeedsLens);
 
-        public bool Valid => stage >= Commission && stage <= Legend &&
+        public bool Valid => ValidSkills && stage >= Commission && stage <= Legend &&
                              forgeRank >= 0 && forgeRank <= MaxRank &&
                              vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
                              staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&

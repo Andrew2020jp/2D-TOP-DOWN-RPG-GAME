@@ -48,6 +48,7 @@ namespace Cinderport
         internal static void HitEnemy(Vector2 pos, int damage, HitKind kind)
         {
             if (damage <= 0) return;
+            if (PlayerController.Instance) PlayerController.Instance.Charge(4);
             bool critical = kind == HitKind.Critical;
             var color = critical ? new Color(1f, .82f, .19f) :
                 kind == HitKind.Frost ? new Color(.58f, .93f, 1f) : new Color(1f, .97f, .88f);

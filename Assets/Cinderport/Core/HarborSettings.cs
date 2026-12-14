@@ -9,7 +9,7 @@ namespace Cinderport
     {
         const string Prefix = "Cinderport.settings.";
         public static readonly string[] Labels =
-            { "Move up", "Move down", "Move left", "Move right", "Roll", "Heal", "Lightning", "Shield", "Interact", "Quick swap", "Armory", "Guard", "Map" };
+            { "Move up", "Move down", "Move left", "Move right", "Roll", "Skill 1", "Skill 2", "Skill 3", "Interact", "Quick swap", "Armory", "Guard", "Map" };
         static readonly Key[] Defaults = { Key.W, Key.S, Key.A, Key.D, Key.Space, Key.Q, Key.E, Key.R, Key.F, Key.X, Key.I, Key.V, Key.M };
         static readonly List<PlayerControls> Actors = new List<PlayerControls>();
         static readonly Key[] Keys = (Key[])Defaults.Clone();
@@ -29,6 +29,8 @@ namespace Cinderport
         // The character shortcut gives way to any remapped action.
         public static bool CanShortcut => Array.IndexOf(Keys, Key.C) < 0;
         public static bool LevelShortcut => CanShortcut && Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame;
+        public static bool HasSkillKey => Array.IndexOf(Keys, Key.K) < 0;
+        public static bool SkillShortcut => HasSkillKey && Keyboard.current != null && Keyboard.current.kKey.wasPressedThisFrame;
         public static bool HasBagKey => Array.IndexOf(Keys, Key.B) < 0;
         public static bool BagShortcut => HasBagKey && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame;
         public static bool HasBuffKey => Array.IndexOf(Keys, Key.G) < 0;

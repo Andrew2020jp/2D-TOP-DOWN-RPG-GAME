@@ -89,10 +89,35 @@ class Checks
         Armory();
         Mail();
         Aftermath();
+        SkillLoadout();
         Companions();
         ChapterCaps();
         WalkDirections();
         Console.WriteLine("PASS " + checks + " checks across movement, leveling, story, resources, districts, requests, mail, armory, aftermath, companions, caps and rewards.");
+    }
+
+    static void SkillLoadout()
+    {
+        var p = new HarborProgress { journey = true };
+        Assert(p.Skill(0)==0 && p.Skill(1)==1 && p.Skill(2)==2);
+        Assert(!p.EquipSkill(2,7) && !p.EquipSkill(2,8));
+        p.stage = HarborProgress.Shrine;
+        Assert(p.EquipSkill(2,7) && !p.EquipSkill(2,8));
+        Assert(!p.EquipSkill(0,7) && !p.EquipSkill(2,0) && p.Skill(2)==7);
+        p.stage = HarborProgress.Collect;
+        Assert(p.EquipSkill(2,8) && p.EquipSkill(0,1) && p.Skill(1)==0);
+        Assert(!p.EquipSkill(-1,0) && !p.EquipSkill(1,9));
+        var free = new HarborProgress();
+        for (int i=0;i<9;i++)
+        for (int j=0;j<3;j++)
+        {
+            var test = free.Copy();
+            bool allowed = i<7 || j==2;
+            Assert(test.EquipSkill(j,i)==allowed && test.Valid);
+            Assert(!allowed || test.Skill(j)==i);
+        }
+        foreach (int bad in new[]{-1,0x111,0x901,0x17,0x1234})
+            Assert(!new HarborProgress {skillLoadout=bad}.Valid);
     }
 
     static void Companions()

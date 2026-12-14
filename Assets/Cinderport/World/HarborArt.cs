@@ -70,6 +70,9 @@ namespace Cinderport
         // The two distinct pupils and the narrow bridge between them on Rusk's face.
         internal static Sprite OpenEyes => Slice("Hillfolk",12,new RectInt(894,512,42,9),1,.5f);
 
+        public static Sprite SkillIcon(int id) =>
+            Slice("SkillAtlas", id, new RectInt(id % 3 * 418, id / 3 * 418, 418, 418), 1, .5f);
+
         public static Sprite Full(string name)
         {
             var tex = Sheet(name);

@@ -17,11 +17,10 @@ public class SkillCooldownUI : MonoBehaviour
     private static readonly Color Mint = new Color32(121, 229, 207, 255);
     private static readonly Color Gold = new Color32(255, 204, 110, 255);
     private static readonly Color Quiet = new Color32(124, 134, 158, 255);
-    private static readonly Color Tile = new Color(.98f, .98f, .82f);
     private static readonly string[] Numbers = { "1", "2", "3", "4", "5" };
     internal static string PadHint(int id) => id==4 ? HarborSettings.FifthHint : PadHints[id];
     private static readonly string[] PadHints = { "Up", "Right", "Down", "Left", "LT", "Y", "RB", "LB" };
-    private static readonly string[] SkillNames = { "Heal", "Lightning", "Shield" };
+    private RectTransform fury;
     private static SkillCooldownUI instance;
     private sealed class Cell
     {
@@ -73,7 +72,7 @@ public class SkillCooldownUI : MonoBehaviour
         {
             float x = (i - (Cells-1)*.5f)*Step + (i == 0 ? -Gap : i >= 4 ? Gap : 0);
             var slot = Box(bar, "Slot " + (i+1), x, 0, 70, 88);
-            Draw(slot, "Tile", 0, 10, 56, 56, Tile, box);
+            Draw(slot, "Tile", 0, 10, 56, 56, Ink, box);
             Draw(slot, "Icon", 0, 10, 40, 40, Color.white).preserveAspect = true;
             Draw(slot, "Outline", 0, 10, 64, 64, Mint, outline);
             var cap = Draw(slot, "Binding", 0, -32, 32, 18, Ink);
@@ -109,7 +108,12 @@ public class SkillCooldownUI : MonoBehaviour
         sound = gameObject.AddComponent<AudioSource>();
         sound.playOnAwake = false;
         tick = BossArt.Synth("blip");
+        Draw(bar, "Deck shadow",0,-2,476,86,new Color(.025f,.045f,.1f,.82f)).transform.SetAsFirstSibling();
+        foreach (int sign in new[]{-1,1})
+            Draw(bar,"Divider",sign*(sign<0?158:84),6,2,60,new Color(.78f,.58f,.32f,.65f));
         for (int i = 0; i < Cells; i++) cells[i] = BindCell(i);
+        fury = Draw(cells[3].root, "Fury", -24, 36, 48, 4, Gold).rectTransform;
+        fury.pivot = new Vector2(0,.5f);
         tipPlate = Draw(bar, "Detail", 0, 64, 390, 28, new Color(.045f,.07f,.16f,.94f));
         Draw(tipPlate.transform, "Edge", -193, 0, 4, 28, Gold);
         tooltip = Text(tipPlate.transform, "", 0, 0, 369, 25, 16);
@@ -126,6 +130,9 @@ public class SkillCooldownUI : MonoBehaviour
         c.outline = c.root.Find("Outline").GetComponent<Image>();
         c.keycap = c.root.Find("Binding").GetComponent<Image>();
         c.label = c.keycap.GetComponentInChildren<TMP_Text>(true);
+        c.backing.sprite = null;
+        c.icon.rectTransform.sizeDelta = index == 0 ? new Vector2(44,44) : new Vector2(49,49);
+        Draw(c.root, "Rim", 0, 10, 60, 60, new Color32(106,132,164,255)).transform.SetAsFirstSibling();
         c.cover = Draw(c.root, "Recovery", 0, 10, 56, 56, new Color(.03f,.05f,.14f,.75f), c.backing.sprite);
         c.cover.transform.SetSiblingIndex(c.outline.transform.GetSiblingIndex());
         c.cover.type = Image.Type.Filled;
@@ -134,7 +141,7 @@ public class SkillCooldownUI : MonoBehaviour
         c.cover.fillAmount = 0;
         c.track = Draw(c.root, "Time left", -24, -14, 48, 3, Mint);
         c.track.rectTransform.pivot = new Vector2(0, .5f);
-        if (index >= 4)
+        if (index > 0)
         {
             var clock = Draw(c.root, "Seconds", -18, 30, 25, 18, Ink);
             clock.gameObject.SetActive(false);
@@ -143,7 +150,7 @@ public class SkillCooldownUI : MonoBehaviour
             c.cover.color = new Color(.03f, .05f, .14f, .32f);
         }
         else c.timer = Text(c.root, "", 0, 10, 38, 32, 22);
-        if (index == 0 || index >= 4)
+        if (index == 0 || index >= 3)
         {
             var plate = Draw(c.root, "Amount", 19, -9, 29, 18, Ink);
             c.badge = Text(plate.transform, "", 0, 0, 27, 18, 15);
@@ -246,10 +253,29 @@ public class SkillCooldownUI : MonoBehaviour
         {
             int index = Weapons + i;
             SetLabel(cells[index], HarborSettings.UsingPad ? PadHints[ActiveInventory.SlotCount + i] : HarborSettings.KeyName(i+5));
-            bool empty = i == 0 ? !Stamina.Instance || Stamina.Instance.CurrentStamina < Stamina.HealCost :
-                game.Mana < (i == 1 ? HeroGrowth.LightningCost : HeroGrowth.ShieldCost);
-            DrawState(index, i == 2 && PlayerHealth.Instance.IsShieldActive, index == hover, empty,
-                player.SkillProgress(i), player.SkillRemaining(i), since);
+            int id = player.SkillAt(i);
+            var entry = HarborSkills.All[id];
+            if (cells[index].kind != id)
+            {
+                cells[index].kind = id;
+                cells[index].icon.sprite = HarborArt.SkillIcon(id);
+                tipIndex = -1;
+            }
+            bool empty = id >= 7 ? player.Fury < 100 : entry.stamina ?
+                !Stamina.Instance || Stamina.Instance.CurrentStamina < entry.cost : game.Mana < entry.cost;
+            DrawState(index, id == 2 && PlayerHealth.Instance.IsShieldActive || id >= 7 && !empty, index == hover, empty,
+                player.SkillProgress(id), player.SkillRemaining(id), since);
+            if (i == 2)
+            {
+                fury.gameObject.SetActive(id >= 7);
+                cells[index].badge.transform.parent.gameObject.SetActive(id >= 7);
+                if (id >= 7)
+                {
+                    cells[index].badge.color = Gold;
+                    CountBadge(cells[index], player.Fury, "");
+                    fury.sizeDelta = new Vector2(.48f * player.Fury, 4);
+                }
+            }
         }
 
         int nextTip = hover >= 0 ? hover : since < 1.25f ? 0 : -1;
@@ -282,8 +308,8 @@ public class SkillCooldownUI : MonoBehaviour
         var cell = cells[index];
         cell.outline.enabled = hover || equipped;
         cell.outline.color = equipped ? Mint : Cream;
-        cell.backing.color = empty ? Quiet : hover ? Color.white : Tile;
-        cell.icon.color = empty ? Quiet : index == Weapons+2 ? new Color(.54f,.91f,1f) : Color.white;
+        cell.backing.color = hover ? new Color32(55,82,118,255) : Ink;
+        cell.icon.color = empty ? Quiet : Color.white;
         cell.keycap.color = equipped ? Mint : hover ? Gold : Ink;
         cell.label.color = equipped || hover ? Ink : Cream;
         float size = equipped ? 1.04f : 1;
@@ -296,7 +322,7 @@ public class SkillCooldownUI : MonoBehaviour
         if (cell.seconds != seconds)
         {
             cell.seconds = seconds;
-            if (index >= 4) cell.timer.transform.parent.gameObject.SetActive(seconds > 0);
+            if (index > 0) cell.timer.transform.parent.gameObject.SetActive(seconds > 0);
             else cell.icon.enabled = seconds == 0;
             cell.timer.text = seconds > 0 ? seconds.ToString() : "";
         }
@@ -316,9 +342,10 @@ public class SkillCooldownUI : MonoBehaviour
             return item.name + "   /   " + (index == 4 ? item.effect :
                 item.shortTag + (HarborSettings.HasCycleKey ? "   /   T or right-click to cycle" : "   /   Right-click to cycle"));
         }
-        int skill = index - Weapons;
-        string cost = skill == 0 ? "24 STA" : (skill == 1 ? HeroGrowth.LightningCost : HeroGrowth.ShieldCost) + " MP";
-        return SkillNames[skill] + "    /    " + cost + "    /    " + PlayerController.Instance.SkillDuration(skill).ToString("0.##") + " s";
+        int id = PlayerController.Instance.SkillAt(index - Weapons);
+        var skill = HarborSkills.All[id];
+        return skill.name + "   /   " + skill.Cost + "   /   " + PlayerController.Instance.SkillDuration(id).ToString("0.##") + " s" +
+            (HarborSettings.HasSkillKey ? "   /   K  Skills" : "");
     }
 
     private static RectTransform Box(Transform parent, string name, float x, float y, float w, float h)

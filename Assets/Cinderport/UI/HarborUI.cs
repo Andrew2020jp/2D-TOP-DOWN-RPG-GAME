@@ -9,7 +9,7 @@ namespace Cinderport
 {
     public sealed partial class HarborUI : MonoBehaviour
     {
-        enum Page { None, Main, Play, Pause, Equipment, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Music, Pack, Waylight, Shop }
+        enum Page { None, Main, Play, Pause, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Music, Pack, Waylight, Shop }
         Page page;
         internal bool IsPlaying => page == Page.Play;
         HarborGame game => HarborGame.Instance;
@@ -72,6 +72,7 @@ namespace Cinderport
                 if(HarborSettings.Atlas) { OpenAtlas(Play); return; }
                 if(journal) { Journal(); return; }
                 if(level) { LevelUp(Play); return; }
+                if(HarborSettings.SkillShortcut) { SkillBook(Play); return; }
                 if(HarborSettings.Equipment) { Equipment(Play); return; }
                 if(HarborSettings.BagShortcut) { Pack(Play); return; }
                 if(HarborSettings.CycleShortcut) { game.CycleBuff(); return; }
@@ -90,6 +91,7 @@ namespace Cinderport
             if(page==Page.Settings && Listen(escape || (pad!=null && pad.buttonEast.wasPressedThisFrame))) return;
             if(escape || (journal && page==Page.Journal) || (level && page==Page.Level) ||
                (page==Page.Equipment && HarborSettings.Equipment) ||
+               (page==Page.Skills && HarborSettings.SkillShortcut) ||
                (page==Page.Map && HarborSettings.Atlas) ||
                (page==Page.Pack && HarborSettings.BagShortcut) ||
                (page!=Page.Dialog && pad!=null && pad.buttonEast.wasPressedThisFrame))
