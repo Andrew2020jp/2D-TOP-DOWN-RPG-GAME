@@ -9,8 +9,8 @@ using UnityEngine.UI;
 [DefaultExecutionOrder(50)]
 public class SkillCooldownUI : MonoBehaviour
 {
-    private const int Weapons = ActiveInventory.SlotCount;
-    private const int Cells = Weapons + 3;
+    private const int Weapons = 1;
+    private const int Cells = 6;
     private const float Step = 74, Gap = 20;
     private static readonly Color Ink = new Color32(16, 21, 45, 255);
     private static readonly Color Cream = new Color32(255, 240, 205, 255);
@@ -27,8 +27,8 @@ public class SkillCooldownUI : MonoBehaviour
     {
         internal RectTransform root;
         internal Image backing, icon, cover, outline, keycap, track;
-        internal TMP_Text label, timer;
-        internal int seconds, cost;
+        internal TMP_Text label, timer, badge;
+        internal int seconds, count = -1, kind = -1;
         internal string key, swap;
     }
 
@@ -64,14 +64,14 @@ public class SkillCooldownUI : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280, 720);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-        bar = Box(canvas.transform, "Loadout", 0, 54, Cells * Step + Gap, 92);
+        bar = Box(canvas.transform, "Loadout", 0, 54, Cells * Step + 2 * Gap, 92);
         bar.anchorMin = bar.anchorMax = new Vector2(.5f, 0);
         var box = Resources.Load<Sprite>("SkillIcons/slot_box");
         var outline = Resources.Load<Sprite>("SkillIcons/slot_outline");
         string[] iconNames = { "SkillIcons/icon_heal", "SkillIcons/icon_lightning", "SkillIcons/icon_shield" };
         for (int i = 0; i < Cells; i++)
         {
-            float x = (i - (Cells-1)*.5f)*Step + (i < Weapons ? -Gap : Gap)*.5f;
+            float x = (i - (Cells-1)*.5f)*Step + (i == 0 ? -Gap : i >= 4 ? Gap : 0);
             var slot = Box(bar, "Slot " + (i+1), x, 0, 70, 88);
             Draw(slot, "Tile", 0, 10, 56, 56, Tile, box);
             Draw(slot, "Icon", 0, 10, 40, 40, Color.white).preserveAspect = true;
@@ -134,32 +134,51 @@ public class SkillCooldownUI : MonoBehaviour
         c.cover.fillAmount = 0;
         c.track = Draw(c.root, "Time left", -24, -14, 48, 3, Mint);
         c.track.rectTransform.pivot = new Vector2(0, .5f);
-        c.timer = Text(c.root, "", 0, 10, 38, 32, 22);
+        if (index >= 4)
+        {
+            var clock = Draw(c.root, "Seconds", -18, 30, 25, 18, Ink);
+            clock.gameObject.SetActive(false);
+            c.timer = Text(clock.transform, "", 0, 0, 24, 18, 15);
+            c.timer.color = Gold;
+            c.cover.color = new Color(.03f, .05f, .14f, .32f);
+        }
+        else c.timer = Text(c.root, "", 0, 10, 38, 32, 22);
+        if (index == 0 || index >= 4)
+        {
+            var plate = Draw(c.root, "Amount", 19, -9, 29, 18, Ink);
+            c.badge = Text(plate.transform, "", 0, 0, 27, 18, 15);
+        }
         return c;
     }
 
-    private void Layout(ActiveInventory inventory)
+    void CountBadge(Cell cell, int count, string prefix)
     {
-        owner = inventory;
-        revision = inventory.Revision;
-        int count = inventory.Count + 3;
-        if (count != Cells) bar.sizeDelta = new Vector2(count * Step + Gap, 92);
-        int position = 0;
-        for (int i=0; i<Cells; i++)
+        if (cell.count == count) return;
+        cell.count = count;
+        cell.badge.text = prefix + count;
+    }
+
+    void Item(HarborGame game, int index, int kind, int hover, float since)
+    {
+        var cell = cells[index];
+        if (cell.kind != kind)
         {
-            var cell = cells[i];
-            bool visible = i >= Weapons || inventory.Info(i);
-            cell.root.gameObject.SetActive(visible);
-            if (!visible) continue;
-            if (i < Weapons)
-            {
-                cell.icon.sprite = inventory.Icon(i);
-                cell.cost = inventory.Info(i).Cost;
-            }
-            float x = (position++ - (count-1)*.5f)*Step + (i < Weapons ? -Gap : Gap)*.5f;
-            if (count != Cells) cell.root.anchoredPosition = new Vector2(x, 0);
+            cell.kind = kind;
+            cell.icon.sprite = HarborArt.Supply(HarborMarket.Items[kind].icon);
+            tipIndex = -1;
         }
-        selected = tipIndex = -1;
+        int count = game.Bag.Count(kind);
+        CountBadge(cell, count, "x");
+        bool drink = index == 4;
+        string key = drink ? (HarborSettings.HasDrinkKey ? "H" : "Use") :
+            (HarborSettings.HasBuffKey ? "G" : "Use");
+        SetLabel(cell, HarborSettings.UsingPad ? HarborMarket.Items[kind].shortTag : key,
+            !drink && HarborSettings.HasCycleKey && !HarborSettings.UsingPad ? "T" : null);
+        float left = drink ? game.DrinkCooldownLeft : kind == HarborMarket.Whetstone ? game.AttackBuffLeft :
+            kind == HarborMarket.Ward ? game.GuardBuffLeft : game.SpeedBuffLeft;
+        float duration = drink ? HarborMarket.DrinkCooldown : kind == HarborMarket.Draught ?
+            HarborMarket.SpeedBuffDuration : kind == HarborMarket.Ward ? HarborMarket.GuardBuffDuration : HarborMarket.AttackBuffDuration;
+        DrawState(index, !drink && left > 0, hover == index, count == 0, left / duration, left, since);
     }
 
     private void Update()
@@ -172,7 +191,13 @@ public class SkillCooldownUI : MonoBehaviour
             game && !game.Busy && !game.InMenu && Time.timeScale > 0;
         if (bar.gameObject.activeSelf != show) bar.gameObject.SetActive(show);
         if (!show) { tipIndex = -1; changeTime = -10f; return; }
-        if (owner != inventory || revision != inventory.Revision) Layout(inventory);
+        if (owner != inventory || revision != inventory.Revision)
+        {
+            owner = inventory;
+            revision = inventory.Revision;
+            selected = tipIndex = -1;
+        }
+        if (!inventory.Info(inventory.SelectedSlot)) return;
         int hover = -1;
         if (!HarborGame.Blocked && !HarborSettings.UsingPad && PointerOverBar)
         {
@@ -184,9 +209,12 @@ public class SkillCooldownUI : MonoBehaviour
                 hover = i;
                 break;
             }
+            if (hover == 5 && Input.GetMouseButtonDown(1)) game.CycleBuff();
             if (hover >= 0 && Input.GetMouseButtonDown(0))
             {
-                if (hover < Weapons) inventory.Equip(hover);
+                if (hover == 0) inventory.Cycle();
+                else if (hover == 4) game.TryQuickDrink();
+                else if (hover == 5) game.UseQuickBuff();
                 else player.UseSkill(hover - Weapons);
             }
         }
@@ -204,26 +232,27 @@ public class SkillCooldownUI : MonoBehaviour
         string swap = canSwap ? (HarborSettings.UsingPad ? "RS" : HarborSettings.KeyName(9)) : null;
         float since = Time.time - changeTime;
         int gold = EconomyManager.Instance ? EconomyManager.Instance.CurrentGold : 0;
-        for (int i=0; i<Weapons; i++)
-        {
-            var info = inventory.Info(i);
-            if (!info) continue;
-            float remaining = active.Remaining(info, out float duration);
-            SetLabel(cells[i], HarborSettings.UsingPad ? PadHint(i) : Numbers[i], i == previous ? swap : null);
-            DrawState(i, i == selected, hover == i, gold < cells[i].cost,
-                duration > 0 ? remaining / duration : 0, remaining, since);
-        }
+        var info = inventory.Info(selected);
+        cells[0].icon.sprite = inventory.Icon(selected);
+        CountBadge(cells[0], info.Rank, "+");
+        float remaining = active.Remaining(info, out float duration);
+        SetLabel(cells[0], HarborSettings.UsingPad ? PadHint(selected) : Numbers[selected], swap);
+        bool tired = !Stamina.Instance || Stamina.Instance.CurrentStamina < info.Energy;
+        DrawState(0, true, hover == 0, tired || gold < info.Cost || game.Mana < info.Mana,
+            duration > 0 ? remaining / duration : 0, remaining, since);
+        Item(game, 4, game.QuickDrink, hover, since);
+        Item(game, 5, game.QuickBuff, hover, since);
         for (int i=0; i<3; i++)
         {
             int index = Weapons + i;
-            SetLabel(cells[index], HarborSettings.UsingPad ? PadHints[index] : HarborSettings.KeyName(i+5));
-            bool empty = i == 0 ? !Stamina.Instance || Stamina.Instance.CurrentStamina == 0 :
+            SetLabel(cells[index], HarborSettings.UsingPad ? PadHints[ActiveInventory.SlotCount + i] : HarborSettings.KeyName(i+5));
+            bool empty = i == 0 ? !Stamina.Instance || Stamina.Instance.CurrentStamina < Stamina.HealCost :
                 game.Mana < (i == 1 ? HeroGrowth.LightningCost : HeroGrowth.ShieldCost);
             DrawState(index, i == 2 && PlayerHealth.Instance.IsShieldActive, index == hover, empty,
                 player.SkillProgress(i), player.SkillRemaining(i), since);
         }
 
-        int nextTip = hover >= 0 ? hover : since < 1.25f ? selected : -1;
+        int nextTip = hover >= 0 ? hover : since < 1.25f ? 0 : -1;
         if (tipIndex != nextTip)
         {
             tipIndex = nextTip;
@@ -267,7 +296,8 @@ public class SkillCooldownUI : MonoBehaviour
         if (cell.seconds != seconds)
         {
             cell.seconds = seconds;
-            cell.icon.enabled = seconds == 0;
+            if (index >= 4) cell.timer.transform.parent.gameObject.SetActive(seconds > 0);
+            else cell.icon.enabled = seconds == 0;
             cell.timer.text = seconds > 0 ? seconds.ToString() : "";
         }
     }
@@ -276,12 +306,18 @@ public class SkillCooldownUI : MonoBehaviour
     {
         if (index < Weapons)
         {
-            var info = owner.Info(index);
-            return info.Title + "    /    " + info.Damage + " DMG    /    " + info.Cooldown.ToString("0.##") + " s"
-                + (info.Cost > 0 ? "    /    " + info.Cost + " gold per shot" : "");
+            var info = owner.Info(selected);
+            return info.Title + " +" + info.Rank + "   /   " + info.Damage + " DMG   /   " + info.Energy + " STA"
+                + (info.Mana > 0 ? " + " + info.Mana + " MP" : info.Cost > 0 ? " + 1 G" : "") + "   /   Click to cycle";
+        }
+        if (index >= 4)
+        {
+            var item = HarborMarket.Items[cells[index].kind];
+            return item.name + "   /   " + (index == 4 ? item.effect :
+                item.shortTag + (HarborSettings.HasCycleKey ? "   /   T or right-click to cycle" : "   /   Right-click to cycle"));
         }
         int skill = index - Weapons;
-        string cost = skill == 0 ? "1 STA" : (skill == 1 ? HeroGrowth.LightningCost : HeroGrowth.ShieldCost) + " MP";
+        string cost = skill == 0 ? "24 STA" : (skill == 1 ? HeroGrowth.LightningCost : HeroGrowth.ShieldCost) + " MP";
         return SkillNames[skill] + "    /    " + cost + "    /    " + PlayerController.Instance.SkillDuration(skill).ToString("0.##") + " s";
     }
 

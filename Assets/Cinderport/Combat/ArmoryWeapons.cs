@@ -148,7 +148,7 @@ namespace Cinderport
         {
             Vector2 dir = Aim;
             Sound("whoosh", .46f, 1.22f);
-            float reach = weaponInfo.weaponRange;
+            float reach = weaponInfo.Reach;
             Strike(Center, reach, dir, HitKind.Thrust, 10f, weaponInfo.Damage);
             float tip = InlandCombat.WallDistance(Center, dir, reach, transform.root);
             Pose(dir, .55f, 0, .14f);
@@ -170,7 +170,7 @@ namespace Cinderport
             BossArt.Burst(InlandCombat.FxRoot, Center + dir * .75f, new Color(1,.76f,.32f), new Color(.7f,.72f,.76f),
                 10, 2.2f, 5.5f, .05f, .12f, .24f, 0, .08f, true, 12);
             for (int i = -2; i <= 2; i++)
-                ArmoryProjectile.Launch(HitKind.Spark, Center, Turn(dir, i * 8.5f), weaponInfo);
+                ArmoryProjectile.Launch(HitKind.Spark, Center, Turn(dir, i * (weaponInfo.Rank >= 5 ? 6f : 8.5f)), weaponInfo);
         }
     }
 
@@ -187,6 +187,7 @@ namespace Cinderport
                 ready ? 8f : 2.5f, weaponInfo.Damage * (ready ? 2 : 1));
             if (hit) chain = (chain + 1) % 3;
             bool critical = ready && hit;
+            if (critical && Stamina.Instance) Stamina.Instance.RefreshStamina(weaponInfo.Rank >= 5 ? 8 : 4);
             side = -side;
             Sound(critical ? "chime" : "whoosh", critical ? .54f : .34f, critical ? 1.35f : 1.75f);
             Pose(dir, .31f, 38f * side, .095f);
@@ -209,7 +210,7 @@ namespace Cinderport
             yield return new WaitForSeconds(.13f);
             if (!InlandCombat.CanAct || (HeroDefense.Instance && HeroDefense.Instance.HoldsAttacks)) yield break;
             Vector2 impact = InlandCombat.Sweep(Center, Center + dir * 1.08f, .1f, transform.root);
-            float radius = weaponInfo.weaponRange;
+            float radius = weaponInfo.Reach;
             Pose(dir, .34f, 0, .2f);
             Sound("boom", .57f, .79f);
             InlandCombat.Shake();
@@ -258,7 +259,7 @@ namespace Cinderport
         HitKind kind;
         float rangeLeft, radius, speed, age, acquireAt, trailAt;
         int damage;
-        bool returning;
+        bool returning, awakened;
         Collider2D focus;
 
         internal static void Launch(HitKind kind, Vector2 origin, Vector2 direction, WeaponInfo info)
@@ -273,8 +274,9 @@ namespace Cinderport
             p.dir = direction;
             p.kind = kind;
             p.damage = info.Damage;
+            p.awakened = info.Rank >= 5;
             p.rangeLeft = info.weaponRange;
-            p.speed = blade ? 16.5f : ice ? 12.5f : 19f;
+            p.speed = blade ? 16.5f : ice ? (p.awakened ? 15.625f : 12.5f) : 19f;
             p.radius = blade ? .34f : ice ? .17f : .095f;
             if (blade) p.struck = new HashSet<Component>();
         }
@@ -372,10 +374,14 @@ namespace Cinderport
             if (blade && !returning)
             {
                 returning = true;
-                speed = 21;
+                speed = awakened ? 31.5f : 21f;
                 struck.Clear();
             }
-            else Destroy(gameObject);
+            else
+            {
+                if (returning && Stamina.Instance) Stamina.Instance.RefreshStamina(8);
+                Destroy(gameObject);
+            }
         }
     }
 }

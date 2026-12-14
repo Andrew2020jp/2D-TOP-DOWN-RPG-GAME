@@ -152,7 +152,9 @@ namespace Cinderport
                 game.Spare(1)>=2,42);
             ActionButton(frame,"Boatyard trade   /   1 wood + 1 ore = +5 G",250,-122,440,
                 ()=>Pack(close,PackBrew+1,game.UseSupplies(2)),false,42);
-            Panel(frame,0,-170,960,2,Edge);
+            Panel(frame,0,-155,960,2,Edge);
+            for(int i=0;i<HarborArmory.Materials.Length;i++)
+                Label(frame,HarborArmory.Materials[i]+"  x"+bag.forgeStock[i],(i-2.5f)*158,-178,155,26,16,Mint,TextAnchor.MiddleCenter,true);
 
             Label(frame,"Keepsakes",-430,-228,130,50,20,Gold,TextAnchor.MiddleLeft,true);
             for(int i=0;i<4;i++)
@@ -162,8 +164,8 @@ namespace Cinderport
                 var img=Panel(frame,-310+i*76,-228,62,62,have?Color.white:Hex(0x6884a6,.36f),HarborArt.Supply(kind));
                 img.preserveAspect=true;
             }
-            Label(frame,HarborSettings.UsingPad || !HarborSettings.HasDrinkKey ? "Use tonics and elixirs from this page." :
-                "Press H in the field to quick-drink a tonic or elixir.",110,-228,300,50,16,Grey);
+            Label(frame,HarborSettings.UsingPad || !HarborSettings.HasDrinkKey || !HarborSettings.HasBuffKey || !HarborSettings.HasCycleKey ?
+                "Use any supply from this page." : "H   Drink     /     G   Use buff\nT   Cycle buffs",110,-228,300,50,16,Grey);
             ActionButton(frame,"Back",385,-228,210,close,true,48);
             Select(selected);
         }

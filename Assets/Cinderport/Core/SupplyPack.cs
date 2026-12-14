@@ -29,6 +29,16 @@ namespace Cinderport
         }
         const int AllNodes = int.MaxValue >> (31 - Nodes);
 
+        public int[] forgeStock = new int[HarborArmory.MaterialCount];
+        public int quickBuff; // zero-based offset from Whetstone
+        public int AddMaterial(int id, int count)
+        {
+            if ((uint)id >= HarborArmory.Materials.Length || count <= 0) return 0;
+            int added = Math.Min(count, Limit - forgeStock[id]);
+            forgeStock[id] += added;
+            return added;
+        }
+
         public int wood, herbs, ore, tonics;
         public int elixirs, whetstones, wards, draughts;
         // Seconds left until node i can be gathered again. Zero means ready.
@@ -103,6 +113,7 @@ namespace Cinderport
             Ensure();
             return new SupplyPack
             {
+                forgeStock = (int[])forgeStock.Clone(), quickBuff = quickBuff,
                 wood = wood, herbs = herbs, ore = ore, tonics = tonics,
                 elixirs = elixirs, whetstones = whetstones, wards = wards, draughts = draughts,
                 regrow = (float[])regrow.Clone(), gathered = gathered
@@ -113,6 +124,8 @@ namespace Cinderport
         {
             get
             {
+                if (forgeStock == null || forgeStock.Length != HarborArmory.MaterialCount || (uint)quickBuff > 2) return false;
+                foreach (int value in forgeStock) if ((uint)value > Limit) return false;
                 if (wood < 0 || herbs < 0 || ore < 0 || tonics < 0 ||
                     elixirs < 0 || whetstones < 0 || wards < 0 || draughts < 0) return false;
                 if (wood > Limit || herbs > Limit || ore > Limit || tonics > Limit ||

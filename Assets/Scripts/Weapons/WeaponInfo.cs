@@ -10,18 +10,23 @@ public class WeaponInfo : ScriptableObject
     public float weaponRange;
 
     // Use the same values in the equipment screen, attacks and hit detection.
+    public int Id => HarborArmory.IdByName(name);
+    public int Rank => HarborGame.Instance ? HarborGame.Instance.Armory.RefineLevel(Id) : 0;
+    public int Energy => HarborArmory.Energy(Id, Rank);
+    public int Mana => HarborArmory.Mana(Id);
     public int Damage
     {
         get
         {
-            int rank = HarborGame.Instance ? HarborGame.Instance.Armory.RefineLevel(HarborArmory.IdByName(name)) : 0;
-            int value = weaponDamage + rank;
+            int rank = Rank;
+            int value = weaponDamage + rank + (rank >= 5 && Id == HarborArmory.GoldGun ? 2 : 0);
             return PlayerStatManager.Instance ? Mathf.RoundToInt(PlayerStatManager.Instance.GetAdjustedDamage(value))
                 : value + HarborGame.HarborBonus;
         }
     }
-    public float Cooldown => PlayerStatManager.Instance
-        ? PlayerStatManager.Instance.GetAdjustedCooldown(weaponCooldown) : Mathf.Max(.1f, weaponCooldown);
+    public float Reach => weaponRange * (Rank >= 5 && (Id == HarborArmory.Spear || Id == HarborArmory.KilnHammer) ? 1.25f : 1f);
+    public float Cooldown => Mathf.Max(.1f, (Rank >= 5 && Id >= 0 && Id < HarborArmory.GoldGun ? .85f : 1f) * (PlayerStatManager.Instance
+        ? PlayerStatManager.Instance.GetAdjustedCooldown(weaponCooldown) : weaponCooldown));
     public string Title
     {
         get

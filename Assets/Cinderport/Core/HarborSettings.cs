@@ -31,6 +31,10 @@ namespace Cinderport
         public static bool LevelShortcut => CanShortcut && Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame;
         public static bool HasBagKey => Array.IndexOf(Keys, Key.B) < 0;
         public static bool BagShortcut => HasBagKey && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame;
+        public static bool HasBuffKey => Array.IndexOf(Keys, Key.G) < 0;
+        public static bool BuffShortcut => HasBuffKey && Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame;
+        public static bool HasCycleKey => Array.IndexOf(Keys, Key.T) < 0;
+        public static bool CycleShortcut => HasCycleKey && Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame;
         public static bool HasDrinkKey => Array.IndexOf(Keys, Key.H) < 0;
         public static bool DrinkShortcut => HasDrinkKey && Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame;
         public static bool QuickSwap => Keyboard.current != null && Keyboard.current[Keys[9]].wasPressedThisFrame;
@@ -49,11 +53,11 @@ namespace Cinderport
         public static bool GuardHeld =>
             (Keyboard.current != null && Keyboard.current[Keys[11]].isPressed) ||
             (PadGuard != null && PadGuard.isPressed) ||
-            (GuardMouse != null && GuardMouse.isPressed && (!RightAttack || !SkillCooldownUI.PointerOverBar));
+            (GuardMouse != null && GuardMouse.isPressed && !SkillCooldownUI.PointerOverBar);
         public static bool GuardPressed =>
             (Keyboard.current != null && Keyboard.current[Keys[11]].wasPressedThisFrame) ||
             (PadGuard != null && PadGuard.wasPressedThisFrame) ||
-            (GuardMouse != null && GuardMouse.wasPressedThisFrame && (!RightAttack || !SkillCooldownUI.PointerOverBar));
+            (GuardMouse != null && GuardMouse.wasPressedThisFrame && !SkillCooldownUI.PointerOverBar);
         public static string GuardHint => UsingPad ? PadGuardHint : RightAttack ? "LMB" : "RMB";
         public static string AttackHint => UsingPad ? "RT" : RightAttack ? "RMB" : "LMB";
         public static string RollHint => UsingPad ? "A" : KeyName(4);

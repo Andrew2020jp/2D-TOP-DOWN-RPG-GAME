@@ -11,11 +11,12 @@ namespace Cinderport
         public const int MaxVitalityRelics = 3, MaxStaminaRelics = 2;
         public const int InlandBossCount = 5;
         // Chapter 1 progression caps leave room for Chapters 2-8 without breaking older high-level saves.
-        public const int Chapter1LevelCap = 15, Chapter1StatCap = 3, Chapter1RefineCap = 2;
+        public const int Chapter1LevelCap = 15, Chapter1StatCap = 3, Chapter1RefineCap = HarborArmory.ChapterOneMax;
         public int Chapter => 1;
         public int LevelCap => Chapter1LevelCap;
         public int StatCap => Chapter1StatCap;
-        public int RefineCap => !journey || stage >= Legend ? HarborArmory.MaxRefine : Chapter1RefineCap;
+        public int RefineCap => !journey || stage >= Legend ? Chapter1RefineCap :
+            stage < Shrine ? 2 : stage < Collect ? 3 : InlandCount < 3 ? 4 : Chapter1RefineCap;
         public int stage;
         public int forgeRank;
         // Extended story: five revitalized inland bosses & permanent shop relics.

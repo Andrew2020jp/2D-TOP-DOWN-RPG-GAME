@@ -96,6 +96,9 @@ public class EnemyHealth : MonoBehaviour
                 {
                     HarborGame.AwardExperience(boss ? 60 : 12);
                     if (TryGetComponent<IEnemyHooks>(out var hooks)) hooks.OnKilled();
+                    var game = HarborGame.Instance;
+                    if (game && (boss || hooks != null || GetComponent<EnemyAI>()))
+                        game.CollectForgeLoot(game.FieldMaterial(name), boss);
                     if (boss) HarborGame.OriginalBossDefeated();
                 }
             }

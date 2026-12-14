@@ -204,8 +204,23 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             return;
         }
         var weapon = (IWeapon)CurrentActiveWeapon;
+        var info = weapon.GetWeaponInfo();
+        var stamina = Stamina.Instance;
+        int energy = info.Energy;
+        // Validate every resource before charging any of them. A multi-hit cast pays once.
+        bool tired = energy > 0 && (!stamina || stamina.CurrentStamina < energy);
+        int mana = info.Mana;
+        if (tired || (mana > 0 && !HarborGame.SpendMana(mana)))
+        {
+            CancelAttack();
+            if (tired && HarborGame.Instance)
+                HarborGame.Instance.Notify("Need " + energy + " stamina.");
+            Present(defense);
+            return;
+        }
+        if (energy > 0) stamina.Spend(energy);
         drawUntil = Time.time + 2.35f;
-        active.cooldown = weapon.GetWeaponInfo().Cooldown;
+        active.cooldown = info.Cooldown;
         active.readyAt = Time.time + active.cooldown;
         ReleasePose();
         weapon.Attack();

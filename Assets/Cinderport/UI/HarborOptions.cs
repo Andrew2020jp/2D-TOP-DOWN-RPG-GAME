@@ -75,7 +75,7 @@ namespace Cinderport
                     int id=i;
                     float x=(id%2)*350-332, y=105-(id/2)*39;
                     string caption=HarborSettings.Labels[id];
-                    if(id==4 || id==5) caption+="  (1 STA)";
+                    if(id==4 || id==5) caption+="  (24 STA)";
                     if(id==6) caption+="  ("+HeroGrowth.LightningCost+" MP)";
                     if(id==7) caption+="  ("+HeroGrowth.ShieldCost+" MP)";
                     Label(frame,caption,x+67,y,134,40,17,Cream,TextAnchor.MiddleLeft).enableWordWrapping=false;

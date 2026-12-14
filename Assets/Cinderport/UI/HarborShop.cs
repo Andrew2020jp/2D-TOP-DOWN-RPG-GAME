@@ -103,7 +103,7 @@ namespace Cinderport
                 Deal("All weapons (+1 ATK)   /   " + (tempered ? "MAX" : p.Price + " G"), -225, 440,
                     () => game.Progress.forgeRank, () => game.Service(1));
                 bool max = p.staminaRelics >= HarborProgress.MaxStaminaRelics;
-                Deal("Windrunner Charm (+1 Stamina)   /   " + (max ? "MAX" : p.StaminaPrice + " G"), 225, 440,
+                Deal("Windrunner Charm (+15 Stamina)   /   " + (max ? "MAX" : p.StaminaPrice + " G"), 225, 440,
                     () => game.Progress.staminaRelics, () => game.BuyRelic(1));
             }
             else

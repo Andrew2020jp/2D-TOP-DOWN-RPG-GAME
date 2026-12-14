@@ -204,19 +204,24 @@ namespace Cinderport
             Require(rows.Length == 1 && rows[0].isActiveAndEnabled && rows[0].gameObject == inventory.gameObject,
                 "one bar per inventory");
             var row = inventory.transform.Find("Loadout");
-            Require(row && row.gameObject.activeInHierarchy && row.childCount == 8, "visible equipment row");
+            Require(row && row.gameObject.activeInHierarchy && row.childCount == 6, "visible equipment row");
             Require(Find<InventorySlot>().Length == ActiveInventory.SlotCount, "stale equipment slots");
             float right = float.NegativeInfinity;
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < ActiveInventory.SlotCount; i++)
+            {
+                var source = i == 0 ? row.Find("Slot 1") : inventory.transform.Find("Reserve/Slot " + (i+1));
+                Require(source && (i == 0 || !source.gameObject.activeInHierarchy) &&
+                    source.GetComponent<InventorySlot>().GetWeaponInfo() && source.Find("Icon").GetComponent<Image>().sprite,
+                    "missing weapon source " + i);
+            }
+            for (int i = 0; i < 6; i++)
             {
                 var cell = (RectTransform)row.Find("Slot " + (i + 1));
                 Require(cell && cell.anchoredPosition.y == 0 && cell.anchoredPosition.x + cell.rect.xMin >= right,
                     "misaligned cell " + (i + 1));
                 right = cell.anchoredPosition.x + cell.rect.xMax;
-                Require(cell.Find("Icon").GetComponent<Image>().sprite &&
+                Require((i >= 4 || cell.Find("Icon").GetComponent<Image>().sprite) &&
                     cell.Find("Binding").GetComponentInChildren<TMPro.TMP_Text>(true), "icon or key missing");
-                if (i < ActiveInventory.SlotCount)
-                    Require(cell.GetComponent<InventorySlot>().GetWeaponInfo(), "empty equipment slot");
             }
         }
     }

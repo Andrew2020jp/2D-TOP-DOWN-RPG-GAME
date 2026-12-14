@@ -37,7 +37,8 @@ namespace Cinderport
             return true;
         }
         public int HealthBonus => 2 * Rank(Stat.Health);
-        public int StaminaBonus => Rank(Stat.Stamina);
+        public const int StartStamina = 100, StaminaPerRank = 15, MaxBaseStamina = 175;
+        public int StaminaBonus => Rank(Stat.Stamina) * StaminaPerRank;
         public int MaxMana => 30 + 10 * Rank(Stat.Magic);
         public float Regen => 3f + .5f * Rank(Stat.Magic);
         public int AttackBonus => Rank(Stat.Attack);

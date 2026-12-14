@@ -11,7 +11,7 @@ namespace Cinderport
         static readonly string[] StatNames = { "HP", "Stamina", "Magic", "Attack", "Defense", "Focus" };
         static readonly string[] Benefits = {
             "Raise maximum HP and heal 2 HP.",
-            "Gain one extra roll or heal charge.",
+            "Raise maximum stamina by 15.",
             "More MP and faster mana recovery.",
             "Increase weapon and lightning damage.",
             "Reduce damage over successive hits.",
@@ -253,13 +253,10 @@ namespace Cinderport
                 int a = Mathf.CeilToInt(game.AttackBuffLeft);
                 int g = Mathf.CeilToInt(game.GuardBuffLeft);
                 int s = Mathf.CeilToInt(game.SpeedBuffLeft);
-                int drinks = game.Bag.tonics + game.Bag.elixirs;
                 string line = "";
                 if (a > 0) line += "ATK+3 " + a + "s";
                 if (g > 0) line += (line.Length > 0 ? "  " : "") + "WARD " + g + "s";
                 if (s > 0) line += (line.Length > 0 ? "  " : "") + "HASTE " + s + "s";
-                if (drinks > 0 && HarborSettings.HasDrinkKey && !HarborSettings.UsingPad)
-                    line += (line.Length > 0 ? "  |  " : "") + "[H] Drink x" + drinks;
                 bool show = line.Length > 0;
                 if (buffStrip.activeSelf != show) buffStrip.SetActive(show);
                 if (show && line != shownBuffs)

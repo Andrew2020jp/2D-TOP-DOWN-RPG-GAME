@@ -7,24 +7,68 @@ namespace Cinderport
     {
         public const int Sword = 0, Staff = 1, Bow = 2, BroadSword = 3, GoldGun = 4;
         public const int Spear = 5, Scattergun = 6, TwinDaggers = 7, KilnHammer = 8, TideBoomerang = 9, FrostGrimoire = 10;
-        public const int SlotCount = 5, LegacyCount = 5, WeaponCount = 11, MaxRefine = 3;
+        public const int SlotCount = 5, LegacyCount = 5, WeaponCount = 11, MaxRefine = 10, ChapterOneMax = 5;
+        public const int Gel = 0, Spirit = 1, Chitin = 2, Spark = 3, Shard = 4, Core = 5;
+        // IDs 6–13 are reserved for four later pairs of regional materials.
+        public const int MaterialCount = 14;
+        public static readonly string[] Materials = { "Slime gel", "Ectoplasm", "Chitin", "Spark", "Cinder shard", "Boss core" };
+        public static readonly string[] Sources = {
+            "Slime gel: hunt slimes in Sunken Grove.",
+            "Ectoplasm: hunt ghosts or defeat the Tide Oracle.",
+            "Chitin: hunt in Waystone Hall or defeat the Brood Weaver.",
+            "Spark: hunt in Briar Hollow or defeat the Kiln Warden.",
+            "Cinder shards: defeat heralds or challenge a boss.",
+            "Boss cores: defeat any boss. Rematches count."
+        };
+        static readonly int[] Exertion = { 11, 8, 12, 24, 6, 15, 20, 7, 30, 18, 10 };
+
+        public static int Energy(int id, int rank)
+        {
+            if ((uint)id >= WeaponCount) return 0;
+            int cost = Exertion[id];
+            return rank < 3 ? cost : (cost * 9 + 5) / 10;
+        }
+
+        public static int Mana(int id) => id == Staff ? 3 : id == FrostGrimoire ? 4 : 0;
+
+        public static string Milestone(int id, int rank)
+        {
+            if (rank == 3) return "+1 damage. Stamina cost falls to " + Energy(id, rank) + ".";
+            if (rank != 5) return "+1 damage.";
+            switch (id)
+            {
+                case GoldGun: return "Awaken: +2 extra damage per shot.";
+                case KilnHammer: return "Awaken: 25% wider shockwave.";
+                case TideBoomerang: return "Awaken: 50% faster return.";
+                case Spear: return "Awaken: 25% longer thrust.";
+                case Scattergun: return "Awaken: tighter spread.";
+                case TwinDaggers: return "Awaken: critical hits restore 8 STA.";
+                case FrostGrimoire: return "Awaken: 25% faster shards.";
+                default: return "Awaken: 15% shorter cooldown.";
+            }
+        }
         public const int LegacyMask = (1 << LegacyCount) - 1, AllMask = (1 << WeaponCount) - 1;
 
         public readonly struct Recipe
         {
-            public readonly int gold, wood, herbs, ore;
+            public readonly int gold, wood, herbs, ore, material, units, shards, cores;
 
-            public Recipe(int gold, int wood, int herbs, int ore)
+            public Recipe(int gold, int wood, int herbs, int ore, int material = 0, int units = 0, int shards = 0, int cores = 0)
             {
                 this.gold = gold;
                 this.wood = wood;
                 this.herbs = herbs;
                 this.ore = ore;
+                this.material = material;
+                this.units = units;
+                this.shards = shards;
+                this.cores = cores;
             }
 
             public bool Affordable(int money, SupplyPack bag, HarborProgress quest) =>
                 gold > 0 && money >= gold && bag != null && quest != null &&
-                quest.Spare(bag, 0) >= wood && quest.Spare(bag, 1) >= herbs && quest.Spare(bag, 2) >= ore;
+                quest.Spare(bag, 0) >= wood && quest.Spare(bag, 1) >= herbs && quest.Spare(bag, 2) >= ore &&
+                bag.forgeStock[material] >= units && bag.forgeStock[Shard] >= shards && bag.forgeStock[Core] >= cores;
         }
 
         public readonly struct Entry
@@ -52,7 +96,7 @@ namespace Cinderport
 
         public static readonly Entry[] Catalog = {
             new Entry("Sword", "Sword", "MELEE", "Quick cuts at close range.", 1.8f),
-            new Entry("Staff", "Staff", "MAGIC", "A piercing beam. Costs no MP.", 8),
+            new Entry("Staff", "Staff", "MAGIC", "A piercing beam that cuts through foes.", 8),
             new Entry("Bow", "Bow", "RANGED", "Loose an arrow without spending ammo.", 12),
             new Entry("BroadSword", "Broadsword", "HEAVY", "A heavy cleave with a wide arc.", 2.4f),
             new Entry("GoldGun", "Gold Gun", "RAPID", "Rapid fire. Each shot costs 1 gold.", 20),
@@ -60,11 +104,11 @@ namespace Cinderport
                 3.1f, 3, .56f, new Recipe(10, 2, 0, 1), "Forge at Bram's smithy in Cinderport."),
             new Entry("FlintlockScattergun", "Flintlock Scattergun", "SPREAD", "Five sparks fan out. No gold cost.",
                 8.5f, 2, 1.08f, new Recipe(24, 2, 0, 3), "Open 3 salvage chests or forge at Bram's."),
-            new Entry("TwinDaggers", "Twin Daggers", "CRITICAL", "Every third connecting slash deals double damage.",
+            new Entry("TwinDaggers", "Twin Daggers", "CRITICAL", "Every third hit deals double damage and restores 4 STA.",
                 1.75f, 1, .26f, new Recipe(20, 0, 2, 2), "Defeat any inland boss to unlock."),
             new Entry("KilnHammer", "Kiln Hammer", "STUN", "Wind up a shockwave that stuns ordinary foes for 0.9 s.",
                 2.5f, 6, 1.15f, new Recipe(32, 3, 0, 4), "Defeat the Kiln Warden to unlock."),
-            new Entry("TideBoomerang", "Tide Boomerang", "RETURN", "Cuts through foes once on each leg of its flight.",
+            new Entry("TideBoomerang", "Tide Boomerang", "RETURN", "Hits each way. Catch it to recover 8 STA.",
                 9.5f, 3, 1.12f, new Recipe(28, 0, 3, 3), "Defeat the Tide Oracle to unlock."),
             new Entry("FrostGrimoire", "Frost Grimoire", "FROST", "Twin seeking shards slow ordinary foes by 45% for 2.5 s.",
                 11, 2, .8f, new Recipe(30, 0, 4, 2), "Recover 3 inland relics to unlock.")
@@ -85,9 +129,18 @@ namespace Cinderport
             }
         }
 
-        internal static readonly Recipe[] Refinements = {
-            new Recipe(12, 1, 0, 1), new Recipe(20, 0, 2, 2), new Recipe(32, 2, 2, 3)
-        };
+        internal static Recipe Refinement(int id, int next)
+        {
+            bool arcane = id == Staff || id == FrostGrimoire || id == TideBoomerang;
+            bool ranged = id == Bow || id == Scattergun || id == GoldGun || id == TwinDaggers;
+            int part = arcane ? Spirit : ranged ? (next % 2 == 0 ? Gel : Spark) : Chitin;
+            int grade = (next + 1) / 2;
+            int wood = arcane ? 0 : grade;
+            int herbs = arcane ? grade + 1 : 0;
+            int ore = arcane ? grade : next;
+            return new Recipe(8 + 4 * next + 2 * next * (next - 1), wood, herbs, ore,
+                part, next - 1, Math.Max(0, next - 2), next == 5 ? 1 : 0);
+        }
 
         public static int IdByName(string name)
         {
@@ -164,8 +217,8 @@ namespace Cinderport
             if ((uint)id >= HarborArmory.WeaponCount) return default;
             if (!IsUnlocked(id)) return HarborArmory.CanForge(id, quest) ? HarborArmory.Catalog[id].forge : default;
             int rank = refine[id];
-            int cap = quest != null ? quest.RefineCap : HarborArmory.MaxRefine;
-            return rank < cap && rank < HarborArmory.MaxRefine ? HarborArmory.Refinements[rank] : default;
+            int cap = quest != null ? quest.RefineCap : HarborArmory.ChapterOneMax;
+            return rank < cap && rank < HarborArmory.ChapterOneMax ? HarborArmory.Refinement(id, rank + 1) : default;
         }
 
         // The caller supplies the rank seen at confirmation (-1 for a locked weapon).
@@ -179,6 +232,9 @@ namespace Cinderport
             if (price.wood > 0) bag.Take(0, price.wood);
             if (price.herbs > 0) bag.Take(1, price.herbs);
             if (price.ore > 0) bag.Take(2, price.ore);
+            bag.forgeStock[price.material] -= price.units;
+            bag.forgeStock[HarborArmory.Shard] -= price.shards;
+            bag.forgeStock[HarborArmory.Core] -= price.cores;
             spent = price.gold;
             if (expectedRank < 0) unlocked |= 1 << id;
             else refine[id]++;

@@ -74,6 +74,8 @@ namespace Cinderport
                 if(level) { LevelUp(Play); return; }
                 if(HarborSettings.Equipment) { Equipment(Play); return; }
                 if(HarborSettings.BagShortcut) { Pack(Play); return; }
+                if(HarborSettings.CycleShortcut) { game.CycleBuff(); return; }
+                if(HarborSettings.BuffShortcut) { game.UseQuickBuff(); return; }
                 if(HarborSettings.DrinkShortcut) { game.TryQuickDrink(); return; }
                 if(game.World && HarborSettings.Interact)
                 {
@@ -320,7 +322,8 @@ namespace Cinderport
             Label(card,index==0?"Kiln Warden defeated":"Tide Oracle defeated",0,106,550,70,35,Gold,TextAnchor.MiddleCenter,true);
             string reward = gold == 0 ? "Rematch" : "+" + gold + " gold";
             if (xp > 0) reward += "    /    +" + xp + " XP";
-            Label(card,reward+"    /    Game saved",0,42,554,44,23,Mint);
+            Label(card,reward+"    /    Game saved",0,59,554,34,22,Mint);
+            Label(card,"Forge drops    /    Boss core + Cinder shards",0,27,554,26,17,Gold);
             Label(card,game.Progress.NeedsLens ? "The lens is cracked. Take the ferry to Bell Ruins." : HarborLore.Objective(game.Progress.stage),0,-14,565,58,20,Cream);
             if (gear != null) Label(card,"Unlocked   /   "+gear,0,-62,560,29,19,Gold,TextAnchor.MiddleCenter,true);
             ActionButton(card,"Return to Cinderport",0,-115,330,go,true);

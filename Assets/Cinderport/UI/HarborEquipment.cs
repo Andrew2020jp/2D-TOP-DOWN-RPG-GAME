@@ -69,12 +69,19 @@ namespace Cinderport
             return rim;
         }
 
-        static string PriceLine(HarborArmory.Recipe price)
+        string PriceLine(HarborArmory.Recipe price)
         {
             string text = price.gold + " G";
             if (price.wood > 0) text += "   " + price.wood + " wood";
             if (price.herbs > 0) text += "   " + price.herbs + " herbs";
             if (price.ore > 0) text += "   " + price.ore + " ore";
+            void Part(int id, int need)
+            {
+                if (need > 0) text += "   " + HarborArmory.Materials[id] + " " + game.Bag.forgeStock[id] + "/" + need;
+            }
+            Part(price.material, price.units);
+            Part(HarborArmory.Shard, price.shards);
+            Part(HarborArmory.Core, price.cores);
             return text;
         }
 
@@ -160,11 +167,24 @@ namespace Cinderport
             int hits = preview == HarborArmory.Scattergun ? 5 : preview == HarborArmory.FrostGrimoire ? 2 : 1;
             Stat(-110, "DAMAGE", info ? info.Damage + (hits == 1 ? "" : " x " + hits) : "-");
             Stat(0, "COOLDOWN", info ? info.Cooldown.ToString("0.##") + " s" : "-");
-            Stat(110, "RANGE", entry.range.ToString("0.#") + " m");
-            Label(details, entry.trait, 0, -23, 326, 55, 17, Cream);
+            Stat(110, "RANGE", (info && info.Reach > 0 ? info.Reach : entry.range).ToString("0.#") + " m");
+            string spend = HarborArmory.Energy(preview, rank) + " STA" +
+                (HarborArmory.Mana(preview) > 0 ? " + " + HarborArmory.Mana(preview) + " MP" : "");
+            Label(details, spend + (rank >= 5 ? "   /   AWAKENED" : ""), 0, -6, 326, 22, 16, Gold, TextAnchor.MiddleCenter, true);
+            Label(details, rank >= 5 ? HarborArmory.Milestone(preview, rank) : entry.trait, 0, -36, 326, 40, 16, Cream);
             string hint = !owned ? entry.unlockHint : existing < 0 ? "In collection. Choose a slot on the left." :
                 existing == target ? "Already in slot " + (target+1) + "." :
                 "Swap slots " + (existing+1) + " and " + (target+1) + ".";
+            if (smith && owned && price.gold > 0)
+            {
+                if (game.Bag.forgeStock[price.material] < price.units)
+                    hint = HarborArmory.Sources[price.material];
+                else if (game.Bag.forgeStock[HarborArmory.Shard] < price.shards)
+                    hint = HarborArmory.Sources[HarborArmory.Shard];
+                else if (game.Bag.forgeStock[HarborArmory.Core] < price.cores)
+                    hint = HarborArmory.Sources[HarborArmory.Core];
+                else hint = HarborArmory.Milestone(preview, rank+1);
+            }
             Label(details, hint, 0, -77, 328, 52, 17, owned ? Mint : Gold);
             if (owned && info)
             {
@@ -192,7 +212,7 @@ namespace Cinderport
                 {
                     void Again(string note) => Equipment(close, true, target, preview, note);
                     if (!enough) { Again("Short on supplies. Recipe   /   " + cost); return; }
-                    Confirm(verb + "   /   " + entry.title, cost + (owned ? "\n+1 damage for this weapon only." : ""),
+                    Confirm(verb + "   /   " + entry.title, cost + (owned ? "\n" + HarborArmory.Milestone(preview, rank+1) : ""),
                         verb, () => {
                             bool done = game.CraftEquipment(preview, owned ? rank : -1);
                             if (done) PlayChime();
@@ -203,8 +223,10 @@ namespace Cinderport
             else
             {
                 string help = smith ? (!owned ? entry.unlockHint :
-                    rank < HarborArmory.MaxRefine ? "Refined to Chapter " + game.Progress.Chapter + " cap (+" + rank + "). Finish Chapter 1 for +" + HarborArmory.MaxRefine + "." :
-                    "Fully refined. Choose another weapon to work on.") :
+                    rank >= HarborArmory.ChapterOneMax ? "Awakened   /   Chapter 1 maximum reached." :
+                    game.Progress.RefineCap == 2 ? "Defeat the Kiln Warden to unlock +3 and lower stamina costs." :
+                    game.Progress.RefineCap == 3 ? "Defeat the Tide Oracle to unlock +4." :
+                    "Recover 3 inland relics to unlock +5 awakening.") :
                     (HarborSettings.UsingPad ? "LB / RB" : "1 - 5") + "  select a slot. Choose a weapon, then confirm on the right.";
                 Label(panel, message ?? help, -130, -264, 820, 52, 18, message != null ? Mint : Grey, TextAnchor.MiddleLeft);
             }

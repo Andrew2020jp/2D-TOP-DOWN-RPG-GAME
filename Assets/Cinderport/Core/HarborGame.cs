@@ -102,6 +102,26 @@ namespace Cinderport
             return true;
         }
 
+        internal int FieldMaterial(string enemy)
+        {
+            if (enemy.Contains("Ghost")) return HarborArmory.Spirit;
+            if (SceneName == HarborPlaces.BellRuins || SceneName == HarborPlaces.WaystoneHall) return HarborArmory.Chitin;
+            if (SceneName == HarborPlaces.BriarHollow || SceneName == HarborPlaces.BriarKeep) return HarborArmory.Spark;
+            return enemy.Contains("Slime") || enemy.Contains("Enemie1") ? HarborArmory.Gel : HarborArmory.Chitin;
+        }
+
+        internal void CollectForgeLoot(int part, bool boss)
+        {
+            if (busy || inMenu) return;
+            int gained = Bag.AddMaterial(part, boss ? 3 : 1);
+            if (boss)
+            {
+                Bag.AddMaterial(HarborArmory.Core, 1);
+                Bag.AddMaterial(HarborArmory.Shard, 3);
+            }
+            else if (gained > 0) Notify("+1 " + HarborArmory.Materials[part]);
+        }
+
         public static void AwardExperience(int amount)
         {
             if (!Instance || Instance.busy || Instance.inMenu || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
@@ -129,7 +149,6 @@ namespace Cinderport
             if (Stamina.Instance)
             {
                 Stamina.Instance.ResetStamina();
-                Stamina.Instance.UpdateStaminaImages();
             }
             if (changed)
             {
@@ -167,13 +186,16 @@ namespace Cinderport
             if (bossId < 0 || bossId >= HarborMarket.InlandBosses.Length) return;
             var info = HarborMarket.InlandBosses[bossId];
             bool first = Progress.RecordInlandBoss(bossId);
+            int part = bossId == 0 || bossId == 3 ? HarborArmory.Gel :
+                bossId == 1 ? HarborArmory.Spirit : HarborArmory.Chitin;
+            CollectForgeLoot(part, true);
             if (first && EconomyManager.Instance) EconomyManager.Instance.AddGold(info.gold);
             int xp = Growth.Earn(first ? info.xp : 25);
             string reward = CollectEquipment();
             Save();
             if (first)
             {
-                string msg = info.relic + " recovered!   +" + info.gold + " G" +
+                string msg = info.relic + "  /  Boss core   +" + info.gold + " G" +
                     (xp > 0 ? "   +" + xp + " XP" : "") +
                     "   (" + Progress.InlandCount + " / " + HarborProgress.InlandBossCount + ")";
                 if (Progress.AllInlandCleared && Progress.stage == HarborProgress.Inland)
@@ -187,7 +209,7 @@ namespace Cinderport
                 }
                 else Notify(toastMsg);
             }
-            else Notify(info.title + " defeated again!" + (xp > 0 ? "   +" + xp + " XP" : ""));
+            else Notify(info.title + "  /  Boss core" + (xp > 0 ? "   +" + xp + " XP" : ""));
         }
 
         public static bool ClaimOriginalBossBuff(string bossId)
@@ -221,7 +243,7 @@ namespace Cinderport
                 var life = PlayerHealth.Instance;
                 life.RestoreLife(life.MaxLife, life.Life + 2, life.DefenseMultiplier);
             }
-            if (stat == HeroGrowth.Stat.Stamina && Stamina.Instance) Stamina.Instance.RefreshStamina();
+            if (stat == HeroGrowth.Stat.Stamina && Stamina.Instance) Stamina.Instance.RefreshStamina(HeroGrowth.StaminaPerRank);
             if (stat == HeroGrowth.Stat.Magic) Mana = Mathf.Min(Growth.MaxMana, Mana + 10);
             Save();
             return true;
@@ -537,7 +559,7 @@ namespace Cinderport
                 var life = PlayerHealth.Instance;
                 life.RestoreLife(life.MaxLife,life.MaxLife,life.DefenseMultiplier);
                 Mana = Growth.MaxMana;
-                if (Stamina.Instance) { Stamina.Instance.ResetStamina(); Stamina.Instance.UpdateStaminaImages(); }
+                if (Stamina.Instance) Stamina.Instance.ResetStamina();
                 Save();
                 return "HP, MP and stamina restored.  Progress saved.";
             }
@@ -548,6 +570,7 @@ namespace Cinderport
         {
             if (busy || !InArena || Area != boss+1 || !Progress.CanEnter(boss) || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
             int gold = Progress.Defeat(boss);
+            CollectForgeLoot(boss == 0 ? HarborArmory.Spark : HarborArmory.Spirit, true);
             if (gold > 0) EconomyManager.Instance.AddGold(gold);
             int xp = Growth.Earn(gold == 0 ? 40 : boss == 0 ? 90 : 120);
             string reward = CollectEquipment();
@@ -584,7 +607,7 @@ namespace Cinderport
             bool originalBoss = HarborPlaces.IsBoss(SceneName);
             var save = new HarborSave {
                 growth = Growth.Copy(), mana = Mathf.Clamp(Mana, 0, Growth.MaxMana),
-                energy = Stamina.Instance ? Stamina.Instance.CurrentStamina : 3,
+                energy = Stamina.Instance ? Stamina.Instance.CurrentStamina : HeroGrowth.StartStamina + Growth.StaminaBonus,
                 quest = Progress.Copy(), bag = Bag.Copy(), armory = Armory.Copy(),
                 // A boss encounter always resumes in town, never inside an active attack.
                 scene = InArena ? HarborWorld.Names[0] : originalBoss ? Checkpoint(life.TOWN_TEXT) : SceneName,
@@ -593,7 +616,7 @@ namespace Cinderport
                 position = Area==0 ? World.TownPosition : (Vector2)life.transform.position,
                 gold = EconomyManager.Instance ? EconomyManager.Instance.CurrentGold : 0,
                 life = life.Life, maxLife = life.MaxLife, defense = life.DefenseMultiplier,
-                stamina = Stamina.Instance ? Stamina.Instance.MaxStamina : 3,
+                stamina = Stamina.Instance ? Stamina.Instance.MaxStamina : HeroGrowth.StartStamina + Growth.StaminaBonus,
                 attack = stats ? stats.attackBuffFlat : 0, cooldown = stats ? stats.cooldownReduction : 0,
                 slot = ActiveInventory.Instance ? Mathf.Max(0, ActiveInventory.Instance.SelectedSlot) : 0,
                 previousSlot = ActiveInventory.Instance ? ActiveInventory.Instance.PreviousSlot : -1

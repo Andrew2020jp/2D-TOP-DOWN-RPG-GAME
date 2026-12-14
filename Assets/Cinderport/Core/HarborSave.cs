@@ -25,7 +25,7 @@ namespace Cinderport
 
         public void Write(string slot)
         {
-            version = 5;
+            version = 6;
             string old = PlayerPrefs.GetString(slot);
             if (Decode(old) != null) PlayerPrefs.SetString(slot + ".previous", old);
             PlayerPrefs.SetString(slot, JsonUtility.ToJson(this));
@@ -72,7 +72,19 @@ namespace Cinderport
                     if (data.quest != null) data.armory.SyncProgress(data.quest);
                     data.version = 5;
                 }
-                if (data.version == 5 && data.quest != null && data.quest.Valid &&
+                // Convert the old three-pip pool once, including permanent rewards.
+                if (data.version == 5 && data.growth != null && data.growth.Valid)
+                {
+                    int old = data.stamina;
+                    int ranks = data.growth.Rank(HeroGrowth.Stat.Stamina);
+                    if (old <= ranks || old > 100 || data.energy < 0 || data.energy > old) return null;
+                    data.stamina = Math.Min(HeroGrowth.MaxBaseStamina, HeroGrowth.StartStamina +
+                        Math.Max(0, old - ranks - 3) * HeroGrowth.StaminaPerRank) + data.growth.StaminaBonus;
+                    data.energy = Mathf.RoundToInt((float)data.energy * data.stamina / old);
+                    if (data.bag != null) data.bag.forgeStock = new int[HarborArmory.MaterialCount];
+                    data.version = 6;
+                }
+                if (data.version == 6 && data.quest != null && data.quest.Valid &&
                     data.growth != null && data.growth.Valid && data.bag != null && data.bag.Valid &&
                     data.armory != null && data.armory.Valid &&
                     data.mana >= 0 && data.mana <= data.growth.MaxMana &&
@@ -80,7 +92,8 @@ namespace Cinderport
                     data.maxLife > data.growth.HealthBonus && data.stamina > data.growth.StaminaBonus &&
                     !string.IsNullOrEmpty(data.scene) && data.scene != "Main Menu" &&
                     data.gold >= 0 && data.maxLife > 0 && data.life > 0 && data.life <= data.maxLife &&
-                    data.stamina >= 1 && data.stamina <= 100 && data.slot >= 0 && data.slot < ActiveInventory.SlotCount &&
+                    data.stamina - data.growth.StaminaBonus >= HeroGrowth.StartStamina &&
+                    data.stamina - data.growth.StaminaBonus <= HeroGrowth.MaxBaseStamina && data.slot >= 0 && data.slot < ActiveInventory.SlotCount &&
                     Mathf.Abs(data.position.x) < 10000 && Mathf.Abs(data.position.y) < 10000 &&
                     data.defense >= .1f && data.defense <= 1 && data.attack >= 0 && data.cooldown >= 0)
                     return data;

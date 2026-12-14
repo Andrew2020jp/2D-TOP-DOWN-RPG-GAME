@@ -42,12 +42,6 @@ public class resetfunction : MonoBehaviour
             Debug.Log("Gold UI has been updated.");
         }
 
-        if (Stamina.Instance != null)
-        {
-            Stamina.Instance.UpdateStaminaImages();
-            Debug.Log("Stamina UI has been updated.");
-        }
-
         // 找到玩家对象
         if (player == null)
             player = GameObject.FindWithTag("Player");

@@ -45,7 +45,7 @@ class Checks
             }
             Assert(reduced==total*build.GuardPercent/100);
         }
-        Assert(build.Maxed && build.Level==37 && build.HealthBonus==12 && build.StaminaBonus==6 && build.AttackBonus==6);
+        Assert(build.Maxed && build.Level==37 && build.HealthBonus==12 && build.StaminaBonus==90 && build.AttackBonus==6);
         Assert(build.MaxMana==90 && build.Regen==6f && build.CooldownScale==.64f && build.GuardPercent==36);
         Assert(build.Earn(200)==0 && !build.Train(Stat.Attack));
         var bad=build.Copy();
@@ -321,7 +321,11 @@ class Checks
             var weapon=a.Copy();
             var bag=new SupplyPack{wood=99,herbs=99,ore=99};
             var free=new HarborProgress();
-            for(int rank=weapon.IsUnlocked(id)?0:-1;rank<HarborArmory.MaxRefine;rank++)
+            for(int i=0;i<6;i++) Assert(bag.AddMaterial(i,100)==99);
+            int energy=new[]{11,8,12,24,6,15,20,7,30,18,10}[id];
+            Assert(HarborArmory.Energy(id,0)==energy && HarborArmory.Energy(id,3)<energy);
+            Assert(HarborArmory.Mana(id)==(id==1?3:id==10?4:0));
+            for(int rank=weapon.IsUnlocked(id)?0:-1;rank<HarborArmory.ChapterOneMax;rank++)
             {
                 var cost=weapon.Cost(id,free);
                 Assert(cost.Affordable(cost.gold,bag,free) && !cost.Affordable(cost.gold-1,bag,free));
@@ -329,10 +333,13 @@ class Checks
                 Assert(!weapon.TryCraft(id,rank,cost.gold-1,bag,free,out int spent)&&spent==0);
                 Assert(weapon.TryCraft(id,rank,cost.gold,bag,free,out spent)&&spent==cost.gold);
                 Assert(!weapon.TryCraft(id,rank,cost.gold,bag,free,out spent)&&spent==0);
+                Assert(saved.forgeStock[cost.material]-bag.forgeStock[cost.material]==cost.units);
+                Assert(saved.forgeStock[HarborArmory.Shard]-bag.forgeStock[HarborArmory.Shard]==cost.shards);
+                Assert(saved.forgeStock[HarborArmory.Core]-bag.forgeStock[HarborArmory.Core]==cost.cores);
                 Assert(saved.ore-bag.ore==cost.ore && saved.wood-bag.wood==cost.wood && saved.herbs-bag.herbs==cost.herbs);
                 Assert(weapon.Valid && weapon.IsUnlocked(id) && weapon.RefineLevel(id)==rank+1 && a.RefineLevel(id)==0);
             }
-            Assert(!weapon.TryCraft(id,HarborArmory.MaxRefine,9999,bag,free,out _));
+            Assert(!weapon.TryCraft(id,HarborArmory.ChapterOneMax,9999,bag,free,out _));
         }
         var reserved=new SupplyPack{wood=2,ore=2,herbs=1};
         Assert(!a.TryCraft(HarborArmory.Spear,-1,100,reserved,p,out _) && reserved.wood==2 && reserved.ore==2);
@@ -642,7 +649,7 @@ class Checks
         var legacyHigh = new HeroGrowth { ranks = new[] { 6, 6, 6, 6, 6, 6 } };
         Assert(legacyHigh.Valid && legacyHigh.Level == 37);
 
-        // Story boss/milestone weapons cannot be forged ahead of their unlock; refine caps at +2 before Legend.
+        // Story boss/milestone weapons cannot be forged ahead of their unlock; the smith opens upgrades in stages.
         var a = ArmoryData.Create(false);
         var bag = new SupplyPack { wood = 50, herbs = 50, ore = 50 };
         Assert(HarborArmory.CanForge(HarborArmory.Spear, p) && HarborArmory.CanForge(HarborArmory.Scattergun, p));
@@ -653,11 +660,23 @@ class Checks
             Assert(!a.TryCraft(locked, -1, 999, bag, p, out _));
         }
         Assert(a.TryCraft(HarborArmory.Sword, 0, 999, bag, p, out _));
+        Assert(!a.TryCraft(HarborArmory.Sword, 1, 999, bag, p, out _));
+        bag.AddMaterial(HarborArmory.Chitin, 10);
+        bag.AddMaterial(HarborArmory.Shard, 6);
         Assert(a.TryCraft(HarborArmory.Sword, 1, 999, bag, p, out _));
         Assert(!a.TryCraft(HarborArmory.Sword, 2, 999, bag, p, out _) && a.RefineLevel(HarborArmory.Sword) == 2);
+        p.stage = HarborProgress.Shrine;
+        Assert(p.RefineCap == 3 && a.TryCraft(0, 2, 999, bag, p, out _));
+        p.stage = HarborProgress.Collect;
+        Assert(p.RefineCap == 4 && a.TryCraft(0, 3, 999, bag, p, out _));
+        p.inlandBosses = 7;
+        Assert(p.RefineCap == 5 && !a.TryCraft(0, 4, 999, bag, p, out _));
+        Assert(bag.forgeStock[HarborArmory.Chitin] == 4 && bag.forgeStock[HarborArmory.Shard] == 3);
+        bag.AddMaterial(HarborArmory.Core, 1);
+        Assert(a.TryCraft(0, 4, 999, bag, p, out _) && a.RefineLevel(0) == 5);
+        Assert(!a.TryCraft(0, 5, 999, bag, p, out _) && bag.forgeStock[HarborArmory.Core] == 0);
         p.stage = HarborProgress.Legend;
         p.inlandBosses = (1 << HarborProgress.InlandBossCount) - 1;
-        Assert(p.RefineCap == HarborArmory.MaxRefine && a.TryCraft(HarborArmory.Sword, 2, 999, bag, p, out _) && a.RefineLevel(HarborArmory.Sword) == 3);
 
         // Potion pouch caps + shop stage unlock + old-save compatibility.
         Assert(SupplyPack.CarryCap(0) == 99 && SupplyPack.CarryCap(1) == 99 && SupplyPack.CarryCap(2) == 99);

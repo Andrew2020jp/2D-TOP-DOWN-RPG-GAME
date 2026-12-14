@@ -213,13 +213,31 @@ namespace Cinderport
             return msg;
         }
 
+        internal int QuickDrink => Bag.tonics > 0 || Bag.elixirs == 0 ? HarborMarket.Tonic : HarborMarket.Elixir;
+        internal int QuickBuff => HarborMarket.Whetstone + Bag.quickBuff;
+
+        internal void CycleBuff()
+        {
+            if (Blocked) return;
+            Bag.quickBuff = (Bag.quickBuff + 1) % 3;
+            Notify("Quick item   /   " + HarborMarket.Items[QuickBuff].name);
+        }
+
+        internal void UseQuickBuff()
+        {
+            if (Blocked) return;
+            if (QuickBuff == HarborMarket.Whetstone ? AttackBuffActive :
+                QuickBuff == HarborMarket.Ward ? GuardBuffActive : SpeedBuffActive)
+                Notify("Already active. Choose another buff.");
+            else Notify(UseConsumable(QuickBuff));
+        }
+
         internal bool TryQuickDrink()
         {
             var life = PlayerHealth.Instance;
             if (!life || life.isDead || Blocked) return false;
-            int pick = Bag.Count(HarborMarket.Tonic) > 0 ? HarborMarket.Tonic :
-                       Bag.Count(HarborMarket.Elixir) > 0 ? HarborMarket.Elixir : -1;
-            if (pick < 0)
+            int pick = QuickDrink;
+            if (Bag.Count(pick) == 0)
             {
                 Notify("No tonics or elixirs in pack. Visit a shop or brew with 2 herbs.");
                 return false;
@@ -277,7 +295,7 @@ namespace Cinderport
                 EconomyManager.Instance.SpendGold(cost);
                 if (Stamina.Instance) Stamina.Instance.IncreaseMaxStamina(1);
                 Save();
-                return "Windrunner Charm!   +1 Permanent Max Stamina";
+                return "Windrunner Charm!   +15 Permanent Max Stamina";
             }
             return "";
         }
@@ -305,8 +323,11 @@ namespace Cinderport
             if (busy || Area < 3 || !PlayerHealth.Instance || PlayerHealth.Instance.isDead ||
                 !Progress.ClearHerald(id)) return;
             int xp = Growth.Earn(12);
+            int part = Area == 3 ? HarborArmory.Chitin : HarborArmory.Spirit;
+            string drops = Bag.AddMaterial(part, 1) > 0 ? "+1 " + HarborArmory.Materials[part] + "   /   " : "";
+            if (Bag.AddMaterial(HarborArmory.Shard, 1) > 0) drops += "+1 Cinder shard   /   ";
             Save();
-            ui.Notify((xp > 0 ? "+" + xp + " XP   /   " : "") + Objective);
+            ui.Notify(drops + (xp > 0 ? "+" + xp + " XP   /   " : "") + Objective);
         }
     }
 }

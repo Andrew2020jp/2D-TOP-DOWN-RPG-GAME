@@ -201,14 +201,13 @@ namespace Cinderport
             if (!Alive || HarborGame.Blocked || rolling || Countering || Time.time < nextRollAt) return false;
             if (knockback && knockback.GettingKnockedBack) return false;
             var stamina = Stamina.Instance;
-            if (!stamina || stamina.CurrentStamina <= 0)
+            if (!stamina || !stamina.Spend(Stamina.RollCost))
             {
                 Tell("Out of stamina. It refills over time.", ref nextTiredNote, 8);
                 return false;
             }
             Vector2 dir = input.sqrMagnitude > .04f ? input.normalized : AimInput.GetAimDirection(transform.position);
             if (dir.sqrMagnitude < .0001f) dir = controller && controller.FacingLeft ? Vector2.left : Vector2.right;
-            stamina.UseStamina();
 
             rolling = true;
             if (HarborGame.Instance && HarborGame.Instance.Party)
@@ -334,12 +333,11 @@ namespace Cinderport
             if (!ready || !(guarding || HarborSettings.GuardHeld)) return damage;
 
             var stamina = Stamina.Instance;
-            if (!stamina || stamina.CurrentStamina <= 0)
+            if (!stamina || !stamina.Spend(Stamina.GuardCost))
             {
                 GuardBreak(source);
                 return damage;
             }
-            stamina.UseStamina();
             int absorbed = Mathf.Max(1, Mathf.CeilToInt(damage * GuardShare));
             int rest = Mathf.Max(0, damage - absorbed);
             blocked = true;
@@ -353,6 +351,7 @@ namespace Cinderport
         {
             float now = Time.time;
             perfectGuards++;
+            if (Stamina.Instance) Stamina.Instance.RefreshStamina(18);
             counterUntil = now + CounterWindow;
             safeUntil = now + PerfectSafe;
             // Consume this edge, but retain its time for the next press's lockout.
@@ -648,7 +647,7 @@ namespace Cinderport
                 float since = now - guardPressedAt;
                 bool closing = since <= PerfectWindow;
                 size = closing ? Mathf.Lerp(1.9f, 1.35f, since / PerfectWindow) : 1.35f;
-                bool tired = !Stamina.Instance || Stamina.Instance.CurrentStamina <= 0;
+                bool tired = !Stamina.Instance || Stamina.Instance.CurrentStamina < Stamina.GuardCost;
                 c = tired ? EmptyColor : GuardColor;
                 c.a = closing ? .65f : .42f;
             }

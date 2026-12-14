@@ -24,7 +24,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
     protected override void Awake()
     {
         base.Awake();
-        // The scene's Loadout is both the data source and the displayed row.
+        // The active icon is shared. Read all five defaults before it changes.
         // Hide it until gameplay starts, including on a duplicate scene canvas.
         var row = transform.Find("Loadout");
         if (row) row.gameObject.SetActive(false);
@@ -37,7 +37,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
         if (Instance != this) return;
         for (int i = 0; i < SlotCount; i++)
         {
-            var cell = row ? row.Find("Slot " + (i+1)) : i < transform.childCount ? transform.GetChild(i) : null;
+            var cell = row ? (i == 0 ? row.Find("Slot 1") : transform.Find("Reserve/Slot " + (i+1))) : i < transform.childCount ? transform.GetChild(i) : null;
             if (!cell) continue;
             var source = cell.GetComponentInChildren<InventorySlot>(true);
             if (!row) cell.gameObject.SetActive(false);
@@ -106,6 +106,8 @@ public class ActiveInventory : Singleton<ActiveInventory>
     }
 
     // The equipment menu can equip while paused. Gameplay inputs are gated separately.
+    internal void Cycle() => Equip(Step(SelectedSlot, 1));
+
     internal bool Equip(int index)
     {
         if (!CanEquip || !Info(index)) return false;
