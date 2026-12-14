@@ -6,6 +6,13 @@ namespace Cinderport
     {
         public const int Outpost = 9;
         public const int CrossingPortal = 69;
+        internal const int ThreadBell = 68;
+        CrossingBells crossingBells;
+        internal void RingThreadBell()
+        {
+            if (Nearby==ThreadBell && crossingBells && crossingBells.isActiveAndEnabled)
+                crossingBells.Ring();
+        }
 
         Vector2 outpostPoint;
         bool hasOutpost;
@@ -20,6 +27,13 @@ namespace Cinderport
             hasOutpost = false;
             hasCrossingPortal = false;
             if (area >= 0) return;
+
+            if (field==HarborPlaces.OldCrossing)
+            {
+                crossingBells=GetComponentInChildren<CrossingBells>();
+                if (crossingBells && crossingBells.isActiveAndEnabled)
+                    crossingBells.SetReply(HarborGame.Instance.Progress.Replied(4));
+            }
 
             foreach (var cp in FindObjectsOfType<CheckPoint>())
             {
@@ -73,6 +87,11 @@ namespace Cinderport
             {
                 float d = Vector2.Distance(player.position, outpostPoint);
                 if (d < best) { best = d; nearest = Outpost; }
+            }
+            if (crossingBells && crossingBells.isActiveAndEnabled)
+            {
+                float d=Vector2.Distance(player.position,crossingBells.Reach);
+                if (d<best && d<1.55f) { best=d; nearest=ThreadBell; }
             }
             if (hasCrossingPortal)
             {

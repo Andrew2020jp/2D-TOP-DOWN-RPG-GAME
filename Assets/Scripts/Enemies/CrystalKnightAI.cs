@@ -25,6 +25,7 @@ public class CrystalKnightAI : MonoBehaviour
     }
 
     private State state;
+    internal bool IsResting => state == State.Resting;
     private EnemyPathfinding enemyPathfinding;
     private float timer; // A general-purpose timer for states
 
@@ -39,7 +40,7 @@ public class CrystalKnightAI : MonoBehaviour
     private void Update()
     {
         // This is the "brain" that controls the knight's actions each frame
-        MovementStateControl();
+        if (Cinderport.InlandCombat.CanAct && enemyPathfinding) MovementStateControl();
     }
 
     private void MovementStateControl()
@@ -134,7 +135,7 @@ public class CrystalKnightAI : MonoBehaviour
         if (canAttack)
         {
             canAttack = false;
-            (enemyType as IEnemy).Attack();
+            if (enemyType is IEnemy pattern) pattern.Attack();
             StartCoroutine(AttackCooldownRoutine());
         }
     }

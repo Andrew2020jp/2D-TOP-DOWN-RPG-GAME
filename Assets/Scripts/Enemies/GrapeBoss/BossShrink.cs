@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 // Assumes you have your IEnemy interface defined somewhere
@@ -19,7 +20,10 @@ public class BossShrink : MonoBehaviour, IEnemy
     [Tooltip("The radius around the player where projectiles will randomly land.")]
     [SerializeField] private float spreadRadiusAroundPlayer = 5f;
 
-    private int shotsFired = 0;
+    private int shotsFired;
+    internal int TotalVolleys => Mathf.Max(1, shotsUntilDeath);
+    internal int VolleysLeft => Mathf.Max(0, TotalVolleys - shotsFired);
+    internal bool Finishing => shotsFired >= TotalVolleys && !defeated;
     private Vector3 initialScale;
     private SpriteRenderer spriteRenderer;
     private Flash flash; // --- NEW: Reference to the Flash script ---
@@ -37,8 +41,7 @@ public class BossShrink : MonoBehaviour, IEnemy
 
     public void Attack()
     {
-        if (defeated || PlayerController.Instance == null ||
-            (PlayerHealth.Instance != null && PlayerHealth.Instance.isDead)) return;
+        if (defeated || Finishing || !Cinderport.InlandCombat.CanAct || !PlayerController.Instance) return;
 
         FacePlayer();
         FireProjectileVolley();
@@ -68,13 +71,17 @@ public class BossShrink : MonoBehaviour, IEnemy
         defeated = true;
         if (PlayerHealth.Instance != null && !PlayerHealth.Instance.isDead)
         {
-            Cinderport.HarborGame.AwardExperience(60);
             var buffs = GetComponent<BossBuffs>();
             if (buffs != null) buffs.GrantBossBuffs();
             var cooldown = GetComponent<BossCD>();
             if (cooldown != null && !string.IsNullOrEmpty(cooldown.bossId) && FlagHolder.Instance != null)
                 FlagHolder.Instance.RecordBossDefeat(cooldown.bossId);
-            Cinderport.HarborGame.OriginalBossDefeated();
+            if (TryGetComponent<Cinderport.IBossEncounter>(out var encounter)) encounter.OnBossDefeated();
+            else
+            {
+                Cinderport.HarborGame.AwardExperience(60);
+                Cinderport.HarborGame.OriginalBossDefeated();
+            }
         }
         var audioCtrl = GetComponent<EnemyAudioController>();
         if (audioCtrl != null)
@@ -93,15 +100,26 @@ public class BossShrink : MonoBehaviour, IEnemy
             StartCoroutine(flash.FlashRoutine());
         }
 
-        if (shotsFired >= shotsUntilDeath)
+        if (Finishing)
         {
-            Defeat();
+            // Keep the exit closed until the final fruit has landed.
+            StartCoroutine(ResolveFinalVolley());
         }
         else
         {
-            float scaleMultiplier = 1.0f - ((float)shotsFired / shotsUntilDeath);
+            float scaleMultiplier = 1.0f - ((float)shotsFired / TotalVolleys);
             transform.localScale = initialScale * scaleMultiplier;
         }
+    }
+
+    private IEnumerator ResolveFinalVolley()
+    {
+        var fruit = projectilePrefab.GetComponent<GrapeBossProjectile>();
+        if (fruit) yield return new WaitForSeconds(fruit.FlightTime);
+        // Splatter remains live briefly after the fruit disappears.
+        yield return new WaitForSeconds(GrapeLandSplatter.HitWindow);
+        yield return new WaitForFixedUpdate();
+        if (Cinderport.InlandCombat.PlayerAlive) Defeat();
     }
 
     private void FireProjectileVolley()

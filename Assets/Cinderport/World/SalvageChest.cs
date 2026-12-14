@@ -87,7 +87,9 @@ namespace Cinderport
                 int xp = game.Growth.Earn(15);
                 BossArt.Burst(parent, at + Vector2.up * .37f, Color.yellow, Color.white,
                     10, .7f, 2, .035f, .08f, .54f, order: 5);
-                game.Notify("Salvage   /   +5 gold" + (xp > 0 ? "   /   +" + xp + " XP" : ""));
+                string gear = game.CollectEquipment();
+                game.Notify((gear == null ? "Salvage" : "Unlocked " + gear) +
+                    "   /   +5 gold" + (xp > 0 ? "   /   +" + xp + " XP" : ""));
             }
             game.Save();
         }

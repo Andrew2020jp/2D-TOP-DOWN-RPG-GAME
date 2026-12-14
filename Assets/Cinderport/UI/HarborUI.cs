@@ -11,6 +11,7 @@ namespace Cinderport
     {
         enum Page { None, Main, Play, Pause, Equipment, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Music, Pack, Waylight, Shop }
         Page page;
+        internal bool IsPlaying => page == Page.Play;
         HarborGame game => HarborGame.Instance;
         int changedAt, talkId, line;
         string[] lines;
@@ -103,6 +104,7 @@ namespace Cinderport
                 int selected=buttons.FindIndex(b=>b && b.gameObject==evt.currentSelectedGameObject);
                 if(selected>=0) focus=selected;
             }
+            if(page==Page.Equipment && ArmoryNavigation(pad)) return;
             bool previous = Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.LeftArrow);
             bool next = Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.RightArrow);
             if(pad!=null)
@@ -222,11 +224,11 @@ namespace Cinderport
             else if(bossName && game.ActiveInlandBoss != null)
             {
                 var ib = game.ActiveInlandBoss;
-                bool alive = !ib.IsDefeated && ib.Health > 0;
+                bool alive = !ib.IsDefeated;
                 bossName.transform.parent.gameObject.SetActive(alive);
                 if (alive)
                 {
-                    bossName.text = ib.Title + "     /     Phase " + ib.Phase + "     /     " + ib.Health + " HP";
+                    bossName.text = ib.Title + "     /     " + ib.Status;
                     bossMeter.sizeDelta = new Vector2(460f * ib.Health / Mathf.Max(1, ib.MaxHealth), 10f);
                     hint.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(ib.Hint));
                     hint.text = ib.Hint;
@@ -301,7 +303,7 @@ namespace Cinderport
             Select(1);
         }
 
-        internal void Won(int index,int gold,int xp)
+        internal void Won(int index,int gold,int xp,string gear = null)
         {
             Action go=()=>game.Travel(HarborWorld.Names[0]);
             Begin(Page.Victory,go);
@@ -311,7 +313,8 @@ namespace Cinderport
             if (xp > 0) reward += "    /    +" + xp + " XP";
             Label(card,reward+"    /    Game saved",0,42,554,44,23,Mint);
             Label(card,game.Progress.NeedsLens ? "The lens is cracked. Take the ferry to Bell Ruins." : HarborLore.Objective(game.Progress.stage),0,-14,565,58,20,Cream);
-            ActionButton(card,"Return to Cinderport",0,-105,330,go,true);
+            if (gear != null) Label(card,"Unlocked   /   "+gear,0,-62,560,29,19,Gold,TextAnchor.MiddleCenter,true);
+            ActionButton(card,"Return to Cinderport",0,-115,330,go,true);
             Select(0);
         }
     }

@@ -39,7 +39,9 @@ namespace Cinderport
                 tip="East to Pip. Stop at a signpost for return trips.";
             else if (game.Area>=3) tip=HarborSettings.GuardHint+"   Guard     /     "+HarborSettings.AttackHint+"   Attack";
             else if (p.NeedsLens && game.SceneName==HarborPeople.Ruins) tip="Through the west arch to Chapel Yard";
-            else if (game.SceneName==HarborPlaces.OldCrossing) tip="Head east to Spider Den, or rest at the ferry waylight.";
+            else if (game.SceneName==HarborPlaces.OldCrossing)
+                tip=p.Replied(4) ? "Linn's thread hangs just north of the ferry." :
+                    "Head east to Spider Den, or rest at the ferry waylight.";
             else if (p.stage==HarborProgress.Inland) tip="Inland relics " + p.InlandCount + " / 5   /   Rest & shop at watch outposts";
             else tip=HarborSettings.MapHint+"   Map     /     "+(HarborSettings.UsingPad?"Start   Menu":"Tab   Journal");
             var box=Panel(root,0,205,466,90,Hex(0x0b142b,.87f)).rectTransform;
@@ -108,11 +110,16 @@ namespace Cinderport
         string NearbyAction(int id)
         {
             var p=game.Progress;
+            if(id==HarborWorld.ThreadBell) return p.Replied(4) ? "Ring Linn's bell" : "Tug the silk";
             if(id==HarborWorld.Outpost) return "Watch Outpost    /    Rest, shop & level up";
             if(id==HarborWorld.CrossingPortal) return "Old Crossing Gate    /    Travel to Old Crossing";
             if(game.World.LightFor(id)!=null) return "Waylight    /    Rest, travel or level up";
             if(HarborWorld.IsGather(id)) return game.World.GatherLabel(id);
-            if(HarborPeople.Local(id)) return "Talk to "+HarborPeople.Name(id-HarborPeople.First);
+            if(HarborPeople.Local(id))
+            {
+                int resident=id-HarborPeople.First;
+                return (HarborMail.Pending(p,resident)>=0?"Deliver letter to ":"Talk to ")+HarborPeople.Name(resident);
+            }
             if(id==HarborWorld.Signpost) return "Travel to a known district";
             if(id==HarborWorld.StepOutside) return "Step outside";
             if(id>=HarborWorld.Door && id<HarborWorld.StepOutside) return "Enter "+HarborWorld.RoomNames[id-HarborWorld.Door];

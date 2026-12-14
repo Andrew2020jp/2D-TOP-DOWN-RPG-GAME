@@ -1,5 +1,5 @@
 using System.Collections;
-using System.Collections.Generic;
+using Cinderport;
 using UnityEngine;
 
 public class EnemyHealth : MonoBehaviour
@@ -34,32 +34,39 @@ public class EnemyHealth : MonoBehaviour
 
     private bool defeated;
 
-    public void TakeDamage(int damage)
+    public void TakeDamage(int damage) => ReceiveHit(damage, HitKind.Normal);
+
+    // All attacks use the same health pool. Feedback reflects the actual loss
+    // after boss limits and overkill, including hits during the death flash.
+    internal int ReceiveHit(int damage, HitKind kind, float thrust = -1f)
     {
-        if (defeated || damage <= 0) return;
+        if (defeated || damage <= 0) return 0;
         if (Invulnerable)
         {
             if (flash) StartCoroutine(flash.FlashRoutine());
-            return;
+            return 0;
         }
-        if (TryGetComponent<Cinderport.IBossEncounter>(out var bossEncounter))
-        {
-            damage = bossEncounter.FilterDamage(damage);
-            if (damage <= 0) return;
-        }
+        if (currentHealth <= 0) return 0;
+        bool boss = TryGetComponent<IBossEncounter>(out var encounter);
+        if (boss) damage = encounter.FilterDamage(damage);
+        if (damage <= 0) return 0;
+        damage = Mathf.Min(currentHealth, damage);
         currentHealth -= damage;
-        if (TryGetComponent<Cinderport.IEnemyHooks>(out var hooks)) hooks.OnDamaged(damage);
-        if (knockback && PlayerController.Instance && !TryGetComponent<Cinderport.IBossEncounter>(out _))
-            knockback.GetKnockedBack(PlayerController.Instance.transform, knockBackThrust);
+        CombatJuice.HitEnemy(transform.position, damage, kind);
+        if (TryGetComponent<IEnemyHooks>(out var hooks)) hooks.OnDamaged(damage);
+        if (!boss && currentHealth > 0)
+        {
+            EnemyStatus.Apply(gameObject, kind);
+            if (knockback && PlayerController.Instance && thrust != 0)
+                knockback.GetKnockedBack(PlayerController.Instance.transform, thrust < 0 ? knockBackThrust : thrust);
+        }
         if (flash)
         {
             StartCoroutine(flash.FlashRoutine());
-            StartCoroutine(CheckDetectDeathRoutine());
+            if (currentHealth == 0) StartCoroutine(CheckDetectDeathRoutine());
         }
-        else
-        {
-            DetectDeath();
-        }
+        else DetectDeath();
+        return damage;
     }
 
     private IEnumerator CheckDetectDeathRoutine()
@@ -80,20 +87,17 @@ public class EnemyHealth : MonoBehaviour
                 name.Contains("Big Ghost");
             if (alive)
             {
-                if (TryGetComponent<Cinderport.IBossEncounter>(out var bossEncounter))
-                    bossEncounter.OnBossDefeated();
+                // Record permanent changes before the victory save so relics,
+                // shortcuts, cooldowns and the one-time buff land together.
+                if (TryGetComponent<FlagRaiser>(out var flag)) flag.MarkDefeated();
+                if (bossBuffs) bossBuffs.GrantBossBuffs();
+                if (TryGetComponent<IBossEncounter>(out var encounter)) encounter.OnBossDefeated();
                 else
                 {
-                    Cinderport.HarborGame.AwardExperience(boss ? 60 : 12);
-                    if (TryGetComponent<Cinderport.IEnemyHooks>(out var hooks)) hooks.OnKilled();
+                    HarborGame.AwardExperience(boss ? 60 : 12);
+                    if (TryGetComponent<IEnemyHooks>(out var hooks)) hooks.OnKilled();
+                    if (boss) HarborGame.OriginalBossDefeated();
                 }
-                if (TryGetComponent<FlagRaiser>(out var flag)) flag.MarkDefeated();
-                if (bossBuffs != null)
-                {
-                    Debug.Log("SUCCESS: BossBuffs found! Triggering GrantBossBuffs.");
-                    bossBuffs.GrantBossBuffs();
-                }
-                if (boss) Cinderport.HarborGame.OriginalBossDefeated();
             }
             if (deathVFXPrefab) Instantiate(deathVFXPrefab, transform.position, Quaternion.identity);
             if (TryGetComponent<PickUpSpawner>(out var drops)) drops.DropItems();

@@ -117,19 +117,21 @@ namespace Cinderport
             StartCoroutine(Brain(true));
         }
 
-        public void TakeDamage(int damage)
+        public void TakeDamage(int damage) => ReceiveHit(damage, HitKind.Normal);
+
+        internal int ReceiveHit(int damage, HitKind kind)
         {
-            if (!begun || dead || damage <= 0) { return; }
+            if (!begun || dead || damage <= 0) { return 0; }
             if (invulnerable)
             {
                 BossArt.Burst(HazardRoot, (Vector2)transform.position + Random.insideUnitCircle * 0.3f, Color.white, Color.gray, 4, 1f, 2f, 0.04f, 0.08f, 0.2f);
-                return;
+                return 0;
             }
 
-            // The original BroadSword deals 150. Keep the encounter's phases while
-            // leaving every original weapon and enemy value intact.
-            int cap = Mathf.CeilToInt(maxHealth * .18f);
-            health = Mathf.Max(0, health - Mathf.Min(damage, cap));
+            // Burst damage still has to respect the encounter's phase thresholds.
+            damage = Mathf.Min(health, Mathf.Min(damage, Mathf.CeilToInt(maxHealth * .18f)));
+            health -= damage;
+            CombatJuice.HitEnemy(transform.position, damage, kind);
             flashTimer = 0.12f;
             punch += new Vector2(0.1f, -0.08f);
             BossArt.Burst(HazardRoot, (Vector2)transform.position + Random.insideUnitCircle * 0.45f, themeHot, Color.white, 7, 1.5f, 3.5f, 0.05f, 0.12f, 0.3f);
@@ -138,11 +140,12 @@ namespace Cinderport
             if (health <= 0)
             {
                 Die();
-                return;
+                return damage;
             }
             float frac = health / (float)maxHealth;
             int want = frac <= 0.33f ? 3 : frac <= 0.66f ? 2 : 1;
             if (want > pendingPhase) { pendingPhase = want; }
+            return damage;
         }
 
         // =====================================================================

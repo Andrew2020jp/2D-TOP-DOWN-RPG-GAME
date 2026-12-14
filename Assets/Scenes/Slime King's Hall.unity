@@ -1291,6 +1291,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   sceneToLoad: Lantern Wood
   sceneTransitionName: E1Entry
+  exitSound: {fileID: 0}
 --- !u!61 &550528234
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -12230,6 +12231,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5002075110866648605, guid: 04add429df1a6494b86c96910633e6a3, type: 3}
       insertIndex: -1
       addedObject: {fileID: 654778806}
+    - targetCorrespondingSourceObject: {fileID: 5002075110866648605, guid: 04add429df1a6494b86c96910633e6a3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 654778807}
   m_SourcePrefab: {fileID: 100100000, guid: 04add429df1a6494b86c96910633e6a3, type: 3}
 --- !u!4 &654778790 stripped
 Transform:
@@ -12282,6 +12286,18 @@ MonoBehaviour:
   goldCoin: {fileID: 8326743631552891254, guid: e3fb9a23140e514459283397dbadce8c, type: 3}
   healthGlobe: {fileID: 8326743631552891254, guid: 5f2c1ca2ab50e0947b6776d85c9ec48b, type: 3}
   staminaGlobe: {fileID: 8326743631552891254, guid: b90965e520794fa438b43c86cb068ecd, type: 3}
+--- !u!114 &654778807
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 516973853}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0c6c223475aed94cb7b6dd89e82f824, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!4 &670902102 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7548743197879529696, guid: 62db68e2c87e954499389944fc96e286, type: 3}
@@ -19913,6 +19929,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   sceneToLoad: Bell Ruins
   sceneTransitionName: tpRuins
+  exitSound: {fileID: 0}
 --- !u!61 &1728641862
 BoxCollider2D:
   m_ObjectHideFlags: 0

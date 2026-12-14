@@ -95,7 +95,7 @@ namespace Cinderport
             else if (shopId == HarborMarket.ShopSmithy)
             {
                 bool tempered = p.forgeRank >= HarborProgress.MaxRank;
-                Deal("Temper weapon (+1 ATK)   /   " + (tempered ? "MAX" : p.Price + " G"), -225, 440,
+                Deal("All weapons (+1 ATK)   /   " + (tempered ? "MAX" : p.Price + " G"), -225, 440,
                     () => game.Progress.forgeRank, () => game.Service(1));
                 bool max = p.staminaRelics >= HarborProgress.MaxStaminaRelics;
                 Deal("Windrunner Charm (+1 Stamina)   /   " + (max ? "MAX" : p.StaminaPrice + " G"), 225, 440,
@@ -115,7 +115,13 @@ namespace Cinderport
 
             int packSlot = buttons.Count;
             ActionButton(frame, "Open backpack", -300, -260, 290, () => Pack(() => OpenShop(shopId, close, packSlot)), false, 46);
-            Label(frame, HarborSettings.UsingPad || !HarborSettings.HasDrinkKey ? "Supplies carry over between shops." :
+            if (shopId == HarborMarket.ShopSmithy)
+            {
+                int smith = buttons.Count;
+                ActionButton(frame, "Forge & refine", 0, -260, 284, () =>
+                    Equipment(() => OpenShop(shopId, close, smith), true), true, 46);
+            }
+            else Label(frame, HarborSettings.UsingPad || !HarborSettings.HasDrinkKey ? "Supplies carry over between shops." :
                 "Press H in the field to quick-drink.", 0, -260, 270, 44, 15, Grey);
             ActionButton(frame, "Leave", 300, -260, 290, close, true, 46);
             Select(Mathf.Clamp(selected, 0, buttons.Count - 1));

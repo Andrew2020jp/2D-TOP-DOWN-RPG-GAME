@@ -26087,6 +26087,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   destroyVFX: {fileID: 0}
+  treasureChest: 0
 --- !u!1001 &972785245
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -32571,6 +32572,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   sceneToLoad: Chapel Yard
   sceneTransitionName: Basement before boss entry
+  exitSound: {fileID: 0}
 --- !u!1 &5315187517541691400
 GameObject:
   m_ObjectHideFlags: 0
@@ -32654,6 +32656,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5161489306493087898, guid: 6b9f58dabae368c488e7e9d13e340e5c, type: 3}
+      propertyPath: enemyType
+      value: 
+      objectReference: {fileID: 5617100656553941111}
     - target: {fileID: 7740511525876978786, guid: 6b9f58dabae368c488e7e9d13e340e5c, type: 3}
       propertyPath: m_Name
       value: 'Big Ghost '
@@ -32661,8 +32667,67 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7740511525876978786, guid: 6b9f58dabae368c488e7e9d13e340e5c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5617100656553941112}
+    - targetCorrespondingSourceObject: {fileID: 7740511525876978786, guid: 6b9f58dabae368c488e7e9d13e340e5c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5617100656553941111}
   m_SourcePrefab: {fileID: 100100000, guid: 6b9f58dabae368c488e7e9d13e340e5c, type: 3}
+--- !u!1 &5617100656553941108 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7740511525876978786, guid: 6b9f58dabae368c488e7e9d13e340e5c, type: 3}
+  m_PrefabInstance: {fileID: 5617100656553941107}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5617100656553941109 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1410719674736932049, guid: 6b9f58dabae368c488e7e9d13e340e5c, type: 3}
+  m_PrefabInstance: {fileID: 5617100656553941107}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5617100656553941108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35352960f42bfbc4083a053f1bbfc959, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!4 &5617100656553941110 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1516902074373053940, guid: 6b9f58dabae368c488e7e9d13e340e5c, type: 3}
+  m_PrefabInstance: {fileID: 5617100656553941107}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5617100656553941111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5617100656553941108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f76ccf4c7843fe04c9a336b7d65807ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  projectilePrefab: {fileID: 8192952530372022493, guid: cd75460f65efede40b635a357f821c25, type: 3}
+  firePoint: {fileID: 5617100656553941110}
+  projectileSpeed: 5
+  minionPrefab: {fileID: 532801645815160673, guid: 66e714bfd31ef614aa988ac5fb5d8d9a, type: 3}
+  summonPoints: []
+  summonCount: 2
+  summonRadius: 1.5
+  burstShooter: {fileID: 5617100656553941109}
+--- !u!114 &5617100656553941112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5617100656553941108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0c6c223475aed94cb7b6dd89e82f824, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &5909324361938834482
 MonoBehaviour:
   m_ObjectHideFlags: 3

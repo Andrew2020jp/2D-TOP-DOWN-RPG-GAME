@@ -36,6 +36,56 @@ namespace Cinderport
             Debug.Log("Cinderport scenes checked " + count);
         }
 
+        // The original behaviours must stay wired in the scenes. A health
+        // bar alone is not evidence that a guardian still has its moves.
+        static void CheckGuardian(InlandBoss boss, int id, Action<bool,string> require)
+        {
+            T Active<T>() where T : Behaviour
+            {
+                var part = boss.GetComponent<T>();
+                require(part && part.isActiveAndEnabled, "inactive " + typeof(T).Name);
+                return part;
+            }
+            UnityEngine.Object Link(Component script, string key) =>
+                new SerializedObject(script).FindProperty(key).objectReferenceValue;
+            if (id != 3) Active<EnemyHealth>();
+            if (id == 2 || id == 4)
+            {
+                var flag = Active<FlagRaiser>();
+                string key = id == 2 ? "CrystalKnight" : "SpiderBoss";
+                require(flag.isSpecialPathBlockerBoss == (id == 2) && flag.bossId == key &&
+                    Active<BossCD>().bossId == key, "independent keep timers and crossing gate");
+            }
+            switch (id)
+            {
+                case 0:
+                    var king = Active<SlimeKingAI>();
+                    require(king.slimePrefab && king.numberOfSlimesToSpawn > 0 &&
+                        king.teleportCooldown > 0 && king.spawnHealthThreshold > 0, "slime summons and teleport");
+                    break;
+                case 1:
+                    var ghost = Active<BigGhostAi>();
+                    require(Link(Active<EnemyAI>(), "enemyType") == ghost && Link(ghost,"minionPrefab") &&
+                        Link(ghost,"burstShooter") == Active<Shooter>(), "ghost barrage and summons");
+                    break;
+                case 2:
+                    var shooter = Active<Shooter>();
+                    require(Link(Active<CrystalKnightAI>(), "enemyType") == shooter &&
+                        Link(shooter,"bulletPrefab"), "knight sweep");
+                    break;
+                case 3:
+                    var grape = Active<BossShrink>();
+                    require(!boss.GetComponent<EnemyHealth>() && Link(grape,"projectilePrefab") &&
+                        Link(Active<GrapeBossAI>(), "enemyType") == grape, "volley survival fight");
+                    break;
+                case 4:
+                    var spider = Active<SpiderBossAI>();
+                    require(!spider.phaseTwo && spider.poisonProjectilePrefab &&
+                        !boss.GetComponent<PoisonProjectile>(), "spider phases and venom");
+                    break;
+            }
+        }
+
         static void Check(Scene scene, HashSet<int> roster, HashSet<string> levels)
         {
             var roots = scene.GetRootGameObjects();
@@ -65,6 +115,36 @@ namespace Cinderport
                     title.settings && title.quit && title.choices && title.status, "title references");
                 return;
             }
+            if (scene.name == "Cinderport")
+            {
+                var lamps = new SerializedObject(Find<HarborWorld>().Single()).FindProperty("roadLamps");
+                var seen = new HashSet<SpriteRenderer>();
+                Require(lamps.arraySize == HarborProgress.InlandBossCount, "one post lamp per road");
+                for (int i = 0; i < lamps.arraySize; i++)
+                {
+                    var lamp = lamps.GetArrayElementAtIndex(i).objectReferenceValue as SpriteRenderer;
+                    Require(lamp && lamp.sprite && seen.Add(lamp), "missing or duplicate lamp " + i);
+                }
+            }
+            if (scene.name == HarborPlaces.OldCrossing)
+            {
+                Require(Find<Transform>().Count(t => t.name == "Ferry Arrival") == 1, "ferry landing");
+                var pair = new SerializedObject(Find<CrossingBells>().Single());
+                var near = pair.FindProperty("nearBell").objectReferenceValue as SpriteRenderer;
+                var far = pair.FindProperty("farBell").objectReferenceValue as SpriteRenderer;
+                Require(near && far && near != far && near.sprite && far.sprite, "Linn's crossing bells");
+            }
+
+            int bossId = HarborMarket.InlandIdForScene(scene.name);
+            if (bossId >= 0)
+            {
+                var bosses = Find<InlandBoss>();
+                Require(bosses.Length == 1 && bosses[0].isActiveAndEnabled, "inland boss bridge");
+                Require(Find<AreaExit>().Length > 0, "no return path from keep");
+                Require(!Find<GameEnding>().Any(ending => ending.enabled), "old ending on an open road");
+                CheckGuardian(bosses[0], bossId, Require);
+            }
+
             var inventory = Find<ActiveInventory>().Single();
             var canvas = Find<UIFade>().Single().transform;
             foreach (string name in new[] { "Heart Container", "Stamina Container", "Gold Coin Container" })

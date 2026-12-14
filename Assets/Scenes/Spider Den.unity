@@ -14262,11 +14262,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1601039467818896049, guid: f8c5d23d874035e49abb106a887d303c, type: 3}
   m_PrefabInstance: {fileID: 8028174604809139444}
   m_PrefabAsset: {fileID: 0}
---- !u!4 &1789067277 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 8035308821438315932, guid: f8c5d23d874035e49abb106a887d303c, type: 3}
-  m_PrefabInstance: {fileID: 8028174604809139444}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1805167216
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -19334,8 +19329,8 @@ GameObject:
   - component: {fileID: 6747401555905821765}
   - component: {fileID: 1863982732101141876}
   - component: {fileID: 9008931106678406088}
-  - component: {fileID: 9008931106678406089}
   - component: {fileID: 9008931106678406087}
+  - component: {fileID: 9008931106678406089}
   m_Layer: 0
   m_Name: spider boss
   m_TagString: Boss
@@ -19432,7 +19427,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 63c1aa086fd95584d99607b6625764f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  bossId: CrystalKnight
+  bossId: SpiderBoss
 --- !u!114 &1884668755890616667
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20164,8 +20159,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f56bcf84eac56e46a51388808d36f58, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  bossId: CrystalKnight
-  isSpecialPathBlockerBoss: 1
+  bossId: SpiderBoss
+  isSpecialPathBlockerBoss: 0
 --- !u!114 &6899522551906438720
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20400,23 +20395,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c37b6c9b40bb4ff488fc8b7a1e037d71, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  player: {fileID: 1789067277}
+  player: {fileID: 0}
   rb: {fileID: 7682273272821505493}
   anim: {fileID: 3045766419451196172}
   poisonProjectilePrefab: {fileID: 8192952530372022493, guid: 3acbc785739bdc540a9d6e7060be1e76, type: 3}
   shootPoint: {fileID: 7535562}
   visual: {fileID: 0}
-  maxHP: 247.2
-  currentHP: 200
+  maxHP: 30
+  currentHP: 30
   moveSpeed: 3
   chaseRange: 50
   attackRange: 4
   leapRange: 6
   spitCooldown: 1
-  leapCooldown: 0.1
-  phaseTwo: 1
-  phase2MoveSpeed: 0.5
-  phase2SpitCooldown: 1
+  leapCooldown: 5
+  leapForce: 700
+  phaseTwo: 0
+  startInPhaseOne: 1
+  phase2MoveSpeed: 3.5
+  phase2SpitCooldown: 0.8
   phase2LeapCooldown: 2
   smoothFacing: 1
   facingSpeedDegPerSec: 720
@@ -20430,11 +20427,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 386173993599730206}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dccf54e1f29ec354e912d096ccb0bccd, type: 3}
+  m_Script: {fileID: 11500000, guid: c0c6c223475aed94cb7b6dd89e82f824, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  speed: 10
-  lifetime: 100
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

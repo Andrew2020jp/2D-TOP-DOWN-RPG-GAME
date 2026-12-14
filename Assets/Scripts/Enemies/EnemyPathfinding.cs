@@ -20,9 +20,11 @@ public class EnemyPathfinding : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (knockback.GettingKnockedBack) { return; }
+        if (knockback && knockback.GettingKnockedBack) return;
+        float scale = TryGetComponent(out Cinderport.EnemyStatus status) ? status.MoveScale : 1;
+        if (scale == 0) return;
 
-        rb.MovePosition(rb.position + moveDir * (moveSpeed * Time.fixedDeltaTime));
+        rb.MovePosition(rb.position + moveDir * (moveSpeed * scale * Time.fixedDeltaTime));
 
         if (moveDir.x < 0)
         {
@@ -32,6 +34,11 @@ public class EnemyPathfinding : MonoBehaviour
         {
             spriteRenderer.flipX = false;
         }
+    }
+
+    public void Chase(Vector2 direction, float speed)
+    {
+        moveDir = direction * (speed / Mathf.Max(.01f, moveSpeed));
     }
 
     public void MoveTo(Vector2 targetPosition)

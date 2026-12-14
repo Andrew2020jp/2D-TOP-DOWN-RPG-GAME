@@ -37,6 +37,7 @@ public class EnemyAI : MonoBehaviour
 
     private void Update()
     {
+        if (!enemyPathfinding || !Cinderport.InlandCombat.CanAct || Cinderport.EnemyStatus.StunnedOn(this)) return;
         MovementStateControl();
     }
 
@@ -80,12 +81,13 @@ public class EnemyAI : MonoBehaviour
         if (Vector2.Distance(transform.position, PlayerController.Instance.transform.position) > attackRange)
         {
             state = State.Roaming;
+            return;
         }
 
-        if (attackRange != 0 && canAttack)
+        if (canAttack && enemyType is IEnemy pattern && enemyType.isActiveAndEnabled)
         {
             canAttack = false;
-            (enemyType as IEnemy).Attack();
+            pattern.Attack();
 
             if (stopMovingWhileAttacking)
             {

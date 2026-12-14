@@ -176,7 +176,7 @@ namespace Cinderport
                 ReleaseSteering();
                 return;
             }
-            if (passive || busy || !InlandCombat.TryGetPlayerPoint(out Vector2 p)) return;
+            if (passive || busy || EnemyStatus.StunnedOn(this) || !InlandCombat.TryGetPlayerPoint(out Vector2 p)) return;
 
             Vector2 at = transform.position;
             float dist = Vector2.Distance(at, p);
@@ -262,6 +262,7 @@ namespace Cinderport
         }
 
         // Melee: a telegraphed impact circle, then a hop onto it.
+        Vector3? hopScale;
         IEnumerator ImpactHop()
         {
             busy = true;
@@ -282,6 +283,7 @@ namespace Cinderport
             // Track the player during the first part of the windup, then lock.
             float t = 0f;
             Vector3 baseScale = body != null ? body.transform.localScale : Vector3.one;
+            hopScale = baseScale;
             while (t < HopWindup - 0.26f)
             {
                 if (!HarborGame.Blocked)
@@ -299,6 +301,7 @@ namespace Cinderport
                 yield return null;
             }
             if (body != null && body.transform != transform) body.transform.localScale = baseScale;
+            hopScale = null;
 
             // Hop: an arc onto the target, landing exactly as the circle strikes.
             Vector2 from = transform.position;
@@ -393,8 +396,17 @@ namespace Cinderport
             ready = Random.Range(2.6f, 3.2f) - 0.2f * tier;
         }
 
+        internal void Interrupt()
+        {
+            if (dead || !begun || passive) return;
+            CancelSpecial();
+            if (path) path.StopMoving();
+        }
+
         void CancelSpecial()
         {
+            if (hopScale.HasValue && body && body.transform != transform) body.transform.localScale = hopScale.Value;
+            hopScale = null;
             if (special != null) StopCoroutine(special);
             special = null;
             InlandCombat.ClearChildren(hazards);

@@ -6,7 +6,6 @@ public class BroadSword : MonoBehaviour, IWeapon
 {
     [SerializeField] private GameObject slashAnimPrefab;
     [SerializeField] private Transform slashAnimSpawnPoint;
-    [SerializeField] private float broadSwordAttackCD = 5f;
     [SerializeField] private WeaponInfo weaponInfo;
     public WeaponAudioController audioController;
 

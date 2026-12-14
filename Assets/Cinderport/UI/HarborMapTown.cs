@@ -217,7 +217,7 @@ namespace Cinderport
                 return true;
             }
             targetPos = PlayerWorldPos(world);
-            hudLabel = "Beacon lit";
+            hudLabel = "Explore";
             isPin = false;
             targetCode = 999;
             return false;

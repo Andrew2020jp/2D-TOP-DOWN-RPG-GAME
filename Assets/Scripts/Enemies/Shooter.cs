@@ -33,37 +33,19 @@ public class Shooter : MonoBehaviour, IEnemy
 
     public void Attack()
     {
-        if (!isShooting)
+        if (bulletPrefab && !isShooting && Cinderport.InlandCombat.CanAct)
         {
             StartCoroutine(ShootRoutine());
         }
     }
 
-    /*
-    private IEnumerator ShootRoutine()
+    private void OnDisable()
     {
-        isShooting = true;
-
-        for (int i = 0; i < burstCount; i++)
-        {
-            Vector2 targetDirection = PlayerController.Instance.transform.position - transform.position;
-
-            GameObject newBullet = Instantiate(bulletPrefab, transform.position, Quaternion.identity);
-            newBullet.transform.right = targetDirection;
-
-            if (newBullet.TryGetComponent(out Projectile projectile))
-            {
-                projectile.UpdateMoveSpeed(bulletMoveSpeed);
-            }
-
-            yield return new WaitForSeconds(timeBetweenBursts);
-        }
-
-        yield return new WaitForSeconds(restTime);
+        StopAllCoroutines();
         isShooting = false;
-        */
-        
-     private IEnumerator ShootRoutine()
+    }
+
+    private IEnumerator ShootRoutine()
     {
         isShooting = true;
 
@@ -107,6 +89,11 @@ public class Shooter : MonoBehaviour, IEnemy
 
             for (int j = 0; j < projectilesPerBurst; j++)
             {
+                if (!Cinderport.InlandCombat.PlayerAlive || !PlayerController.Instance)
+                {
+                    isShooting = false;
+                    yield break;
+                }
                 Vector2 pos = FindBulletSpawnPos(currentAngle);
 
                 GameObject newBullet = Instantiate(bulletPrefab, pos, Quaternion.identity);
@@ -146,7 +133,7 @@ public class Shooter : MonoBehaviour, IEnemy
         currentAngle = targetAngle;
         float halfAngleSpread = 0f;
         angleStep = 0;
-        if (angleSpread != 0)
+        if (angleSpread != 0 && projectilesPerBurst > 1)
         {
             angleStep = angleSpread / (projectilesPerBurst - 1);
             halfAngleSpread = angleSpread / 2f;

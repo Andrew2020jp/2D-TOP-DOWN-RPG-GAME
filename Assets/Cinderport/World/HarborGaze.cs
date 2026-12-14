@@ -14,6 +14,39 @@ namespace Cinderport
         Vector3 position;
         Sprite expression;
         int person;
+        bool natural, closed;
+        float nextBlink, openAt;
+        Sprite idle;
+        static readonly Sprite[] Lids=new Sprite[3];
+
+        // Some residents already have two distinct pupils. Use their original
+        // expression between blinks, also in the journal and during dialogue.
+        static bool NativeEyes(int id) => id==-2 || id==5 || id==25 || id==29 || id==42;
+
+        static Sprite Blink(int id)
+        {
+            int shade = id==9 || id==25 || id==42 ? 2 :
+                id==3 || id==4 || id==13 || id==22 || id==28 || id==39 ? 1 : 0;
+            if (Lids[shade]) return Lids[shade];
+            var skin=shade==2 ? new Color32(157,97,75,255) : shade==1 ?
+                new Color32(197,125,82,255) : new Color32(246,179,139,255);
+            var ink=new Color32(49,27,46,255);
+            var tex=new Texture2D(11,5,TextureFormat.RGBA32,false) {
+                name="Blink",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.DontSave
+            };
+            var pixels=new Color32[55];
+            for (int n=0;n<pixels.Length;n++)
+            {
+                int x=n%11, y=n/11;
+                pixels[n]=y==1 && (x<4 || x>=7) || y==2 && (x==0 || x==10) ? ink : skin;
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false,true);
+            var sprite=Sprite.Create(tex,new Rect(0,0,11,5),new Vector2(.5f,.5f),5,0,SpriteMeshType.FullRect);
+            sprite.name="Blink";
+            sprite.hideFlags=HideFlags.DontSave;
+            return Lids[shade]=sprite;
+        }
 
         // Keep the four story characters separate from the resident indices.
         internal static int Citizen(int id) => -1 - id;
@@ -26,6 +59,11 @@ namespace Cinderport
             {
                 case -1: r=sprite.name=="Greetings0" ? new Rect(372,344,42,21) :
                                                        new Rect(374,354,42,20); break; // Mara
+                case -2: r=new Rect(906,331,54,24); break;  // Bram
+                case 5:  r=new Rect(556,511,41,19); break;  // Bryn
+                case 25: r=new Rect(556,158,40,20); break;  // Miro
+                case 29: r=new Rect(545,501,41,19); break;  // Tarn
+                case 42: r=new Rect(884,508,56,20); break;  // Rusk
                 case -3: r=new Rect(374,909,40,21); break;  // Sera
                 case -4: r=new Rect(912,906,40,22); break;  // Pip
                 case 0:  r=new Rect(220,183,32,18); break;  // Linn
@@ -82,7 +120,11 @@ namespace Cinderport
             if (!Region(id,resident.sprite,out _)) return;
             var face=resident.gameObject.AddComponent<HarborGaze>();
             face.actor=resident;
-            face.group=resident.gameObject.AddComponent<SortingGroup>();
+            face.idle=resident.sprite;
+            face.natural=NativeEyes(id);
+            face.nextBlink=Time.time+1.3f+Mathf.Repeat(id*1.731f,3.8f);
+            if (!resident.TryGetComponent(out face.group)) face.group=resident.gameObject.AddComponent<SortingGroup>();
+            face.group.sortingLayerID=resident.sortingLayerID;
             face.eyes=BossArt.NewSprite(resident.transform,"Gaze",HarborArt.OpenEyes,Color.white,3);
             face.person=id;
             face.LateUpdate();
@@ -99,12 +141,25 @@ namespace Cinderport
 
         void LateUpdate()
         {
-            bool visible=actor.enabled && actor.sprite;
+            if (group.sortingOrder!=actor.sortingOrder) group.sortingOrder=actor.sortingOrder;
+            float now=Time.time;
+            if (now>=nextBlink)
+            {
+                openAt=now+.116f;
+                nextBlink=now+3.15f+Mathf.Repeat(person*1.31f+now*.67f,2.74f);
+            }
+            bool blink=now<openAt;
+            // A hand-authored walking frame supplies its own face.
+            bool visible=actor.enabled && actor.sprite && (person<0 || idle==actor.sprite) && (blink || !natural);
             if (eyes.enabled!=visible) eyes.enabled=visible;
             if (!visible) return;
-            if (group.sortingOrder!=actor.sortingOrder) group.sortingOrder=actor.sortingOrder;
-            bool changed=actor.sprite!=expression;
-            if (changed && Region(person,actor.sprite,out var r)) Place(actor.sprite,r);
+            bool changed=actor.sprite!=expression || closed!=blink;
+            if (changed && Region(person,actor.sprite,out var r))
+            {
+                closed=blink;
+                eyes.sprite=blink ? Blink(person) : HarborArt.OpenEyes;
+                Place(actor.sprite,r);
+            }
             if (!changed && eyes.flipX==actor.flipX) return;
             eyes.flipX=actor.flipX;
             eyes.transform.localPosition=actor.flipX ? new Vector3(-position.x,position.y,0) : position;
@@ -112,7 +167,7 @@ namespace Cinderport
 
         internal static void Portrait(Image image,int id)
         {
-            if (!Region(id,image.sprite,out var r)) return;
+            if (NativeEyes(id) || !Region(id,image.sprite,out var r)) return;
             var size=image.rectTransform.rect.size;
             var sheet=image.sprite.rect.size;
             float ratio=Mathf.Min(size.x/sheet.x,size.y/sheet.y);

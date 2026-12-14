@@ -36,7 +36,7 @@ namespace Cinderport
             "Return to Captain Mara for your reward.",
             "Beacon lit! Visit Mara for the inland charter.",
             "Recover all five inland relics for Captain Mara.",
-            "All roads restored! Revisit any boss anytime."
+            "Explore the old roads or visit friends in port."
         };
 
         private static readonly string[][][] Dialogues =

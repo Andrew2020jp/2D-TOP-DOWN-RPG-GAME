@@ -1,13 +1,11 @@
 using System;
-using System.Collections.Generic;
-using System.Reflection;
+using UnityEngine.Rendering.Universal;
 using UnityEngine;
 
 namespace Cinderport
 {
-    // Upgrades every original (inland) scene when it becomes ready: legacy field enemies get
-    // InlandEnemy, and the five legacy bosses become three-phase InlandBoss encounters that
-    // use the same telegraphs, sounds and roll / guard / perfect-parry rules as the Harbor bosses.
+    // Preserve each keeper's own controller. Only ordinary field creatures
+    // receive InlandEnemy, including summons that appear after the scene loads.
     internal static class InlandCombat
     {
         static GameObject sceneRoot;
@@ -49,7 +47,7 @@ namespace Cinderport
             try
             {
                 Transform root = FxRoot;
-                if (root.TryGetComponent(out InlandWatcher watcher)) watcher.scene = sceneName;
+                if (root.TryGetComponent(out InlandWatcher watcher)) watcher.Bind(sceneName);
                 UpgradeBoss(sceneName);
                 UpgradeField(sceneName);
             }
@@ -63,13 +61,11 @@ namespace Cinderport
         {
             int id = HarborMarket.InlandIdForScene(sceneName);
             if (id < 0) return;
-            GameObject found = FindBoss(id);
-            if (found == null || found.GetComponent<InlandBoss>() != null) return;
-
-            PrepareBossBody(found);
-            InlandBoss boss = found.AddComponent<InlandBoss>();
-            boss.Begin(id, sceneName);
-            if (HarborGame.Instance) HarborGame.Instance.ActiveInlandBoss = boss;
+            var authored = UnityEngine.Object.FindObjectOfType<InlandBoss>();
+            GameObject found = authored ? authored.gameObject : FindBoss(id);
+            if (!found) return;
+            if (!found.TryGetComponent(out InlandBoss boss)) boss = found.AddComponent<InlandBoss>();
+            boss.Begin(id);
         }
 
         static GameObject FindBoss(int id)
@@ -107,68 +103,6 @@ namespace Cinderport
             return null;
         }
 
-        static void PrepareBossBody(GameObject go)
-        {
-            // Retire the legacy brains and attack scripts; the body, health, rewards and flags stay.
-            Vector3? shrinkScale = null;
-            if (go.TryGetComponent(out BossShrink shrink))
-            {
-                FieldInfo f = typeof(BossShrink).GetField("initialScale", BindingFlags.Instance | BindingFlags.NonPublic);
-                if (f != null && f.GetValue(shrink) is Vector3 s && s.sqrMagnitude > 0.0001f) shrinkScale = s;
-            }
-            Retire<CrystalKnightAI>(go);
-            Retire<GrapeBossAI>(go);
-            Retire<BossShrink>(go);
-            Retire<SlimeKingAI>(go);
-            Retire<BigGhostAi>(go);
-            Retire<SpiderBossAI>(go);
-            Retire<EnemyAI>(go);
-            Retire<EnemyPathfinding>(go);
-            Retire<Shooter>(go);
-            foreach (MonoBehaviour mb in go.GetComponents<MonoBehaviour>())
-                if (mb is IEnemy && mb.enabled) { mb.StopAllCoroutines(); mb.enabled = false; }
-            if (shrinkScale.HasValue) go.transform.localScale = shrinkScale.Value;
-
-            Transform player = PlayerController.Instance ? PlayerController.Instance.transform : null;
-            if (go.TryGetComponent(out SlimeKingAI king) && king.player == null) king.player = player;
-            if (go.TryGetComponent(out SpiderBossAI spider) && spider.player == null) spider.player = player;
-
-            if (!go.TryGetComponent(out EnemyHealth _)) go.AddComponent<EnemyHealth>();
-
-            if (!go.TryGetComponent(out Rigidbody2D rb)) rb = go.AddComponent<Rigidbody2D>();
-            rb.velocity = Vector2.zero;
-            rb.angularVelocity = 0f;
-            rb.bodyType = RigidbodyType2D.Kinematic;
-            rb.gravityScale = 0f;
-            rb.freezeRotation = true;
-            rb.interpolation = RigidbodyInterpolation2D.None;
-            rb.simulated = true;
-
-            if (go.GetComponent<Collider2D>() == null)
-            {
-                CircleCollider2D c = go.AddComponent<CircleCollider2D>();
-                SpriteRenderer sr = go.GetComponentInChildren<SpriteRenderer>();
-                float r = 0.6f;
-                if (sr != null && sr.sprite != null)
-                {
-                    Vector3 lossy = go.transform.lossyScale;
-                    float sx = Mathf.Max(0.01f, Mathf.Abs(lossy.x));
-                    r = Mathf.Clamp(Mathf.Min(sr.bounds.extents.x, sr.bounds.extents.y) * 0.8f / sx, 0.2f, 3f);
-                }
-                c.radius = r;
-            }
-        }
-
-        static void Retire<T>(GameObject go) where T : MonoBehaviour
-        {
-            foreach (T mb in go.GetComponents<T>())
-            {
-                if (mb == null) continue;
-                mb.StopAllCoroutines();
-                mb.enabled = false;
-            }
-        }
-
         internal static void UpgradeField(string sceneName)
         {
             foreach (EnemyHealth e in UnityEngine.Object.FindObjectsOfType<EnemyHealth>())
@@ -177,7 +111,8 @@ namespace Cinderport
                 if (e.StartingHealth == int.MinValue) continue; // invulnerable gates and blockers
                 if (e.GetComponent<InlandEnemy>() != null || e.GetComponent<InlandBoss>() != null) continue;
                 if (e.GetComponent<HarborBoss>() != null || e.GetComponent<WayfarerEnemy>() != null) continue;
-                // A legacy boss outside its own hall keeps its authored brain; it still gets the polish.
+                if (e.GetComponent<SlimeKingAI>() || e.GetComponent<BigGhostAi>() ||
+                    e.GetComponent<SpiderBossAI>() || e.GetComponent<CrystalKnightAI>()) continue;
                 InlandEnemy enemy = e.gameObject.AddComponent<InlandEnemy>();
                 enemy.Begin(sceneName);
             }
@@ -306,7 +241,9 @@ namespace Cinderport
             Transform t = c.transform;
             if (self != null && (t == self || t.IsChildOf(self))) return false;
             if (c.GetComponentInParent<PlayerController>() != null) return false;
-            if (c.GetComponentInParent<EnemyHealth>() != null) return false;
+            if (c.GetComponentInParent<EnemyHealth>() != null || c.GetComponentInParent<HarborBoss>()) return false;
+            // Some inland scenes put a non-trigger polygon around the camera's entire view.
+            if (c is PolygonCollider2D && c.name.Contains("Confiner")) return false;
             if (c.GetComponentInParent<InlandHazard>() != null) return false;
             Rigidbody2D body = c.attachedRigidbody;
             if (body != null && body.bodyType == RigidbodyType2D.Dynamic) return false;
@@ -363,22 +300,6 @@ namespace Cinderport
             return true;
         }
 
-        internal static Vector2 ClampTo(Rect r, Vector2 p)
-        {
-            return new Vector2(Mathf.Clamp(p.x, r.xMin, r.xMax), Mathf.Clamp(p.y, r.yMin, r.yMax));
-        }
-
-        // A fighting rect around `center`, pulled in from the nearest walls on each side.
-        internal static Rect ArenaAround(Vector2 center, float margin, Transform self)
-        {
-            const float maxX = 6.5f, maxY = 4.5f, minX = 2.5f, minY = 2f;
-            float right = Mathf.Clamp(WallDistance(center, Vector2.right, maxX + margin, self) - margin, minX, maxX);
-            float left = Mathf.Clamp(WallDistance(center, Vector2.left, maxX + margin, self) - margin, minX, maxX);
-            float up = Mathf.Clamp(WallDistance(center, Vector2.up, maxY + margin, self) - margin, minY, maxY);
-            float down = Mathf.Clamp(WallDistance(center, Vector2.down, maxY + margin, self) - margin, minY, maxY);
-            return Rect.MinMaxRect(center.x - left, center.y - down, center.x + right, center.y + up);
-        }
-
         internal static void ClearChildren(Transform root)
         {
             if (root == null) return;
@@ -393,8 +314,32 @@ namespace Cinderport
     // Catches enemies spawned after the scene became ready (summons, late spawners).
     internal sealed class InlandWatcher : MonoBehaviour
     {
-        internal string scene;
+        string scene;
+        Transform lantern;
         float next = 1.5f;
+
+        internal void Bind(string current)
+        {
+            scene = current;
+            if (lantern || HarborMarket.InlandIdForScene(scene) < 0) return;
+            // The keep maps have very dark global lights. Carry a small warm pool
+            // around the traveler without flattening the original night palette.
+            lantern = new GameObject("Traveler's lantern").transform;
+            lantern.SetParent(transform, false);
+            var light = lantern.gameObject.AddComponent<Light2D>();
+            light.lightType = Light2D.LightType.Point;
+            light.pointLightInnerRadius = .32f;
+            light.pointLightOuterRadius = 2.85f;
+            light.color = new Color(1f, .79f, .52f);
+            light.intensity = .74f;
+            LateUpdate();
+        }
+
+        void LateUpdate()
+        {
+            if (lantern && PlayerController.Instance)
+                lantern.position = PlayerController.Instance.transform.position;
+        }
 
         void Update()
         {
@@ -408,7 +353,7 @@ namespace Cinderport
     }
 
     // =========================================================================
-    // hazards (shared by InlandEnemy and InlandBoss)
+    // field attacks and shared visual effects
     // =========================================================================
 
     // Every hazard lives under its owner's hazard root, so the owner can wipe all of them at once.
@@ -703,141 +648,6 @@ namespace Cinderport
             BossArt.Burst(transform.parent != null ? transform.parent : InlandCombat.FxRoot, transform.position,
                 color, Color.white, 7, 0.6f, 2f, 0.05f, 0.12f, 0.32f);
             Destroy(gameObject);
-        }
-    }
-
-    // An expanding shockwave ring with one bright gap the player can step through.
-    internal sealed class InlandRing : InlandHazard
-    {
-        const int Points = 72;
-        float r, speed, maxR, band, gapCenter, gapHalf, preview, age;
-        int damage;
-        bool hit;
-        Color color;
-        LineRenderer line;
-        SpriteRenderer gapMarker;
-
-        public static InlandRing Emit(Transform root, Transform knock, Vector2 center, float speed, float band,
-                                      float gapCenterDeg, float gapWidthDeg, int damage, Color color, float maxRadius,
-                                      float preview = 0.45f)
-        {
-            InlandRing w = Spawn<InlandRing>(root, knock, null, "Inland Ring Wave", center);
-            w.speed = speed;
-            w.band = band;
-            w.gapCenter = gapCenterDeg;
-            w.gapHalf = Mathf.Max(0f, gapWidthDeg * 0.5f);
-            w.damage = damage;
-            w.color = color;
-            w.preview = preview;
-            w.maxR = Mathf.Max(2f, maxRadius);
-            w.r = 0.6f;
-            w.line = w.gameObject.AddComponent<LineRenderer>();
-            BossArt.Apply(w.line);
-            w.line.useWorldSpace = false;
-            w.line.positionCount = Points;
-            w.line.widthMultiplier = band;
-            w.line.numCapVertices = 2;
-            w.line.sortingLayerName = "Default";
-            w.line.sortingOrder = BossArt.GroundOrder + 6;
-            w.gapMarker = BossArt.NewSprite(w.transform, "Gap", BossArt.SoftDisc, A(Color.white, 0f), BossArt.GroundOrder + 7);
-            w.gapMarker.transform.localScale = Vector3.one * 1.4f;
-            w.gapMarker.enabled = w.gapHalf > 0f;
-            w.Draw();
-            return w;
-        }
-
-        void Draw()
-        {
-            float start = gapCenter + gapHalf;
-            float span = 360f - gapHalf * 2f;
-            for (int i = 0; i < Points; i++)
-            {
-                float a = (start + span * i / (Points - 1)) * Mathf.Deg2Rad;
-                line.SetPosition(i, new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0f));
-            }
-            float g = gapCenter * Mathf.Deg2Rad;
-            gapMarker.transform.localPosition = new Vector3(Mathf.Cos(g), Mathf.Sin(g), 0f) * (r + 0.4f);
-        }
-
-        void Update()
-        {
-            if (Frozen) return;
-            age += Time.deltaTime;
-            bool live = age >= preview;
-            if (live) r += speed * Time.deltaTime;
-            Draw();
-            float fade = 1f - Mathf.Clamp01((r - maxR * 0.6f) / (maxR * 0.4f));
-            float flicker = live ? 1f : 0.45f + 0.35f * Mathf.Sin(age * 30f);
-            Color c = A(Color.Lerp(Color.white, color, live ? 0.6f : 0.2f), fade * flicker);
-            line.startColor = line.endColor = c;
-            gapMarker.color = A(Color.white, (live ? 0.4f : 0.85f) * fade);
-            if (live && !hit && InlandCombat.TryGetPlayerPoint(out Vector2 p))
-            {
-                Vector2 d = p - (Vector2)transform.position;
-                if (Mathf.Abs(d.magnitude - r) <= band * 0.5f + PlayerRadius)
-                {
-                    float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-                    if (gapHalf <= 0f || Mathf.Abs(Mathf.DeltaAngle(ang, gapCenter)) > gapHalf - 4f)
-                    {
-                        hit = true;
-                        Hurt(damage, transform.position);
-                    }
-                }
-            }
-            if (r >= maxR) Destroy(gameObject);
-        }
-    }
-
-    // A lingering ground hazard (venom, poison) that fades in, bites while stood in, then fades out.
-    internal sealed class InlandPatch : InlandHazard
-    {
-        float radius, duration, age, tick;
-        int damage;
-        Color color;
-        SpriteRenderer pool, rim, sheen;
-
-        public static InlandPatch Create(Transform root, Transform knock, Vector2 center, float radius, float duration,
-                                         int damage, Color color)
-        {
-            InlandPatch p = Spawn<InlandPatch>(root, knock, null, "Inland Patch", center);
-            p.radius = radius;
-            p.duration = Mathf.Max(0.5f, duration);
-            p.damage = damage;
-            p.color = color;
-            float d = radius * 2f;
-            p.pool = BossArt.NewSprite(p.transform, "Pool", BossArt.Disc, A(color, 0f), BossArt.GroundOrder + 1);
-            p.rim = BossArt.NewSprite(p.transform, "Rim", BossArt.Ring, A(color, 0f), BossArt.GroundOrder + 2);
-            p.sheen = BossArt.NewSprite(p.transform, "Sheen", BossArt.SoftDisc, A(Color.white, 0f), BossArt.GroundOrder + 3);
-            p.pool.transform.localScale = p.rim.transform.localScale = new Vector3(d, d * 0.82f, 1f);
-            p.sheen.transform.localScale = new Vector3(d * 0.6f, d * 0.4f, 1f);
-            p.sheen.transform.localPosition = new Vector3(-radius * 0.2f, radius * 0.15f, 0f);
-            return p;
-        }
-
-        void Update()
-        {
-            if (Frozen) return;
-            age += Time.deltaTime;
-            float fadeIn = Mathf.Clamp01(age / 0.35f);
-            float fadeOut = Mathf.Clamp01((duration - age) / 0.6f);
-            float k = Mathf.Min(fadeIn, fadeOut);
-            float wobble = 1f + 0.04f * Mathf.Sin(age * 5f);
-            pool.transform.localScale = new Vector3(radius * 2f * wobble, radius * 1.64f * wobble, 1f);
-            pool.color = A(color, 0.38f * k);
-            rim.color = A(Color.Lerp(color, Color.white, 0.3f), (0.55f + 0.2f * Mathf.Sin(age * 6f)) * k);
-            sheen.color = A(Color.white, 0.18f * k);
-            tick -= Time.deltaTime;
-            if (age > 0.35f && fadeOut > 0.3f && tick <= 0f && InlandCombat.TryGetPlayerPoint(out Vector2 p))
-            {
-                Vector2 d = p - (Vector2)transform.position;
-                d.y /= 0.82f;
-                if (d.magnitude <= radius + PlayerRadius * 0.5f)
-                {
-                    tick = 0.5f;
-                    Hurt(damage, transform.position, false);
-                }
-            }
-            if (age >= duration) Destroy(gameObject);
         }
     }
 

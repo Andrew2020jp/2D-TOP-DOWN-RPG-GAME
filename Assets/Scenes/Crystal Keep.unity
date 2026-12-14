@@ -19525,6 +19525,18 @@ MonoBehaviour:
   randomizePitch: 1
   pitchRangeMin: 0.8
   pitchRangeMax: 1.2
+--- !u!114 &1866368860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1866368856}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0c6c223475aed94cb7b6dd89e82f824, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!4 &1907702259 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5209387889036761495, guid: 536a9d58a20ffd24f8c7531b7ddcce5c, type: 3}
@@ -20329,6 +20341,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 386173992268281517, guid: 9fd080899776c0f40aa13abb6410b495, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1866368858}
+    - targetCorrespondingSourceObject: {fileID: 386173992268281517, guid: 9fd080899776c0f40aa13abb6410b495, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1866368860}
   m_SourcePrefab: {fileID: 100100000, guid: 9fd080899776c0f40aa13abb6410b495, type: 3}
 --- !u!212 &913050599295762179
 SpriteRenderer:
@@ -20651,6 +20666,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   destroyVFX: {fileID: 5094454560097899913, guid: e8f02a92b62df994dbb94fd3ae0480cb, type: 3}
+  treasureChest: 0
 --- !u!114 &1220417530099755839
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20664,6 +20680,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   destroyVFX: {fileID: 5094454560097899913, guid: eebb42c6b02812040b0846dadcad0bec, type: 3}
+  treasureChest: 0
 --- !u!114 &1220417530386754974
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20677,6 +20694,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   destroyVFX: {fileID: 5094454560097899913, guid: e8f02a92b62df994dbb94fd3ae0480cb, type: 3}
+  treasureChest: 0
 --- !u!114 &1220417530473828750
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20690,6 +20708,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   destroyVFX: {fileID: 5094454560097899913, guid: e8f02a92b62df994dbb94fd3ae0480cb, type: 3}
+  treasureChest: 0
 --- !u!114 &1220417530536654058
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20703,6 +20722,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   destroyVFX: {fileID: 5094454560097899913, guid: d2eed0a82f402904aa0db5a60c03d6f9, type: 3}
+  treasureChest: 0
 --- !u!114 &1220417530853740817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20716,6 +20736,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   destroyVFX: {fileID: 5094454560097899913, guid: eebb42c6b02812040b0846dadcad0bec, type: 3}
+  treasureChest: 0
 --- !u!114 &1220417530910905005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20729,6 +20750,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   destroyVFX: {fileID: 5094454560097899913, guid: e8f02a92b62df994dbb94fd3ae0480cb, type: 3}
+  treasureChest: 0
 --- !u!114 &1220417531032737698
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20742,6 +20764,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   destroyVFX: {fileID: 5094454560097899913, guid: eebb42c6b02812040b0846dadcad0bec, type: 3}
+  treasureChest: 0
 --- !u!114 &1220417531033283077
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20755,6 +20778,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   destroyVFX: {fileID: 5094454560097899913, guid: d2eed0a82f402904aa0db5a60c03d6f9, type: 3}
+  treasureChest: 0
 --- !u!114 &1220417531950865899
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20768,6 +20792,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   destroyVFX: {fileID: 5094454560097899913, guid: d2eed0a82f402904aa0db5a60c03d6f9, type: 3}
+  treasureChest: 0
 --- !u!212 &1904121166023685800
 SpriteRenderer:
   m_ObjectHideFlags: 0

@@ -16,8 +16,8 @@ namespace Cinderport
             if (p.NeedsLens) return "1.3   The clockmaker's glass";
             if (p.stage==2) return "1.3   Through salt water";
             if (p.stage==3) return "1.4   A light for the Gull";
-            if (p.stage==HarborProgress.Inland) return p.AllInlandCleared ? "1.5   Five relics, one desk" : "1.5   The five inland relics";
-            if (p.stage>=HarborProgress.Legend) return "1.6   The old roads restored";
+            if (p.stage==HarborProgress.Inland) return p.AllInlandCleared ? "1.5   The morning post" : "1.5   The inland charter";
+            if (p.stage>=HarborProgress.Legend) return p.journey ? "1.6   The morning ferry" : "1.6   The old roads restored";
             return p.journey ? "1.4   All home" : "1.4   The beacon relit";
         }
 
@@ -39,8 +39,16 @@ namespace Cinderport
             if (p.stage==HarborProgress.Inland)
             {
                 string found = "So far I have recovered "+p.InlandCount+" of 5.";
-                if (p.AllInlandCleared) return "The crown, the seal, the prism heart, the chalice and the astrolabe are all in my pack. Captain Mara is waiting at the harbor office to see them.";
+                if (p.AllInlandCleared) return "All five relics are in my pack. Mara is waiting in Bell Square. " +
+                    (p.ReplyCount==HarborProgress.InlandBossCount ? "And look at that. A reply in every pocket." :
+                    p.journey ? "I can carry the rest of the post another day." : "I can hear the market from here.");
+                if (p.journey) return "Five letters came back on the Gull, stamped ROAD CLOSED. Light each road with its relic. I can take the mail to people I meet along the way. "+found;
                 return "Mara's charter names five keeps along the old inland roads. Each keeper hoards a relic that once kept the roads safe. "+found;
+            }
+            if (p.journey && p.stage>=HarborProgress.Legend)
+            {
+                if (p.Replied(4)) return "Two tugs on a thread, the very same signal Pip uses at sea. Who was on the other bank that night? I'll keep Linn's reply tucked inside my chart.";
+                return "I have a season ticket on the morning ferry. Nobody asks where I'm going. There is still a letter for Linn, the courier who brought me Pip's little bell.";
             }
             if (p.stage>=HarborProgress.Legend) return "Five relics rest in the harbor office. The waystones glow, carts roll inland, and Pip rings the bell twice for every traveler who comes home.";
             if (!p.journey) return "The beacon burns again and both shores are calm. Captain Mara has been studying an old inland map, and she has asked for me by name.";
@@ -82,7 +90,7 @@ namespace Cinderport
             ActionButton(frame,"Guest book   "+p.People+" / "+HarborProgress.FolkCount,-272,-226,206,()=>Guests(resume,0));
             ActionButton(frame,"Map",-111,-226,96,()=>OpenAtlas(resume));
             ActionButton(frame,"Errands",9,-226,124,()=>Errands(resume));
-            ActionButton(frame,"Inland relics  "+p.InlandCount+" / "+HarborProgress.InlandBossCount,181,-226,200,
+            ActionButton(frame,(p.journey && p.stage>=HarborProgress.Inland ? "Inland mail  " : "Inland relics  ")+p.InlandCount+" / "+HarborProgress.InlandBossCount,181,-226,200,
                 ()=>InlandRelics(resume),p.stage==HarborProgress.Inland && p.AllInlandCleared);
             if(p.journey)
                 ActionButton(frame,"Replay memories",386,-226,190,()=>Memories(resume));
@@ -121,12 +129,13 @@ namespace Cinderport
         }
 
         // The five keeps of Chapter 1.5: keeper, relic, road and status.
-        void InlandRelics(Action close)
+        void InlandRelics(Action close, int selected=0)
         {
             Begin(Page.People,close);
             var p=game.Progress;
             var frame=Frame(root,0,0,948,600);
-            Label(frame,"Chapter 1.5   /   Inland relics",-177,238,481,56,30,Gold,TextAnchor.MiddleLeft,true);
+            bool post = p.journey && p.stage>=HarborProgress.Inland;
+            Label(frame,post ? "Inland mail   /   "+p.ReplyCount+(p.ReplyCount==1?" reply":" replies") : "The inland relics",-177,238,481,56,30,Gold,TextAnchor.MiddleLeft,true);
             Label(frame,"Recovered   "+p.InlandCount+" / "+HarborProgress.InlandBossCount,274,237,285,44,20,Mint,TextAnchor.MiddleRight,true);
             Panel(frame,0,200,840,2,Edge);
             bool chartered=p.stage>=HarborProgress.Inland;
@@ -138,16 +147,74 @@ namespace Cinderport
                 Panel(row,-395,0,15,15,done?Gold:Edge).transform.localRotation=Quaternion.Euler(0,0,45);
                 Label(row,boss.title,-215,14,300,32,20,done?Gold:Cream,TextAnchor.MiddleLeft,true);
                 Label(row,"Relic   /   "+boss.relic,-215,-15,300,28,17,done?Mint:Grey,TextAnchor.MiddleLeft);
-                Label(row,boss.route.Replace(" -> ","  >  "),130,0,340,60,16,Cream,TextAnchor.MiddleLeft);
-                Label(row,done?"Recovered":chartered?"Active":"Sealed",362,0,110,40,19,
-                    done?Mint:chartered?Gold:Grey,TextAnchor.MiddleRight,true);
+                if (post && done)
+                {
+                    int key = boss.id, index = buttons.Count;
+                    var letter = HarborMail.Routes[key];
+                    Label(row,letter.title,104,14,312,30,19,Cream,TextAnchor.MiddleLeft,true);
+                    Label(row,"To "+HarborPeople.Name(letter.recipient)+"   /   "+HarborPeople.Location(letter.recipient),
+                        104,-14,312,28,16,Mint,TextAnchor.MiddleLeft);
+                    ActionButton(row,p.Replied(key) ? "Reply" : "Letter",337,0,129,
+                        ()=>ReadLetter(key,()=>InlandRelics(close,index)),!p.Replied(key),46).name="Post "+key;
+                }
+                else
+                {
+                    Label(row,boss.route.Replace(" -> ","  >  "),108,0,320,60,16,Cream,TextAnchor.MiddleLeft);
+                    Label(row,done?"Recovered":chartered?"Active":"Sealed",342,0,127,40,18,
+                        done?Mint:chartered?Gold:Grey,TextAnchor.MiddleRight,true);
+                }
             }
             string note=!chartered ? "Light the beacon, then take Captain Mara's inland charter." :
+                p.stage>=HarborProgress.Legend && post ? (p.ReplyCount==HarborProgress.InlandBossCount ?
+                    "A full postbag. Pip wants to hear them all again." : "Deliver letters at your own pace. The ferry runs all day.") :
                 p.stage>=HarborProgress.Legend ? "Every relic is home. The old roads are restored." :
                 p.AllInlandCleared ? "All five relics found! Return to Captain Mara." :
+                post ? "Light a road to read its letter. Delivering mail is optional." :
                 "Recover each relic, then return to Captain Mara.";
-            Label(frame,note,-124,-246,598,40,18,p.AllInlandCleared?Gold:Mint,TextAnchor.MiddleLeft,true);
-            ActionButton(frame,"Back",322,-246,196,close,true);
+            Label(frame,note,-198,-246,450,40,18,p.AllInlandCleared?Gold:Mint,TextAnchor.MiddleLeft,true);
+            ActionButton(frame,"Gallery   "+HarborAftermath.UnlockedCount(p)+" / "+HarborAftermath.Count,135,-246,178,
+                ()=>VictoryGallery(()=>InlandRelics(close,selected)));
+            ActionButton(frame,"Back",330,-246,178,close,true);
+            Select(selected);
+        }
+
+        void ReadLetter(int route, Action back)
+        {
+            Begin(Page.People,back);
+            var mail=HarborMail.Routes[route];
+            var keeper=HarborMarket.InlandBosses[route];
+            bool replied=game.Progress.Replied(route);
+            var frame=Frame(root,0,0,904,556);
+            Label(frame,"THE GULL    /    INLAND MAIL",-206,222,382,36,17,Mint,TextAnchor.MiddleLeft,true);
+            Label(frame,keeper.relic+"   /   "+keeper.scene,184,222,429,36,17,Gold,TextAnchor.MiddleRight,true);
+            var paper=Panel(frame,0,13,794,346,Hex(0xf5e3be)).transform;
+            Panel(paper,-384,0,4,344,Hex(0xd4a681));
+            Label(paper,mail.title,-12,129,685,55,29,Ink,TextAnchor.MiddleLeft,true);
+            Panel(paper,0,95,714,2,Hex(0xd6bc95));
+            void Note(int person, string text, float y)
+            {
+                var portrait=Panel(paper,-295,y,102,105,Color.white,HarborArt.Resident(person));
+                portrait.preserveAspect=true;
+                HarborGaze.Portrait(portrait,person);
+                Label(paper,HarborPeople.Name(person)+"    /    "+HarborPeople.Location(person),
+                    58,y+36,557,25,16,Hex(0x914630),TextAnchor.MiddleLeft,true);
+                Label(paper,text,58,y-11,557,79,20,Ink,TextAnchor.MiddleLeft);
+            }
+            Note(mail.sender,mail.message,32);
+            Panel(paper,0,-33,714,2,Hex(0xd6bc95));
+            int recipient=mail.recipient;
+            if (replied) Note(recipient,mail.reply,-98);
+            else
+            {
+                Label(paper,"To "+HarborPeople.Name(recipient)+"    /    "+HarborPeople.Location(recipient),
+                    0,-80,672,36,21,Ink,TextAnchor.MiddleLeft,true);
+                Label(paper,"Talk to "+HarborPeople.Name(recipient)+" and choose Take reply.",
+                    0,-117,672,37,19,Hex(0x774433),TextAnchor.MiddleLeft);
+            }
+            Label(frame,replied && recipient==HarborProgress.Linn ? "A thread hangs north of the Old Crossing ferry." :
+                replied ? "Reply filed in the harbor office." : "Folded into the pocket where Pip's bell used to be.",
+                -117,-210,557,40,18,replied?Mint:Cream,TextAnchor.MiddleLeft);
+            ActionButton(frame,"Back",310,-210,174,back,true);
             Select(0);
         }
 
@@ -169,8 +236,40 @@ namespace Cinderport
             SceneButton("1.4   Homecoming",3,p.stage>=HarborProgress.Complete,Homecoming());
             SceneButton("1.5   The inland charter",4,p.stage>=HarborProgress.Inland,InlandCharter);
             SceneButton("1.6   The old roads",5,p.stage>=HarborProgress.Legend,OldRoadsRestored);
-            ActionButton(frame,"Back",0,-206,222,close,true);
+            ActionButton(frame,"Victory gallery   "+HarborAftermath.UnlockedCount(p)+" / "+HarborAftermath.Count,-86,-212,276,
+                ()=>VictoryGallery(again));
+            ActionButton(frame,"Back",154,-212,156,close,true);
             Select(0);
+        }
+
+        void VictoryGallery(Action close, int selected=0)
+        {
+            Begin(Page.People,close);
+            var p=game.Progress;
+            int unlocked=HarborAftermath.UnlockedCount(p);
+            var frame=Frame(root,0,0,760,600);
+            Label(frame,"Chapter 1   /   Victory gallery",-125,242,430,54,30,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,unlocked+" / "+HarborAftermath.Count+" unlocked",220,242,220,44,20,Mint,TextAnchor.MiddleRight,true);
+            Panel(frame,0,204,660,2,Edge);
+            for(int i=0;i<HarborAftermath.Count;i++)
+            {
+                var entry=HarborAftermath.All[i];
+                float y=156-i*54;
+                string prefix="0"+(i+1)+"   "+entry.place+"   /   ";
+                if (HarborAftermath.Unlocked(p,i))
+                {
+                    int id=i, focusIndex=buttons.Count;
+                    ActionButton(frame,prefix+entry.title,0,y,640,
+                        ()=>ShowAftermath(id,()=>VictoryGallery(close,focusIndex)),false,44).name="Aftermath "+i;
+                }
+                else
+                {
+                    var row=Panel(frame,0,y,640,44,Blue).transform;
+                    Label(row,prefix+"Undiscovered",0,0,600,34,18,Grey,TextAnchor.MiddleCenter);
+                }
+            }
+            ActionButton(frame,"Back",0,-236,210,close,true);
+            Select(Mathf.Clamp(selected,0,buttons.Count-1));
         }
 
         void Guests(Action close,int spread)

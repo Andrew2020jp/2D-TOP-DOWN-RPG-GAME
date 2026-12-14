@@ -4,7 +4,7 @@ namespace Cinderport
     {
         string Title { get; }
         string Hint { get; }
-        int Phase { get; }
+        string Status { get; }
         int Health { get; }
         int MaxHealth { get; }
         bool IsDefeated { get; }

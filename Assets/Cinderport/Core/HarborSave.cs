@@ -11,6 +11,7 @@ namespace Cinderport
         public HarborProgress quest;
         public HeroGrowth growth;
         public SupplyPack bag;
+        public ArmoryData armory;
         public float mana;
         public int energy;
         public string scene, checkpoint;
@@ -24,7 +25,7 @@ namespace Cinderport
 
         public void Write(string slot)
         {
-            version = 4;
+            version = 5;
             string old = PlayerPrefs.GetString(slot);
             if (Decode(old) != null) PlayerPrefs.SetString(slot + ".previous", old);
             PlayerPrefs.SetString(slot, JsonUtility.ToJson(this));
@@ -65,8 +66,15 @@ namespace Cinderport
                     // New fields on SupplyPack and HarborProgress default safely to 0.
                     data.version = 4;
                 }
-                if (data.version == 4 && data.quest != null && data.quest.Valid &&
+                if (data.version == 4)
+                {
+                    data.armory = ArmoryData.Create(data.quest != null && !data.quest.journey);
+                    if (data.quest != null) data.armory.SyncProgress(data.quest);
+                    data.version = 5;
+                }
+                if (data.version == 5 && data.quest != null && data.quest.Valid &&
                     data.growth != null && data.growth.Valid && data.bag != null && data.bag.Valid &&
+                    data.armory != null && data.armory.Valid &&
                     data.mana >= 0 && data.mana <= data.growth.MaxMana &&
                     data.energy >= 0 && data.energy <= data.stamina &&
                     data.maxLife > data.growth.HealthBonus && data.stamina > data.growth.StaminaBonus &&

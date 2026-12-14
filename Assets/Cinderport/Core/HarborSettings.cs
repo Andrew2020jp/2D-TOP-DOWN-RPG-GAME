@@ -9,7 +9,7 @@ namespace Cinderport
     {
         const string Prefix = "Cinderport.settings.";
         public static readonly string[] Labels =
-            { "Move up", "Move down", "Move left", "Move right", "Roll", "Heal", "Lightning", "Shield", "Interact", "Quick swap", "Equipment", "Guard", "Map" };
+            { "Move up", "Move down", "Move left", "Move right", "Roll", "Heal", "Lightning", "Shield", "Interact", "Quick swap", "Armory", "Guard", "Map" };
         static readonly Key[] Defaults = { Key.W, Key.S, Key.A, Key.D, Key.Space, Key.Q, Key.E, Key.R, Key.F, Key.X, Key.I, Key.V, Key.M };
         static readonly List<PlayerControls> Actors = new List<PlayerControls>();
         static readonly Key[] Keys = (Key[])Defaults.Clone();

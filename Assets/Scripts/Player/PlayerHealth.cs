@@ -63,7 +63,8 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     private void OnCollisionStay2D(Collision2D other)
     {
-        if (other.gameObject.TryGetComponent<EnemyHealth>(out var eh) && eh.Defeated) return;
+        if (other.gameObject.TryGetComponent<EnemyHealth>(out var eh) &&
+            (eh.Defeated || eh.CurrentHealth == 0 || Cinderport.EnemyStatus.StunnedOn(eh))) return;
         if (other.gameObject.TryGetComponent<Cinderport.InlandBoss>(out var inlandBoss) && inlandBoss.SuppressContact) return;
         EnemyAI enemy = other.gameObject.GetComponent<EnemyAI>();
 
@@ -81,6 +82,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
         if (currentHealth < MaxLife)
         {
             currentHealth += 1;
+            Cinderport.CombatJuice.Heal(transform.position, 1);
             UpdateHealthSlider();
         }
     }
@@ -135,6 +137,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
         ScreenShakeManager.Instance.ShakeScreen();
         knockback.GetKnockedBack(hitTransform, thrust);
         StartCoroutine(flash.FlashRoutine());
+        Cinderport.CombatJuice.HitPlayer(transform.position, Mathf.Min(currentHealth, finalDamage));
         currentHealth -= finalDamage;
         UpdateHealthSlider();
         CheckIfPlayerDeath();

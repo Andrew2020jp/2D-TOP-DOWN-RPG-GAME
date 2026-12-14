@@ -6,15 +6,20 @@ using Cinderport;
 // Keep stable slot numbers in saves even if a scene has gaps in its inventory.
 public class ActiveInventory : Singleton<ActiveInventory>
 {
-    public const int SlotCount = 5;
-    private readonly WeaponInfo[] slots = new WeaponInfo[SlotCount];
-    private readonly Sprite[] icons = new Sprite[SlotCount];
+    public const int SlotCount = HarborArmory.SlotCount;
+    private readonly WeaponInfo[] catalog = new WeaponInfo[HarborArmory.WeaponCount];
+    private readonly Sprite[] icons = new Sprite[HarborArmory.WeaponCount];
     public int SelectedSlot { get; private set; } = -1;
     public int PreviousSlot { get; private set; } = -1;
     public int Count { get; private set; }
+    internal int Revision { get; private set; }
 
-    public WeaponInfo Info(int index) => (uint)index < SlotCount ? slots[index] : null;
-    public Sprite Icon(int index) => (uint)index < SlotCount ? icons[index] : null;
+    internal int IdAt(int slot) => (uint)slot >= SlotCount ? -1 :
+        HarborGame.Instance ? HarborGame.Instance.Armory.loadout[slot] : slot;
+    internal WeaponInfo CatalogInfo(int id) => (uint)id < catalog.Length ? catalog[id] : null;
+    internal Sprite CatalogIcon(int id) => (uint)id < icons.Length ? icons[id] : null;
+    public WeaponInfo Info(int slot) => CatalogInfo(IdAt(slot));
+    public Sprite Icon(int slot) => CatalogIcon(IdAt(slot));
 
     protected override void Awake()
     {
@@ -38,12 +43,44 @@ public class ActiveInventory : Singleton<ActiveInventory>
             if (!row) cell.gameObject.SetActive(false);
             var info = source ? source.GetWeaponInfo() : null;
             if (!info || !info.weaponPrefab || info.weaponPrefab.GetComponent<IWeapon>() == null) continue;
-            slots[i] = info;
+            catalog[i] = info;
             var icon = cell.Find(row ? "Icon" : "Image");
             if (icon && icon.TryGetComponent(out Image image)) icons[i] = image.sprite;
             if (!icons[i] && info.weaponPrefab.TryGetComponent(out SpriteRenderer sprite)) icons[i] = sprite.sprite;
             Count++;
         }
+
+        // Build templates once under the persistent canvas. The inactive
+        // container keeps them out of the scene and out of the five live cells.
+        var templates = new GameObject("Armory templates");
+        templates.SetActive(false);
+        templates.transform.SetParent(transform, false);
+        ArmoryArt.BuildNewCatalog(templates.transform, catalog, icons);
+    }
+
+    private void OnDestroy()
+    {
+        for (int id = HarborArmory.LegacyCount; id < catalog.Length; id++)
+            if (catalog[id]) Destroy(catalog[id]);
+    }
+
+    // Replacing the active slot must replace the actual actor too. A swap
+    // follows the displaced weapon for X, while cooldowns stay on WeaponInfo.
+    internal bool Assign(int slot, int id)
+    {
+        var game = HarborGame.Instance;
+        if (!game || game.Busy || !CanEquip || (uint)slot >= SlotCount ||
+            !game.Armory.IsUnlocked(id) || !CatalogInfo(id)) return false;
+        int old = IdAt(SelectedSlot), previous = IdAt(PreviousSlot);
+        if (!ActiveWeapon.Instance.Equip(catalog[id])) return false;
+        game.Armory.EquipToSlot(slot, id);
+        SelectedSlot = slot;
+        int alternate = game.Armory.SlotOf(old != id ? old : previous);
+        if (alternate < 0 || alternate == slot) alternate = game.Armory.SlotOf(previous);
+        PreviousSlot = alternate >= 0 && alternate != slot ? alternate : Step(slot, 1);
+        Revision++;
+        game.Save();
+        return true;
     }
 
     private static bool CanEquip => PlayerHealth.Instance && !PlayerHealth.Instance.isDead && ActiveWeapon.Instance;
@@ -63,7 +100,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
         for (int step = 1; step <= SlotCount; step++)
         {
             int target = (current + direction * step + SlotCount) % SlotCount;
-            if (slots[target]) return target;
+            if (Info(target)) return target;
         }
         return -1;
     }
@@ -72,8 +109,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
     internal bool Equip(int index)
     {
         if (!CanEquip || !Info(index)) return false;
-        if (index == SelectedSlot && ActiveWeapon.Instance.CurrentActiveWeapon) return true;
-        if (!ActiveWeapon.Instance.Equip(slots[index])) return false;
+        if (!ActiveWeapon.Instance.Equip(Info(index))) return false;
         if (SelectedSlot != index) PreviousSlot = SelectedSlot;
         SelectedSlot = index;
         return true;

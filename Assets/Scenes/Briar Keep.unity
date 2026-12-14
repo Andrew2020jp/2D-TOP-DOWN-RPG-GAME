@@ -20995,6 +20995,7 @@ GameObject:
   - component: {fileID: 8625595375535260566}
   - component: {fileID: 8625595375535260565}
   - component: {fileID: 8625595375535260564}
+  - component: {fileID: 8625595375535260567}
   m_Layer: 0
   m_Name: GrapeBoss
   m_TagString: Boss
@@ -21311,6 +21312,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   bossId: GrapeBoss
+--- !u!114 &8625595375535260567
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7220766096777893147}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0c6c223475aed94cb7b6dd89e82f824, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

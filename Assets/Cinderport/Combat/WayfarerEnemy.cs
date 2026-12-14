@@ -56,10 +56,14 @@ namespace Cinderport
             fill.transform.localPosition=new Vector3((amount-1)*.465f,0,0);
         }
 
-        public void TakeDamage(int amount)
+        public void TakeDamage(int amount) => ReceiveHit(amount, HitKind.Normal);
+
+        internal int ReceiveHit(int amount, HitKind kind)
         {
-            if (health<=0 || amount<=0 || HarborGame.Blocked) return;
-            health=Mathf.Max(0,health-amount);
+            if (health <= 0 || amount <= 0 || HarborGame.Blocked) return 0;
+            amount = Mathf.Min(health, amount);
+            health -= amount;
+            CombatJuice.HitEnemy(transform.position, amount, kind);
             SetLife();
             blink=.092f;
             BossArt.Burst(transform.parent,transform.position,hue,Color.white,health>0?4:14,
@@ -70,7 +74,23 @@ namespace Cinderport
                 HarborGame.Instance.Dispel(id);
                 Destroy(gameObject);
             }
-            else voice.PlayOneShot(BossArt.Synth("thud"),.29f);
+            else
+            {
+                EnemyStatus.Apply(gameObject, kind);
+                if (kind == HitKind.Slam)
+                {
+                    aiming = warning.enabled = dial.enabled = false;
+                    ready = .62f;
+                }
+                if (hero && (kind == HitKind.Thrust || kind == HitKind.Slam))
+                {
+                    Vector2 at = transform.position;
+                    Vector2 away = (at - (Vector2)hero.position).normalized;
+                    transform.position = InlandCombat.Sweep(at, at + away * .48f, .4f, transform);
+                }
+                voice.PlayOneShot(BossArt.Synth("thud"),.29f);
+            }
+            return amount;
         }
 
         void Update()
@@ -79,6 +99,8 @@ namespace Cinderport
             float dt=Time.deltaTime;
             blink-=dt;
             body.color=blink>0 && HarborSettings.Flashes ? hue : Color.white;
+            TryGetComponent(out EnemyStatus status);
+            if (status && status.Stunned) return;
             float t=Time.time*3f+id;
             body.transform.localPosition=Vector3.up*(flowing ? .15f+.105f*Mathf.Sin(t) : .035f*Mathf.Sin(t));
             Vector2 p=hero.position;
@@ -93,7 +115,7 @@ namespace Cinderport
                     goal=home+Vector2.ClampMagnitude(p-home,3.15f);
                     if ((p-at).magnitude < (flowing?2.4f:1.4f)) goal=at;
                 }
-                transform.position=Vector2.MoveTowards(at,goal,dt*(alert?2.4f:1.6f));
+                transform.position=Vector2.MoveTowards(at,goal,dt*(alert?2.4f:1.6f)*(status ? status.MoveScale : 1));
                 if (!alert || (p-at).magnitude > (flowing?5.5f:3.75f)) return;
                 ready-=dt;
                 if (ready>0) return;

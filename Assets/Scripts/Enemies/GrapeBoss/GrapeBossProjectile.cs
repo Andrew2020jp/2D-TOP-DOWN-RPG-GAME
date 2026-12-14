@@ -5,6 +5,7 @@ using UnityEngine;
 public class GrapeBossProjectile : MonoBehaviour
 {
     [SerializeField] private float duration = 1f;
+    internal float FlightTime => duration;
     [SerializeField] private AnimationCurve animCurve;
     [SerializeField] private float heightY = 3f;
     [SerializeField] private GameObject grapeProjectileShadow;

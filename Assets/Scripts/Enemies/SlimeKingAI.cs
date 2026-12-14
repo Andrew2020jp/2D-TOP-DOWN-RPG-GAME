@@ -39,20 +39,22 @@ public class SlimeKingAI : MonoBehaviour
     // When the prefab also has EnemyHealth, that component takes every hit.
     // The phases then read its pool instead of a second, untouched one.
     private EnemyHealth health;
+    // The authored phase points as shares of the authored pool. Read against the live pool
+    // every frame, so they still hold if another system rescales EnemyHealth after Start.
+    private float teleportShare = 1f;
+    private float spawnShare = 0f;
+    // Scale before a teleport began, restored if the teleport is cut short.
+    private Vector3 teleportBaseScale;
+    private bool slimesReleased;
+
+    private int TeleportThreshold => health
+        ? Mathf.RoundToInt(teleportShare * health.StartingHealth) : teleportHealthThreshold;
+    private float SpawnThreshold => health ? spawnShare * health.StartingHealth : spawnHealthThreshold;
 
     private void Start()
     {
-        if (health)
-        {
-            // Keep the authored phase points at the same share of the real pool.
-            float scale = startingHealth > 0 ? (float)health.StartingHealth / startingHealth : 1f;
-            teleportHealthThreshold = Mathf.RoundToInt(teleportHealthThreshold * scale);
-            spawnHealthThreshold *= scale;
-            startingHealth = health.StartingHealth;
-        }
         currentHealth = health ? health.CurrentHealth : startingHealth;
-        var playerObj = GameObject.FindGameObjectWithTag("Player");
-        player = playerObj ? playerObj.transform : null;
+        player = ResolvePlayer();
     }
 
     private void Awake()
@@ -60,6 +62,32 @@ public class SlimeKingAI : MonoBehaviour
         flash = GetComponent<Flash>();
         knockback = GetComponent<Knockback>();
         health = GetComponent<EnemyHealth>();
+        if (startingHealth > 0)
+        {
+            teleportShare = (float)teleportHealthThreshold / startingHealth;
+            spawnShare = spawnHealthThreshold / startingHealth;
+        }
+        teleportBaseScale = transform.localScale;
+    }
+
+    // The player persists across scenes, so a reference set in the scene or found by tag
+    // can point at a duplicate that is destroyed on load, or at a body replaced on respawn.
+    private Transform ResolvePlayer()
+    {
+        if (PlayerController.Instance) return PlayerController.Instance.transform;
+        if (player) return player;
+        var playerObj = GameObject.FindGameObjectWithTag("Player");
+        return playerObj ? playerObj.transform : null;
+    }
+
+    // A disabled or deactivated boss must not keep a half-finished teleport or summon.
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        if (isTeleporting && teleportBaseScale.sqrMagnitude > 0f) transform.localScale = teleportBaseScale;
+        if (hasSpawnedSlimes && !slimesReleased) hasSpawnedSlimes = false;
+        isTeleporting = false;
+        deathCheckPending = false;
     }
 
     private void Update()
@@ -68,17 +96,28 @@ public class SlimeKingAI : MonoBehaviour
         {
             if (health.Defeated)
             {
+                if (isTeleporting) OnDisable();
                 StopAllCoroutines();
                 return;
             }
             currentHealth = health.CurrentHealth;
         }
+        // Without EnemyHealth this script owns the pool; finish a death whose flash wait was cut off.
+        else if (!defeated && currentHealth <= 0 && !deathCheckPending)
+        {
+            DetectDeath();
+            return;
+        }
+        if (!player || (PlayerController.Instance && player != PlayerController.Instance.transform))
+            player = ResolvePlayer();
         // player is destroyed a moment after death; stop acting until the scene reloads
         if (player == null) { return; }
+        // No teleports onto the player during dialogue, menus or after a defeat.
+        if (Cinderport.HarborGame.Blocked || (PlayerHealth.Instance && PlayerHealth.Instance.isDead)) return;
 
         if (!isTeleporting)
         {
-            if(currentHealth <= spawnHealthThreshold && !hasSpawnedSlimes)
+            if(currentHealth <= SpawnThreshold && !hasSpawnedSlimes)
             {
                 // Start spawning slimes around when health fall below threshold
                 StartCoroutine(SpawnSlimesRoutine());
@@ -89,7 +128,7 @@ public class SlimeKingAI : MonoBehaviour
                 HandleTeleportation();
 
                 // if not teleporting, continue detecting the player and move towards them
-                DetectPlayerAndMove();
+                if (!isTeleporting) DetectPlayerAndMove();
             }
         }
     }
@@ -97,7 +136,7 @@ public class SlimeKingAI : MonoBehaviour
     void HandleTeleportation()
     {
         // Check if health fall below the threshold for teleportation skill to be activated(and if time has passed enough)
-        if (currentHealth <= teleportHealthThreshold && Time.time >= lastTeleportTime + teleportCooldown)
+        if (currentHealth <= TeleportThreshold && Time.time >= lastTeleportTime + teleportCooldown)
         {
             StartCoroutine(TeleportAnimation());
         }
@@ -110,6 +149,7 @@ public class SlimeKingAI : MonoBehaviour
         // Shrink
         float elapsedTime = 0f;
         Vector3 originalScale = transform.localScale;
+        teleportBaseScale = originalScale;
 
         while (elapsedTime < teleportAnimationDuration / 2)
         {
@@ -129,7 +169,14 @@ public class SlimeKingAI : MonoBehaviour
         }
 
         // Teleport to player's position
-        transform.position = player.position;
+        Vector3 target = player.position;
+        target.z = transform.position.z;
+        transform.position = target;
+        if (TryGetComponent<Rigidbody2D>(out var body))
+        {
+            body.position = target;
+            body.velocity = Vector2.zero;
+        }
 
         // Growing
         elapsedTime = 0f;
@@ -152,15 +199,20 @@ public class SlimeKingAI : MonoBehaviour
     IEnumerator SpawnSlimesRoutine()
     {
         hasSpawnedSlimes = true;
+        slimesReleased = false;
         isTeleporting = true;
 
         yield return new WaitForSeconds(spawnDelay);
 
-        for(int i = 0; i < numberOfSlimesToSpawn; i++)
+        if (slimePrefab)
         {
-            Vector2 spawnPosition = (Vector2)transform.position + Random.insideUnitCircle.normalized * spawnRadius;
-            Instantiate(slimePrefab, spawnPosition, Quaternion.identity);
+            for(int i = 0; i < numberOfSlimesToSpawn; i++)
+            {
+                Vector2 spawnPosition = (Vector2)transform.position + Random.insideUnitCircle.normalized * spawnRadius;
+                Instantiate(slimePrefab, spawnPosition, Quaternion.identity);
+            }
         }
+        slimesReleased = true;
 
         isTeleporting = false;
     }
@@ -196,6 +248,7 @@ public class SlimeKingAI : MonoBehaviour
     }
 
     private bool defeated;
+    private bool deathCheckPending;
 
     public void TakeDamage(int damage)
     {
@@ -205,14 +258,20 @@ public class SlimeKingAI : MonoBehaviour
             currentHealth = health.CurrentHealth;
             return;
         }
-        if (defeated || damage <= 0) return;
+        if (defeated || damage <= 0 || currentHealth <= 0) return;
+        damage = Mathf.Min(currentHealth, damage);
         currentHealth -= damage;
+        Cinderport.CombatJuice.HitEnemy(transform.position, damage, Cinderport.HitKind.Normal);
         if (knockback && PlayerController.Instance)
             knockback.GetKnockedBack(PlayerController.Instance.transform, knockBackThrust);
         if (flash)
         {
             StartCoroutine(flash.FlashRoutine());
-            StartCoroutine(CheckDetectDeathRoutine());
+            if (currentHealth <= 0)
+            {
+                deathCheckPending = true;
+                StartCoroutine(CheckDetectDeathRoutine());
+            }
         }
         else
         {
@@ -223,6 +282,7 @@ public class SlimeKingAI : MonoBehaviour
     private IEnumerator CheckDetectDeathRoutine()
     {
         yield return new WaitForSeconds(flash.GetRestoreMatTime());
+        deathCheckPending = false;
         DetectDeath();
     }
 
@@ -243,4 +303,3 @@ public class SlimeKingAI : MonoBehaviour
         }
     }
 }
-

@@ -41,6 +41,7 @@ public class SkillCooldownUI : MonoBehaviour
     private int selected = -1, tipIndex = -1;
     private float changeTime;
     private ActiveInventory owner;
+    private int revision;
     private AudioClip tick;
     private AudioSource sound;
 
@@ -140,6 +141,7 @@ public class SkillCooldownUI : MonoBehaviour
     private void Layout(ActiveInventory inventory)
     {
         owner = inventory;
+        revision = inventory.Revision;
         int count = inventory.Count + 3;
         if (count != Cells) bar.sizeDelta = new Vector2(count * Step + Gap, 92);
         int position = 0;
@@ -170,7 +172,7 @@ public class SkillCooldownUI : MonoBehaviour
             game && !game.Busy && !game.InMenu && Time.timeScale > 0;
         if (bar.gameObject.activeSelf != show) bar.gameObject.SetActive(show);
         if (!show) { tipIndex = -1; changeTime = -10f; return; }
-        if (owner != inventory) Layout(inventory);
+        if (owner != inventory || revision != inventory.Revision) Layout(inventory);
         int hover = -1;
         if (!HarborGame.Blocked && !HarborSettings.UsingPad && PointerOverBar)
         {

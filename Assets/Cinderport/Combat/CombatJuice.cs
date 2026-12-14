@@ -1,0 +1,215 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Cinderport
+{
+    internal enum HitKind { Normal, Critical, Frost, Slam, Thrust, Spark, Tide }
+
+    // Belongs to the current scene. Recycle labels, including during sustained fire.
+    internal sealed class CombatJuice : MonoBehaviour
+    {
+        const int Capacity = 24;
+        const float Duration = .68f, FreezeScale = .05f;
+        static CombatJuice instance;
+        readonly Popup[] pool = new Popup[Capacity];
+        RectTransform canvasRect;
+        int next;
+        float stopUntil, nextStop;
+
+        sealed class Popup
+        {
+            internal TMP_Text text;
+            internal Vector2 position;
+            internal float age, side;
+        }
+
+        static CombatJuice Current
+        {
+            get
+            {
+                if (!instance) instance = new GameObject("Combat feedback", typeof(RectTransform)).AddComponent<CombatJuice>();
+                return instance;
+            }
+        }
+
+        void Awake()
+        {
+            var overlay = gameObject.AddComponent<Canvas>();
+            overlay.renderMode = RenderMode.ScreenSpaceOverlay;
+            overlay.sortingOrder = 85;
+            var scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280, 720);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            canvasRect = (RectTransform)transform;
+        }
+
+        internal static void HitEnemy(Vector2 pos, int damage, HitKind kind)
+        {
+            if (damage <= 0) return;
+            bool critical = kind == HitKind.Critical;
+            var color = critical ? new Color(1f, .82f, .19f) :
+                kind == HitKind.Frost ? new Color(.58f, .93f, 1f) : new Color(1f, .97f, .88f);
+            Current.Show(pos, critical ? damage + "!" : damage.ToString(), color, critical ? 31 : 22);
+            // Existing enemies supply their own impact effects on regular hits.
+            if (kind != HitKind.Normal)
+            {
+                Color spark = kind switch {
+                    HitKind.Thrust => new Color(.65f, .95f, 1f),
+                    HitKind.Spark => new Color(1f, .76f, .3f),
+                    HitKind.Slam => new Color(1f, .45f, .16f),
+                    HitKind.Tide => new Color(.32f, .93f, .94f),
+                    _ => color
+                };
+                BossArt.Burst(InlandCombat.FxRoot, pos, spark, HarborSettings.Flashes ? Color.white : spark,
+                    critical ? 9 : 4, 1.2f, 3.5f, .035f, .085f, .24f, order: 12);
+            }
+            if (critical || kind == HitKind.Slam || damage >= 4) Current.Hitstop();
+        }
+
+        internal static void HitPlayer(Vector2 pos, int damage)
+        {
+            if (damage <= 0) return;
+            Current.Show(pos, "-" + damage, new Color(1f, .38f, .35f), 26);
+            Current.Hitstop();
+        }
+
+        internal static void Heal(Vector2 pos, int amount)
+        {
+            if (amount > 0) Current.Show(pos, "+" + amount, new Color(.48f, .96f, .76f), 23);
+        }
+
+        void Show(Vector2 pos, string value, Color color, int size)
+        {
+            int index = next;
+            next = (next + 1) % Capacity;
+            var popup = pool[index];
+            if (popup == null)
+            {
+                popup = pool[index] = new Popup();
+                var go = new GameObject("Damage", typeof(RectTransform));
+                go.transform.SetParent(canvasRect, false);
+                var label = popup.text = go.AddComponent<TextMeshProUGUI>();
+                label.rectTransform.sizeDelta = new Vector2(138, 42);
+                if (TMP_Settings.defaultFontAsset) label.font = TMP_Settings.defaultFontAsset;
+                label.alignment = TextAlignmentOptions.Center;
+                label.fontStyle = FontStyles.Bold;
+                label.enableWordWrapping = false;
+                label.raycastTarget = false;
+                label.outlineWidth = .22f;
+                label.outlineColor = new Color32(14, 16, 32, 235);
+            }
+            popup.text.gameObject.SetActive(true);
+            popup.text.color = color;
+            popup.text.text = value;
+            popup.text.fontSize = size;
+            popup.side = (index % 5 * 3 % 5 - 2) * .16f;
+            popup.position = pos + new Vector2(popup.side, .64f);
+            popup.age = 0;
+        }
+
+        void Hitstop()
+        {
+            if (HarborGame.Blocked || Time.timeScale != 1 || Time.unscaledTime < nextStop) return;
+            nextStop = Time.unscaledTime + .2f;
+            stopUntil = Time.unscaledTime + .035f;
+            Time.timeScale = FreezeScale;
+        }
+
+        void Release()
+        {
+            // Never undo a menu pause or a scene transition.
+            if (stopUntil > 0 && Time.timeScale == FreezeScale) Time.timeScale = 1;
+            stopUntil = 0;
+        }
+
+        void OnDisable() => Release();
+
+        void LateUpdate()
+        {
+            if (stopUntil > 0 && Time.unscaledTime >= stopUntil) Release();
+            if (Time.timeScale == 0) return;
+            var cam = Camera.main;
+            if (!cam) return;
+            foreach (var p in pool)
+            {
+                if (p == null || !p.text.gameObject.activeSelf) continue;
+                float u = p.age / Duration;
+                if (u >= 1f)
+                {
+                    p.text.gameObject.SetActive(false);
+                    continue;
+                }
+                p.age += Time.deltaTime;
+                var screen = cam.WorldToScreenPoint(p.position + new Vector2(p.side * u, u * (1.3f - .5f * u)));
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen, null, out var local);
+                p.text.rectTransform.anchoredPosition = local;
+                p.text.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.32f, 1f, u * 6);
+                p.text.alpha = Mathf.Clamp01((1f - u) * 3);
+            }
+        }
+    }
+
+    // Read by movement and attack code. Never re-enable a disabled boss brain
+    // or tint the body permanently when an enemy is killed or despawned.
+    internal sealed class EnemyStatus : MonoBehaviour
+    {
+        float stunnedUntil, chilledUntil;
+        SpriteRenderer star, frost;
+        internal bool Stunned => Time.time < stunnedUntil;
+        internal float MoveScale => Stunned ? 0 : Time.time < chilledUntil ? .55f : 1;
+        internal static bool StunnedOn(Component body) => body.TryGetComponent(out EnemyStatus s) && s.Stunned;
+
+        internal static void Apply(GameObject target, HitKind kind)
+        {
+            if (kind != HitKind.Slam && kind != HitKind.Frost) return;
+            if (!target.activeInHierarchy || target.TryGetComponent<IBossEncounter>(out _) ||
+                target.TryGetComponent<HarborBoss>(out _)) return;
+            if (!target.TryGetComponent(out EnemyStatus status)) status = target.AddComponent<EnemyStatus>();
+            status.enabled = true;
+            if (kind == HitKind.Slam)
+            {
+                status.stunnedUntil = Time.time + .9f;
+                if (target.TryGetComponent(out InlandEnemy enemy)) enemy.Interrupt();
+                if (!status.star)
+                {
+                    status.star = BossArt.NewSprite(target.transform, "Stun", BossArt.Square, new Color(1f,.86f,.28f), 18);
+                    status.star.transform.localScale = Vector3.one * .14f;
+                }
+                status.star.enabled = true;
+            }
+            else
+            {
+                status.chilledUntil = Time.time + 2.5f;
+                if (!status.frost)
+                {
+                    status.frost = BossArt.NewSprite(target.transform, "Chilled", BossArt.Ring, new Color(.4f,.93f,1f,.81f), 5);
+                    status.frost.transform.localPosition = Vector3.down * .32f;
+                    status.frost.transform.localScale = new Vector3(1.2f, .4f, 1);
+                }
+                status.frost.enabled = true;
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (star)
+            {
+                star.enabled = Stunned;
+                float a = Time.time * 9f;
+                star.transform.localPosition = new Vector3(Mathf.Cos(a) * .34f, .78f + Mathf.Sin(a) * .08f, 0);
+                star.transform.localRotation = Quaternion.Euler(0, 0, Time.time * 240f);
+            }
+            if (frost) frost.enabled = Time.time < chilledUntil;
+            if (!Stunned && Time.time >= chilledUntil) enabled = false;
+        }
+
+        void OnDisable()
+        {
+            stunnedUntil = chilledUntil = 0;
+            if (star) star.enabled = false;
+            if (frost) frost.enabled = false;
+        }
+    }
+}

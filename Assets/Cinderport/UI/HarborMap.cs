@@ -274,6 +274,8 @@ namespace Cinderport
             int stage = game.Progress.stage;
             if (game.Progress.NeedsPip) return 3;
             if (stage == HarborProgress.Commission || stage == HarborProgress.Collect) return 0;
+            if (stage == HarborProgress.Complete) return 0;
+            if (stage == HarborProgress.Inland) return game.Progress.AllInlandCleared ? 0 : HarborWorld.Ferry;
             if (stage == HarborProgress.Kiln) return 4;
             if (stage == HarborProgress.Shrine) return game.Progress.NeedsLens ? HarborWorld.Ferry : 5;
             return -1;
@@ -828,7 +830,7 @@ namespace Cinderport
             subLbl.overflowMode = TextOverflowModes.Ellipsis;
             subLbl.fontSizeMin = 10f;
 
-            string rightNote = area == 0 ? "Forge " + progress.forgeRank + "/" + HarborProgress.MaxRank + "   |   Stage " + progress.stage + "/4" :
+            string rightNote = area == 0 ? "Forge " + progress.forgeRank + "/" + HarborProgress.MaxRank + "   |   Relics " + progress.InlandCount + "/" + HarborProgress.InlandBossCount :
                 area == 3 || area == 4 ? "Seals lit: " + (((mask & 1) != 0 ? 1 : 0) + ((mask & 2) != 0 ? 1 : 0)) + " / 2" :
                 area == 1 || area == 2 ? (world && world.Boss ? (world.Boss.IsDefeated ? "Guardian defeated" : "Phase " + world.Boss.Phase + "  /  " + world.Boss.Health + " HP") : "Arena") :
                 "Ferry links Forest Coast and Cinderport";
@@ -1150,10 +1152,22 @@ namespace Cinderport
                             status = "REWARD"; statusCol = Gold;
                             detail = "Both guardians fell! Collect +30 G, +40 XP and +1 lasting damage.";
                         }
-                        else if (stage >= 4)
+                        else if (stage == HarborProgress.Complete)
                         {
-                            status = "COMPLETE"; statusCol = Mint;
-                            detail = "The harbor beacon shines again. Both boss gates remain open for rematches.";
+                            status = "CHARTER"; statusCol = Gold;
+                            detail = "Pip and Mum are home. Meet Mara for news from the inland roads.";
+                        }
+                        else if (stage == HarborProgress.Inland)
+                        {
+                            status = progress.AllInlandCleared ? "REWARD" : "INLAND";
+                            statusCol = Gold;
+                            detail = progress.AllInlandCleared ? "Bring the five relics to Mara in Bell Square." :
+                                "Sail from South Pier. Your journal lists the roads to all five keeps.";
+                        }
+                        else if (stage >= HarborProgress.Legend)
+                        {
+                            status = "OPEN"; statusCol = Mint;
+                            detail = "The morning ferry is running. Both gates are open for rematches.";
                         }
                         else
                         {

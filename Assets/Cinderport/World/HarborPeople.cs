@@ -7,6 +7,17 @@ namespace Cinderport
     {
         internal const int First = 10;
         internal const string Ruins = HarborPlaces.BellRuins, Yard = HarborPlaces.ChapelYard, House = HarborPlaces.ClockHouse, Crossing = HarborPlaces.Eastwatch;
+        internal static bool MarketFolk(int id) => id==14 || id==47 || id==3 || id==4 || id==6 || id==9;
+
+        internal static int MailHere(string scene, HarborProgress p)
+        {
+            if (!p.journey || p.stage<HarborProgress.Inland) return -1;
+            foreach (var letter in HarborMail.Routes)
+                if (All[letter.recipient].scene==scene && HarborMail.Pending(p,letter.recipient)>=0)
+                    return letter.recipient;
+            return -1;
+        }
+
         internal static bool Local(int action) => (uint)(action - First) < HarborProgress.FolkCount;
 
         internal readonly struct Resident
@@ -188,6 +199,26 @@ namespace Cinderport
 
         internal static string[] Lines(int id, HarborProgress p, SupplyPack bag)
         {
+            int mail = HarborMail.Pending(p, id);
+            if (mail >= 0)
+            {
+                var letter = HarborMail.Routes[mail];
+                string from = "A letter from " + Name(letter.sender) + "! Could you write back for me?";
+                // Hearing a singer's verse and taking a letter can share a visit.
+                return HarborProgress.CarriesVerse(id) && !p.Met(id)
+                    ? new[] { All[id].after, from, letter.reply }
+                    : new[] { from, letter.reply };
+            }
+            if (p.journey && p.stage >= HarborProgress.Inland)
+                for (int i = 0; i < HarborMail.Routes.Length; i++)
+                {
+                    var route = HarborMail.Routes[i];
+                    if (route.recipient == id && p.Replied(i)) return new[] { route.after };
+                    if (route.sender == id && p.InlandCleared(i))
+                        return p.Replied(i) ? new[] { "A reply from " + Name(route.recipient) + "! Read it to me again.", route.reply } :
+                            new[] { "My letter got through the keep. Would you take it to " + Name(route.recipient) +
+                                " in " + Location(route.recipient) + "?", route.message };
+                }
             if (id == HarborProgress.Orin && p.NeedsSupplies)
             {
                 if (bag.wood < 2 || bag.herbs < 1) return new[] {
@@ -241,7 +272,7 @@ namespace Cinderport
             if (id == HarborProgress.Finch)
             {
                 if (p.wish == 0) return new[] { All[id].before, "Here. Press the edges flat. Now, what shall we tuck inside your boat?" };
-                return new[] { p.stage == HarborProgress.Complete ? WishAnswer(p.wish) :
+                return new[] { p.stage >= HarborProgress.Complete ? WishAnswer(p.wish) :
                     "You wrote, '" + Wishes[p.wish] + "' I'll watch it sail until I can't see it anymore." };
             }
             var favor=HarborErrand.For(id);
@@ -251,7 +282,7 @@ namespace Cinderport
                 return new[]{All[id].before,favor.request};
             }
             var person = All[id];
-            bool changed = p.stage == HarborProgress.Complete || id == 20 && p.stage >= 2 ||
+            bool changed = p.stage >= HarborProgress.Complete || id == 20 && p.stage >= 2 ||
                 id == 21 && p.stage >= 2 || (id == 22 || id == 23) && p.stage >= 3;
             return new[] { changed ? person.after : person.before };
         }

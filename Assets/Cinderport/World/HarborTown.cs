@@ -26,12 +26,14 @@ namespace Cinderport
         Vector2 DoorPoint(int id) => hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
         internal static Vector2 RoomCentre(int id) => new Vector2(128+id*54,0);
         internal Vector2 RoomExit => RoomCentre(RoomIndex)+Vector2.down*4.35f;
-        readonly Vector2[] nativePoints=new Vector2[HarborProgress.FolkCount];
         readonly List<SpriteRenderer> sails=new List<SpriteRenderer>();
         readonly List<Vector2> moorings=new List<Vector2>();
         readonly List<SpriteRenderer> lamps=new List<SpriteRenderer>();
         readonly List<SpriteRenderer> trees=new List<SpriteRenderer>();
         SpriteRenderer lighthouseTower;
+        [SerializeField] SpriteRenderer[] roadLamps;
+        SpriteRenderer[] roadGlows;
+        int shownRoads = -1, shownReplies = -1;
         int lastDistrict=-1;
         float nextLook;
         static readonly string[] LandmarkNames = {
@@ -54,6 +56,7 @@ namespace Cinderport
                 var art=SceneArt(label) ?? HarborArt.Place(transform,label,HarborArt.Building(house.art),at,house.height,-17);
                 Shadow(at,house.width*1.15f,.66f);
                 TownBlock(at.x,at.y+house.Base.height*.5f,house.Base.width,house.Base.height);
+                if(i==0) SetUpPost(at);
                 if(i==3) lighthouseTower=art;
                 if(i>=4 && i<=7) { doorPoints[i-4]=at+Vector2.down*1.15f; Welcome(at); }
             }
@@ -297,9 +300,47 @@ namespace Cinderport
             for(int i=0;i<5;i++) Bazaar(8,22.61f+i*1.84f,-28.64f,1.34f);
         }
 
+        void SetUpPost(Vector2 door)
+        {
+#if CINDERPORT_DESKTOP_PREVIEW
+            if (roadLamps==null || roadLamps.Length==0)
+            {
+                roadLamps = new SpriteRenderer[HarborProgress.InlandBossCount];
+                for (int i=0;i<roadLamps.Length;i++)
+                    roadLamps[i]=HarborArt.Place(transform,"Route lamp "+i,Lantern,
+                        door+new Vector2((i-2)*.78f,1.48f+.05f*Mathf.Abs(i-2)),.51f,-13);
+            }
+#endif
+            if (roadLamps==null) return;
+            roadGlows=new SpriteRenderer[roadLamps.Length];
+            for(int i=0;i<roadLamps.Length;i++)
+                if(roadLamps[i]) roadGlows[i]=Glow(roadLamps[i].transform.position,.96f,Color.clear);
+            UpdatePost();
+        }
+
+        void UpdatePost()
+        {
+            if(roadGlows==null) return;
+            var p=HarborGame.Instance.Progress;
+            int roads = p.stage>=HarborProgress.Inland ? p.inlandBosses : -2;
+            if (shownRoads==roads && shownReplies==p.replies) return;
+            shownRoads=roads;
+            shownReplies=p.replies;
+            for (int i=0;i<roadLamps.Length;i++)
+            {
+                if (!roadLamps[i]) continue;
+                bool lit=roads>=0 && p.InlandCleared(i);
+                roadLamps[i].enabled=roads>=0;
+                roadLamps[i].color=lit ? Color.white : new Color(.36f,.34f,.51f);
+                roadGlows[i].enabled=lit;
+                roadGlows[i].color=p.Replied(i) ? new Color(.44f,1f,.84f,.79f) : new Color(1f,.77f,.24f,.74f);
+            }
+        }
+
         void UpdateTown()
         {
             if(Inside) return;
+            UpdatePost();
             float t=Time.time;
             for(int i=0;i<sails.Count;i++)
                 sails[i].transform.position=moorings[i]+Vector2.up*(Mathf.Sin(t*1.91f+i)*.073f);
@@ -332,32 +373,11 @@ namespace Cinderport
         static bool CanStroll(int id) =>
             id>=24 && id!=34 && id!=35 && id!=36 && id!=39 && id!=37 && id!=44;
 
-        Vector2 Stroll(int id,Vector2 p)
+        void FixedUpdate()
         {
-            if(!CanStroll(id)) return p;
-            Vector2 origin=nativePoints[id];
-            float wait=Time.time*.61f+id*51.3f;
-            float offset=Mathf.Clamp(Mathf.Sin(wait)*1.42f,-1,1);
-            float dx=id==28 || id==29 || id==33 || id==45 ? 1.55f : .39f;
-            Vector2 dest=origin+Vector2.right*dx*offset;
-            if(Vector2.Distance(p,player.position)<1.76f) return p;
-            var next=Vector2.MoveTowards(p,dest,Time.deltaTime*.89f);
-            if(Mathf.Abs(dest.x-next.x)>.02f)
-            {
-                folk[id].flipX=dest.x<p.x;
-                folk[id].transform.localRotation=Quaternion.Euler(0,0,Mathf.Sin(wait*12)*3);
-                next.y=origin.y+Mathf.Abs(Mathf.Sin(wait*12))*.045f;
-            }
-            else folk[id].transform.localRotation=Quaternion.identity;
-            folk[id].transform.position=next;
-            var foot=new Vector2(next.x,origin.y);
-            feet[id].position=foot;
-            if(folkMovers[id])
-            {
-                folkMovers[id].position=foot;
-                folkMovers[id].transform.position=foot;
-            }
-            return next;
+            if (area!=0 || !player || Inside || HarborGame.Blocked) return;
+            foreach (int id in Locals)
+                patrols[id]?.Step(player.position,Time.fixedDeltaTime);
         }
 
         void CheckTown(ref float best,ref int nearest)

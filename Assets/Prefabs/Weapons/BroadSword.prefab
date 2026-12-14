@@ -123,7 +123,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   slashAnimPrefab: {fileID: 6123365630473512088, guid: 73d19c81794dec7488d1487d5a49776a, type: 3}
   slashAnimSpawnPoint: {fileID: 3132708939472841067}
-  broadSwordAttackCD: 5
   weaponInfo: {fileID: 11400000, guid: 0287dc2566b564d439df4c1875251ecf, type: 2}
   audioController: {fileID: -1674043388585168608}
 --- !u!82 &8002492290550519145

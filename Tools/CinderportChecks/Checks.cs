@@ -86,7 +86,112 @@ class Checks
         Chests();
         BossBuffs();
         Districts();
-        Console.WriteLine("PASS " + checks + " checks across leveling, story, resources, districts, requests and rewards.");
+        Armory();
+        Mail();
+        Aftermath();
+        Console.WriteLine("PASS " + checks + " checks across leveling, story, resources, districts, requests, mail, armory, aftermath and rewards.");
+    }
+
+    static void Mail()
+    {
+        Assert(HarborMail.Routes.Length==HarborProgress.InlandBossCount);
+        var recipients=new System.Collections.Generic.HashSet<int>();
+        foreach(var route in HarborMail.Routes)
+        {
+            Assert((uint)route.sender < HarborProgress.FolkCount && recipients.Add(route.recipient));
+            Assert((uint)route.recipient < HarborProgress.FolkCount && route.recipient != route.sender);
+            Assert(route.title.Length<=32 && route.message.Length<=105 && route.reply.Length<=105 && route.after.Length<=105);
+        }
+        var p=new HarborProgress { journey=true, letter=true, chart=true, mended=true,
+            sawStorm=true, lens=true, stage=HarborProgress.Complete };
+        var bag=new SupplyPack();
+        p.RecordInlandBoss(4);
+        Assert(HarborMail.Pending(p,HarborProgress.Linn)<0);
+        p.Meet(HarborProgress.Linn,bag);
+        Assert(p.replies==0);
+        p.TalkToCaptain();
+        Assert(HarborMail.Pending(p,HarborProgress.Linn)==4);
+        Assert(!p.Replied(-1) && !p.Replied(HarborProgress.InlandBossCount));
+        Assert(!new HarborProgress{replies=1}.Valid);
+        // Every subset of the five relics may have replies in any order.
+        for(int mask=0;mask<1<<HarborProgress.InlandBossCount;mask++)
+        {
+            var visit=p.Copy();
+            visit.inlandBosses=mask;
+            Assert(visit.Valid);
+            var previous=visit.Copy();
+            for(int i=0;i<HarborMail.Routes.Length;i++)
+            {
+                int id=HarborMail.Routes[i].recipient;
+                Assert(HarborMail.Pending(visit,id)==(visit.InlandCleared(i)?i:-1));
+                visit.Meet(id,bag);
+                Assert(visit.Replied(i)==visit.InlandCleared(i) && HarborMail.Pending(visit,id)<0);
+                visit.Meet(id,bag);
+                Assert(visit.Valid && previous.ReplyCount==0);
+            }
+            Assert(visit.replies==mask && visit.ReplyCount==visit.InlandCount);
+            Assert((visit.TalkToCaptain()>0)==visit.AllInlandCleared);
+            Assert(visit.Valid && visit.TalkToCaptain()==0);
+        }
+        p.inlandBosses=(1<<HarborProgress.InlandBossCount)-1;
+        Assert(p.TalkToCaptain()>0 && p.stage==HarborProgress.Legend && p.ReplyCount==0);
+        p.Meet(HarborProgress.Linn,bag);
+        Assert(p.Replied(4)&&p.Valid);
+        Assert(HarborMail.Pending(new HarborProgress{stage=HarborProgress.Legend,inlandBosses=p.inlandBosses},HarborProgress.Linn)<0);
+    }
+
+    static void Armory()
+    {
+        var p=new HarborProgress{journey=true};
+        var a=ArmoryData.Create(false);
+        Assert(a.Valid && a.UnlockedCount==HarborArmory.LegacyCount && a.SyncProgress(p)==0);
+        Assert(!a.EquipToSlot(1,HarborArmory.Spear) && !a.EquipToSlot(-1,0) && !a.EquipToSlot(5,0));
+        Assert(!a.IsUnlocked(-1) && !a.IsUnlocked(HarborArmory.WeaponCount));
+        var all=ArmoryData.Create(true);
+        Assert(all.Valid && all.UnlockedCount==HarborArmory.WeaponCount);
+        for(int id=0;id<HarborArmory.Catalog.Length;id++)
+        {
+            var info=HarborArmory.Catalog[id];
+            Assert(HarborArmory.IdByName(info.key)==id && HarborArmory.IdByName(info.title)==id);
+            for(int slot=0;slot<HarborArmory.SlotCount;slot++)
+            {
+                int previous=all.SlotOf(id), replaced=all.loadout[slot];
+                Assert(all.EquipToSlot(slot,id) && all.Valid && all.loadout[slot]==id);
+                Assert(previous<0 || all.loadout[previous]==replaced);
+            }
+            var weapon=a.Copy();
+            var bag=new SupplyPack{wood=99,herbs=99,ore=99};
+            for(int rank=weapon.IsUnlocked(id)?0:-1;rank<HarborArmory.MaxRefine;rank++)
+            {
+                var cost=weapon.Cost(id);
+                Assert(cost.Affordable(cost.gold,bag,p) && !cost.Affordable(cost.gold-1,bag,p));
+                var saved=bag.Copy();
+                Assert(!weapon.TryCraft(id,rank,cost.gold-1,bag,p,out int spent)&&spent==0);
+                Assert(weapon.TryCraft(id,rank,cost.gold,bag,p,out spent)&&spent==cost.gold);
+                Assert(!weapon.TryCraft(id,rank,cost.gold,bag,p,out spent)&&spent==0);
+                Assert(saved.ore-bag.ore==cost.ore && saved.wood-bag.wood==cost.wood && saved.herbs-bag.herbs==cost.herbs);
+                Assert(weapon.Valid && weapon.IsUnlocked(id) && weapon.RefineLevel(id)==rank+1 && a.RefineLevel(id)==0);
+            }
+            Assert(!weapon.TryCraft(id,HarborArmory.MaxRefine,9999,bag,p,out _));
+        }
+        var reserved=new SupplyPack{wood=2,ore=2,herbs=1};
+        Assert(!a.TryCraft(HarborArmory.Spear,-1,100,reserved,p,out _) && reserved.wood==2 && reserved.ore==2);
+        var clone=a.Copy(); clone.loadout[2]=0; Assert(!clone.Valid&&a.Valid);
+        clone=a.Copy();clone.refine[HarborArmory.Spear]=1;Assert(!clone.Valid);
+        clone=a.Copy();clone.refine=null;Assert(!clone.Valid);
+        clone=a.Copy();clone.unlocked=-1;Assert(!clone.Valid);
+        p.stage=HarborProgress.Shrine;
+        Assert(a.SyncProgress(p)==1<<HarborArmory.KilnHammer);
+        p.stage=HarborProgress.Collect;
+        Assert(a.SyncProgress(p)==1<<HarborArmory.TideBoomerang);
+        p.inlandBosses=1<<4;
+        Assert(a.SyncProgress(p)==1<<HarborArmory.TwinDaggers);
+        p.inlandBosses|=3;
+        Assert(a.SyncProgress(p)==1<<HarborArmory.FrostGrimoire);
+        p.chests=21;
+        Assert(a.SyncProgress(p)==1<<HarborArmory.Scattergun && a.SyncProgress(p)==0);
+        Assert(a.Valid && a.UnlockedCount==10 && !a.IsUnlocked(HarborArmory.Spear));
+        Assert(a.SyncProgress(new HarborProgress())==1<<HarborArmory.Spear && a.Valid);
     }
 
     static void Chests()
@@ -253,5 +358,51 @@ class Checks
             Assert(copy.FoldWish(choice) && !copy.FoldWish(1) && copy.wish==choice && copy.Valid);
         }
         Assert(!p.FoldWish(0) && !p.FoldWish(4) && p.wish==0);
+    }
+
+    static void Aftermath()
+    {
+        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 7);
+        Assert(HarborAftermath.ForHarborBoss(0) == HarborAftermath.Kiln);
+        Assert(HarborAftermath.ForHarborBoss(1) == HarborAftermath.Tide);
+        Assert(HarborAftermath.ForHarborBoss(-1) == -1 && HarborAftermath.ForHarborBoss(2) == -1);
+        Assert(HarborAftermath.ForInlandBoss(-1) == -1 && HarborAftermath.ForInlandBoss(HarborProgress.InlandBossCount) == -1);
+        var artNames = new System.Collections.Generic.HashSet<string>();
+        for (int i = 0; i < HarborAftermath.Count; i++)
+        {
+            var e = HarborAftermath.All[i];
+            Assert(e.id == i && !string.IsNullOrEmpty(e.art) && artNames.Add(e.art));
+            Assert(!string.IsNullOrEmpty(e.place) && !string.IsNullOrEmpty(e.title) && !string.IsNullOrEmpty(e.caption));
+        }
+        for (int i = 0; i < HarborProgress.InlandBossCount; i++)
+        {
+            int id = HarborAftermath.ForInlandBoss(i);
+            Assert(id == HarborAftermath.InlandOffset + i);
+            Assert(HarborAftermath.All[id].place == HarborMarket.InlandBosses[i].scene);
+        }
+        Assert(!HarborAftermath.Unlocked(null, 0) && HarborAftermath.UnlockedCount(null) == 0);
+        foreach (bool story in new[] { false, true })
+        {
+            var p = new HarborProgress { journey = story };
+            if (story) { p.mended = p.letter = p.chart = p.sawStorm = true; }
+            Assert(HarborAftermath.UnlockedCount(p) == 0);
+            Assert(!HarborAftermath.Unlocked(p, -1) && !HarborAftermath.Unlocked(p, HarborAftermath.Count));
+            Assert(p.TalkToCaptain() == 10 && p.stage == HarborProgress.Kiln && HarborAftermath.UnlockedCount(p) == 0);
+            Assert(p.Defeat(0) == 20 && HarborAftermath.Unlocked(p, HarborAftermath.Kiln) && !HarborAftermath.Unlocked(p, HarborAftermath.Tide));
+            Assert(HarborAftermath.UnlockedCount(p) == 1);
+            if (story) p.lens = true;
+            Assert(p.Defeat(1) == 30 && HarborAftermath.Unlocked(p, HarborAftermath.Tide) && HarborAftermath.UnlockedCount(p) == 2);
+            Assert(p.TalkToCaptain() == 30 && p.stage == HarborProgress.Complete);
+            // Rematches never alter unlocked state or double-unlock.
+            Assert(p.Defeat(0) == 0 && p.Defeat(1) == 0 && HarborAftermath.UnlockedCount(p) == 2);
+            for (int k = 0; k < HarborProgress.InlandBossCount; k++)
+            {
+                int id = HarborAftermath.ForInlandBoss(k);
+                Assert(!HarborAftermath.Unlocked(p, id));
+                Assert(p.RecordInlandBoss(k) && HarborAftermath.Unlocked(p, id));
+                Assert(!p.RecordInlandBoss(k) && HarborAftermath.UnlockedCount(p) == 3 + k);
+            }
+            Assert(HarborAftermath.UnlockedCount(p) == HarborAftermath.Count && p.Valid);
+        }
     }
 }

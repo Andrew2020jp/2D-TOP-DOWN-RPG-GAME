@@ -28,6 +28,7 @@ namespace Cinderport
         internal IBossEncounter ActiveInlandBoss { get; set; }
         public HeroGrowth Growth { get; private set; } = new HeroGrowth();
         public SupplyPack Bag { get; private set; } = new SupplyPack();
+        public ArmoryData Armory { get; private set; } = new ArmoryData();
         public float Mana { get; private set; }
         float regenDelay;
         public HarborProgress Progress { get; private set; } = new HarborProgress();
@@ -135,6 +136,25 @@ namespace Cinderport
             return changed;
         }
 
+        Coroutine aftermathRoutine;
+
+        void CancelAftermath()
+        {
+            if (aftermathRoutine != null) { StopCoroutine(aftermathRoutine); aftermathRoutine = null; }
+        }
+
+        IEnumerator PresentInlandAftermath(int aftermathId, string expectedScene, string message)
+        {
+            yield return new WaitForSeconds(.55f);
+            aftermathRoutine = null;
+            if (busy || inMenu || SceneName != expectedScene || !PlayerHealth.Instance || PlayerHealth.Instance.isDead || !ui || !ui.IsPlaying)
+            {
+                if (ui && ui.IsPlaying) Notify(message);
+                yield break;
+            }
+            ui.ShowAftermath(aftermathId, () => { ui.Play(); Notify(message); });
+        }
+
         internal void RecordInlandVictory(int bossId)
         {
             if (bossId < 0 || bossId >= HarborMarket.InlandBosses.Length) return;
@@ -142,6 +162,7 @@ namespace Cinderport
             bool first = Progress.RecordInlandBoss(bossId);
             if (first && EconomyManager.Instance) EconomyManager.Instance.AddGold(info.gold);
             int xp = Growth.Earn(first ? info.xp : 25);
+            string reward = CollectEquipment();
             Save();
             if (first)
             {
@@ -150,7 +171,14 @@ namespace Cinderport
                     "   (" + Progress.InlandCount + " / " + HarborProgress.InlandBossCount + ")";
                 if (Progress.AllInlandCleared && Progress.stage == HarborProgress.Inland)
                     msg += "   /   Return to Captain Mara!";
-                Notify(msg);
+                string toastMsg = reward == null ? msg : info.relic + "    /    Unlocked " + reward;
+                int aftermath = HarborAftermath.ForInlandBoss(bossId);
+                if (aftermath >= 0 && ui)
+                {
+                    CancelAftermath();
+                    aftermathRoutine = StartCoroutine(PresentInlandAftermath(aftermath, SceneName, toastMsg));
+                }
+                else Notify(toastMsg);
             }
             else Notify(info.title + " defeated again!" + (xp > 0 ? "   +" + xp + " XP" : ""));
         }
@@ -215,6 +243,7 @@ namespace Cinderport
             if (!enteredScene || scene.name == Menu) LastSave = HarborSave.Read(saveSlot);
             enteredScene = true;
             StopAllCoroutines();
+            aftermathRoutine = null;
             busy = true;
             Time.timeScale = 1;
             inMenu = scene.name == Menu;
@@ -268,6 +297,7 @@ namespace Cinderport
 #if CINDERPORT_DESKTOP_PREVIEW
             SkillCooldownUI.Bootstrap();
 #endif
+            Armory.SyncProgress(Progress);
             if (World) World.Build(zone);
             if (zone >= 0)
             {
@@ -283,7 +313,7 @@ namespace Cinderport
             {
                 // The original spawn is also the first wood pickup. Land next to
                 // the sign so a return trip never requires gathering it first.
-                Position(World.Spots[HarborWorld.Ferry] + Vector2.right * 1.18f);
+                Position(World.FerryArrival);
             }
             if (restore != null)
             {
@@ -329,6 +359,7 @@ namespace Cinderport
             Progress = new HarborProgress { journey = journey };
             Growth = new HeroGrowth();
             Bag = new SupplyPack();
+            Armory = ArmoryData.Create(!journey);
             Mana = Growth.MaxMana;
             regenDelay = 0;
             attackBuffLeft = guardBuffLeft = speedBuffLeft = 0;
@@ -342,6 +373,8 @@ namespace Cinderport
             Growth = restore.growth.Copy();
             Bag = restore.bag.Copy();
             Progress = restore.quest.Copy();
+            Armory = restore.armory.Copy();
+            attackBuffLeft = guardBuffLeft = speedBuffLeft = 0;
             if (Progress.NeedsChart) port = false;
             string scene = port ? HarborWorld.Names[0] : restore.scene;
             if (HarborPlaces.IsBoss(scene)) scene = Checkpoint(restore.checkpoint);
@@ -352,10 +385,11 @@ namespace Cinderport
         internal void Travel(string scene)
         {
             if (busy) return;
+            CancelAftermath();
             int next = HarborWorld.Index(scene);
             arrival = Area > 0 && next == 0 ? (Area-1)%2 : -1;
             landing = next == 0 && Area < 0 && Progress.journey && restore == null;
-            returning = Area >= 0 && scene == Home;
+            returning = (Area >= 0 && scene == Home) || scene == HarborPlaces.OldCrossing;
             busy = true;
             if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(string.Empty);
             Time.timeScale = 1;
@@ -416,6 +450,7 @@ namespace Cinderport
                 ui.OpenShop(HarborMarket.ShopOutfitter, ui.Play, 0, "HP, MP & Stamina restored at the Watch Outpost.");
             }
             else if (id == HarborWorld.CrossingPortal) Sail(HarborPlaces.OldCrossing);
+            else if (id == HarborWorld.ThreadBell && World) World.RingThreadBell();
             else if (Area == 0 && id >= 60) World.TownAction(id);
             else if (HarborPeople.Local(id)) ui.Talk(id);
             else if (id == HarborWorld.Treasure && World) World.Claim();
@@ -488,8 +523,13 @@ namespace Cinderport
             int gold = Progress.Defeat(boss);
             if (gold > 0) EconomyManager.Instance.AddGold(gold);
             int xp = Growth.Earn(gold == 0 ? 40 : boss == 0 ? 90 : 120);
+            string reward = CollectEquipment();
             Save();
-            ui.Won(boss,gold,xp);
+            int aftermath = gold > 0 ? HarborAftermath.ForHarborBoss(boss) : -1;
+            if (aftermath >= 0 && ui)
+                ui.ShowAftermath(aftermath, () => ui.Won(boss, gold, xp, reward));
+            else
+                ui.Won(boss,gold,xp,reward);
         }
 
         static string Checkpoint(string name) =>
@@ -518,7 +558,7 @@ namespace Cinderport
             var save = new HarborSave {
                 growth = Growth.Copy(), mana = Mathf.Clamp(Mana, 0, Growth.MaxMana),
                 energy = Stamina.Instance ? Stamina.Instance.CurrentStamina : 3,
-                quest = Progress.Copy(), bag = Bag.Copy(),
+                quest = Progress.Copy(), bag = Bag.Copy(), armory = Armory.Copy(),
                 // A boss encounter always resumes in town, never inside an active attack.
                 scene = InArena ? HarborWorld.Names[0] : originalBoss ? Checkpoint(life.TOWN_TEXT) : SceneName,
                 useSpawn = InArena || originalBoss,
@@ -537,6 +577,26 @@ namespace Cinderport
                 FlagHolder.Instance.CaptureTimers(out save.defeated, out save.remaining);
             }
             return save;
+        }
+
+        // Chest and boss rewards are resolved before saving so a quit on the
+        // reward screen can never lose the unlock or grant a second copy.
+        internal string CollectEquipment()
+        {
+            int gained = Armory.SyncProgress(Progress);
+            for (int i = HarborArmory.LegacyCount; i < HarborArmory.WeaponCount; i++)
+                if ((gained & (1 << i)) != 0) return HarborArmory.Catalog[i].title;
+            return null;
+        }
+
+        internal bool CraftEquipment(int id, int expectedRank)
+        {
+            var bank = EconomyManager.Instance;
+            if (busy || inMenu || Area != 0 || !bank || !PlayerHealth.Instance || PlayerHealth.Instance.isDead ||
+                !Armory.TryCraft(id, expectedRank, bank.CurrentGold, Bag, Progress, out int cost)) return false;
+            bank.SpendGold(cost);
+            Save();
+            return true;
         }
 
         internal HarborUI Interface => ui;

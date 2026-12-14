@@ -81,7 +81,7 @@ public class FlagHolder : MonoBehaviour
     // is restored before the keeps load. Track the original keeps from the start
     // with the cooldowns set in their scenes.
     private static readonly (string id, float seconds)[] DefaultCooldowns =
-        { ("CrystalKnight", 120f), ("GrapeBoss", 30f) };
+        { ("CrystalKnight", 120f), ("GrapeBoss", 30f), ("SpiderBoss", 120f) };
 
     private void AddCooldowns(List<BossCooldownConfig> configs)
     {

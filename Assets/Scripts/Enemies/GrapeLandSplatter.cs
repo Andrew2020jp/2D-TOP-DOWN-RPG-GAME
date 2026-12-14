@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class GrapeLandSplatter : MonoBehaviour
 {
+    internal const float HitWindow = .2f;
     private SpriteFade spriteFade;
 
     private void Awake()
@@ -15,7 +16,7 @@ public class GrapeLandSplatter : MonoBehaviour
     {
         StartCoroutine(spriteFade.SlowFadeRoutine());
 
-        Invoke("DisableCollider", 0.2f);
+        Invoke(nameof(DisableCollider), HitWindow);
     }
 
     private void OnTriggerEnter2D(Collider2D other)

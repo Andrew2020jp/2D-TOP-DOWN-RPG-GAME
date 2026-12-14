@@ -7,6 +7,9 @@
   <ItemGroup>
     <Compile Include="../../Assets/Cinderport/Core/HarborProgress.cs" />
     <Compile Include="../../Assets/Cinderport/Core/HarborMarket.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborArmory.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborMail.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborAftermath.cs" />
     <Compile Include="../../Assets/Cinderport/Core/SupplyPack.cs" />
     <Compile Include="../../Assets/Cinderport/Core/HeroGrowth.cs" />
     <Compile Include="../../Assets/Cinderport/Core/HarborErrands.cs" />

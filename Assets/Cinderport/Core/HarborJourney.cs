@@ -56,7 +56,6 @@ namespace Cinderport
             HarborGame.RestoreStatus(false);
             if (scene == HarborPeople.Ruins) fieldLanding = new Vector2(4.6f, -.6f);
             if (scene == HarborPeople.Crossing) fieldLanding = new Vector2(7.35f, 4.8f);
-            if (scene == HarborPlaces.OldCrossing) fieldLanding = new Vector2(-8.15f, -5.17f);
             Save();
             Travel(scene);
         }
@@ -82,6 +81,7 @@ namespace Cinderport
             bool first = !p.Met(id);
             bool letter = p.NeedsLetter, chart = p.NeedsChart, lens = p.NeedsLens;
             bool wood = p.NeedsSupplies;
+            int mail = HarborMail.Pending(p, id);
             p.Meet(id, Bag);
             if (wood && p.mended)
             {
@@ -114,6 +114,7 @@ namespace Cinderport
                 return "The sailing song   /   +20 gold" + (xp > 0 ? "   +" + xp + " XP" : "");
             }
             Save();
+            if (mail >= 0) return "Reply from " + HarborPeople.Name(id) + "   /   Journal   /   Inland mail";
             if (letter && p.letter) return "Pip's letter received. Follow the east road.";
             if (lens && p.lens) return "Spare lens received. Use the ferry by the door.";
             if (first && HarborProgress.CarriesVerse(id))

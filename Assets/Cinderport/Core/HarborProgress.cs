@@ -16,6 +16,9 @@ namespace Cinderport
         // Bit order: 0 Slime King, 1 Dread Magistrate (Ghost Court),
         // 2 Crystal Warden (Crystal Keep), 3 Briar Sovereign (Briar Keep), 4 Brood Weaver (Spider Den).
         public int inlandBosses;
+        public int replies;
+        public bool Replied(int id) => (uint)id < InlandBossCount && (replies & (1 << id)) != 0;
+        public int ReplyCount => Count(replies);
         public int vitalityRelics, staminaRelics;
 
         // Existing saves and free exploration start outside the story prologue.
@@ -109,6 +112,8 @@ namespace Cinderport
         public void Meet(int id, SupplyPack bag)
         {
             if ((uint)id >= FolkCount) return;
+            int mail = HarborMail.Pending(this, id);
+            if (mail >= 0) replies |= 1 << mail;
             if (id < OldRoster) met |= 1 << id;
             else metTown |= 1 << (id-OldRoster);
             if (id == Orin && NeedsSupplies && bag.wood >= 2 && bag.herbs >= 1)
@@ -183,6 +188,7 @@ namespace Cinderport
                              vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
                              staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&
                              (uint)inlandBosses < (1 << InlandBossCount) &&
+                             (replies & ~inlandBosses) == 0 && (replies == 0 || journey && stage >= Inland) &&
                              (stage < Legend || AllInlandCleared) &&
                              (uint)signals <= 15 &&
                              SignalMask(0) != 2 && SignalMask(1) != 2 && (uint)heralds <= 15 &&

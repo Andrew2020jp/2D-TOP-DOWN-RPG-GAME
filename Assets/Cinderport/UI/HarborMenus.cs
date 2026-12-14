@@ -31,7 +31,7 @@ namespace Cinderport
             ActionButton(frame,pad?"Journal":"Journal     /     Tab",-x,y,w,Journal,false,h);
             y-=61;
             ActionButton(frame,pad || !HarborSettings.HasBagKey ? "Backpack" : "Backpack     /     B",x,y,w,()=>Pack(Pause),false,h);
-            ActionButton(frame,pad?"Equipment":"Equipment     /     "+HarborSettings.KeyName(10),-x,y,w,()=>Equipment(Pause),false,h);
+            ActionButton(frame,pad?"Armory":"Armory     /     "+HarborSettings.KeyName(10),-x,y,w,()=>Equipment(Pause),false,h);
             y-=61;
             ActionButton(frame,"Settings",x,y,w,()=>Settings(0),false,h);
             ActionButton(frame,"Save game",-x,y,w,()=>{

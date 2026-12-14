@@ -84,15 +84,32 @@ namespace Cinderport
             }
             if (scene == HarborPlaces.OldCrossing)
                 return p.InlandCleared(4) ? "Use the ferry or waystone to return." : "Cross east to Spider Den and defeat Brood Weaver.";
+            if (p.stage >= HarborProgress.Legend)
+            {
+                int recipient=HarborPeople.MailHere(scene,p);
+                return recipient>=0 ? "Optional mail   /   Visit "+HarborPeople.Name(recipient)+"." : HarborLore.Objective(p.stage);
+            }
             if (p.stage == HarborProgress.Inland)
             {
                 if (p.AllInlandCleared) return area == 0 ? "Return to Captain Mara with all five relics." : "Sail back to Cinderport and report to Mara.";
-                for (int i = 0; i < HarborMarket.InlandBosses.Length; i++)
+                string tally="Relics "+p.InlandCount+" / 5   /   ";
+                if (area == 0) return tally+"Pick a route at South Pier.";
+                if (scene==BellRuins && !p.InlandCleared(0)) return tally+"Visit Slime King's Hall.";
+                if ((scene==BellRuins || scene==ChapelYard) && !p.InlandCleared(1))
+                    return tally+(scene==BellRuins ? "Go west to Chapel Yard." : "Visit Ghost Court.");
+                if (!p.InlandCleared(2))
                 {
-                    if (p.InlandCleared(i)) continue;
-                    var info = HarborMarket.InlandBosses[i];
-                    return "Relics " + p.InlandCount + " / 5   /   " + info.route;
+                    if (scene==Eastwatch) return tally+"Enter the hedge maze.";
+                    if (scene==IvyMaze || scene==ThornMaze) return tally+"Find Lantern Bridge.";
+                    if (scene==LanternBridge) return tally+"Visit Crystal Keep.";
                 }
+                if (!p.InlandCleared(3))
+                {
+                    if (scene==Eastwatch) return tally+"Find Sunken Grove.";
+                    if (scene==SunkenGrove) return tally+"Head to Briar Hollow.";
+                    if (scene==BriarHollow) return tally+"Visit Briar Keep.";
+                }
+                return tally+"Check the roads in your journal.";
             }
             if (p.NeedsSupplies)
             {

@@ -193,7 +193,11 @@ namespace Cinderport
                 // A ready node in reach beats signs, gates and chests, but never a
                 // person who is standing closer than it.
                 bool person = HarborPeople.Local(nearest) || (area == 0 && nearest >= 0 && nearest < 4);
-                if (pick < best || !person) { best = pick; nearest = GatherBase + chosen; }
+                // A letter hand-off is explicit. A freshly regrown branch beside
+                // Linn must not steal the action while the player faces her.
+                bool delivering = HarborPeople.Local(nearest) && best <= 1.55f &&
+                    HarborMail.Pending(HarborGame.Instance.Progress, nearest - HarborPeople.First) >= 0;
+                if (!delivering && (pick < best || !person)) { best = pick; nearest = GatherBase + chosen; }
             }
             Fly(dt, hero);
         }

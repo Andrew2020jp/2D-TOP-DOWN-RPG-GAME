@@ -9,14 +9,15 @@ namespace Cinderport
     {
         readonly Transform[] feet = new Transform[HarborProgress.FolkCount];
         readonly SpriteRenderer[] folk = new SpriteRenderer[HarborProgress.FolkCount];
-        readonly Rigidbody2D[] folkMovers = new Rigidbody2D[HarborProgress.FolkCount];
-        readonly Vector3[] naturalSize = new Vector3[HarborProgress.FolkCount];
+        readonly HarborPatrol[] patrols = new HarborPatrol[HarborProgress.FolkCount];
+        readonly HarborNpcAnimator[] poses = new HarborNpcAnimator[HarborProgress.FolkCount];
         static readonly Vector2 FolkBlockOffset = new Vector2(0, .26f);
         static readonly Vector2 FolkBlockSize = new Vector2(.56f, .49f);
         readonly Dictionary<string,Vector2> exits = new Dictionary<string,Vector2>();
         public readonly List<int> Locals = new List<int>();
         public bool HasFerry { get; private set; }
-        public Vector2 LocalPoint(int id) => folk[id].transform.position;
+        internal Vector2 FerryArrival => Mark("Ferry Arrival", Spots[Ferry].x + 1.18f, Spots[Ferry].y);
+        public Vector2 LocalPoint(int id) => feet[id] ? feet[id].position : folk[id].transform.position;
         SpriteRenderer beacon, guide, sigil;
         string field;
         Vector2 randomExit;
@@ -48,7 +49,7 @@ namespace Cinderport
                 case HarborPeople.Crossing: Spots[Ferry] = Mark("Ferry", 8.55f, 5.14f); break;
                 case HarborPeople.Ruins: Spots[Ferry] = Mark("Ferry", 6.03f, -.85f); break;
                 case HarborPeople.House: Spots[Ferry] = Mark("Ferry", 7.6f, -5.26f); break;
-                case HarborPlaces.OldCrossing: Spots[Ferry] = Mark("Ferry", -8.9f, -7.8f); break;
+                case HarborPlaces.OldCrossing: Spots[Ferry] = Mark("Ferry", -9.33f, -5.34f); break;
                 default: return;
             }
             HasFerry = true;
@@ -83,26 +84,25 @@ namespace Cinderport
                 if (!folk[i]) continue;
                 Vector2 p = PrepareResidentSpace(i, LocalPoint(i));
                 Locals.Add(i);
-                if(area==0) nativePoints[i]=p;
+                var marker=folk[i].GetComponent<HarborResident>();
                 var shadow = HarborArt.Place(transform,"Footprint",BossArt.Ellipse,p,1,area < 0 ? 0 : -25);
                 feet[i] = shadow.transform;
                 shadow.color = new Color(.07f,.04f,.16f,.52f);
                 shadow.transform.localScale = new Vector3(.88f,.25f,1);
-                // Keep the solid footprint on an unscaled, unrotated child so idle
-                // breathing and stroll tilt never jitter physics contacts.
+                // Keep physics on a separate body. Poses only affect the art.
                 var blocker = new GameObject("Resident block " + i) { layer = gameObject.layer };
                 blocker.transform.SetParent(transform, false);
                 blocker.transform.position = new Vector3(p.x, p.y, 0);
                 var box = blocker.AddComponent<BoxCollider2D>();
                 box.offset = FolkBlockOffset;
                 box.size = FolkBlockSize;
-                if (area == 0 && CanStroll(i))
+                if (area == 0 && p.x < 100 && (CanStroll(i) || marker && marker.Patrol?.Length > 0))
                 {
                     var mover = blocker.AddComponent<Rigidbody2D>();
                     mover.bodyType = RigidbodyType2D.Kinematic;
                     mover.gravityScale = 0;
                     mover.freezeRotation = true;
-                    folkMovers[i] = mover;
+                    patrols[i] = new HarborPatrol(i,box,marker ? marker.Patrol : null);
                 }
                 else if (area == 0 && p.x < 100f)
                 {
@@ -111,8 +111,9 @@ namespace Cinderport
                         p.y + FolkBlockOffset.y - FolkBlockSize.y * .5f,
                         FolkBlockSize.x, FolkBlockSize.y));
                 }
-                naturalSize[i] = folk[i].transform.localScale;
                 HarborGaze.Wear(folk[i],i);
+                poses[i]=folk[i].gameObject.AddComponent<HarborNpcAnimator>();
+                poses[i].Bind(i,folk[i],feet[i],marker ? marker.WalkFrames : null);
             }
             BuildLights();
             BuildInland();
@@ -149,19 +150,25 @@ namespace Cinderport
 
         void UpdateLocals(ref float best, ref int nearest)
         {
+            float range = 3.25f;
+            int speaker = -1;
+            if (area==0 && !Inside)
+                for (int i=0;i<4;i++)
+                {
+                    float d=Vector2.Distance(player.position,Spots[i]);
+                    if (d<range) { range=d; speaker=i; }
+                }
             foreach (int id in Locals)
             {
-                Vector2 p = LocalPoint(id);
-                float d = Vector2.Distance(player.position,p + Vector2.up*.22f);
+                var route=patrols[id];
+                Vector2 p=route!=null ? route.Foot : LocalPoint(id);
+                float d=Vector2.Distance(player.position,p+Vector2.up*.22f);
                 if (d < best) { best = d; nearest = HarborPeople.First+id; }
-                folk[id].flipX = player.position.x < p.x;
-                // Yield the foreground to the hero when a narrow path crosses a local.
-                if (area==0 && !Inside) p=Stroll(id,p);
+                if (d < range) { range=d; speaker=HarborPeople.First+id; }
+                bool close=d<=1.92f;
+                bool left=route==null || close ? player.position.x<p.x : route.LooksLeft;
                 if (area < 0) folk[id].sortingOrder = player.position.y < p.y + .38f ? -1 : 2;
-                float breath = .017f*Mathf.Sin(2.5f*Time.time+id);
-                // A fixed width keeps the two pupils from blending on small displays.
-                var size=naturalSize[id];
-                folk[id].transform.localScale = new Vector3(size.x,size.y*(1+breath),size.z);
+                poses[id].Pose(p,left,close);
             }
             if (treasure)
             {
@@ -178,6 +185,7 @@ namespace Cinderport
             UpdateInland(ref best,ref nearest);
             UpdateForage(ref best,ref nearest);
             bool show = GuideTarget(out Vector2 goal,out _) && HarborSettings.ShowHints;
+            if (ShowSpeaker(speaker,show,goal)) show=false;
             guide.enabled = sigil.enabled = show;
             if (show)
             {
@@ -265,6 +273,14 @@ namespace Cinderport
                     return GuideExit(HarborPlaces.BriarHollow, out position, out label);
                 if (field == HarborPlaces.BriarHollow && !p.InlandCleared(3))
                     return GuideExit(HarborPlaces.BriarKeep, out position, out label);
+            }
+            if (p.stage>=HarborProgress.Legend)
+            {
+                int recipient=HarborPeople.MailHere(field,p);
+                if (recipient<0 || !folk[recipient]) { position=default; label=""; return false; }
+                position=LocalPoint(recipient);
+                label=HarborPeople.Name(recipient);
+                return true;
             }
             if (HasFerry && !p.NeedsChart) return Sign(out position,out label);
             switch (field)

@@ -8,6 +8,12 @@ namespace Cinderport
     public sealed class HarborResident : MonoBehaviour
     {
         [SerializeField] int residentId;
+        [Tooltip("Optional walking sprites. Use the idle sprite's foot pivot and pixels per unit.")]
+        [SerializeField] Sprite[] walkFrames;
+        [Tooltip("Optional stops relative to this home. The last stop is always home. Leave empty for a local stroll.")]
+        [SerializeField] Vector2[] patrol;
+        internal Sprite[] WalkFrames => walkFrames;
+        internal Vector2[] Patrol => patrol;
         public int Id => residentId;
         public string Character => HarborPeople.All[residentId].name;
         public string Role => HarborPeople.All[residentId].role;
