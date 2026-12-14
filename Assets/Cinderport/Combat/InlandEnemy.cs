@@ -27,6 +27,7 @@ namespace Cinderport
         string scene;
         int tier, maxHealth, lastHealth;
         bool ranged, begun, dead, busy, steering, tinted, passive;
+        bool showNearbyBar;
         float ready, barShownUntil, blink, bodyRadius, barHeight, footDepth;
         Color hue, barHue;
 
@@ -118,7 +119,9 @@ namespace Cinderport
                 glow.transform.localScale = Vector3.one * bodyRadius * 3.4f;
             }
 
-            int order = body != null ? body.sortingOrder + 8 : 8;
+            // The old maps draw actors at -1..1 and the tree canopy at 5.
+            // Keep all three parts of the bar under branches that hide its owner.
+            const int order = 2;
             barBack = BossArt.NewSprite(h, "Health", BossArt.Square, new Color(0.07f, 0.05f, 0.12f, 0.92f), order);
             barBack.transform.localScale = new Vector3(1.05f, 0.14f, 1f);
             barFill = BossArt.NewSprite(barBack.transform, "Remaining", BossArt.Square, barHue, order + 1);
@@ -172,15 +175,22 @@ namespace Cinderport
             if (blink > 0f) blink -= Time.deltaTime;
             if (!InlandCombat.CanAct)
             {
-                if (special != null && !InlandCombat.PlayerAlive) CancelSpecial();
+                if (!InlandCombat.PlayerAlive)
+                {
+                    showNearbyBar = false;
+                    if (special != null) CancelSpecial();
+                }
                 ReleaseSteering();
                 return;
             }
-            if (passive || busy || EnemyStatus.StunnedOn(this) || !InlandCombat.TryGetPlayerPoint(out Vector2 p)) return;
+            if (!InlandCombat.TryGetPlayerPoint(out Vector2 p)) return;
 
             Vector2 at = transform.position;
             float dist = Vector2.Distance(at, p);
             bool aggro = dist <= AggroRange && InlandCombat.LineOfSight(at, p, transform);
+            // Use the same sight check for the bar, including during a special move.
+            showNearbyBar = aggro && dist <= BarRange;
+            if (passive || busy || EnemyStatus.StunnedOn(this)) return;
             if (!aggro)
             {
                 ReleaseSteering();
@@ -434,8 +444,7 @@ namespace Cinderport
                 glow.color = InlandCombat.A(hue, 0.16f + 0.08f * Mathf.Sin(Time.time * 3f + GetInstanceID()));
             }
             barBack.transform.localPosition = new Vector3(0f, barHeight, 0f);
-            bool near = InlandCombat.TryGetPlayerPoint(out Vector2 p) && Vector2.Distance(p, pos) <= BarRange;
-            bool show = near || Time.time < barShownUntil;
+            bool show = showNearbyBar || Time.time < barShownUntil;
             if (show) SetBar(true);
             else if (barBack.gameObject.activeSelf) SetBar(false);
             if (body != null)
