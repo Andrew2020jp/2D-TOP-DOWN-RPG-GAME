@@ -142,6 +142,11 @@ class Checks
         Assert(!new HarborProgress { companions = 7, ariaXp = -1 }.Valid);
         Assert(!new HarborProgress { nextShare = 4 }.Valid);
         var trained = new HarborProgress();
+        Assert(!new HarborProgress { skillDust = -1 }.Valid);
+        Assert(trained.Recruit(0));
+        Assert(!trained.Train(0, 0, 1, cost => throw new Exception("charged without dust")));
+        trained = new HarborProgress();
+        trained.AddDust(126);
         int paid = 0;
         for (int i = 0; i < 3; i++)
         {
@@ -164,7 +169,7 @@ class Checks
             trained.SetFollowing(i, true);
             Assert(trained.PassiveRank(i) == 3);
         }
-        Assert(paid == 9 * 42 && trained.Copy().companionTraining == trained.companionTraining);
+        Assert(trained.skillDust == 0 && paid == 9 * 42 && trained.Copy().companionTraining == trained.companionTraining);
         Assert(!new HarborProgress { companionTraining = 1 }.Valid);
         trained.companionTraining = 3;
         Assert(!trained.Valid);

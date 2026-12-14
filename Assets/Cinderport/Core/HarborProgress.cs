@@ -122,12 +122,20 @@ namespace Cinderport
             return true;
         }
 
+        public int skillDust;
+        public void AddDust(int amount)
+        {
+            if (amount > 0) skillDust += Math.Min(amount, int.MaxValue - skillDust);
+        }
+        public static int DustCost(int rank) => rank == 1 ? 4 : rank == 2 ? 10 : 0;
         public static int TrainingCost(int rank) => rank == 1 ? 12 : rank == 2 ? 30 : 0;
 
         public bool Train(int id, int skill, int expectedRank, Func<int, bool> spend)
         {
             int cost = TrainingCost(expectedRank);
-            if (cost == 0 || CompanionRank(id, skill) != expectedRank || !spend(cost)) return false;
+            int dust = DustCost(expectedRank);
+            if (cost == 0 || skillDust < dust || CompanionRank(id, skill) != expectedRank || !spend(cost)) return false;
+            skillDust -= dust;
             companionTraining += 1 << (2 * (id * 3 + skill));
             return true;
         }
@@ -307,7 +315,7 @@ namespace Cinderport
             (index == 0 || index == 1) && (stage == index + Kiln || stage >= Complete) &&
             !(index == 1 && NeedsLens);
 
-        public bool Valid => ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
+        public bool Valid => skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
                              forgeRank >= 0 && forgeRank <= MaxRank &&
                              vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
                              staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&

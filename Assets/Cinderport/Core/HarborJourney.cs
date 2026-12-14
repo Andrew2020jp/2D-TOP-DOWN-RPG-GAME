@@ -318,16 +318,17 @@ namespace Cinderport
                 "Both seals lit! The passage is open.");
         }
 
-        internal void Dispel(int id)
+        internal void Dispel(int id, bool scout)
         {
             if (busy || Area < 3 || !PlayerHealth.Instance || PlayerHealth.Instance.isDead ||
-                !Progress.ClearHerald(id)) return;
+                (!scout && !Progress.ClearHerald(id))) return;
+            Progress.AddDust(scout ? 1 : 3);
             int xp = Progress.ShareCombatXp(Growth, 12);
             int part = Area == 3 ? HarborArmory.Chitin : HarborArmory.Spirit;
             string drops = Bag.AddMaterial(part, 1) > 0 ? "+1 " + HarborArmory.Materials[part] + "   /   " : "";
-            if (Bag.AddMaterial(HarborArmory.Shard, 1) > 0) drops += "+1 Cinder shard   /   ";
+            if (!scout && Bag.AddMaterial(HarborArmory.Shard, 1) > 0) drops += "+1 Cinder shard   /   ";
             Save();
-            ui.Notify(drops + (xp > 0 ? "+" + xp + " XP   /   " : "") + Objective);
+            ui.Notify(drops + (scout ? "+1 Skill dust   /   " : "+3 Skill dust   /   ") + (xp > 0 ? "+" + xp + " XP   /   " : "") + Objective);
         }
     }
 }

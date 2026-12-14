@@ -65,6 +65,17 @@ namespace Cinderport
                     spirit.transform.SetParent(transform,false);
                     spirit.AddComponent<WayfarerEnemy>().Begin(id,p,player);
                 }
+                if (!progress.CanEnter(area-3)) continue;
+                for (int j=0;j<2;j++)
+                {
+                    // One on the approach, another beyond the seal, clear of the arrival pad.
+                    float side = i==0 ? 1 : -1;
+                    Vector2 post = new Vector2((j==0 ? -8.8f : -2.9f)*side*s,
+                        (j==0 ? -2.1f : 3.9f)*side);
+                    var scout = new GameObject("Route scout "+(i*2+j+1));
+                    scout.transform.SetParent(transform,false);
+                    scout.AddComponent<WayfarerEnemy>().Begin(id,post,player,true);
+                }
             }
             for (int i=-1;i<=1;i+=2)
             {

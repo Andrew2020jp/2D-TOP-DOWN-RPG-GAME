@@ -186,7 +186,8 @@ namespace Cinderport
                 id==HarborCompanions.Luna ? $"Magic  {power}     Bolt speed  {HarborCompanions.BoltSpeed(lv):0.#}" :
                 $"Healing  {HarborCompanions.AriaHealAmount(lv)}     Mana  {HarborCompanions.AriaManaRestore(lv)}";
             Label(frame,stats+"     Recovery  "+HarborCompanions.ActionCooldown(id,lv).ToString("0.##")+"s",-35,218,620,30,18,Mint,TextAnchor.MiddleLeft);
-            Label(frame,GoldNow+" G",316,247,225,44,24,Gold,TextAnchor.MiddleRight,true);
+            Label(frame,GoldNow+" G",330,266,200,38,22,Gold,TextAnchor.MiddleRight,true);
+            Label(frame,p.skillDust+" Skill dust",330,225,200,32,18,Mint,TextAnchor.MiddleRight,true);
             Panel(frame,0,195,874,2,Edge);
             for(int j=0;j<3;j++)
             {
@@ -199,24 +200,59 @@ namespace Cinderport
                 Label(row,CompanionEffect(key,rank),-65,-3,500,30,18,Cream,TextAnchor.MiddleLeft);
                 float cooldown=slot==0?HarborCompanions.ActionCooldown(id,lv):HarborCompanions.SecondaryCooldown;
                 Label(row,slot==2?"PASSIVE":$"AUTO  {slot+1}     /     {cooldown:0.##}s cooldown",-65,-36,500,26,16,slot==2?Gold:Mint,TextAnchor.MiddleLeft,true);
-                if(cost==0 || cost>GoldNow)
+                int dust=HarborProgress.DustCost(rank);
+                string price=cost+" G + "+dust+" dust";
+                if(cost==0 || cost>GoldNow || dust>p.skillDust)
                 {
-                    Label(row,cost==0?"Max level":"Need "+cost+" G",317,0,200,40,20,cost==0?Gold:Grey);
+                    Label(row,cost==0?"Max level":"Need "+price,317,0,218,42,17,cost==0?Gold:Grey);
                     continue;
                 }
                 int focusIndex=buttons.Count;
                 Action refresh=()=>CompanionSkills(id,back,focusIndex);
-                ActionButton(row,"Upgrade   "+cost+" G",317,0,196,()=>{
-                    Confirm(title+"   Lv. "+(rank+1),CompanionEffect(key,rank+1),"Spend "+cost+" G",()=>{
+                ActionButton(row,price,317,0,202,()=>{
+                    Confirm(title+"   Lv. "+(rank+1),CompanionEffect(key,rank+1)+"\nCost: "+price,"Upgrade",()=>{
                         var bank=EconomyManager.Instance;
                         if(bank && p==game.Progress && p.Train(id,slot,rank,bank.SpendGold)) game.Save();
                         refresh();
                     },refresh);
                 },true).name="Train "+slot;
             }
-            Label(frame,p.Following(id)?"Following   /   Fixed skills active":"At home   /   No combat XP or skill effects",-130,-253,600,34,17,Grey,TextAnchor.MiddleLeft);
+            Label(frame,p.Following(id)?"Following   /   Fixed skills active":"At home   /   Skills inactive",-220,-253,420,34,17,Grey,TextAnchor.MiddleLeft);
+            int guideIndex=buttons.Count;
+            ActionButton(frame,"Monster drops",110,-253,218,()=>DropGuide(()=>CompanionSkills(id,back,guideIndex)));
             ActionButton(frame,"Back",335,-253,190,back);
             Select(Mathf.Min(selected,buttons.Count-1));
+        }
+
+        void DropGuide(Action back)
+        {
+            Begin(Page.People,back);
+            var frame=Frame(root,0,0,960,610);
+            Label(frame,"Monster drops",-210,247,430,50,32,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,game.Progress.skillDust+" Skill dust",260,247,320,38,21,Mint,TextAnchor.MiddleRight,true);
+            string[] rows={
+                "Ghosts|Ectoplasm",
+                "Bell Ruins / Waystone Hall|Chitin",
+                "Briar Hollow / Briar Keep|Spark",
+                "Other slimes / grape creatures|Slime gel",
+                "Other field enemies|Chitin",
+                "Causeway / Reach scouts|Chitin / Ectoplasm",
+                "Seal keepers|Route material + Cinder shard",
+                "Kiln / Tide / Magistrate|Spark / Ectoplasm / Ectoplasm",
+                "Slime King / Briar Sovereign|Slime gel",
+                "Crystal Warden / Brood Weaver|Chitin"
+            };
+            for(int i=0;i<rows.Length;i++)
+            {
+                var parts=rows[i].Split('|');
+                var row=Panel(frame,0,191-37*i,862,34,i%2==0?Blue:Ink).transform;
+                Label(row,parts[0],-230,0,370,32,17,Cream,TextAnchor.MiddleLeft);
+                Label(row,parts[1],106,0,316,32,17,Mint,TextAnchor.MiddleLeft);
+                Label(row,"+"+(i<6?1:i==6?3:6)+" dust",351,0,122,32,17,Gold,TextAnchor.MiddleRight);
+            }
+            Label(frame,"Ghosts always drop ectoplasm. Bosses give 3 materials, 3 Cinder shards and 1 Boss core.",0,-190,865,36,17,Cream);
+            ActionButton(frame,"Back",0,-250,200,back,true);
+            Select(0);
         }
 
         void Errands(Action close)

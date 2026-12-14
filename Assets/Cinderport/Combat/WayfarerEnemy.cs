@@ -7,7 +7,7 @@ namespace Cinderport
     public sealed class WayfarerEnemy : MonoBehaviour
     {
         int id, health, maximum;
-        bool flowing, aiming;
+        bool flowing, aiming, scout;
         float ready, windup, blink, radius;
         Transform hero;
         Vector2 home, impact, origin;
@@ -16,16 +16,17 @@ namespace Cinderport
         AudioSource voice;
         const float WindTime = 1f;
 
-        internal void Begin(int kind, Vector2 seal, Transform target)
+        internal void Begin(int kind, Vector2 seal, Transform target, bool isScout=false)
         {
+            scout=isScout;
             id=kind; hero=target;
             flowing=(id%2)==0;
-            home=seal+new Vector2(0,flowing?-2:2);
+            home=scout ? seal : seal+new Vector2(0,flowing?-2:2);
             transform.position=home;
-            maximum=health=7 + 2*id;
+            maximum=health=scout ? 4 + id : 7 + 2*id;
             hue=id<2 ? new Color(1,.52f,.19f) : new Color(.17f,.91f,1f);
             var contact = gameObject.AddComponent<CircleCollider2D>();
-            contact.radius=.65f;
+            contact.radius=scout?.5f:.65f;
             contact.isTrigger=true;
             var rb=gameObject.AddComponent<Rigidbody2D>();
             rb.bodyType=RigidbodyType2D.Kinematic;
@@ -34,7 +35,7 @@ namespace Cinderport
             shade.transform.localPosition=Vector3.down*.51f;
             shade.transform.localScale=new Vector3(1.5f,.42f,1);
             body=BossArt.NewSprite(transform,"Spirit",HarborArt.Trail(id),Color.white,-5);
-            body.transform.localScale=Vector3.one*(flowing?1.42f:1.61f);
+            body.transform.localScale=Vector3.one*(scout?1.16f:flowing?1.42f:1.61f);
             life=BossArt.NewSprite(transform,"Health",BossArt.Square,new Color(.074f,.05f,.13f),-3);
             life.transform.localPosition=Vector3.up*1.08f;
             life.transform.localScale=new Vector3(1.43f,.16f,1);
@@ -46,7 +47,7 @@ namespace Cinderport
             warning.enabled=dial.enabled=false;
             voice=gameObject.AddComponent<AudioSource>();
             voice.playOnAwake=false;
-            ready=.64f;
+            ready=scout ? 1.35f : .64f;
         }
 
         void SetLife()
@@ -71,7 +72,7 @@ namespace Cinderport
             if (health==0)
             {
                 gameObject.SetActive(false);
-                HarborGame.Instance.Dispel(id);
+                HarborGame.Instance.Dispel(id,scout);
                 Destroy(gameObject);
             }
             else
@@ -108,7 +109,7 @@ namespace Cinderport
             body.flipX=p.x>at.x;
             if (!aiming)
             {
-                bool alert=Vector2.Distance(home,p)<6.5f;
+                bool alert=Vector2.Distance(home,p)<(scout?4.25f:6.5f);
                 Vector2 goal=home+new Vector2(.7f*Mathf.Cos(t*.35f),.3f*Mathf.Sin(t*.35f));
                 if (alert)
                 {
@@ -122,7 +123,7 @@ namespace Cinderport
                 origin=transform.position; impact=p;
                 aiming=true;
                 windup=WindTime;
-                radius = id==0 ? 1.12f : id==1 ? 1.39f : id==2 ? 1.55f : 1.95f;
+                radius = scout ? 1f : id==0 ? 1.12f : id==1 ? 1.39f : id==2 ? 1.55f : 1.95f;
                 warning.enabled=dial.enabled=true;
                 warning.transform.localScale=Vector3.one*radius*2;
                 voice.PlayOneShot(BossArt.Synth("blip"),.32f);
@@ -136,11 +137,11 @@ namespace Cinderport
             dial.color=windup<.2f ? Color.white : hue;
             if (windup>0) return;
             aiming=warning.enabled=dial.enabled=false;
-            voice.PlayOneShot(BossArt.Synth(id<2?"boom":"splash"),.45f);
+            voice.PlayOneShot(BossArt.Synth(scout?"thud":id<2?"boom":"splash"),.45f);
             BossArt.Burst(transform.parent,impact,hue,Color.white,14,1.8f,4.2f,.08f,.14f,.38f,0,radius*.4f);
             if (Vector2.Distance(p,impact)<radius+.16f)
-                PlayerHealth.Instance.TakeDamage(flowing?1:2,transform);
-            ready=id==3 ? 1.1f : 1.52f;
+                PlayerHealth.Instance.TakeDamage(scout || flowing?1:2,transform);
+            ready=scout ? 2.1f : id==3 ? 1.1f : 1.52f;
         }
     }
 }

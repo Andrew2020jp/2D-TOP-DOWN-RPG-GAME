@@ -113,13 +113,14 @@ namespace Cinderport
         internal void CollectForgeLoot(int part, bool boss)
         {
             if (busy || inMenu) return;
+            Progress.AddDust(boss ? 6 : 1);
             int gained = Bag.AddMaterial(part, boss ? 3 : 1);
             if (boss)
             {
                 Bag.AddMaterial(HarborArmory.Core, 1);
                 Bag.AddMaterial(HarborArmory.Shard, 3);
             }
-            else if (gained > 0) Notify("+1 " + HarborArmory.Materials[part]);
+            else Notify((gained > 0 ? "+1 " + HarborArmory.Materials[part] + "   /   " : "") + "+1 Skill dust");
         }
 
         public static void AwardExperience(int amount)
