@@ -70,7 +70,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
     {
         var game = HarborGame.Instance;
         if (!game || game.Busy || !CanEquip || (uint)slot >= SlotCount ||
-            !game.Armory.IsUnlocked(id) || !CatalogInfo(id)) return false;
+            !game.CanWield(id) || !CatalogInfo(id)) return false;
         int old = IdAt(SelectedSlot), previous = IdAt(PreviousSlot);
         if (!ActiveWeapon.Instance.Equip(catalog[id])) return false;
         game.Armory.EquipToSlot(slot, id);
@@ -87,12 +87,14 @@ public class ActiveInventory : Singleton<ActiveInventory>
 
     public void EquipStartingWeapon() => RestoreSlot(0);
 
+    bool Available(int slot) => Info(slot) && (!HarborGame.Instance || HarborGame.Instance.CanWield(IdAt(slot)));
+
     public void RestoreSlot(int index, int previous = -1)
     {
         if (!CanEquip) return;
-        if (!Info(index)) index = Step(-1, 1);
+        if (!Available(index)) index = Step(-1, 1);
         if (!Equip(index)) return;
-        PreviousSlot = Info(previous) && previous != index ? previous : Step(index, 1);
+        PreviousSlot = Available(previous) && previous != index ? previous : Step(index, 1);
     }
 
     private int Step(int current, int direction)
@@ -100,7 +102,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
         for (int step = 1; step <= SlotCount; step++)
         {
             int target = (current + direction * step + SlotCount) % SlotCount;
-            if (Info(target)) return target;
+            if (Available(target)) return target;
         }
         return -1;
     }
@@ -110,7 +112,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
 
     internal bool Equip(int index)
     {
-        if (!CanEquip || !Info(index)) return false;
+        if (!CanEquip || !Available(index)) return false;
         if (!ActiveWeapon.Instance.Equip(Info(index))) return false;
         if (SelectedSlot != index) PreviousSlot = SelectedSlot;
         SelectedSlot = index;

@@ -26,7 +26,7 @@ namespace Cinderport
 
         public bool Maxed => Level == 1 + RankLimit * StatCount;
         public bool AtCap(int maxLevel, int maxRank) => Level >= maxLevel || Maxed || AllStatsAt(maxRank);
-        public int Price => 40 + (Level - 1) * 15;
+        public int Price => 40 + (Level - 1) * 9;
         public bool Ready => !Maxed && experience >= Price;
         public bool ReadyFor(int maxLevel, int maxRank) => !AtCap(maxLevel, maxRank) && experience >= Price;
 

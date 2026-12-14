@@ -111,6 +111,12 @@ namespace Cinderport
                     },()=>Settings(2,18)),false,46);
                 footer=HarborSettings.HasSkillKey ? "K   Skill book" : "Open Skills from the pause menu";
             }
+            if(tab==0)
+                ActionButton(frame,game.AllAccess?"All gear & skills: ON":"Unlock gear & skills",339,-262,252,()=>{
+                    game.ToggleAccess();
+                    Settings(0,6,true);
+                },game.AllAccess,46);
+            if(tab==0) footer=game.AllAccess?"Temporary access. Turn off to forge.":"Unlock all weapons and hero skills anytime.";
             ActionButton(frame,"Back",-364,-262,198,CloseSettings,false,46);
             Label(frame,footer,-20,-262,455,46,16,Grey);
             Select(selected);

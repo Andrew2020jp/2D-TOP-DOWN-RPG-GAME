@@ -28,7 +28,38 @@ namespace Cinderport
         internal IBossEncounter ActiveInlandBoss { get; set; }
         public HeroGrowth Growth { get; private set; } = new HeroGrowth();
         public SupplyPack Bag { get; private set; } = new SupplyPack();
-        public ArmoryData Armory { get; private set; } = new ArmoryData();
+        ArmoryData earnedArmory = new ArmoryData(), trialArmory;
+        public ArmoryData Armory => trialArmory ?? earnedArmory;
+        public bool AllAccess => PlayerPrefs.GetInt("Cinderport.AllAccess",0)==1;
+        public bool CanUseSkill(int id) => Progress.KnowsSkill(id,Growth.Level,AllAccess);
+        public bool CanWield(int id) => Armory.IsUnlocked(id) && (AllAccess || Progress.WeaponReady(id,Growth.Level));
+        public int AvailableWeapons
+        {
+            get
+            {
+                int count=0;
+                for(int i=0;i<HarborArmory.WeaponCount;i++) if(CanWield(i)) count++;
+                return count;
+            }
+        }
+
+        int earnedSkills;
+        void ResetTrial()
+        {
+            earnedSkills = Progress.skillLoadout;
+            trialArmory = AllAccess ? earnedArmory.Copy() : null;
+            if (trialArmory != null) trialArmory.unlocked = HarborArmory.AllMask;
+        }
+
+        internal void ToggleAccess()
+        {
+            if (trialArmory != null) Progress.skillLoadout = earnedSkills;
+            PlayerPrefs.SetInt("Cinderport.AllAccess",AllAccess ? 0 : 1);
+            PlayerPrefs.Save();
+            ResetTrial();
+            if (!InMenu && ActiveInventory.Instance)
+                ActiveInventory.Instance.RestoreSlot(ActiveInventory.Instance.SelectedSlot);
+        }
         public float Mana { get; private set; }
         float regenDelay;
         public HarborProgress Progress { get; private set; } = new HarborProgress();
@@ -340,7 +371,7 @@ namespace Cinderport
 #if CINDERPORT_DESKTOP_PREVIEW
             SkillCooldownUI.Bootstrap();
 #endif
-            Armory.SyncProgress(Progress);
+            earnedArmory.SyncProgress(Progress);
             if (World) World.Build(zone);
             if (zone >= 0)
             {
@@ -409,10 +440,11 @@ namespace Cinderport
         {
             if (busy) return;
             restore = null;
-            Progress = new HarborProgress { journey = journey };
+            Progress = new HarborProgress { journey = journey, apprentice = journey };
             Growth = new HeroGrowth();
             Bag = new SupplyPack();
-            Armory = ArmoryData.Create(!journey);
+            earnedArmory = ArmoryData.Create(!journey);
+            ResetTrial();
             Mana = Growth.MaxMana;
             regenDelay = 0;
             attackBuffLeft = guardBuffLeft = speedBuffLeft = 0;
@@ -427,7 +459,8 @@ namespace Cinderport
             Growth = restore.growth.Copy();
             Bag = restore.bag.Copy();
             Progress = restore.quest.Copy();
-            Armory = restore.armory.Copy();
+            earnedArmory = restore.armory.Copy();
+            ResetTrial();
             attackBuffLeft = guardBuffLeft = speedBuffLeft = 0;
             drinkCooldownUntil = 0f;
             if (Progress.NeedsChart) port = false;
@@ -615,7 +648,7 @@ namespace Cinderport
             var save = new HarborSave {
                 growth = Growth.Copy(), mana = Mathf.Clamp(Mana, 0, Growth.MaxMana),
                 energy = Stamina.Instance ? Stamina.Instance.CurrentStamina : HeroGrowth.StartStamina + Growth.StaminaBonus,
-                quest = Progress.Copy(), bag = Bag.Copy(), armory = Armory.Copy(),
+                quest = Progress.Copy(), bag = Bag.Copy(), armory = earnedArmory.Copy(),
                 // A boss encounter always resumes in town, never inside an active attack.
                 scene = InArena ? HarborWorld.Names[0] : originalBoss ? Checkpoint(life.TOWN_TEXT) : SceneName,
                 useSpawn = InArena || originalBoss,
@@ -628,6 +661,7 @@ namespace Cinderport
                 slot = ActiveInventory.Instance ? Mathf.Max(0, ActiveInventory.Instance.SelectedSlot) : 0,
                 previousSlot = ActiveInventory.Instance ? ActiveInventory.Instance.PreviousSlot : -1
             };
+            if (trialArmory != null) save.quest.skillLoadout = earnedSkills;
             if (FlagHolder.Instance)
             {
                 save.openPath = FlagHolder.Instance.isSpecialEnemyDefeated;
@@ -640,7 +674,7 @@ namespace Cinderport
         // reward screen can never lose the unlock or grant a second copy.
         internal string CollectEquipment()
         {
-            int gained = Armory.SyncProgress(Progress);
+            int gained = earnedArmory.SyncProgress(Progress);
             for (int i = HarborArmory.LegacyCount; i < HarborArmory.WeaponCount; i++)
                 if ((gained & (1 << i)) != 0) return HarborArmory.Catalog[i].title;
             return null;
@@ -650,7 +684,7 @@ namespace Cinderport
         {
             var bank = EconomyManager.Instance;
             if (busy || inMenu || Area != 0 || !bank || !PlayerHealth.Instance || PlayerHealth.Instance.isDead ||
-                !Armory.TryCraft(id, expectedRank, bank.CurrentGold, Bag, Progress, out int cost)) return false;
+                AllAccess || !Progress.WeaponReady(id,Growth.Level) || !earnedArmory.TryCraft(id, expectedRank, bank.CurrentGold, Bag, Progress, out int cost)) return false;
             bank.SpendGold(cost);
             Save();
             return true;

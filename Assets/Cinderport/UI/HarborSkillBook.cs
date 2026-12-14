@@ -22,7 +22,7 @@ namespace Cinderport
             for (int i=0;i<HarborSkills.All.Length;i++)
             {
                 int id=i;
-                bool known=p.KnowsSkill(id);
+                bool known=game.CanUseSkill(id);
                 float x=-380+i%3*162, y=129-i/3*131;
                 var card=ActionButton(frame,"",x,y,150,()=>SkillBook(close,id,id),preview==i,120).transform;
                 Panel(card,0,0,142,112,preview==i?Hex(0x324362):Blue);
@@ -34,7 +34,7 @@ namespace Cinderport
             }
             var panel=Panel(frame,252,-2,414,382,Blue).rectTransform;
             var skill=HarborSkills.All[preview];
-            bool open=p.KnowsSkill(preview);
+            bool open=game.CanUseSkill(preview);
             Panel(panel,-130,126,90,90,Color.white,HarborArt.SkillIcon(preview));
             Label(panel,preview>=7?"ULTIMATE":"ACTIVE SKILL",54,151,232,20,15,Gold,TextAnchor.MiddleLeft,true);
             Label(panel,skill.name,54,119,232,42,29,Cream,TextAnchor.MiddleLeft,true);
@@ -50,7 +50,7 @@ namespace Cinderport
                     int current=p.Skill(slot);
                     bool allowed=(preview<7 || slot==2) && !(slot==2 && current>=7 && (p.Skill(0)==preview || p.Skill(1)==preview));
                     var cell=ActionButton(panel,"",(i-1)*122,-120,110,()=>{
-                        if(!p.EquipSkill(slot,preview)) return;
+                        if(!p.EquipSkill(slot,preview,game.Growth.Level,game.AllAccess)) return;
                         game.Save();
                         PlayChime();
                         SkillBook(close,preview,9+slot,skill.name+" equipped in slot "+(slot+1)+".");
@@ -61,7 +61,6 @@ namespace Cinderport
                     Label(cell.transform,SkillKey(slot),0,-28,95,22,16,allowed?Mint:Grey,TextAnchor.MiddleCenter,true);
                 }
             }
-            else Label(panel,preview==7?"Defeat the Kiln Warden.":"Defeat the Tide Oracle.",0,-112,350,65,19,Cream);
             Label(frame,note??(preview>=7?"Use slot 3. Hits and perfect guards build Fury.":"Choose a skill, then select a slot. Equipped skills swap places."),
                 -117,-249,680,54,17,note==null?Grey:Mint,TextAnchor.MiddleLeft);
             ActionButton(frame,"Back",354,-249,208,close,false,46);

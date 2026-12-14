@@ -64,12 +64,24 @@ namespace Cinderport
             hue = InlandCombat.SceneHue(scene);
             barHue = tier == 0 ? new Color(1f, 0.36f, 0.3f) : Color.Lerp(hue, new Color(1f, 0.35f, 0.3f), 0.35f);
 
-            if (health != null && tier > 0)
+            if (health && !passive)
             {
-                int start = Mathf.Max(1, health.StartingHealth);
-                int boosted = tier == 1 ? Mathf.Max(start + 1, Mathf.CeilToInt(start * 1.35f))
-                                        : Mathf.Max(start + 2, Mathf.CeilToInt(start * 1.6f));
-                health.ScaleHealth(boosted);
+                int hp = scene switch {
+                    HarborPlaces.LanternWood => 3,
+                    HarborPlaces.Eastwatch => 4,
+                    HarborPlaces.WaystoneHall => 5,
+                    HarborPlaces.BellRuins => 6,
+                    HarborPlaces.SunkenGrove => 7,
+                    HarborPlaces.BriarHollow => 6, // large packs
+                    HarborPlaces.LanternBridge => 7,
+                    HarborPlaces.OldCrossing => 8,
+                    HarborPlaces.ChapelYard => 9,
+                    HarborPlaces.ClockHouse => 10,
+                    HarborPlaces.IvyMaze => 10,
+                    HarborPlaces.ThornMaze => 12,
+                    _ => tier == 2 ? 8 : health.StartingHealth
+                };
+                health.ScaleHealth(Mathf.Max(health.StartingHealth, hp));
             }
             maxHealth = health != null ? Mathf.Max(1, health.StartingHealth) : 1;
             lastHealth = health != null ? health.CurrentHealth : maxHealth;

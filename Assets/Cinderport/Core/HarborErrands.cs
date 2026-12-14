@@ -36,8 +36,21 @@ namespace Cinderport
                 "I left a bubble in each lamp. When the light hits it, you'll see two little stars.")
         };
 
+        // Discovered in conversation. Keep these off the harbor checklist.
+        internal static readonly HarborErrand[] Field = {
+            new HarborErrand(4,4,0,2,0,"A hive in the rain","2 herbs",
+                "The rain washed out my salve. Can you spare two herbs for the stings?",
+                "Crush the leaves before mixing in honey. Your salve will keep all winter."),
+            new HarborErrand(5,5,2,0,1,"The broken target","2 wood + 1 ore",
+                "Our practice target blew down. Two planks and a piece of ore would put it right.",
+                "The new target still stands. Come practice whenever you like.")
+        };
+        internal bool IsField => citizen == 4 || citizen == 5;
+        internal string Reward => citizen == 4 ? "Heal learned" : citizen == 5 ? "Bow unlocked" : "";
+
         internal static HarborErrand For(int id)
         {
+            foreach (var job in Field) if (job.citizen==id) return job;
             foreach (var job in All) if (job.citizen==id) return job;
             return null;
         }

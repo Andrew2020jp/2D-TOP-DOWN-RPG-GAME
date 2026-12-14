@@ -95,16 +95,16 @@ namespace Cinderport
             if (target < 0) target = Mathf.Max(0, inventory.SelectedSlot);
             armorySlot = target;
             if (preview < 0) preview = smith ? HarborArmory.Spear : inventory.IdAt(target);
-            bool owned = data.IsUnlocked(preview);
+            bool owned = game.CanWield(preview);
             var info = inventory.CatalogInfo(preview);
             var entry = HarborArmory.Catalog[preview];
             int existing = data.SlotOf(preview);
             int rank = data.RefineLevel(preview);
-            var price = data.Cost(preview, game.Progress);
+            var price = game.AllAccess || !game.Progress.WeaponReady(preview,game.Growth.Level) ? default : data.Cost(preview, game.Progress);
             var panel = Frame(root, 0, 0, 1160, 648);
             Label(panel, smith ? "Bram's smithy" : "Armory", -365, 266, 352, 54, 36, Gold, TextAnchor.MiddleLeft, true);
             string totals = smith ? GoldNow + " G     " + game.Spare(0) + " wood     " + game.Spare(1) +
-                " herbs     " + game.Spare(2) + " ore" : data.UnlockedCount + " / " + HarborArmory.WeaponCount + " collected";
+                " herbs     " + game.Spare(2) + " ore" : game.AvailableWeapons + " / " + HarborArmory.WeaponCount + " collected";
             Label(panel, totals, 280, 268, 520, 38, 21, Mint, TextAnchor.MiddleRight, true);
             Panel(panel, 0, 226, 1082, 2, Edge);
             Label(panel, "LOADOUT", -457, 197, 170, 28, 16, Grey, TextAnchor.MiddleLeft, true);
@@ -125,14 +125,14 @@ namespace Cinderport
                 if (inventory.Icon(i)) Panel(tile, -79, 0, 46, 46, Color.white, inventory.Icon(i)).preserveAspect = true;
                 Label(tile, item ? item.Title : "Empty", 43, 11, 178, 26, 18, Cream, TextAnchor.MiddleLeft, true);
                 int level = data.RefineLevel(id);
-                string tag = active ? "In hand" : slot == inventory.PreviousSlot ? "Quick swap" : "Ready";
+                string tag = !game.CanWield(id) ? "Locked" : active ? "In hand" : slot == inventory.PreviousSlot ? "Quick swap" : "Ready";
                 Label(tile, tag + (level > 0 ? "   +" + level : ""), 43, -13, 178, 22, 15, active ? Mint : Grey, TextAnchor.MiddleLeft);
             }
 
             for (int i = 0; i < HarborArmory.WeaponCount; i++)
             {
                 int id = i, slot = data.SlotOf(id);
-                bool open = data.IsUnlocked(id);
+                bool open = game.CanWield(id);
                 float x = -174 + 132 * (i % 3), y = 129 - 95 * (i / 3);
                 var card = ArmoryTile(panel, "Preview " + HarborArmory.Catalog[id].key, x, y, 123, 87,
                     id == preview, () => Equipment(close, smith, target, id));
@@ -172,7 +172,7 @@ namespace Cinderport
                 (HarborArmory.Mana(preview) > 0 ? " + " + HarborArmory.Mana(preview) + " MP" : "");
             Label(details, spend + (rank >= 5 ? "   /   AWAKENED" : ""), 0, -6, 326, 22, 16, Gold, TextAnchor.MiddleCenter, true);
             Label(details, rank >= 5 ? HarborArmory.Milestone(preview, rank) : entry.trait, 0, -36, 326, 40, 16, Cream);
-            string hint = !owned ? entry.unlockHint : existing < 0 ? "In collection. Choose a slot on the left." :
+            string hint = !owned ? "Locked" : existing < 0 ? "In collection. Choose a slot on the left." :
                 existing == target ? "Already in slot " + (target+1) + "." :
                 "Swap slots " + (existing+1) + " and " + (target+1) + ".";
             if (smith && owned && price.gold > 0)
@@ -198,7 +198,7 @@ namespace Cinderport
                     }
                 }, true, 47);
             }
-            else Label(details, price.gold > 0 ? "Forge for  " + PriceLine(price) : "Story milestone reward", 0, -141, 332, 62, 18, Grey, TextAnchor.MiddleCenter, true);
+            else Label(details, price.gold > 0 ? "Forge for  " + PriceLine(price) : "Unavailable", 0, -141, 332, 62, 18, Grey, TextAnchor.MiddleCenter, true);
 
             Panel(panel, 0, -219, 1082, 2, Edge);
             if (smith && price.gold > 0)
@@ -222,7 +222,7 @@ namespace Cinderport
             }
             else
             {
-                string help = smith ? (!owned ? entry.unlockHint :
+                string help = smith ? (!owned ? "Locked" :
                     rank >= HarborArmory.ChapterOneMax ? "Awakened   /   Chapter 1 maximum reached." :
                     game.Progress.RefineCap == 2 ? "Defeat the Kiln Warden to unlock +3 and lower stamina costs." :
                     game.Progress.RefineCap == 3 ? "Defeat the Tide Oracle to unlock +4." :

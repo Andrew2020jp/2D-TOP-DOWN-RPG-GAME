@@ -33,6 +33,9 @@ namespace Cinderport
             spider = GetComponent<SpiderBossAI>();
             king = GetComponent<SlimeKingAI>();
             knight = GetComponent<CrystalKnightAI>();
+            // Briar uses a survival timer measured in volleys rather than HP.
+            if (health && !grape)
+                health.ScaleHealth(id switch { 0 => 96, 1 => 88, 2 => 132, 4 => 112, _ => health.StartingHealth });
             hintUntil = Time.time + 5;
             if (HarborGame.Instance) HarborGame.Instance.ActiveInlandBoss = this;
         }

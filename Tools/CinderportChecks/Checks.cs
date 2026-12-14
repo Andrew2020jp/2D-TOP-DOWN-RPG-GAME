@@ -99,6 +99,26 @@ class Checks
     static void SkillLoadout()
     {
         var p = new HarborProgress { journey = true };
+        var novice = new HarborProgress { journey=true, apprentice=true };
+        for (int id=0; id<9; id++)
+        {
+            Assert(!novice.KnowsSkill(id) && novice.KnowsSkill(id,1,true));
+            Assert(!novice.EquipSkill(2,id));
+            Assert(!novice.KnowsSkill(id,HarborProgress.SkillLevels[id]-1));
+            Assert(novice.KnowsSkill(id,HarborProgress.SkillLevels[id]) == (id>0 && id<7));
+        }
+        Assert(novice.Valid && novice.WeaponReady(0,1));
+        for(int id=1;id<5;id++) Assert(!novice.WeaponReady(id,1) && novice.WeaponReady(id,9)==(id!=2));
+        Assert(!novice.KnowsSkill(0,15) && !novice.WeaponReady(2,15));
+        var supplies=new SupplyPack { wood=4, herbs=3, ore=3 };
+        foreach(var job in HarborErrand.Field)
+        {
+            Assert(job.Deliver(novice,supplies) && !job.Deliver(novice,supplies));
+            Assert(novice.Valid && novice.Copy().KnowsSkill(0));
+        }
+        Assert(novice.WeaponReady(2,1) && supplies.wood==2 && supplies.herbs==1 && supplies.ore==2);
+        novice.stage=HarborProgress.Collect;
+        Assert(novice.KnowsSkill(7,7) && novice.KnowsSkill(8,11));
         Assert(p.Skill(0)==0 && p.Skill(1)==1 && p.Skill(2)==2);
         Assert(!p.EquipSkill(2,7) && !p.EquipSkill(2,8));
         p.stage = HarborProgress.Shrine;

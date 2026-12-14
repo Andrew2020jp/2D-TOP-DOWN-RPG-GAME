@@ -170,13 +170,14 @@ public class PlayerController : Singleton<PlayerController>
     {
         if ((uint)index >= 3 || !InlandCombat.CanAct || Acting) return;
         int id = SkillAt(index);
+        if (!HarborGame.Instance || !HarborGame.Instance.CanUseSkill(id)) return;
         switch (id)
         {
             case 0: Heal(); break;
             case 1: SpinAttack(); break;
             case 2: Shield(); break;
             default:
-                if (extraTimers[id - 3] > 0 || !HarborGame.Instance.Progress.KnowsSkill(id)) return;
+                if (extraTimers[id - 3] > 0) return;
                 var skill = HarborSkills.All[id];
                 if (id >= 7)
                 {

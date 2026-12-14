@@ -261,8 +261,10 @@ public class SkillCooldownUI : MonoBehaviour
                 cells[index].icon.sprite = HarborArt.SkillIcon(id);
                 tipIndex = -1;
             }
-            bool empty = id >= 7 ? player.Fury < 100 : entry.stamina ?
-                !Stamina.Instance || Stamina.Instance.CurrentStamina < entry.cost : game.Mana < entry.cost;
+            bool locked = !game.CanUseSkill(id);
+            if (locked) SetLabel(cells[index], "LOCK");
+            bool empty = locked || (id >= 7 ? player.Fury < 100 : entry.stamina ?
+                !Stamina.Instance || Stamina.Instance.CurrentStamina < entry.cost : game.Mana < entry.cost);
             DrawState(index, id == 2 && PlayerHealth.Instance.IsShieldActive || id >= 7 && !empty, index == hover, empty,
                 player.SkillProgress(id), player.SkillRemaining(id), since);
             if (i == 2)
@@ -344,6 +346,7 @@ public class SkillCooldownUI : MonoBehaviour
         }
         int id = PlayerController.Instance.SkillAt(index - Weapons);
         var skill = HarborSkills.All[id];
+        if (!HarborGame.Instance.CanUseSkill(id)) return skill.name + "   /   Locked";
         return skill.name + "   /   " + skill.Cost + "   /   " + PlayerController.Instance.SkillDuration(id).ToString("0.##") + " s" +
             (HarborSettings.HasSkillKey ? "   /   K  Skills" : "");
     }

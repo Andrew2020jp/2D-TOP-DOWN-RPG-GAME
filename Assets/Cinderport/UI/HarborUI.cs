@@ -309,11 +309,14 @@ namespace Cinderport
                 if(!end) { line++; Dialogue(); return; }
                 FinishConversation();
             };
-            ActionButton(frame,"Leave",-117,-85,172,Play);
+            bool market=end && extra && person==4 && !HarborErrand.Field[0].Done(game.Progress);
+            ActionButton(frame,"Leave",market?-175:-117,-85,market?120:172,Play);
+            if (market) ActionButton(frame,"Market",-24,-85,160,()=>OpenShop(HarborMarket.ShopOutfitter,Play));
+
             string confirmKey = HarborSettings.UsingPad ? "B" : HarborSettings.KeyName(8);
-            ActionButton(frame,text+"    ["+confirmKey+"]",189,-85,325,advance,true);
+            ActionButton(frame,text+"    ["+confirmKey+"]",market?221:189,-85,market?307:325,advance,true);
             Label(frame,(line+1)+"  /  "+lines.Length,-308,-102,150,28,16,Grey);
-            Select(1);
+            Select(market?2:1);
         }
 
         internal void Won(int index,int gold,int xp,string gear = null)

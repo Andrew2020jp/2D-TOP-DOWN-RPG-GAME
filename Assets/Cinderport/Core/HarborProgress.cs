@@ -18,14 +18,22 @@ namespace Cinderport
         public int RefineCap => !journey || stage >= Legend ? Chapter1RefineCap :
             stage < Shrine ? 2 : stage < Collect ? 3 : InlandCount < 3 ? 4 : Chapter1RefineCap;
         // A zero loadout preserves Heal / Lightning / Shield in existing saves.
+        // Only new campaigns start as apprentices. Existing saves keep their collection.
+        public bool apprentice;
+        public static readonly int[] SkillLevels = { 0, 4, 5, 6, 8, 3, 10, 7, 11 };
+        public static readonly int[] WeaponLevels = { 1, 5, 0, 7, 9 };
+        public const int HealingFavor = 1 << 4, ArcheryFavor = 1 << 5;
+        public bool WeaponReady(int id, int level) => (uint)id < HarborArmory.WeaponCount &&
+            (!apprentice || id >= WeaponLevels.Length || (id == 2 ? (favors & ArcheryFavor) != 0 : level >= WeaponLevels[id]));
         public int skillLoadout;
         public int Skill(int slot) => skillLoadout == 0 ? slot : (skillLoadout >> (slot * 4)) & 15;
-        public bool KnowsSkill(int id) => (uint)id < 9 && (!journey || id < 7 ||
-            stage >= (id == 7 ? Shrine : Collect));
+        public bool KnowsSkill(int id, int level=1, bool all=false) => (uint)id < 9 &&
+            (all || ((!apprentice || (id == 0 ? (favors & HealingFavor) != 0 : level >= SkillLevels[id])) &&
+            (!journey || id < 7 || stage >= (id == 7 ? Shrine : Collect))));
 
-        public bool EquipSkill(int slot, int id)
+        public bool EquipSkill(int slot, int id, int level=1, bool all=false)
         {
-            if ((uint)slot >= 3 || !KnowsSkill(id) || id >= 7 && slot != 2) return false;
+            if ((uint)slot >= 3 || !KnowsSkill(id,level,all) || id >= 7 && slot != 2) return false;
             int old = Skill(slot);
             int packed = 0;
             for (int i = 0; i < 3; i++)
@@ -39,7 +47,7 @@ namespace Cinderport
         }
 
         bool ValidSkills => (uint)skillLoadout < 4096 && Skill(0) < 7 && Skill(1) < 7 &&
-            KnowsSkill(Skill(2)) && Skill(0) != Skill(1) && Skill(0) != Skill(2) && Skill(1) != Skill(2);
+            Skill(2) < 9 && Skill(0) != Skill(1) && Skill(0) != Skill(2) && Skill(1) != Skill(2);
 
         public int stage;
         public int forgeRank;
@@ -328,7 +336,7 @@ namespace Cinderport
                              (uint)bossBuffs < (1 << BossBuffCount) &&
                              (uint)companions < (1 << CompanionCount) && (following & ~companions) == 0 &&
                              (uint)met < (1 << OldRoster) && (uint)metTown < (1 << OldRoster) &&
-                             (uint)districts < (1<<DistrictCount) && (uint)wish <= 3 && (uint)favors < 16 &&
+                             (uint)districts < (1<<DistrictCount) && (uint)wish <= 3 && (uint)favors < 64 &&
                              (!passportReward || VisitedCount == DistrictCount) &&
                              (!journey || (!letter || mended) &&
                              (!chart || letter) && (!sawStorm || chart) && (stage == Commission || sawStorm) && (stage < Collect || lens));

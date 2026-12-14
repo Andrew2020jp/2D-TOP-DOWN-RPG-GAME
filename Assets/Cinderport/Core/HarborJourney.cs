@@ -129,11 +129,11 @@ namespace Cinderport
 
         internal string Deliver(HarborErrand job)
         {
-            if (Area!=0 || busy || !job.Deliver(Progress,Bag)) return "No supplies traded.";
+            if ((job.IsField ? SceneName!=HarborPlaces.Eastwatch : Area!=0) || busy || !job.Deliver(Progress,Bag)) return "No supplies traded.";
             int xp=Growth.Earn(15);
             EconomyManager.Instance.AddGold(5);
             Save();
-            return job.title+"   /   +5 gold"+(xp>0?"   +"+xp+" XP":"");
+            return (job.IsField && Progress.apprentice ? job.Reward : job.title)+"   /   +5 gold"+(xp>0?"   +"+xp+" XP":"");
         }
 
         internal string UseSupplies(int recipe)
