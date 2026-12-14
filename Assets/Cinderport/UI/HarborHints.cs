@@ -19,10 +19,96 @@ namespace Cinderport
         RectTransform training;
         Image beat;
 
+        RectTransform basics;
+        TMP_Text basicsTitle, basicsAction, basicsDetail;
+        Image basicsMeter;
+        int initialAttacks, initialRolls;
+        float practiced;
+
+        void BuildBasics()
+        {
+            basics=null;
+            if(game.Progress.basicsStep==0 || !game.World || game.InArena) return;
+            basics=Panel(root,0,207,510,118,Hex(0x0b142b,.95f)).rectTransform;
+            basicsTitle=Label(basics,"",0,36,480,26,16,Gold,TextAnchor.MiddleCenter,true);
+            basicsAction=Label(basics,"",0,5,482,34,23,Cream,TextAnchor.MiddleCenter,true);
+            basicsDetail=Label(basics,"",0,-28,488,28,16,Mint);
+            Panel(basics,0,-53,492,5,Edge);
+            basicsMeter=Panel(basics,0,-53,492,5,Mint);
+            basicsMeter.rectTransform.pivot=new Vector2(0,.5f);
+            basicsMeter.rectTransform.anchoredPosition=new Vector2(-246,-53);
+            ResetBasicsInput();
+        }
+
+        void ResetBasicsInput()
+        {
+            practiced=0;
+            initialAttacks=ActiveWeapon.Instance ? ActiveWeapon.Instance.AttacksStarted : 0;
+            initialRolls=HeroDefense.Instance ? HeroDefense.Instance.Rolls : 0;
+        }
+
+        void UpdateBasics()
+        {
+            if(!basics) return;
+            var p=game.Progress;
+            bool visible=p.basicsStep!=0 && drill==0;
+            basics.gameObject.SetActive(visible);
+            if(!visible) return;
+            var hero=PlayerController.Instance;
+            var defense=HeroDefense.Instance;
+            var weapon=ActiveWeapon.Instance;
+            bool ready=hero && defense && weapon && !HarborGame.Blocked;
+            bool pad=HarborSettings.UsingPad;
+            bool complete=false;
+            float progress=0;
+            basicsTitle.text="BASICS     "+p.basicsStep+" / 4";
+            switch(p.basicsStep)
+            {
+                case 1:
+                    string move=pad?"Left stick":HarborSettings.KeyName(0)+" "+HarborSettings.KeyName(2)+" "+
+                        HarborSettings.KeyName(1)+" "+HarborSettings.KeyName(3);
+                    basicsAction.text=move+"    Move around";
+                    basicsDetail.text=HarborSettings.UseHint+" to gather or talk nearby. Pause to skip this lesson.";
+                    if(ready && hero.MoveIntent.sqrMagnitude>.01f) practiced+=Time.deltaTime;
+                    progress=practiced/.35f;
+                    complete=progress>=1;
+                    break;
+                case 2:
+                    basicsAction.text=HarborSettings.AttackHint+"    Attack";
+                    basicsDetail.text=pad?"Face a direction and swing. No target needed.":"Aim with the mouse and swing. No target needed.";
+                    complete=ready && weapon.AttacksStarted!=initialAttacks;
+                    break;
+                case 3:
+                    basicsAction.text="Hold "+HarborSettings.GuardHint+"    Guard";
+                    basicsDetail.text="Block to reduce damage. Keep holding until the bar fills.";
+                    practiced=ready && defense.Guarding ? practiced+Time.deltaTime : 0;
+                    progress=practiced/.55f;
+                    complete=progress>=1;
+                    break;
+                case 4:
+                    basicsAction.text=HarborSettings.RollHint+"    Roll";
+                    basicsDetail.text="Release guard, then move and roll to dodge. Rolls cost stamina.";
+                    complete=ready && defense.Rolls!=initialRolls;
+                    break;
+            }
+            basicsMeter.rectTransform.sizeDelta=new Vector2(123*(p.basicsStep-1+Mathf.Clamp01(progress)),5);
+            if(!complete) return;
+            p.basicsStep=(p.basicsStep+1)%5;
+            ResetBasicsInput();
+            PlayChime();
+            if(p.basicsStep==0)
+            {
+                basics.gameObject.SetActive(false);
+                Notify("Basics complete! Try perfect guards and counters at a practice post.");
+                game.Save();
+            }
+        }
+
         internal void Arrived()
         {
             if(page!=Page.Play || game.InArena || !game.World || !HarborSettings.ShowHints) return;
             var p=game.Progress;
+            if (basics && p.basicsStep!=0) return;
             string tip;
             if (arrivalCard) Destroy(arrivalCard.gameObject);
             bool indoors=game.World.Inside;
@@ -53,6 +139,7 @@ namespace Cinderport
 
         void BuildJourneyHud()
         {
+            BuildBasics();
             shownNearby=-1;
             shownObjective=null;
             arrivalCard=null;
@@ -75,6 +162,7 @@ namespace Cinderport
 
         void UpdateJourneyHud()
         {
+            UpdateBasics();
             if (arrivalCard)
             {
                 float t=Time.time-arrivedAt;

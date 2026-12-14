@@ -56,6 +56,15 @@ namespace Cinderport
             Label(frame,HarborSettings.RollHint+"   Roll        "+HarborSettings.GuardHint+"   Guard        "+
                 HarborSettings.AttackHint+"   Attack / counter        "+HarborSettings.UseHint+"   Interact",
                 0,-241,720,40,17,Mint);
+            if(game.World && !game.InArena)
+            {
+                bool active=p.basicsStep!=0;
+                ActionButton(frame,active?"Skip tutorial":"Replay tutorial",-56,237,192,()=>{
+                    p.basicsStep=active ? 0 : 1;
+                    game.Save();
+                    Play();
+                },false,42);
+            }
             Select(0);
         }
 

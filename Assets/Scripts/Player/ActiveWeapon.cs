@@ -15,6 +15,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
 
     private readonly Dictionary<WeaponInfo, EquippedItem> items = new Dictionary<WeaponInfo, EquippedItem>();
     private EquippedItem active;
+    internal int AttacksStarted { get; private set; }
     public MonoBehaviour CurrentActiveWeapon => active?.actor;
     private PlayerControls controls;
     private bool held;
@@ -224,6 +225,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         active.readyAt = Time.time + active.cooldown;
         ReleasePose();
         weapon.Attack();
+        AttacksStarted++;
         Present(defense);
     }
 }

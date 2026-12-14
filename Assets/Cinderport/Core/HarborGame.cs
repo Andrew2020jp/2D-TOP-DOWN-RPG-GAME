@@ -440,7 +440,7 @@ namespace Cinderport
         {
             if (busy) return;
             restore = null;
-            Progress = new HarborProgress { journey = journey, apprentice = journey };
+            Progress = new HarborProgress { journey = journey, apprentice = journey, basicsStep = 1 };
             Growth = new HeroGrowth();
             Bag = new SupplyPack();
             earnedArmory = ArmoryData.Create(!journey);

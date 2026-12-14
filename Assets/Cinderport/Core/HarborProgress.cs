@@ -20,6 +20,8 @@ namespace Cinderport
         // A zero loadout preserves Heal / Lightning / Shield in existing saves.
         // Only new campaigns start as apprentices. Existing saves keep their collection.
         public bool apprentice;
+        // Zero keeps completed tutorials and older saves quiet.
+        public int basicsStep;
         public static readonly int[] SkillLevels = { 0, 4, 5, 6, 8, 3, 10, 7, 11 };
         public static readonly int[] WeaponLevels = { 1, 5, 0, 7, 9 };
         public const int HealingFavor = 1 << 4, ArcheryFavor = 1 << 5;
@@ -323,7 +325,7 @@ namespace Cinderport
             (index == 0 || index == 1) && (stage == index + Kiln || stage >= Complete) &&
             !(index == 1 && NeedsLens);
 
-        public bool Valid => skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
+        public bool Valid => (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
                              forgeRank >= 0 && forgeRank <= MaxRank &&
                              vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
                              staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&
