@@ -5,6 +5,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -125,6 +126,8 @@ namespace Cinderport
                     title.settings && title.quit && title.choices && title.status, "title references");
                 return;
             }
+            Require(Find<Light2D>().Any(light => light.isActiveAndEnabled &&
+                light.lightType == Light2D.LightType.Global && light.intensity > 0f), "missing global light");
             if (scene.name == "Cinderport" || scene.name == HarborPlaces.Eastwatch)
             {
                 var world = Find<HarborWorld>().Single().transform;
