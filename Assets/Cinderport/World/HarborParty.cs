@@ -18,11 +18,14 @@ namespace Cinderport
     public sealed class HarborParty : MonoBehaviour
     {
         static readonly Sprite[][] SheetCache = new Sprite[HarborCompanions.Count][];
+        static readonly Sprite[][] AttackCache = new Sprite[HarborCompanions.Count][];
         // TravelerSkin places the hero's transform 0.44 units above the boot sole.
         const float HeroFootOffset = .44f;
         const float BodyRadius = CompanionSpacing.BodyRadius;
         const float MinSeparation = CompanionSpacing.MinSeparation;
         const float TrailSpacing = CompanionSpacing.TrailSpacing;
+
+        enum CombatState { None, Windup, Active, Recover }
 
         sealed class Actor
         {
@@ -33,15 +36,22 @@ namespace Cinderport
             public readonly SpriteRenderer body;
             public readonly SpriteRenderer shadow;
             public readonly Sprite[] frames;
+            public readonly Sprite[] attackFrames;
             public CompanionGait gait;
             public Vector2 prevVisualPos;
             public Vector2 anchorSlot;
             public Vector2 lastTarget;
             public float yieldTimer;
             public bool playerIgnored;
+            public CombatState combatState;
+            public float stateTimer;
+            public float cooldownLeft;
+            public Vector2 combatDir = Vector2.right;
+            public Component combatTarget;
+            public bool ariaHealMode;
 
             public Actor(int id, Transform root, Rigidbody2D rb, CircleCollider2D collider,
-                SpriteRenderer body, SpriteRenderer shadow, Sprite[] frames, Vector2 startPos)
+                SpriteRenderer body, SpriteRenderer shadow, Sprite[] frames, Sprite[] attackFrames, Vector2 startPos)
             {
                 this.id = id;
                 this.root = root;
@@ -50,6 +60,7 @@ namespace Cinderport
                 this.body = body;
                 this.shadow = shadow;
                 this.frames = frames;
+                this.attackFrames = attackFrames;
                 prevVisualPos = startPos;
                 anchorSlot = startPos;
             }
@@ -73,6 +84,7 @@ namespace Cinderport
         SpriteRenderer playerSprite;
         Collider2D playerCollider;
         Material sharedSpriteMat;
+        AudioSource sound;
         Vector2 lastPlayerFeet;
         Vector2 anchorFeet;
         Vector2 lastMoveDir = Vector2.right;
@@ -98,6 +110,21 @@ namespace Cinderport
             return SheetCache[id] = new[] { fallback };
         }
 
+        internal static Sprite[] LoadAttackFrames(int id)
+        {
+            if ((uint)id >= HarborCompanions.Count) return null;
+            if (AttackCache[id] != null && AttackCache[id].Length >= 3 && AttackCache[id][0])
+                return AttackCache[id];
+            string key = HarborCompanions.All[id].key + "Attack";
+            var loaded = Resources.LoadAll<Sprite>("Companions/" + key);
+            if (loaded != null && loaded.Length >= 3)
+            {
+                Array.Sort(loaded, (a, b) => string.CompareOrdinal(a.name, b.name));
+                return AttackCache[id] = loaded;
+            }
+            return AttackCache[id] = Array.Empty<Sprite>();
+        }
+
         Vector2 HeroFeet => (Vector2)player.position + Vector2.down * HeroFootOffset;
 
         internal void Bind(Transform hero)
@@ -110,6 +137,11 @@ namespace Cinderport
             {
                 foreach (var c in hero.GetComponents<Collider2D>())
                     if (!c.isTrigger) { playerCollider = c; break; }
+            }
+            if (!sound)
+            {
+                sound = gameObject.AddComponent<AudioSource>();
+                sound.playOnAwake = false;
             }
             sharedSpriteMat = playerSprite && playerSprite.sharedMaterial ? playerSprite.sharedMaterial : BossArt.SpriteMat;
             Refresh(-1);
@@ -199,7 +231,8 @@ namespace Cinderport
                 shadow.transform.localPosition = new Vector3(0, -.02f, 0);
                 shadow.transform.localScale = new Vector3(.76f, .21f, 1);
 
-                var actor = new Actor(id, go.transform, rb, col, body, shadow, frames, spawnPos);
+                var attackFrames = LoadAttackFrames(id);
+                var actor = new Actor(id, go.transform, rb, col, body, shadow, frames, attackFrames, spawnPos);
                 actor.gait.SetFacing(HeroFeet.x - spawnPos.x, HeroFeet.y - spawnPos.y);
                 actors.Add(actor);
             }
@@ -243,6 +276,9 @@ namespace Cinderport
                 actor.prevVisualPos = slot;
                 actor.anchorSlot = slot;
                 actor.yieldTimer = 0;
+                actor.combatState = CombatState.None;
+                actor.stateTimer = 0;
+                actor.combatTarget = null;
                 actor.gait.SetFacing(lastMoveDir.x, lastMoveDir.y);
                 SetPlayerIgnored(actor, false);
             }
@@ -395,6 +431,12 @@ namespace Cinderport
 
             bool heroRolling = rollPassThrough || (HeroDefense.Instance && HeroDefense.Instance.Rolling);
             float dt = Time.fixedDeltaTime;
+            var game = HarborGame.Instance;
+            var life = PlayerHealth.Instance;
+            int heroLevel = game ? game.Growth.Level : 1;
+            bool combatAllowed = game && !HarborGame.Blocked && !game.InMenu && game.Area != 0 &&
+                life && !life.isDead &&
+                !(game.Progress.NeedsChart && (game.SceneName == HarborGame.Home || game.SceneName == HarborPeople.Crossing));
             float trailTotal = TrailLength();
             CompanionSpacing.IdleFan(lastMoveDir.x, lastMoveDir.y, actors.Count, fanX, fanY);
 
@@ -454,13 +496,34 @@ namespace Cinderport
                 Vector2 target = new Vector2(slotX[assigned], slotY[assigned]);
                 actor.lastTarget = target;
 
-                Vector2 vel = Vector2.zero;
-                Vector2 toTarget = target - pos;
-                float targetErr = toTarget.magnitude;
-                if (targetErr > .10f)
+                if (actor.cooldownLeft > 0) actor.cooldownLeft = Mathf.Max(0, actor.cooldownLeft - dt);
+                bool overrideVelocity = false;
+                Vector2 combatVel = Vector2.zero;
+                if (combatAllowed)
                 {
-                    float speed = Mathf.Min(6.4f, Mathf.Lerp(1.6f, 6.4f, Mathf.Clamp01((targetErr - .10f) / 1.1f)));
-                    vel += (toTarget / targetErr) * speed;
+                    StepCombat(actor, pos, feet, heroLevel, dt, ref target, ref overrideVelocity, ref combatVel);
+                }
+                else if (actor.combatState != CombatState.None)
+                {
+                    actor.combatState = CombatState.None;
+                    actor.stateTimer = 0;
+                    actor.combatTarget = null;
+                }
+
+                Vector2 vel = Vector2.zero;
+                if (overrideVelocity)
+                {
+                    vel = combatVel;
+                }
+                else
+                {
+                    Vector2 toTarget = target - pos;
+                    float targetErr = toTarget.magnitude;
+                    if (targetErr > .10f)
+                    {
+                        float speed = Mathf.Min(6.4f, Mathf.Lerp(1.6f, 6.4f, Mathf.Clamp01((targetErr - .10f) / 1.1f)));
+                        vel += (toTarget / targetErr) * speed;
+                    }
                 }
 
                 // Pairwise separation keeps all 3 companions cleanly spaced and never stacked.
@@ -544,7 +607,14 @@ namespace Cinderport
                         actor.gait.SetFacing(lastMoveDir.x, lastMoveDir.y);
                 }
 
-                if (actor.frames.Length >= 9)
+                if (actor.combatState != CombatState.None && actor.attackFrames != null && actor.attackFrames.Length >= 3)
+                {
+                    int pose = actor.combatState == CombatState.Windup ? 0 :
+                        actor.combatState == CombatState.Active ? 1 : 2;
+                    actor.body.sprite = actor.attackFrames[pose];
+                    actor.body.flipX = actor.combatDir.x < -.02f;
+                }
+                else if (actor.frames.Length >= 9)
                 {
                     actor.body.sprite = actor.frames[actor.gait.Frame];
                     actor.body.flipX = actor.gait.FlipX;
@@ -560,6 +630,134 @@ namespace Cinderport
                 actor.body.sortingOrder = order;
                 actor.shadow.sortingLayerID = layerId;
                 actor.shadow.sortingOrder = order - 1;
+            }
+        }
+
+        void StepCombat(Actor actor, Vector2 pos, Vector2 heroFeet, int heroLevel, float dt,
+            ref Vector2 moveTarget, ref bool overrideVelocity, ref Vector2 combatVel)
+        {
+            var spec = HarborCompanions.Combat[actor.id];
+            if (actor.combatState != CombatState.None)
+            {
+                actor.stateTimer -= dt;
+                if (actor.combatState == CombatState.Windup)
+                {
+                    overrideVelocity = true;
+                    combatVel = Vector2.zero;
+                    if (actor.stateTimer <= 0)
+                    {
+                        actor.combatState = CombatState.Active;
+                        actor.stateTimer = spec.active;
+                        if (actor.id == HarborCompanions.Kael)
+                        {
+                            HarborCompanionCombat.ExecuteKaelBash(pos, actor.combatDir, heroLevel, sound);
+                            combatVel = actor.combatDir * 5.2f;
+                        }
+                        else if (actor.id == HarborCompanions.Luna)
+                        {
+                            HarborCompanionCombat.ExecuteLunaCast(pos, actor.combatDir, actor.combatTarget, heroLevel, sound);
+                        }
+                        else if (actor.id == HarborCompanions.Aria)
+                        {
+                            HarborCompanionCombat.ExecuteAriaChime(pos, heroFeet, actor.ariaHealMode, heroLevel, sound);
+                        }
+                    }
+                    return;
+                }
+                if (actor.combatState == CombatState.Active)
+                {
+                    overrideVelocity = true;
+                    combatVel = actor.id == HarborCompanions.Kael
+                        ? actor.combatDir * Mathf.Lerp(0f, 4.6f, Mathf.Clamp01(actor.stateTimer / spec.active))
+                        : Vector2.zero;
+                    if (actor.stateTimer <= 0)
+                    {
+                        actor.combatState = CombatState.Recover;
+                        actor.stateTimer = spec.recover;
+                    }
+                    return;
+                }
+                // Recover: smoothly return toward formation while finishing follow-through frame.
+                if (actor.stateTimer <= 0)
+                {
+                    actor.combatState = CombatState.None;
+                    actor.combatTarget = null;
+                    actor.cooldownLeft = HarborCompanions.ActionCooldown(actor.id, heroLevel);
+                }
+                return;
+            }
+
+            if (actor.cooldownLeft > 0) return;
+
+            if (actor.id == HarborCompanions.Kael)
+            {
+                if (HarborCompanionCombat.FindTarget(pos + Vector2.up * .25f, heroFeet,
+                        spec.detectRange + 1.2f, spec.detectRange, true, out var target, out var targetPt))
+                {
+                    Vector2 delta = targetPt - (pos + Vector2.up * .25f);
+                    float d = delta.magnitude;
+                    if (d <= spec.engageRange)
+                    {
+                        actor.combatDir = d > .01f ? delta / d : lastMoveDir;
+                        actor.combatTarget = target;
+                        actor.combatState = CombatState.Windup;
+                        actor.stateTimer = spec.windup;
+                        overrideVelocity = true;
+                        combatVel = Vector2.zero;
+                    }
+                    else if (Vector2.Distance(pos, heroFeet) < spec.detectRange + .4f)
+                    {
+                        // Step forward to meet close enemies without running off-screen.
+                        moveTarget = targetPt - (delta / d) * .95f;
+                    }
+                }
+            }
+            else if (actor.id == HarborCompanions.Luna)
+            {
+                if (HarborCompanionCombat.FindTarget(pos + Vector2.up * .30f, heroFeet,
+                        spec.detectRange, spec.detectRange + 1.0f, true, out var target, out var targetPt))
+                {
+                    Vector2 delta = targetPt - (pos + Vector2.up * .30f);
+                    actor.combatDir = delta.sqrMagnitude > .001f ? delta.normalized : lastMoveDir;
+                    actor.combatTarget = target;
+                    actor.combatState = CombatState.Windup;
+                    actor.stateTimer = spec.windup;
+                    overrideVelocity = true;
+                    combatVel = Vector2.zero;
+                }
+            }
+            else if (actor.id == HarborCompanions.Aria)
+            {
+                var life = PlayerHealth.Instance;
+                var game = HarborGame.Instance;
+                bool needHeal = life && !life.isDead && life.Life < life.MaxLife;
+                if (needHeal)
+                {
+                    Vector2 toHero = heroFeet - pos;
+                    actor.combatDir = toHero.sqrMagnitude > .01f ? toHero.normalized : lastMoveDir;
+                    actor.ariaHealMode = true;
+                    actor.combatState = CombatState.Windup;
+                    actor.stateTimer = spec.windup;
+                    overrideVelocity = true;
+                    combatVel = Vector2.zero;
+                }
+                else if (HarborCompanionCombat.FindTarget(pos + Vector2.up * .25f, heroFeet,
+                             spec.detectRange, spec.detectRange, false, out var target, out var targetPt))
+                {
+                    bool needMana = game && game.Mana < game.Growth.MaxMana - 1f;
+                    bool foeClose = Vector2.Distance(targetPt, pos) < 2.25f;
+                    if (needMana || foeClose)
+                    {
+                        Vector2 delta = targetPt - pos;
+                        actor.combatDir = delta.sqrMagnitude > .01f ? delta.normalized : lastMoveDir;
+                        actor.ariaHealMode = false;
+                        actor.combatTarget = target;
+                        actor.combatState = CombatState.Windup;
+                        actor.stateTimer = spec.windup;
+                        overrideVelocity = true;
+                        combatVel = Vector2.zero;
+                    }
+                }
             }
         }
 

@@ -83,6 +83,12 @@ namespace Cinderport
             else Mana = Mathf.Min(Growth.MaxMana, Mana + Growth.Regen * dt);
         }
 
+        internal void RestoreMana(float amount)
+        {
+            if (amount <= 0) return;
+            Mana = Mathf.Min(Growth.MaxMana, Mana + amount);
+        }
+
         public static bool SpendMana(int cost)
         {
             if (!Instance) return true;

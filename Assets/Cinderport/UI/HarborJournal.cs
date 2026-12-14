@@ -115,9 +115,10 @@ namespace Cinderport
                 var row=Panel(frame,0,122-i*134,860,120,Blue).transform;
                 var portrait=Panel(row,-368,0,98,104,met?Color.white:Hex(0x090e24),HarborArt.CompanionPortrait(i));
                 portrait.preserveAspect=true;
-                Label(row,profile.name+"   /   "+profile.role,-95,34,420,34,21,met?Gold:Grey,TextAnchor.MiddleLeft,true);
-                Label(row,profile.location,-95,6,420,26,16,Mint,TextAnchor.MiddleLeft);
-                Label(row,met?profile.bio:profile.hint,-95,-30,420,46,16,met?Cream:Grey,TextAnchor.MiddleLeft);
+                var combat = HarborCompanions.Combat[i];
+                Label(row,profile.name+"   /   "+profile.role,-95,36,420,32,21,met?Gold:Grey,TextAnchor.MiddleLeft,true);
+                Label(row,met ? combat.skillName+"   /   "+combat.skillSummary : profile.location,-95,8,420,25,15,Mint,TextAnchor.MiddleLeft);
+                Label(row,met?profile.bio:profile.hint,-95,-28,420,46,16,met?Cream:Grey,TextAnchor.MiddleLeft);
                 if (met)
                 {
                     int id=i, toggleIndex=buttons.Count;

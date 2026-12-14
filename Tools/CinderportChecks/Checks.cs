@@ -214,6 +214,29 @@ class Checks
             new[] { 1f, 2f, 3f }, new[] { 0f, 0f, 0f },
             new[] { 1f, 2f, 3f }, new[] { 0f, 0f, 0f }, order);
         Assert(order[0] == 0 && order[1] == 1 && order[2] == 2);
+
+        // Verify companion combat templates & level scaling.
+        Assert(HarborCompanions.Combat.Length == HarborCompanions.Count);
+        for (int i = 0; i < HarborCompanions.Count; i++)
+        {
+            var spec = HarborCompanions.Combat[i];
+            Assert(!string.IsNullOrEmpty(spec.skillName) && !string.IsNullOrEmpty(spec.skillSummary));
+            Assert(spec.detectRange >= spec.engageRange && spec.engageRange > 1f);
+            Assert(spec.windup > 0 && spec.active > 0 && spec.recover > 0);
+            int prevDmg = 0;
+            float prevCd = 99f;
+            for (int lv = 1; lv <= 15; lv++)
+            {
+                int dmg = HarborCompanions.AttackDamage(i, lv);
+                float cd = HarborCompanions.ActionCooldown(i, lv);
+                Assert(dmg >= 1 && dmg <= 3 && dmg >= prevDmg);
+                Assert(cd >= 1.5f && cd <= 10f && cd <= prevCd);
+                prevDmg = dmg;
+                prevCd = cd;
+            }
+        }
+        Assert(HarborCompanions.AriaHealAmount(1) == 1 && HarborCompanions.AriaManaRestore(1) >= 4f &&
+            HarborCompanions.AriaManaRestore(10) >= HarborCompanions.AriaManaRestore(1));
     }
 
     static void Mail()

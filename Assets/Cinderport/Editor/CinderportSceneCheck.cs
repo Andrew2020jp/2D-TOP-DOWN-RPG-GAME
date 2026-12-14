@@ -137,6 +137,8 @@ namespace Cinderport
                     Require(marker && marker.gameObject.activeSelf && sr && sr.sprite, "missing companion marker " + profile.key);
                     var sheet = Resources.LoadAll<Sprite>("Companions/" + profile.key);
                     Require(sheet != null && sheet.Length == 9, "missing 9-frame companion sheet " + profile.key);
+                    var attack = Resources.LoadAll<Sprite>("Companions/" + profile.key + "Attack");
+                    Require(attack != null && attack.Length == 3, "missing 3-frame companion attack sheet " + profile.key);
                 }
             }
             if (scene.name == "Cinderport")

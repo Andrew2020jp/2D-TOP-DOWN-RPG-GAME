@@ -97,6 +97,51 @@ namespace Cinderport
 
         public static bool HomeInScene(int id, string scene) =>
             (uint)id < Count && All[id].scene == scene;
+
+        public readonly struct CombatSpec
+        {
+            public readonly string skillName, skillSummary;
+            public readonly float detectRange, engageRange, windup, active, recover;
+
+            public CombatSpec(string skillName, string skillSummary,
+                float detectRange, float engageRange, float windup, float active, float recover)
+            {
+                this.skillName = skillName;
+                this.skillSummary = skillSummary;
+                this.detectRange = detectRange;
+                this.engageRange = engageRange;
+                this.windup = windup;
+                this.active = active;
+                this.recover = recover;
+            }
+        }
+
+        public static readonly CombatSpec[] Combat = {
+            new CombatSpec("Shield Bash", "Melee shield charge with heavy knockback", 4.6f, 1.55f, .12f, .20f, .14f),
+            new CombatSpec("Starlight Bolt", "Ranged homing starlight magic bolt", 7.8f, 7.8f, .14f, .22f, .14f),
+            new CombatSpec("Mending Chime", "Restores HP & MP and repels close foes", 6.5f, 6.5f, .14f, .24f, .16f)
+        };
+
+        public static int AttackDamage(int id, int heroLevel)
+        {
+            int lv = heroLevel < 1 ? 1 : heroLevel;
+            if (id == Kael) return 1 + lv / 6;         // 1 (Lv 1-5), 2 (Lv 6-11), 3 (Lv 12+)
+            if (id == Luna) return 1 + (lv + 2) / 6;   // 1 (Lv 1-3), 2 (Lv 4-9),  3 (Lv 10+)
+            if (id == Aria) return 1;                   // Ward bell pulse when hero is full HP
+            return 0;
+        }
+
+        public static float ActionCooldown(int id, int heroLevel)
+        {
+            int lv = heroLevel < 1 ? 1 : heroLevel;
+            if (id == Kael) return lv >= 10 ? 2.1f : 2.4f;
+            if (id == Luna) return lv >= 10 ? 2.3f : 2.6f;
+            if (id == Aria) return lv >= 12 ? 7.5f : lv >= 6 ? 8.5f : 9.5f;
+            return 3f;
+        }
+
+        public static int AriaHealAmount(int heroLevel) => 1;
+        public static float AriaManaRestore(int heroLevel) => heroLevel >= 8 ? 6f : 4f;
     }
 
     // 4-beat gait for 3x3 companion sheets:
