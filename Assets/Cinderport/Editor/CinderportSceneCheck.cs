@@ -66,6 +66,12 @@ namespace Cinderport
                 return;
             }
             var inventory = Find<ActiveInventory>().Single();
+            var canvas = Find<UIFade>().Single().transform;
+            foreach (string name in new[] { "Heart Container", "Stamina Container", "Gold Coin Container" })
+            {
+                var panel = canvas.Find(name);
+                Require(!panel || !panel.gameObject.activeSelf, "legacy HUD still active: " + name);
+            }
             var residents = Find<HarborResident>();
             if (scene.name == HarborPlaces.LanternWood || scene.name == HarborPlaces.Eastwatch)
             {

@@ -84,14 +84,13 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4406518918650339423}
-  - component: {fileID: 721000001}
   m_Layer: 5
   m_Name: Heart Container
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &4406518918650339423
 RectTransform:
   m_ObjectHideFlags: 0
@@ -198,14 +197,13 @@ GameObject:
   m_Component:
   - component: {fileID: 3348806685052011916}
   - component: {fileID: 2225187242185647122}
-  - component: {fileID: 721000002}
   m_Layer: 5
   m_Name: Stamina Container
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &3348806685052011916
 RectTransform:
   m_ObjectHideFlags: 0
@@ -870,14 +868,13 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4950458255499785281}
-  - component: {fileID: 721000003}
   m_Layer: 5
   m_Name: Gold Coin Container
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &4950458255499785281
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1619,42 +1616,6 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
---- !u!225 &721000001
-CanvasGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 656822777673950245}
-  m_Enabled: 1
-  m_Alpha: 0
-  m_Interactable: 0
-  m_BlocksRaycasts: 0
-  m_IgnoreParentGroups: 0
---- !u!225 &721000002
-CanvasGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2880405914263286094}
-  m_Enabled: 1
-  m_Alpha: 0
-  m_Interactable: 0
-  m_BlocksRaycasts: 0
-  m_IgnoreParentGroups: 0
---- !u!225 &721000003
-CanvasGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5901170037344301385}
-  m_Enabled: 1
-  m_Alpha: 0
-  m_Interactable: 0
-  m_BlocksRaycasts: 0
-  m_IgnoreParentGroups: 0
 --- !u!1 &526374282238298396
 GameObject:
   m_ObjectHideFlags: 0

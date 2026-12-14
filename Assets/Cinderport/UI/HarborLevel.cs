@@ -174,18 +174,14 @@ namespace Cinderport
 
         void BuildVitals()
         {
-            // Keep original health, gold and stamina components bound to their
-            // scene objects. Only their fixed-size artwork is replaced.
+            // Older scene copies can still have these panels enabled, with or
+            // without a CanvasGroup. The live gauges read the player directly.
             if (UIFade.Instance)
             {
                 foreach(string name in new[]{ "Heart Container", "Stamina Container", "Gold Coin Container" })
                 {
                     var item = UIFade.Instance.transform.Find(name);
-                    if (!item) continue;
-                    if (!item.TryGetComponent(out CanvasGroup group)) group = item.gameObject.AddComponent<CanvasGroup>();
-                    group.alpha=0;
-                    group.blocksRaycasts=false;
-                    group.interactable=false;
+                    if (item && item.gameObject.activeSelf) item.gameObject.SetActive(false);
                 }
             }
             shownLevel=shownGold=shownExperience=-1;

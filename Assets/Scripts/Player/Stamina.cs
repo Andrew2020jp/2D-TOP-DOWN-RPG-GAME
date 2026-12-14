@@ -61,9 +61,14 @@ public class Stamina : Singleton<Stamina>
         UpdateStaminaImages();
     }
 
-    // --- CHANGE 'private' to 'public' AND ADD A NULL CHECK ---
     public void UpdateStaminaImages()
     {
+        // Recharge even when the legacy icon panel is absent or inactive.
+        StopAllCoroutines();
+        if (CurrentStamina < MaxStamina)
+            StartCoroutine(RefreshStaminaRoutine());
+
+        if (Cinderport.HarborGame.Instance) return;
         if (staminaContainer == null)
         {
             GameObject container = GameObject.Find(STAMINA_CONTAINER_TEXT);
@@ -87,12 +92,6 @@ public class Stamina : Singleton<Stamina>
             {
                 image.sprite = (i <= CurrentStamina - 1) ? fullStaminaImage : emptyStaminaImage;
             }
-        }
-
-        StopAllCoroutines();
-        if (CurrentStamina < MaxStamina)
-        {
-            StartCoroutine(RefreshStaminaRoutine());
         }
     }
 

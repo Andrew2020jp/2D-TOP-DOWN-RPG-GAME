@@ -184,10 +184,10 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     private void UpdateHealthSlider()
     {
-        if (healthSlider == null)
-        {
-            healthSlider = GameObject.Find(HEALTH_SLIDER_TEXT).GetComponent<Slider>();
-        }
+        if (Cinderport.HarborGame.Instance) return;
+        if (!healthSlider)
+            healthSlider = GameObject.Find(HEALTH_SLIDER_TEXT)?.GetComponent<Slider>();
+        if (!healthSlider) return;
 
         healthSlider.maxValue = MaxLife;
         healthSlider.value = currentHealth;
