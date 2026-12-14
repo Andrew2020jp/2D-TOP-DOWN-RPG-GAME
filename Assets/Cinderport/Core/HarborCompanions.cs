@@ -192,14 +192,14 @@ namespace Cinderport
             }
             if (moving && distance > .001f && distance < 1.5f)
             {
-                fraction += distance / .34f;
+                fraction += distance / .44f;
                 int frames = (int)fraction;
                 if (frames > 0)
                 {
                     fraction -= frames;
                     step = (step + frames) & 3;
                 }
-                holdUntil = now + .085f;
+                holdUntil = now + .095f;
             }
             Walking = moving && now < holdUntil;
             if (!Walking) Rest();

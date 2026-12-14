@@ -173,17 +173,29 @@ class Checks
                 }
             }
             Assert(stepChanges >= 8);
-            // Stepping exactly 1 full stride (.34f) per tick must strictly produce 1, 0, 2, 0, 1, 0, 2, 0...
+            // Stepping exactly 1 full stride (.44f) per tick must strictly produce 1, 0, 2, 0, 1, 0, 2, 0...
             var crisp = default(CompanionGait);
             int[] expected = { 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0 };
             for (int k = 0; k < expected.Length; k++)
             {
-                crisp.Advance(d.dx * .34f, d.dy * .34f, .34f, (k + 1) * .04f);
+                crisp.Advance(d.dx * .44f, d.dy * .44f, .44f, (k + 1) * .04f);
                 Assert(crisp.Column == expected[k] && crisp.Row == d.row && crisp.FlipX == d.flip);
             }
             // Stopping resets cleanly to idle column 0.
             crisp.Advance(0, 0, 0, 2.0f);
             Assert(!crisp.Walking && crisp.Column == 0 && crisp.Row == d.row);
+
+            // Simulate 144 FPS rendering where 2 out of 3 frames have zero physics displacement
+            // while movement intent stays nonzero: Walking must never flicker off between physics ticks!
+            var highFps = default(CompanionGait);
+            float t = 0f;
+            for (int frame = 0; frame < 60; frame++)
+            {
+                t += 1f / 144f;
+                float dist = (frame % 3 == 0) ? .10f : 0f;
+                highFps.Advance(d.dx * 5f, d.dy * 5f, dist, t);
+                Assert(highFps.Walking && highFps.Row == d.row && highFps.FlipX == d.flip);
+            }
         }
 
         // Verify IdleFan keeps all 3 companions separated >= MinSeparation and clear of hero.

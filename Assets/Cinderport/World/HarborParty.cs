@@ -15,6 +15,8 @@ namespace Cinderport
 
     // Drives recruited companions as physical Dynamic bodies with solid CircleCollider2D
     // feet, 4-beat directional walk cycles, pairwise separation, and narrow-corridor yield.
+    // Run after PlayerController.FixedUpdate so trail and velocity stay in exact lockstep with hero & camera.
+    [DefaultExecutionOrder(20)]
     public sealed class HarborParty : MonoBehaviour
     {
         static readonly Sprite[][] SheetCache = new Sprite[HarborCompanions.Count][];
@@ -39,6 +41,7 @@ namespace Cinderport
             public readonly Sprite[] attackFrames;
             public CompanionGait gait;
             public Vector2 prevVisualPos;
+            public Vector2 smoothedIntent;
             public Vector2 anchorSlot;
             public Vector2 lastTarget;
             public float yieldTimer;
@@ -81,6 +84,7 @@ namespace Cinderport
 
         Transform player;
         PlayerController playerController;
+        Rigidbody2D playerBody;
         SpriteRenderer playerSprite;
         Collider2D playerCollider;
         Material sharedSpriteMat;
@@ -131,6 +135,7 @@ namespace Cinderport
         {
             player = hero;
             playerController = hero ? hero.GetComponent<PlayerController>() : null;
+            playerBody = hero ? hero.GetComponent<Rigidbody2D>() : null;
             playerSprite = hero ? hero.GetComponent<SpriteRenderer>() : null;
             playerCollider = null;
             if (hero)
@@ -207,7 +212,9 @@ namespace Cinderport
                 rb.mass = .42f;
                 rb.drag = 0;
                 rb.angularDrag = 0;
-                rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+                // Match the hero's interpolation mode (None) so followers move in exact
+                // lockstep with the player & camera and never smear/ghost while walking.
+                rb.interpolation = playerBody ? playerBody.interpolation : RigidbodyInterpolation2D.None;
                 rb.position = spawnPos;
 
                 var col = go.AddComponent<CircleCollider2D>();
@@ -274,6 +281,7 @@ namespace Cinderport
                 actor.rb.position = slot;
                 actor.root.position = new Vector3(slot.x, slot.y, 0);
                 actor.prevVisualPos = slot;
+                actor.smoothedIntent = Vector2.zero;
                 actor.anchorSlot = slot;
                 actor.yieldTimer = 0;
                 actor.combatState = CombatState.None;
@@ -519,9 +527,9 @@ namespace Cinderport
                 {
                     Vector2 toTarget = target - pos;
                     float targetErr = toTarget.magnitude;
-                    if (targetErr > .10f)
+                    if (targetErr > .08f)
                     {
-                        float speed = Mathf.Min(6.4f, Mathf.Lerp(1.6f, 6.4f, Mathf.Clamp01((targetErr - .10f) / 1.1f)));
+                        float speed = Mathf.Min(6.4f, Mathf.Lerp(2.4f, 6.4f, Mathf.Clamp01((targetErr - .08f) / .75f)));
                         vel += (toTarget / targetErr) * speed;
                     }
                 }
@@ -577,9 +585,17 @@ namespace Cinderport
                 if (wantIgnore) SetPlayerIgnored(actor, true);
                 else if (actor.playerIgnored && distToHero > .78f) SetPlayerIgnored(actor, false);
 
-                // Stop cleanly inside dead-zone when uncrowded.
-                if (vel.sqrMagnitude < .04f) actor.rb.velocity = Vector2.zero;
-                else actor.rb.velocity = Vector2.ClampMagnitude(vel, 6.8f);
+                // Stop cleanly inside dead-zone when uncrowded, and smooth velocity transitions
+                // to avoid 1-frame micro-oscillations at separation boundaries.
+                Vector2 desiredVel = vel.sqrMagnitude < .04f ? Vector2.zero : Vector2.ClampMagnitude(vel, 6.8f);
+                actor.rb.velocity = desiredVel == Vector2.zero
+                    ? Vector2.zero
+                    : Vector2.MoveTowards(actor.rb.velocity, desiredVel, 52f * dt);
+                actor.smoothedIntent = desiredVel.sqrMagnitude > .09f
+                    ? (actor.smoothedIntent.sqrMagnitude < .01f
+                        ? desiredVel
+                        : Vector2.Lerp(actor.smoothedIntent, desiredVel, Mathf.Clamp01(14f * dt)))
+                    : Vector2.zero;
             }
         }
 
@@ -598,8 +614,13 @@ namespace Cinderport
                 float moveLen = moved.magnitude;
                 actor.prevVisualPos = cur;
 
-                if (moveLen > .002f)
-                    actor.gait.Advance(moved.x, moved.y, moveLen, Time.time);
+                // Pass steady physics velocity intent (matching TravelerSkin) so render frames
+                // between FixedUpdate ticks never drop Walking to false or flicker idle frames.
+                Vector2 intent = actor.smoothedIntent.sqrMagnitude > .09f ? actor.smoothedIntent : Vector2.zero;
+                if (intent.sqrMagnitude > 0f)
+                {
+                    actor.gait.Advance(intent.x, intent.y, moveLen, Time.time);
+                }
                 else
                 {
                     actor.gait.Advance(0, 0, 0, Time.time);
