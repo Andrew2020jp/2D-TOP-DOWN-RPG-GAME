@@ -73,6 +73,7 @@ class Checks
         Journey();
         Supplies();
         Chests();
+        BossBuffs();
         Districts();
         Console.WriteLine("PASS " + checks + " checks across leveling, story, resources, districts, requests and rewards.");
     }
@@ -100,6 +101,21 @@ class Checks
         Assert(old.Valid && old.TryOpenChest(2, true, out bool awarded) && !awarded);
         Assert(!new HarborProgress { brokenChests = 1 }.Valid);
         Assert(!new HarborProgress { chests = 64 }.Valid);
+    }
+
+    static void BossBuffs()
+    {
+        var p = new HarborProgress();
+        Assert(p.Valid && !p.ClaimBossBuff(-1) && !p.ClaimBossBuff(HarborProgress.BossBuffCount));
+        for (int i = 0; i < HarborProgress.BossBuffCount; i++)
+        {
+            Assert(!p.BossBuffClaimed(i));
+            Assert(p.ClaimBossBuff(i) && p.BossBuffClaimed(i) && p.Valid);
+            Assert(!p.ClaimBossBuff(i));
+        }
+        Assert(p.bossBuffs == (1 << HarborProgress.BossBuffCount) - 1);
+        Assert(!new HarborProgress { bossBuffs = -1 }.Valid);
+        Assert(!new HarborProgress { bossBuffs = 1 << HarborProgress.BossBuffCount }.Valid);
     }
 
     static void Journey()

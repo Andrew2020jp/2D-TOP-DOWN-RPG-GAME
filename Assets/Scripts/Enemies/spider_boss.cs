@@ -46,16 +46,29 @@ public class SpiderBossAI : MonoBehaviour
 
     // Optional pathfinding component (CrystalKnight style). If present, use it for movement.
     private EnemyPathfinding enemyPathfinding;
+    // Player attacks hit EnemyHealth first, so phase two follows that pool when present.
+    private EnemyHealth health;
 
     private void Start()
     {
-        currentHP = maxHP;
+        health = GetComponent<EnemyHealth>();
+        if (health) maxHP = health.StartingHealth;
+        currentHP = health ? health.CurrentHealth : maxHP;
         currentState = BossState.Idle;
         enemyPathfinding = GetComponent<EnemyPathfinding>();
     }
 
     private void Update()
     {
+        if (health)
+        {
+            if (health.Defeated)
+            {
+                StopAllCoroutines();
+                return;
+            }
+            currentHP = health.CurrentHealth;
+        }
         if (player == null) return;
 
         // Make the boss face the player every frame (rotate visual if set)
@@ -169,7 +182,7 @@ public class SpiderBossAI : MonoBehaviour
 
         yield return new WaitForSeconds(0.3f); // Wait for animation
 
-        if (poisonProjectilePrefab != null && shootPoint != null)
+        if (player != null && poisonProjectilePrefab != null && shootPoint != null)
         {
             // 1. Calculate direction to the player
             Vector2 direction = (player.position - shootPoint.position).normalized;
@@ -196,6 +209,12 @@ public class SpiderBossAI : MonoBehaviour
 
         yield return new WaitForSeconds(0.4f);
 
+        if (player == null)
+        {
+            currentState = BossState.Idle;
+            yield break;
+        }
+
         Vector2 leapDirection = (player.position - transform.position).normalized;
         if (rb != null)
             rb.AddForce(leapDirection * 700f);
@@ -217,6 +236,12 @@ public class SpiderBossAI : MonoBehaviour
 
     public void TakeDamage(float dmg)
     {
+        if (health)
+        {
+            health.TakeDamage(Mathf.CeilToInt(dmg));
+            currentHP = health.CurrentHealth;
+            return;
+        }
         if (currentHP <= 0) return;
         currentHP -= dmg;
         if (currentHP <= 0)

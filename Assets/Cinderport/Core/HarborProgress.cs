@@ -18,6 +18,17 @@ namespace Cinderport
         // Older saves already mark looted chests. Keep their empty boxes until
         // someone breaks them, without ever paying the contents a second time.
         public int brokenChests;
+        // Original keep bosses respawn on a timer, so their permanent stat buffs
+        // are claimed once per save rather than stacking without limit.
+        public int bossBuffs;
+        public const int BossBuffCount = 2;
+        public bool BossBuffClaimed(int id) => (uint)id < BossBuffCount && (bossBuffs & (1 << id)) != 0;
+        public bool ClaimBossBuff(int id)
+        {
+            if ((uint)id >= BossBuffCount || BossBuffClaimed(id)) return false;
+            bossBuffs |= 1 << id;
+            return true;
+        }
         public const int ChestCount = 6;
         public bool ChestOpened(int id) => (uint)id < ChestCount && (chests & (1 << id)) != 0;
         public bool ChestBroken(int id) => (uint)id < ChestCount && (brokenChests & (1 << id)) != 0;
@@ -136,6 +147,7 @@ namespace Cinderport
                              forgeRank >= 0 && forgeRank <= MaxRank && (uint)signals <= 15 &&
                              SignalMask(0) != 2 && SignalMask(1) != 2 && (uint)heralds <= 15 &&
                              (uint)chests < (1 << ChestCount) && (brokenChests & ~chests) == 0 &&
+                             (uint)bossBuffs < (1 << BossBuffCount) &&
                              (uint)met < (1 << OldRoster) && (uint)metTown < (1 << OldRoster) &&
                              (uint)districts < (1<<DistrictCount) && (uint)wish <= 3 && (uint)favors < 16 &&
                              (!passportReward || VisitedCount == DistrictCount) &&

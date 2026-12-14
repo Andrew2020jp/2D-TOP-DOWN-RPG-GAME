@@ -80,6 +80,24 @@ function adapt(file, source) {
         case "AreaExit.cs":
             replace('Resources.Load<AudioClip>("45_Landing_01")',"Cinderport.DesktopPlayer.landing");
             break;
+        case "BossShrink.cs":
+            // The old player's Grape Boss predates its BossCD and BossBuffs.
+            // Give it the respawn timer and +3 stamina authored in Scene Boss 2.
+            replace("flash = GetComponent<Flash>(); // --- NEW: Get the Flash component on startup ---",
+                `flash = GetComponent<Flash>(); // --- NEW: Get the Flash component on startup ---
+                if (!GetComponent<BossCD>()) gameObject.AddComponent<BossCD>().bossId = "GrapeBoss";
+                if (!GetComponent<BossBuffs>()) gameObject.AddComponent<BossBuffs>().staminaIncrease = 3;`);
+            break;
+        case "CrystalKnightAI.cs":
+            // Likewise restore the Crystal Knight's timer and +5 max HP from Scene Boss.
+            replace("private void Awake()\n    {", `private void Awake()
+    {
+        if (name.StartsWith("Crystal Knight")) {
+            if (!GetComponent<BossCD>()) gameObject.AddComponent<BossCD>().bossId = "CrystalKnight";
+            if (TryGetComponent<FlagRaiser>(out var raiser) && string.IsNullOrEmpty(raiser.bossId)) raiser.bossId = "CrystalKnight";
+            if (!GetComponent<BossBuffs>()) gameObject.AddComponent<BossBuffs>().hpIncrease = 5;
+        }`);
+            break;
         case "BossArt.cs":
             replace("c = Resources.Load<AudioClip>(path);",
                 'c = path == "45_Landing_01" ? DesktopPlayer.landing : path == "SkillSfx/thunder" ? DesktopPlayer.thunder : Resources.Load<AudioClip>(path);');

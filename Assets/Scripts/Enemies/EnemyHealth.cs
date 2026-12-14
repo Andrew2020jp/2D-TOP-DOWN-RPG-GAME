@@ -12,14 +12,17 @@ public class EnemyHealth : MonoBehaviour
     private Knockback knockback;
     private Flash flash;
 
+    // Boss scripts read this pool so their phases follow the damage the player deals.
+    public int CurrentHealth => currentHealth;
+    public int StartingHealth => startingHealth;
+    public bool Defeated => defeated;
+    // Gates such as the ghost blocker use int.MinValue to mean "cannot be destroyed".
+    private bool Invulnerable => startingHealth == int.MinValue;
+
     private void Awake()
     {
         flash = GetComponent<Flash>();
         knockback = GetComponent<Knockback>();
-    }
-
-    private void Start()
-    {
         currentHealth = startingHealth;
     }
 
@@ -27,12 +30,24 @@ public class EnemyHealth : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
-        if (defeated) return;
+        if (defeated || damage <= 0) return;
+        if (Invulnerable)
+        {
+            if (flash) StartCoroutine(flash.FlashRoutine());
+            return;
+        }
         currentHealth -= damage;
-        knockback.GetKnockedBack(PlayerController.Instance.transform, knockBackThrust);
-        StartCoroutine(flash.FlashRoutine());
-
-        StartCoroutine(CheckDetectDeathRoutine());
+        if (knockback && PlayerController.Instance)
+            knockback.GetKnockedBack(PlayerController.Instance.transform, knockBackThrust);
+        if (flash)
+        {
+            StartCoroutine(flash.FlashRoutine());
+            StartCoroutine(CheckDetectDeathRoutine());
+        }
+        else
+        {
+            DetectDeath();
+        }
     }
 
     private IEnumerator CheckDetectDeathRoutine()
@@ -46,18 +61,24 @@ public class EnemyHealth : MonoBehaviour
         if (currentHealth <= 0 && !defeated)
         {
             defeated = true;
+            bool alive = PlayerHealth.Instance != null && !PlayerHealth.Instance.isDead;
             BossBuffs bossBuffs = GetComponent<BossBuffs>();
             bool boss = bossBuffs || GetComponent<BossCD>() || GetComponent<SlimeKingAI>() ||
-                GetComponent<SpiderBossAI>() || GetComponent<BigGhostAi>() || GetComponent<CrystalKnightAI>();
-            Cinderport.HarborGame.AwardExperience(boss ? 60 : 12);
-            if (TryGetComponent<FlagRaiser>(out var flag)) flag.MarkDefeated();
-            if (bossBuffs != null)
+                GetComponent<SpiderBossAI>() || GetComponent<BigGhostAi>() || GetComponent<CrystalKnightAI>() ||
+                name.Contains("Big Ghost");
+            if (alive)
             {
-                Debug.Log("SUCCESS: BossBuffs found! Triggering GrantBossBuffs.");
-                bossBuffs.GrantBossBuffs();
+                Cinderport.HarborGame.AwardExperience(boss ? 60 : 12);
+                if (TryGetComponent<FlagRaiser>(out var flag)) flag.MarkDefeated();
+                if (bossBuffs != null)
+                {
+                    Debug.Log("SUCCESS: BossBuffs found! Triggering GrantBossBuffs.");
+                    bossBuffs.GrantBossBuffs();
+                }
+                if (boss) Cinderport.HarborGame.OriginalBossDefeated();
             }
-            Instantiate(deathVFXPrefab, transform.position, Quaternion.identity);
-            GetComponent<PickUpSpawner>().DropItems();
+            if (deathVFXPrefab) Instantiate(deathVFXPrefab, transform.position, Quaternion.identity);
+            if (TryGetComponent<PickUpSpawner>(out var drops)) drops.DropItems();
             EnemyAudioController audioCtrl = GetComponent<EnemyAudioController>();
 
             if (audioCtrl != null)

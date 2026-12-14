@@ -70,12 +70,24 @@ public class Shooter : MonoBehaviour, IEnemy
         float startAngle, currentAngle, angleStep, endAngle;
         float timeBetweenProjectiles = 0f;
 
+        if (PlayerController.Instance == null)
+        {
+            isShooting = false;
+            yield break;
+        }
+
         TargetConeOfInfluence(out startAngle, out currentAngle, out angleStep, out endAngle);
 
         if (stagger) { timeBetweenProjectiles = timeBetweenBursts / projectilesPerBurst; }
 
         for (int i = 0; i < burstCount; i++)
         {
+            if (PlayerController.Instance == null)
+            {
+                isShooting = false;
+                yield break;
+            }
+
             if (!oscillate)
             {
                 TargetConeOfInfluence(out startAngle, out currentAngle, out angleStep, out endAngle);

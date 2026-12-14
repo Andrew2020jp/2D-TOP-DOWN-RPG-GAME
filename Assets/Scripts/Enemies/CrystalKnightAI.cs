@@ -44,6 +44,12 @@ public class CrystalKnightAI : MonoBehaviour
 
     private void MovementStateControl()
     {
+        if (PlayerController.Instance == null)
+        {
+            enemyPathfinding.StopMoving();
+            return;
+        }
+
         // Decrease the timer for the current state unless we are attacking
         if (state != State.Attacking)
         {

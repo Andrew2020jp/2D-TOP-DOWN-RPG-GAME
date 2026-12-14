@@ -33,7 +33,7 @@ public class Stamina : Singleton<Stamina>
 
     public void UseStamina()
     {
-        CurrentStamina--;
+        CurrentStamina = Mathf.Max(0, CurrentStamina - 1);
         UpdateStaminaImages();
     }
 
@@ -52,9 +52,11 @@ public class Stamina : Singleton<Stamina>
         StopAllCoroutines();
     }
 
+    private const int MaxBaseStamina = 100 - Cinderport.HeroGrowth.RankLimit;
+
     public void Restore(int maximum, int current)
     {
-        maxStamina = Mathf.Max(1, maximum - Bonus);
+        maxStamina = Mathf.Clamp(maximum - Bonus, 1, MaxBaseStamina);
         CurrentStamina = Mathf.Clamp(current, 0, MaxStamina);
         UpdateStaminaImages();
     }
@@ -102,6 +104,9 @@ public class Stamina : Singleton<Stamina>
 
     public void IncreaseMaxStamina(int amount)
     {
+        if (amount <= 0) return;
+        int headroom = Mathf.Max(0, MaxBaseStamina - maxStamina);
+        amount = Mathf.Min(amount, headroom);
         for (int i = 0; i < amount; i++)
         {
             maxStamina++;

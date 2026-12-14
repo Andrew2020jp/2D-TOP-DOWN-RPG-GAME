@@ -17,7 +17,7 @@ public class GrapeBossAI : MonoBehaviour
     void Update()
     {
         // Check if the player exists and is within attack range
-        if (PlayerController.Instance == null) return;
+        if (PlayerController.Instance == null || (PlayerHealth.Instance != null && PlayerHealth.Instance.isDead)) return;
 
         float distanceToPlayer = Vector2.Distance(transform.position, PlayerController.Instance.transform.position);
 

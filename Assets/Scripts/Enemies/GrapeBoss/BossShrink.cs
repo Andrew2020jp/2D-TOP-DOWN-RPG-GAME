@@ -37,7 +37,8 @@ public class BossShrink : MonoBehaviour, IEnemy
 
     public void Attack()
     {
-        if (PlayerController.Instance == null) return;
+        if (defeated || PlayerController.Instance == null ||
+            (PlayerHealth.Instance != null && PlayerHealth.Instance.isDead)) return;
 
         FacePlayer();
         FireProjectileVolley();
@@ -56,6 +57,32 @@ public class BossShrink : MonoBehaviour, IEnemy
         }
     }
 
+    private bool defeated;
+
+    // The Grape Boss cannot be hit; the player wins by outlasting every volley.
+    // Pay the same boss reward as the other keeps, start its respawn timer and
+    // save at the safe checkpoint before the boss disappears.
+    private void Defeat()
+    {
+        if (defeated) return;
+        defeated = true;
+        if (PlayerHealth.Instance != null && !PlayerHealth.Instance.isDead)
+        {
+            Cinderport.HarborGame.AwardExperience(60);
+            var buffs = GetComponent<BossBuffs>();
+            if (buffs != null) buffs.GrantBossBuffs();
+            var cooldown = GetComponent<BossCD>();
+            if (cooldown != null && !string.IsNullOrEmpty(cooldown.bossId) && FlagHolder.Instance != null)
+                FlagHolder.Instance.RecordBossDefeat(cooldown.bossId);
+            Cinderport.HarborGame.OriginalBossDefeated();
+        }
+        var audioCtrl = GetComponent<EnemyAudioController>();
+        if (audioCtrl != null)
+            audioCtrl.PlayDeathSoundAndDestroy();
+        else
+            Destroy(gameObject);
+    }
+
     private void ShrinkAndCheckDeath()
     {
         shotsFired++;
@@ -68,7 +95,7 @@ public class BossShrink : MonoBehaviour, IEnemy
 
         if (shotsFired >= shotsUntilDeath)
         {
-            Destroy(gameObject);
+            Defeat();
         }
         else
         {

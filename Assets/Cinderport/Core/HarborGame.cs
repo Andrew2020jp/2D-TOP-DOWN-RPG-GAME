@@ -85,6 +85,18 @@ namespace Cinderport
                 Instance.ui.Notify("+" + earned + " XP" + (growth.Ready ? "     /     Level up at a waylight" : ""));
         }
 
+        public static void OriginalBossDefeated()
+        {
+            if (Instance) Instance.Save();
+        }
+
+        public static bool ClaimOriginalBossBuff(string bossId)
+        {
+            if (!Instance) return true;
+            int slot = bossId == "CrystalKnight" ? 0 : bossId == "GrapeBoss" ? 1 : -1;
+            return slot < 0 || Instance.Progress.ClaimBossBuff(slot);
+        }
+
         public static void Guarded()
         {
             if (Instance) Instance.ui.Notify("Guarded!");

@@ -195,6 +195,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     public void BuffMaxHealth(int amount)
     {
+        if (isDead || amount <= 0) return;
         maxHealth += amount;
         currentHealth += amount; // Heal the player for the amount gained
         UpdateHealthSlider();

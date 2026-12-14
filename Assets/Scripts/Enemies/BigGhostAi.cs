@@ -30,7 +30,7 @@ public class BigGhostAi : MonoBehaviour, IEnemy
 
     private void Shoot()
     {
-        if (projectilePrefab == null || firePoint == null) return;
+        if (projectilePrefab == null || firePoint == null || PlayerController.Instance == null) return;
 
         GameObject proj = Instantiate(projectilePrefab, firePoint.position, Quaternion.identity);
         Rigidbody2D rb = proj.GetComponent<Rigidbody2D>();

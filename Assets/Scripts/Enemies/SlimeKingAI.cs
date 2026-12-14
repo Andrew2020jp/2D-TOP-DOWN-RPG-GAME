@@ -36,21 +36,43 @@ public class SlimeKingAI : MonoBehaviour
     public int currentHealth;
     private Knockback knockback;
     private Flash flash;
+    // When the prefab also has EnemyHealth, that component takes every hit.
+    // The phases then read its pool instead of a second, untouched one.
+    private EnemyHealth health;
 
     private void Start()
     {
-        currentHealth = startingHealth;
-        player = GameObject.FindGameObjectWithTag("Player").transform;
+        if (health)
+        {
+            // Keep the authored phase points at the same share of the real pool.
+            float scale = startingHealth > 0 ? (float)health.StartingHealth / startingHealth : 1f;
+            teleportHealthThreshold = Mathf.RoundToInt(teleportHealthThreshold * scale);
+            spawnHealthThreshold *= scale;
+            startingHealth = health.StartingHealth;
+        }
+        currentHealth = health ? health.CurrentHealth : startingHealth;
+        var playerObj = GameObject.FindGameObjectWithTag("Player");
+        player = playerObj ? playerObj.transform : null;
     }
 
     private void Awake()
     {
         flash = GetComponent<Flash>();
         knockback = GetComponent<Knockback>();
+        health = GetComponent<EnemyHealth>();
     }
 
     private void Update()
     {
+        if (health)
+        {
+            if (health.Defeated)
+            {
+                StopAllCoroutines();
+                return;
+            }
+            currentHealth = health.CurrentHealth;
+        }
         // player is destroyed a moment after death; stop acting until the scene reloads
         if (player == null) { return; }
 
@@ -98,6 +120,13 @@ public class SlimeKingAI : MonoBehaviour
 
         // Ensure fully shrunk
         transform.localScale = Vector3.zero;
+
+        if (player == null)
+        {
+            transform.localScale = originalScale;
+            isTeleporting = false;
+            yield break;
+        }
 
         // Teleport to player's position
         transform.position = player.position;
@@ -170,11 +199,25 @@ public class SlimeKingAI : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
-        if (defeated) return;
+        if (health)
+        {
+            health.TakeDamage(damage);
+            currentHealth = health.CurrentHealth;
+            return;
+        }
+        if (defeated || damage <= 0) return;
         currentHealth -= damage;
-        knockback.GetKnockedBack(PlayerController.Instance.transform, knockBackThrust);
-        StartCoroutine(flash.FlashRoutine());
-        StartCoroutine(CheckDetectDeathRoutine());
+        if (knockback && PlayerController.Instance)
+            knockback.GetKnockedBack(PlayerController.Instance.transform, knockBackThrust);
+        if (flash)
+        {
+            StartCoroutine(flash.FlashRoutine());
+            StartCoroutine(CheckDetectDeathRoutine());
+        }
+        else
+        {
+            DetectDeath();
+        }
     }
 
     private IEnumerator CheckDetectDeathRoutine()
@@ -188,9 +231,14 @@ public class SlimeKingAI : MonoBehaviour
         if (currentHealth <= 0 && !defeated)
         {
             defeated = true;
-            if (!GetComponent<EnemyHealth>()) Cinderport.HarborGame.AwardExperience(60);
-            Instantiate(deathVFXPrefab, transform.position, Quaternion.identity);
-            GetComponent<PickUpSpawner>().DropItems();
+            StopAllCoroutines();
+            if (!GetComponent<EnemyHealth>() && PlayerHealth.Instance != null && !PlayerHealth.Instance.isDead)
+            {
+                Cinderport.HarborGame.AwardExperience(60);
+                Cinderport.HarborGame.OriginalBossDefeated();
+            }
+            if (deathVFXPrefab) Instantiate(deathVFXPrefab, transform.position, Quaternion.identity);
+            if (TryGetComponent<PickUpSpawner>(out var drops)) drops.DropItems();
             Destroy(gameObject);
         }
     }

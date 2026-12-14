@@ -46,6 +46,9 @@ public class FlagHolder : MonoBehaviour
         }
         else
         {
+            // Each scene carries its own Managers prefab. Only the first survives,
+            // so keep the boss timers that this later scene configures.
+            Instance.AddCooldowns(bossCooldowns);
             Destroy(gameObject);
         }
     }
@@ -74,6 +77,20 @@ public class FlagHolder : MonoBehaviour
                 bossDefeatTimestamps[ids[i]] = Time.realtimeSinceStartup - limit + Mathf.Min(limit, remaining[i]);
     }
 
+    // The Managers prefab that survives from Scene1 has an empty list, and a save
+    // is restored before the keeps load. Track the original keeps from the start
+    // with the cooldowns set in their scenes.
+    private static readonly (string id, float seconds)[] DefaultCooldowns =
+        { ("CrystalKnight", 120f), ("GrapeBoss", 30f) };
+
+    private void AddCooldowns(List<BossCooldownConfig> configs)
+    {
+        if (configs == null) return;
+        foreach (var config in configs)
+            if (config != null && !string.IsNullOrEmpty(config.bossId) && !bossCooldownMap.ContainsKey(config.bossId))
+                bossCooldownMap.Add(config.bossId, config.cooldownInSeconds);
+    }
+
     private void InitializeCooldownMap()
     {
         bossCooldownMap.Clear();
@@ -88,6 +105,8 @@ public class FlagHolder : MonoBehaviour
                 Debug.LogWarning($"Duplicate bossId found in FlagHolder: {config.bossId}");
             }
         }
+        foreach (var (id, seconds) in DefaultCooldowns)
+            if (!bossCooldownMap.ContainsKey(id)) bossCooldownMap.Add(id, seconds);
     }
 
     // --- NEW METHODS FOR COOLDOWN SYSTEM ---
