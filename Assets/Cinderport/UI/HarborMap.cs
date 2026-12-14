@@ -532,7 +532,7 @@ namespace Cinderport
                         bool showLm = mapPinLandmark >= 0 && mapPinLandmark < TownLandmarkCount();
                         compassLandmarkPin.gameObject.SetActive(showLm);
                         if (showLm)
-                            compassLandmarkPin.rectTransform.anchoredPosition = WorldToChart(HarborWorld.Posts[mapPinLandmark], 0, MiniChartW, MiniChartH);
+                            compassLandmarkPin.rectTransform.anchoredPosition = WorldToChart(HarborWorld.ActivePost(mapPinLandmark), 0, MiniChartW, MiniChartH);
                     }
                 }
             }

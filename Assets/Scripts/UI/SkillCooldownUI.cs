@@ -57,6 +57,12 @@ public class SkillCooldownUI : MonoBehaviour
 
     private void Awake()
     {
+        if (instance && instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        instance = this;
         var canvas = new GameObject("Hotbar", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         canvas.transform.SetParent(transform, false);
         var overlay = canvas.GetComponent<Canvas>();

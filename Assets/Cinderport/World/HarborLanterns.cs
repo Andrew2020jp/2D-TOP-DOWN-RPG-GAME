@@ -92,7 +92,7 @@ namespace Cinderport
             if (area==0)
             {
                 for(int i=0;i<Posts.Length;i++)
-                    PutLight(Signpost,Posts[i],PortPlan.Titles[i],new Vector2(.38f,1.51f),i);
+                    PutLight(Signpost,PostPoint(i),PortPlan.Titles[i],new Vector2(.38f,1.51f),i);
                 PutLight(4,Spots[4],"West Gate",new Vector2(1.33f,1.45f));
                 PutLight(5,Spots[5],"East Gate",new Vector2(-1.33f,1.45f));
             }

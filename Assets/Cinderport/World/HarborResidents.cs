@@ -36,13 +36,13 @@ namespace Cinderport
             switch (field)
             {
                 case HarborGame.Home:
-                    Spots[Ferry] = new Vector2(-2.15f, -2.26f);
-                    boatBase = new Vector2(-9.36f,-.83f);
+                    Spots[Ferry] = Mark("Ferry", -2.15f, -2.26f);
+                    boatBase = Mark("Ferry Boat", -9.36f, -.83f);
                     boat = Prop(2,boatBase,1.54f,2);
                     break;
-                case HarborPeople.Crossing: Spots[Ferry] = new Vector2(8.55f,5.14f); break;
-                case HarborPeople.Ruins: Spots[Ferry] = new Vector2(6.03f,-.85f); break;
-                case HarborPeople.House: Spots[Ferry] = new Vector2(7.6f,-5.26f); break;
+                case HarborPeople.Crossing: Spots[Ferry] = Mark("Ferry", 8.55f, 5.14f); break;
+                case HarborPeople.Ruins: Spots[Ferry] = Mark("Ferry", 6.03f, -.85f); break;
+                case HarborPeople.House: Spots[Ferry] = Mark("Ferry", 7.6f, -5.26f); break;
                 default: return;
             }
             HasFerry = true;

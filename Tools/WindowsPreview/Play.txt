@@ -1,4 +1,4 @@
-CINDERPORT  |  The Last Crossing  |  Windows 64 位试玩版 v3.2
+CINDERPORT  |  The Last Crossing  |  Windows 64 位试玩版 v3.3
 
 完整解压后，双击同目录下的 2D TOP DOWN RPG GAME.exe。
 请把 exe、Data 文件夹和其他文件留在一起。

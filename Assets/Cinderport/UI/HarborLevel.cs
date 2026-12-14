@@ -182,7 +182,7 @@ namespace Cinderport
                 {
                     var item = UIFade.Instance.transform.Find(name);
                     if (!item) continue;
-                    var group = item.GetComponent<CanvasGroup>() ?? item.gameObject.AddComponent<CanvasGroup>();
+                    if (!item.TryGetComponent(out CanvasGroup group)) group = item.gameObject.AddComponent<CanvasGroup>();
                     group.alpha=0;
                     group.blocksRaycasts=false;
                     group.interactable=false;

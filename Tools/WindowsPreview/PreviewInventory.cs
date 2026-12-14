@@ -105,7 +105,7 @@ namespace Cinderport
             owner.Track(info);
             owner.Track(container);
 
-            cell.gameObject.SetActive(true);
+            cell.gameObject.SetActive(false);
             SetSlotIcon(cell, gunSprite);
             slot.Assign(info);
         }

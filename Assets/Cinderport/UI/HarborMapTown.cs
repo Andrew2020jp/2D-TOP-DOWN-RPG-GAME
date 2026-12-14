@@ -202,7 +202,7 @@ namespace Cinderport
             int lCount = TownLandmarkCount();
             if (mapPinLandmark >= 0 && mapPinLandmark < lCount)
             {
-                targetPos = HarborWorld.Posts[mapPinLandmark];
+                targetPos = HarborWorld.ActivePost(mapPinLandmark);
                 hudLabel = TownLandmarkPinName(mapPinLandmark);
                 isPin = true;
                 targetCode = 400 + mapPinLandmark;
@@ -248,7 +248,7 @@ namespace Cinderport
 
             for (int i = start; i < end; i++)
             {
-                Vector2 wp = HarborWorld.Posts[i];
+                Vector2 wp = HarborWorld.ActivePost(i);
                 string title = TownLandmarkTitle(i);
                 bool known = game.Progress.Visited(i);
                 mapEntries.Add(new MapEntry
@@ -346,7 +346,7 @@ namespace Cinderport
                 {
                     if (i >= start && i < end) continue;
                     int landmarkIdx = i;
-                    Vector2 lp = WorldToChart(HarborWorld.Posts[i], 0, FullChartW, FullChartH);
+                    Vector2 lp = WorldToChart(HarborWorld.ActivePost(i), 0, FullChartW, FullChartH);
                     var hit = Box(chartRt, "LandmarkOther " + i, lp.x, lp.y, 24f, 24f);
                     var hitImg = hit.gameObject.AddComponent<Image>();
                     hitImg.color = Color.clear;
@@ -440,7 +440,7 @@ namespace Cinderport
             else if (mapPinLandmark >= 0 && mapPinLandmark < TownLandmarkCount())
             {
                 hasPin = true;
-                pinWorld = HarborWorld.Posts[mapPinLandmark];
+                pinWorld = HarborWorld.ActivePost(mapPinLandmark);
                 int start = townLandmarkPage * TownLandmarksPerPage;
                 pinOnCurrentList = townTab == 1 && mapPinLandmark >= start && mapPinLandmark < start + TownLandmarksPerPage;
             }
@@ -601,7 +601,7 @@ namespace Cinderport
         void ShowTownLandmarkPreview(int landmarkIdx)
         {
             if (landmarkIdx < 0 || landmarkIdx >= TownLandmarkCount()) return;
-            Vector2 wp = HarborWorld.Posts[landmarkIdx];
+            Vector2 wp = HarborWorld.ActivePost(landmarkIdx);
             Vector2 cp = WorldToChart(wp, 0, FullChartW, FullChartH);
             bool pinned = mapPinLandmark == landmarkIdx;
             if (mapSelectRing)

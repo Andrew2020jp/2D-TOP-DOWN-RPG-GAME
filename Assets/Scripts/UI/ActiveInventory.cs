@@ -19,6 +19,15 @@ public class ActiveInventory : Singleton<ActiveInventory>
     protected override void Awake()
     {
         base.Awake();
+        // Always silence every legacy cell immediately, including on a duplicate
+        // scene canvas that is queued for Destroy on a transition frame.
+        for (int i = 0; i < transform.childCount; i++)
+            transform.GetChild(i).gameObject.SetActive(false);
+        foreach (var fade in GetComponents<InventoryFade>()) fade.enabled = false;
+        if (!TryGetComponent(out CanvasGroup group)) group = gameObject.AddComponent<CanvasGroup>();
+        group.alpha = 0;
+        group.blocksRaycasts = false;
+        group.interactable = false;
         if (Instance != this) return;
         // Keep the owner active for input, but never render or hit-test its
         // legacy cells. The single hotbar uses the cached icons and items.
@@ -39,12 +48,6 @@ public class ActiveInventory : Singleton<ActiveInventory>
             if (!icons[i] && info.weaponPrefab.TryGetComponent(out SpriteRenderer sprite)) icons[i] = sprite.sprite;
             Count++;
         }
-        // Some older scene copies carry more than one alpha writer.
-        foreach (var fade in GetComponents<InventoryFade>()) fade.enabled = false;
-        var group = GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
-        group.alpha = 0;
-        group.blocksRaycasts = false;
-        group.interactable = false;
     }
 
     private static bool CanEquip => PlayerHealth.Instance && !PlayerHealth.Instance.isDead && ActiveWeapon.Instance;

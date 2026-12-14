@@ -8,7 +8,7 @@ namespace Cinderport
         internal const int Signpost=65, Door=60, StepOutside=64;
         internal bool Inside => area==0 && RoomIndex>=0;
         internal int RoomIndex { get; private set; } = -1;
-        internal Vector2 TownPosition => Inside ? Doorstep(RoomIndex) : player ? (Vector2)player.position : Spawn;
+        internal Vector2 TownPosition => Inside ? DoorPoint(RoomIndex) : player ? (Vector2)player.position : Spawn;
         internal static readonly string[] RoomNames={"The Brass Mug","Chart Library","Star House","Glass Garden"};
         static readonly int[] houseId = {4,5,6,7};
         internal static readonly Vector2[] Posts={
@@ -18,6 +18,12 @@ namespace Cinderport
             new Vector2(3.33f,-24.07f),new Vector2(-31.6f,-23.94f),new Vector2(28,-24.1f)
         };
         internal static Vector2 Doorstep(int id) => PortPlan.Homes[houseId[id]].foot+Vector2.down*1.15f;
+        readonly Vector2[] postPoints = new Vector2[Posts.Length];
+        readonly Vector2[] doorPoints = new Vector2[4];
+        bool hasTownMarkers;
+        internal Vector2 PostPoint(int id) => hasTownMarkers && (uint)id < postPoints.Length ? postPoints[id] : Posts[id];
+        internal static Vector2 ActivePost(int id) => Current && Current.area == 0 ? Current.PostPoint(id) : Posts[id];
+        Vector2 DoorPoint(int id) => hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
         internal static Vector2 RoomCentre(int id) => new Vector2(128+id*54,0);
         internal Vector2 RoomExit => RoomCentre(RoomIndex)+Vector2.down*4.35f;
         readonly Vector2[] nativePoints=new Vector2[HarborProgress.FolkCount];
@@ -48,14 +54,14 @@ namespace Cinderport
                 Shadow(at,house.width*1.15f,.66f);
                 TownBlock(at.x,at.y+house.Base.height*.5f,house.Base.width,house.Base.height);
                 if(i==3) lighthouseTower=art;
-                if(i>=4 && i<=7) Welcome(at);
+                if(i>=4 && i<=7) { doorPoints[i-4]=at+Vector2.down*1.15f; Welcome(at); }
             }
 
             Spots[0]=Mark("Mara",0,1.39f); Spots[1]=Mark("Bram",-29,1.27f);
             Spots[2]=Mark("Sera",29,1.27f); Spots[3]=Mark("Pip",36,-23);
             Spots[4]=Mark("Kiln Gate",-54,-.33f); Spots[5]=Mark("Shrine Gate",54,-.33f);
             Spots[Ferry]=Mark("Ferry",0,-32);
-            boatBase=Spots[Ferry]+new Vector2(0,-4.12f);
+            boatBase=Mark("Ferry Boat",Spots[Ferry].x,Spots[Ferry].y-4.12f);
             boat=Prop(2,boatBase,2.57f,-16);
             HarborArt.Place(transform,"Ferry sign",HarborPaving.FerrySign(),Spots[Ferry]-Vector2.up*.62f,1.08f,-9);
             for(int i=0;i<4;i++)
@@ -77,10 +83,12 @@ namespace Cinderport
             PlaceStreets();
             for (int i=0;i<Posts.Length;i++)
             {
-                Vector2 pt=Posts[i];
+                Vector2 pt=Mark("Post "+i,Posts[i].x,Posts[i].y);
+                postPoints[i]=pt;
                 HarborArt.Place(transform,"Sign for "+PortPlan.Titles[i],HarborArt.Market(9),pt,1.61f,-7);
                 Shadow(pt,1.01f,.29f);
             }
+            hasTownMarkers=true;
             BuildRooms();
         }
 
@@ -349,12 +357,12 @@ namespace Cinderport
             }
             for(int i=0;i<houseId.Length;i++)
             {
-                float d=Vector2.Distance(here,Doorstep(i));
+                float d=Vector2.Distance(here,DoorPoint(i));
                 if(d<best) { best=d; nearest=Door+i; }
             }
             for(int i=0;i<Posts.Length;i++)
             {
-                float d=Vector2.Distance(here,Posts[i]);
+                float d=Vector2.Distance(here,PostPoint(i));
                 if(d<best && d<1.48f) { best=d; nearest=Signpost; }
             }
         }
@@ -380,7 +388,7 @@ namespace Cinderport
         {
             if (!Inside) return;
             var g=HarborGame.Instance;
-            g.Position(Doorstep(RoomIndex));
+            g.Position(DoorPoint(RoomIndex));
             Nearby=-1;
             RoomIndex=-1;
             SetCamera(player.position);
@@ -392,7 +400,7 @@ namespace Cinderport
             var game=HarborGame.Instance;
             if(!game.Progress.Visited(district)) return;
             RoomIndex=-1;
-            game.Position(Posts[district]+Vector2.down*1.00f);
+            game.Position(PostPoint(district)+Vector2.down*1.00f);
             Nearby=-1;
             SetCamera(player.position);
             game.SuppressInput();

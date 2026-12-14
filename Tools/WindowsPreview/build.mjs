@@ -121,7 +121,7 @@ try {
             args.push('-r:"'+path.join(managed,dll)+'"');
     const assets=path.join(project,"Assets");
     for(const file of fs.readdirSync(assets,{recursive:true}).sort()) {
-        if(!file.endsWith(".cs")) continue;
+        if(!file.endsWith(".cs") || /(^|[\\/])Editor[\\/]/.test(file)) continue;
         const source=fs.readFileSync(path.join(assets,file),"utf8");
         const target=path.join(temporary,file);
         fs.mkdirSync(path.dirname(target),{recursive:true});

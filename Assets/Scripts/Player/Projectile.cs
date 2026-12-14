@@ -49,7 +49,7 @@ public class Projectile : MonoBehaviour
         if (!other.isTrigger && (enemyHealth || slimeKing || guardian || indestructible || player))
         {
             if ((player && isEnemyProjectile) || ((enemyHealth || slimeKing || guardian) && !isEnemyProjectile)){
-                player?.TakeDamage(1, transform);
+                if (player) player.TakeDamage(1, transform);
                 if (particleOnHitPrefabVFX) Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
                 Destroy(gameObject);
             } else if (!other.isTrigger && indestructible)

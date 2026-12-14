@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Cinemachine;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -17,6 +18,8 @@ namespace Cinderport
         readonly SpriteRenderer[] people = new SpriteRenderer[4];
         readonly SpriteRenderer[] gates = new SpriteRenderer[2];
         readonly SpriteRenderer[] lights = new SpriteRenderer[2];
+        readonly Dictionary<string, Vector2> authored = new Dictionary<string, Vector2>();
+        bool built;
         Transform player;
         Camera view;
         SpriteRenderer boat;
@@ -25,10 +28,14 @@ namespace Cinderport
         public static HarborWorld Current { get; private set; }
         public static int Index(string scene) => System.Array.IndexOf(Names, scene);
 
+        void Awake() => PrepareSceneMarkers();
+
         public void Build(int zone)
         {
             Current = this;
             area = zone;
+            PrepareSceneMarkers();
+            built = true;
             player = PlayerController.Instance.transform;
             view = Camera.main;
             if (area < 0)
@@ -78,11 +85,23 @@ namespace Cinderport
             SetCamera(Spawn);
         }
 
-        Vector2 Mark(string name, float x, float y)
+        void PrepareSceneMarkers()
         {
-            var marker = transform.Find(name);
-            return marker ? (Vector2)marker.position : new Vector2(x,y);
+            if (built) return;
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                var child = transform.GetChild(i);
+                if (!child.gameObject.activeSelf) continue;
+                if (child.name != "Scene Preview" && !authored.ContainsKey(child.name))
+                    authored[child.name] = child.localPosition;
+                // Deactivate Edit-Mode preview/marker objects on frame 0 so Play Mode
+                // never flashes or renders duplicate sprites.
+                child.gameObject.SetActive(false);
+            }
         }
+
+        Vector2 Mark(string name, float x, float y) =>
+            authored.TryGetValue(name, out var p) ? p : new Vector2(x, y);
 
         void BuildArena()
         {

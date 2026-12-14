@@ -34,7 +34,7 @@ namespace Cinderport
             sign.flipX = west;
             exitArch = Prop(area-3,Spots[3] - Vector2.up*.48f,3.04f);
             Shadow(Spots[3],2.87f,.77f);
-            Block(15*s,1.64f,2.22f,1.15f);
+            Block(Spots[3].x,Spots[3].y+1.64f,2.22f,1.15f);
             bell = gameObject.AddComponent<AudioSource>();
             bell.playOnAwake=false;
             for (int i=0;i<2;i++)
@@ -111,7 +111,7 @@ namespace Cinderport
             int chestIndex;
             if (area == 0 || field == HarborPeople.Crossing)
             {
-                var pt = area == 0 ? new Vector2(-24.4f,-4.72f) : new Vector2(-.5f,-1.45f);
+                var pt = area == 0 ? Mark("Practice Post",-24.4f,-4.72f) : Mark("Practice Post",-.5f,-1.45f);
                 dummy = HarborArt.Place(transform,"Practice post",HarborArt.Trail(11),pt,1.42f,area==0?-6:2);
                 Shadow(pt,1.09f,.36f);
                 if (area == 0) return;
@@ -119,14 +119,14 @@ namespace Cinderport
             if (area >= 3)
             {
                 chestIndex = area-3;
-                at = new Vector2(area == 3 ? -2.28f : 2.28f, 5.19f);
+                at = Mark("Salvage Chest", area == 3 ? -2.28f : 2.28f, 5.19f);
             }
             else switch (field)
             {
-                case HarborGame.Home: chestIndex=2; at=new Vector2(-9.4f,5.9f); break;
-                case HarborPeople.Crossing: chestIndex=3; at=new Vector2(-14.92f,-6.93f); break;
-                case HarborPeople.Ruins: chestIndex=4; at=new Vector2(11.22f,5f); break;
-                case HarborPeople.Yard: chestIndex=5; at=new Vector2(-7.25f,4.95f); break;
+                case HarborGame.Home: chestIndex=2; at=Mark("Salvage Chest",-9.4f,5.9f); break;
+                case HarborPeople.Crossing: chestIndex=3; at=Mark("Salvage Chest",-14.92f,-6.93f); break;
+                case HarborPeople.Ruins: chestIndex=4; at=Mark("Salvage Chest",11.22f,5f); break;
+                case HarborPeople.Yard: chestIndex=5; at=Mark("Salvage Chest",-7.25f,4.95f); break;
                 default: return;
             }
             if (HarborGame.Instance.Progress.ChestBroken(chestIndex)) return;
