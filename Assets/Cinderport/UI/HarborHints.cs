@@ -104,9 +104,51 @@ namespace Cinderport
             }
         }
 
+        float nextChat;
+        int speaker, chatLine;
+        static readonly string[,] RoadTalk = {
+            { "My shield used to be a ferry hatch.", "I can still smell the river in the wood.", "Then it brought us all across twice." },
+            { "Which star gets us home, Luna?", "The faint one beside the mast. See it?", "There! Just above the fog." },
+            { "Is that mint in your satchel?", "I thought it was a pressed fern.", "Tea for three. Four if we share a cup." },
+            { "Hear that? The tide is turning.", "The moon beat us to the shore again.", "Good. The tide pools will be full." }
+        };
+
+        void RoadConversation()
+        {
+            if (Time.time < nextChat || !toast || !game.World || game.InArena || game.World.Inside ||
+                game.Progress.following==0 || game.Progress.basicsStep!=0 || drill!=0 || game.World.Nearby>=0 ||
+                Time.unscaledTime<toastEnd || HarborGame.Blocked) return;
+            nextChat=Time.time+2;
+            var hero=PlayerController.Instance;
+            if(!hero || hero.MoveIntent.sqrMagnitude<.01f) return;
+            foreach(var hit in Physics2D.OverlapCircleAll(hero.transform.position,6f))
+                if(hit.GetComponentInParent<EnemyHealth>() || hit.GetComponentInParent<WayfarerEnemy>()) return;
+            while(speaker<3 && !game.Progress.Following(speaker)) speaker++;
+            if(speaker>=3) { speaker=0; chatLine=(chatLine+1)%RoadTalk.GetLength(0); return; }
+            string line=RoadTalk[chatLine,speaker];
+            if(game.Progress.PartySize<4)
+            {
+                if(chatLine==0 && speaker==2) line="I used to take the ferry across this stretch.";
+                if(chatLine==1 && speaker==0) line="I follow the North Star on nights like this.";
+                if(chatLine==1 && speaker==2) line="Look at that little star above the fog.";
+                if(chatLine==2 && speaker==2) line="I packed mint tea for the road.";
+            }
+            Notify(HarborCompanions.All[speaker].name+"   /   "+line);
+            speaker++;
+            while(speaker<3 && !game.Progress.Following(speaker)) speaker++;
+            if(speaker==3)
+            {
+                speaker=0;
+                chatLine=(chatLine+1)%RoadTalk.GetLength(0);
+                nextChat=Time.time+60;
+            }
+            else nextChat=Time.time+4;
+        }
+
         internal void Arrived()
         {
             if(page!=Page.Play || game.InArena || !game.World || !HarborSettings.ShowHints) return;
+            nextChat=Mathf.Max(nextChat,Time.time+8);
             var p=game.Progress;
             if (basics && p.basicsStep!=0) return;
             string tip;
@@ -163,6 +205,7 @@ namespace Cinderport
         void UpdateJourneyHud()
         {
             UpdateBasics();
+            RoadConversation();
             if (arrivalCard)
             {
                 float t=Time.time-arrivedAt;
@@ -198,6 +241,7 @@ namespace Cinderport
         string NearbyAction(int id)
         {
             var p=game.Progress;
+            if(id==HarborWorld.ArchiveDoor) return "Inspect the loose page";
             if(id==HarborWorld.ThreadBell) return p.Replied(4) ? "Ring Linn's bell" : "Tug the silk";
             if(id==HarborWorld.Outpost) return game.AtLevelCap ? "Watch Outpost    /    Rest & shop" : "Watch Outpost    /    Rest, shop & level up";
             if(id==HarborWorld.CrossingPortal) return "Old Crossing Gate    /    Travel to Old Crossing";
@@ -216,7 +260,7 @@ namespace Cinderport
                 return (HarborMail.Pending(p,resident)>=0?"Deliver letter to ":"Talk to ")+HarborPeople.Name(resident);
             }
             if(id==HarborWorld.Signpost) return "Travel to a known district";
-            if(id==HarborWorld.StepOutside) return "Step outside";
+            if(id==HarborWorld.StepOutside) return game.World.RoomIndex==HarborWorld.ArchiveRoom ? "Return to the library" : "Step outside";
             if(id>=HarborWorld.Door && id<HarborWorld.StepOutside) return "Enter "+HarborWorld.RoomNames[id-HarborWorld.Door];
             if(id==HarborWorld.Practice) return p.trained?"Practice again":"Practice roll, guard and counter";
             if(id==HarborWorld.Treasure) return "Open chest   /   Attack to break";

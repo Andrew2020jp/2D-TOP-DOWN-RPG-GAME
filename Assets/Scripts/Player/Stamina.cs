@@ -22,7 +22,7 @@ public class Stamina : Singleton<Stamina>
         {
             var game = HarborGame.Instance;
             int bonus = game ? 2 * game.Progress.PassiveRank(HarborCompanions.Kael) : 0;
-            energy = Mathf.Min(MaxStamina, energy + (28f + bonus) * Time.deltaTime);
+            energy = Mathf.Min(MaxStamina, energy + (34f + bonus) * Time.deltaTime);
         }
     }
 
@@ -30,7 +30,7 @@ public class Stamina : Singleton<Stamina>
     {
         if (cost <= 0 || energy < cost) return false;
         energy -= cost;
-        recoverAt = Time.time + (CurrentStamina == 0 ? .9f : .45f);
+        recoverAt = Time.time + (CurrentStamina == 0 ? .6f : .32f);
         return true;
     }
 

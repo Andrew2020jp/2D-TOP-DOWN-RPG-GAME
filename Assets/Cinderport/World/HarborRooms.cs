@@ -4,6 +4,8 @@ namespace Cinderport
 {
     public sealed partial class HarborWorld
     {
+        static Vector2 HiddenShelf => RoomCentre(1)+new Vector2(5.5f,1.7f);
+
         void BuildRooms()
         {
             // Only the room under the camera renders. Each room shares a doorway at
@@ -13,8 +15,16 @@ namespace Cinderport
                 Vector2 at=RoomCentre(id);
                 if (!SceneArt(RoomNames[id]+" Room"))
                 {
-                    var spr=HarborArt.Room(id);
+                    var spr=HarborArt.Room(id==ArchiveRoom ? 1 : id);
                     var room=HarborArt.Place(transform,RoomNames[id],spr,at,1,-50);
+                    if(id==ArchiveRoom)
+                    {
+                        room.color=new Color(.52f,.65f,.92f);
+                        room.flipX=true;
+                        Glow(at+Vector2.up,4f,new Color(.4f,.85f,1,.46f));
+                        Glow(HiddenShelf,.85f,new Color(1,.83f,.32f,.7f));
+                        HarborArt.Place(transform,"Loose page",HarborArt.Trail(10),HiddenShelf,.65f,2);
+                    }
                     room.transform.localScale=new Vector3(20.6f/spr.bounds.size.x,11.56f,1);
                 }
                 Block(at.x-8.48f,0,2.5f,12); Block(at.x+8.48f,0,2.5f,12);

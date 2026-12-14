@@ -48,6 +48,20 @@ namespace Cinderport
             {
                 Transform root = FxRoot;
                 if (root.TryGetComponent(out InlandWatcher watcher)) watcher.Bind(sceneName);
+                if (sceneName==HarborPlaces.BriarHollow)
+                {
+                    // Keep one grape per cluster, leaving breathing room on the narrow paths.
+                    var pack=UnityEngine.Object.FindObjectsOfType<EnemyHealth>();
+                    Array.Sort(pack,(a,b)=>a.transform.GetSiblingIndex().CompareTo(b.transform.GetSiblingIndex()));
+                    var kept=new System.Collections.Generic.List<Vector2>();
+                    foreach(var e in pack)
+                    {
+                        if(!e.name.Contains("Enemie1")) continue;
+                        Vector2 point=e.transform.position;
+                        if(kept.Exists(other=>(other-point).sqrMagnitude<4.5f*4.5f)) e.gameObject.SetActive(false);
+                        else kept.Add(point);
+                    }
+                }
                 UpgradeBoss(sceneName);
                 UpgradeField(sceneName);
             }

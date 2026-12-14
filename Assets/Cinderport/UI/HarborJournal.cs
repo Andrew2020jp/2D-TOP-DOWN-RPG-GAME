@@ -231,7 +231,7 @@ namespace Cinderport
             Label(frame,"Monster drops",-210,247,430,50,32,Gold,TextAnchor.MiddleLeft,true);
             Label(frame,game.Progress.skillDust+" Skill dust",260,247,320,38,21,Mint,TextAnchor.MiddleRight,true);
             string[] rows={
-                "Ghosts|Ectoplasm",
+                "Ghosts / wandering spirits|Ectoplasm",
                 "Bell Ruins / Waystone Hall|Chitin",
                 "Briar Hollow / Briar Keep|Spark",
                 "Other slimes / grape creatures|Slime gel",
@@ -260,8 +260,9 @@ namespace Cinderport
             Begin(Page.People,close);
             var p=game.Progress;
             var frame=Frame(root,0,0,948,600);
-            Label(frame,"Around the harbor",-177,238,481,56,32,Gold,TextAnchor.MiddleLeft,true);
-            Label(frame,"Districts   "+p.VisitedCount+" / "+HarborProgress.DistrictCount,274,237,285,44,20,Mint,TextAnchor.MiddleRight,true);
+            Label(frame,"Around the harbor",-221,238,395,56,29,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,"Salvage   "+p.Salvaged+" / "+HarborProgress.ChestCount,74,237,182,42,18,p.Salvaged==HarborProgress.ChestCount?Gold:Mint);
+            Label(frame,"Districts   "+p.VisitedCount+" / "+HarborProgress.DistrictCount,303,237,226,44,18,Mint,TextAnchor.MiddleRight,true);
             Panel(frame,0,196,840,2,Edge);
             for (int i=0;i<HarborErrand.All.Length;i++)
             {

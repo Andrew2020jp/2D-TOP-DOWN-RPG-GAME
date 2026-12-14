@@ -181,7 +181,8 @@ namespace Cinderport
             bossBuffs |= 1 << id;
             return true;
         }
-        public const int ChestCount = 6;
+        public const int ChestCount = 8;
+        public int Salvaged => Count(chests);
         public bool ChestOpened(int id) => (uint)id < ChestCount && (chests & (1 << id)) != 0;
         public bool ChestBroken(int id) => (uint)id < ChestCount && (brokenChests & (1 << id)) != 0;
 

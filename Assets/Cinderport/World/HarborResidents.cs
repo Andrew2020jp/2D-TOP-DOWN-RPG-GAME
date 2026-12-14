@@ -68,6 +68,33 @@ namespace Cinderport
             return trigger;
         }
 
+        void AddRoadScouts()
+        {
+            // One of two patrols per visit. Leave the main road and arrivals clear.
+            bool alternate=Random.value<.5f;
+            void Scout(int type,float x,float y)
+            {
+                Vector2 at=new Vector2(x,y);
+                foreach(var hit in Physics2D.OverlapCircleAll(at,.55f))
+                    if(hit.gameObject.layer!=3 && !hit.isTrigger) return;
+                var obj=new GameObject("Wandering spirit");
+                obj.transform.SetParent(transform,false);
+                obj.AddComponent<WayfarerEnemy>().Begin(type,at,player,true);
+            }
+            if(field==HarborPeople.Ruins)
+            {
+                Scout(2,alternate?-7:-5,1);
+                Scout(3,alternate?5:8,1);
+            }
+            else if(field==HarborPeople.Yard)
+            {
+                Scout(2,alternate?-6:-4,-2);
+                Scout(3,alternate?7:9,3);
+                Scout(2,alternate?1:3,-4);
+            }
+            else if(field==HarborPlaces.LanternBridge) Scout(2,.5f,alternate?1:-1);
+        }
+
         void AddLocals()
         {
 #if CINDERPORT_DESKTOP_PREVIEW
@@ -119,6 +146,7 @@ namespace Cinderport
             BuildInland();
             AddDiscoveries();
             BuildForage();
+            if (area<0) AddRoadScouts();
             guide = HarborArt.Place(transform,"Destination",BossArt.Square,Vector2.zero,.17f,15);
             guide.color = new Color(1,.82f,.35f);
             guide.transform.localRotation = Quaternion.Euler(0,0,45);

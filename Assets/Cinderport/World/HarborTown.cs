@@ -5,11 +5,11 @@ namespace Cinderport
 {
     public sealed partial class HarborWorld
     {
-        internal const int Signpost=65, Door=60, StepOutside=64;
+        internal const int ArchiveDoor=89, ArchiveRoom=4, Signpost=65, Door=60, StepOutside=64;
         internal bool Inside => area==0 && RoomIndex>=0;
         internal int RoomIndex { get; private set; } = -1;
         internal Vector2 TownPosition => Inside ? DoorPoint(RoomIndex) : player ? (Vector2)player.position : Spawn;
-        internal static readonly string[] RoomNames={"The Brass Mug","Chart Library","Star House","Glass Garden"};
+        internal static readonly string[] RoomNames={"The Brass Mug","Chart Library","Star House","Glass Garden","The Lost Archive"};
         static readonly int[] houseId = {4,5,6,7};
         internal static readonly Vector2[] Posts={
             new Vector2(-3.86f,1.02f),new Vector2(-24.05f,1.05f),new Vector2(24.05f,1.05f),
@@ -23,7 +23,7 @@ namespace Cinderport
         bool hasTownMarkers;
         internal Vector2 PostPoint(int id) => hasTownMarkers && (uint)id < postPoints.Length ? postPoints[id] : Posts[id];
         internal static Vector2 ActivePost(int id) => Current && Current.area == 0 ? Current.PostPoint(id) : Posts[id];
-        Vector2 DoorPoint(int id) => hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
+        Vector2 DoorPoint(int id) => id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
         internal static Vector2 RoomCentre(int id) => new Vector2(128+id*54,0);
         internal Vector2 RoomExit => RoomCentre(RoomIndex)+Vector2.down*4.35f;
         readonly List<SpriteRenderer> sails=new List<SpriteRenderer>();
@@ -385,6 +385,11 @@ namespace Cinderport
             Vector2 here=player.position;
             if(Inside)
             {
+                if (RoomIndex==1 && Vector2.Distance(here,HiddenShelf)<1.35f)
+                {
+                    nearest=ArchiveDoor;
+                    return;
+                }
                 float d=Vector2.Distance(here,RoomExit);
                 if(d<best) { best=d; nearest=StepOutside; }
                 return;
@@ -404,7 +409,19 @@ namespace Cinderport
         internal void TownAction(int id)
         {
             var game=HarborGame.Instance;
-            if(Inside) { if(id==StepOutside) Outside(); return; }
+            if(Inside)
+            {
+                if(id==StepOutside) Outside();
+                else if(id==ArchiveDoor && RoomIndex==1 && Nearby==id)
+                {
+                    RoomIndex=ArchiveRoom;
+                    game.Position(RoomExit+Vector2.up*2);
+                    Nearby=-1;
+                    SetCamera(player.position);
+                    game.SuppressInput();
+                }
+                return;
+            }
             if(id==Signpost) game.Interface.PostsMenu(game.Interface.Play);
             else if(id>=Door && id<Door+houseId.Length)
             {
@@ -422,6 +439,15 @@ namespace Cinderport
         {
             if (!Inside) return;
             var g=HarborGame.Instance;
+            if(RoomIndex==ArchiveRoom)
+            {
+                RoomIndex=1;
+                g.Position(HiddenShelf+Vector2.down*1.7f);
+                Nearby=-1;
+                SetCamera(player.position);
+                g.SuppressInput();
+                return;
+            }
             g.Position(DoorPoint(RoomIndex));
             Nearby=-1;
             RoomIndex=-1;

@@ -83,13 +83,17 @@ namespace Cinderport
             if (sound) sound.PlayOneShot(BossArt.Synth(smash ? "thud" : "chime"), .5f);
             if (reward)
             {
+                // Only the first opening of the last missing chest can complete the set.
+                bool complete=game.Progress.Salvaged==HarborProgress.ChestCount;
+                if (complete) EconomyManager.Instance.AddGold(30);
+                if (id>=6) game.Progress.AddDust(4);
                 EconomyManager.Instance.AddGold(5);
                 int xp = game.Growth.Earn(15);
                 BossArt.Burst(parent, at + Vector2.up * .37f, Color.yellow, Color.white,
                     10, .7f, 2, .035f, .08f, .54f, order: 5);
                 string gear = game.CollectEquipment();
-                game.Notify((gear == null ? "Salvage" : "Unlocked " + gear) +
-                    "   /   +5 gold" + (xp > 0 ? "   /   +" + xp + " XP" : ""));
+                game.Notify((complete ? "Salvage complete! +30 bonus gold" : gear == null ? "Salvage" : "Unlocked " + gear) +
+                    (id>=6 ? "   /   +4 Skill dust" : "")+"   /   +5 gold" + (xp > 0 ? "   /   +" + xp + " XP" : ""));
             }
             game.Save();
         }

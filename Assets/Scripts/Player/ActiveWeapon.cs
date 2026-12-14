@@ -54,8 +54,11 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
 
     private void OnDestroy() { controls?.Dispose(); }
 
+    private bool recovering;
+
     private void BeginAttack(InputAction.CallbackContext context)
     {
+        recovering = false;
         held = !HarborGame.Blocked && !(context.control.device is Mouse mouse &&
             (SkillCooldownUI.PointerOverBar || SkillCooldownUI.Contains(mouse.position.ReadValue())));
         // Right after a perfect guard the press becomes the counter instead of a swing.
@@ -211,11 +214,19 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         // Validate every resource before charging any of them. A multi-hit cast pays once.
         bool tired = energy > 0 && (!stamina || stamina.CurrentStamina < energy);
         int mana = info.Mana;
-        if (tired || (mana > 0 && !HarborGame.SpendMana(mana)))
+        // A held swing can resume after a breather. Never queue a released tap.
+        if (tired || (recovering && stamina && stamina.CurrentStamina < Mathf.Min(stamina.MaxStamina, energy + Stamina.RollCost)))
+        {
+            if (!recovering && HarborGame.Instance)
+                HarborGame.Instance.Notify("Catch your breath. Hold attack to resume.");
+            recovering = held;
+            Present(defense);
+            return;
+        }
+        recovering = false;
+        if (mana > 0 && !HarborGame.SpendMana(mana))
         {
             CancelAttack();
-            if (tired && HarborGame.Instance)
-                HarborGame.Instance.Notify("Need " + energy + " stamina.");
             Present(defense);
             return;
         }

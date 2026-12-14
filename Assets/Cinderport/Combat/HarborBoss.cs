@@ -96,7 +96,7 @@ namespace Cinderport
             if (this.index == 0)
             {
                 title = "Kiln Warden";
-                maxHealth = 58;
+                maxHealth = 48;
                 themeMain = new Color(1f, 0.45f, 0.12f);
                 themeHot = new Color(1f, 0.85f, 0.35f);
                 themeDeep = new Color(0.88f, 0.16f, 0.08f);
@@ -324,7 +324,18 @@ namespace Cinderport
                 string next = PickAttack();
                 lastAttack = next;
                 yield return RunInterruptible(AttackRoutine(next));
+                if (index == 0 && !interrupted && !dead && pendingPhase <= phase)
+                    yield return RunInterruptible(CoolFurnace());
             }
+        }
+
+        private IEnumerator CoolFurnace()
+        {
+            float window = phase == 1 ? 1.55f : phase == 2 ? 1.3f : 1.05f;
+            bodyHurts = false;
+            SetHint("Furnace cooling! Strike now.",window);
+            yield return new WaitForSeconds(window);
+            bodyHurts = true;
         }
 
         // Runs one routine as its own coroutine so it can be cut short by a phase change or player death.
@@ -487,6 +498,7 @@ namespace Cinderport
 
         private IEnumerator PhaseShift()
         {
+            bodyHurts = true;
             phase = Mathf.Clamp(pendingPhase, 1, 3);
             ClearHazards();
             ResetPose();

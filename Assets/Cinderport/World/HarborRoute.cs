@@ -129,7 +129,7 @@ namespace Cinderport
                 var pt = area == 0 ? Mark("Practice Post",-24.4f,-4.72f) : Mark("Practice Post",-.5f,-1.45f);
                 dummy = SceneArt("Practice Post") ?? HarborArt.Place(transform,"Practice post",HarborArt.Trail(11),pt,1.42f,area==0?-6:2);
                 Shadow(pt,1.09f,.36f);
-                if (area == 0) return;
+                if (area == 0) { PlaceTreasure(6,RoomCentre(ArchiveRoom)+new Vector2(0,.8f)); return; }
             }
             if (area >= 3)
             {
@@ -142,8 +142,14 @@ namespace Cinderport
                 case HarborPeople.Crossing: chestIndex=3; at=Mark("Salvage Chest",-14.92f,-6.93f); break;
                 case HarborPeople.Ruins: chestIndex=4; at=Mark("Salvage Chest",11.22f,5f); break;
                 case HarborPeople.Yard: chestIndex=5; at=Mark("Salvage Chest",-7.25f,4.95f); break;
+                case HarborPeople.House: chestIndex=7; at=new Vector2(-9,-4.33f); break;
                 default: return;
             }
+            PlaceTreasure(chestIndex,at);
+        }
+
+        void PlaceTreasure(int chestIndex,Vector2 at)
+        {
             if (authored.TryGetValue("Salvage Chest",out var chest))
                 treasure = chest.GetComponent<SalvageChest>();
             if (HarborGame.Instance.Progress.ChestBroken(chestIndex))

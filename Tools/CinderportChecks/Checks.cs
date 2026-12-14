@@ -472,6 +472,7 @@ class Checks
             Assert(p.TryOpenChest(i, true, out reward) && !reward);
             Assert(p.ChestBroken(i) && !p.TryOpenChest(i, true, out reward) && !reward);
             Assert(saved.ChestOpened(i) && !saved.ChestBroken(i) && saved.Valid && p.Valid);
+            Assert(saved.Salvaged == i + 1 && p.Salvaged == saved.Salvaged);
 
             var direct = new HarborProgress();
             Assert(direct.TryOpenChest(i, true, out reward) && reward && direct.Valid);
@@ -481,7 +482,7 @@ class Checks
         var old = new HarborProgress { chests = 63 };
         Assert(old.Valid && old.TryOpenChest(2, true, out bool awarded) && !awarded);
         Assert(!new HarborProgress { brokenChests = 1 }.Valid);
-        Assert(!new HarborProgress { chests = 64 }.Valid);
+        Assert(!new HarborProgress { chests = 1 << HarborProgress.ChestCount }.Valid);
     }
 
     static void BossBuffs()

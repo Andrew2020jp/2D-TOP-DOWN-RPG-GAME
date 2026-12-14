@@ -47,6 +47,14 @@ namespace Cinderport
             warning.enabled=dial.enabled=false;
             voice=gameObject.AddComponent<AudioSource>();
             voice.playOnAwake=false;
+            if(scout && HarborGame.Instance.Area<0)
+            {
+                body.sortingOrder=3;
+                life.sortingOrder=4;
+                fill.sortingOrder=5;
+                warning.sortingOrder=1;
+                dial.sortingOrder=2;
+            }
             ready=scout ? 1.35f : .64f;
         }
 
@@ -72,7 +80,13 @@ namespace Cinderport
             if (health==0)
             {
                 gameObject.SetActive(false);
-                HarborGame.Instance.Dispel(id,scout);
+                var game=HarborGame.Instance;
+                if (scout && game.Area<0)
+                {
+                    HarborGame.AwardExperience(12);
+                    game.CollectForgeLoot(HarborArmory.Spirit,false);
+                }
+                else game.Dispel(id,scout);
                 Destroy(gameObject);
             }
             else
