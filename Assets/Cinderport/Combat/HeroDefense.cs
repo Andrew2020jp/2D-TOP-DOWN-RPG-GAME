@@ -431,6 +431,8 @@ namespace Cinderport
                         case HarborBoss guardian: guardian.TakeDamage(damage); break;
                         case EnemyHealth enemy: enemy.TakeDamage(damage); break;
                         case SlimeKingAI king: king.TakeDamage(damage); break;
+                        case SalvageChest chest: chest.Open(true); break;
+                        case Destructible box: box.Break(); break;
                     }
                 }
                 catch (Exception e) { Debug.LogException(e, this); }
@@ -467,6 +469,8 @@ namespace Cinderport
                     {
                         target = other.GetComponent<EnemyHealth>();
                         if (!target) target = other.GetComponent<SlimeKingAI>();
+                        if (!target) target = other.GetComponent<SalvageChest>();
+                        if (!target && other.TryGetComponent<Destructible>(out var box) && box.IsChest) target = box;
                     }
                 }
                 if (target && struck.Add(target)) targets.Add(target);

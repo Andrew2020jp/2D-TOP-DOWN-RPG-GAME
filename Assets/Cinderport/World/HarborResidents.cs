@@ -106,10 +106,11 @@ namespace Cinderport
                 // A fixed width keeps the two pupils from blending on small displays.
                 folk[id].transform.localScale = new Vector3(1,1+breath,1);
             }
-            if (treasure && !Opened)
+            if (treasure)
             {
-                float d = Vector2.Distance(player.position, treasure.transform.position);
-                if (d < best) { best = d; nearest = Treasure; }
+                treasure.Sort(player.position.y);
+                float d = Vector2.Distance(player.position, treasure.Centre);
+                if (d < best && !treasure.Opened) { best = d; nearest = Treasure; }
             }
             if (dummy)
             {

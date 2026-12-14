@@ -109,11 +109,12 @@ namespace Cinderport
         }
         SpriteRenderer Prop(int id,Vector2 pos,float scale,int order=-10) =>
             HarborArt.Place(transform,"Quay prop "+id,HarborArt.Prop(id),pos,scale,order);
-        void Shadow(Vector2 pos,float w,float h)
+        SpriteRenderer Shadow(Vector2 pos,float w,float h)
         {
             var sr=HarborArt.Place(transform,"Shadow",BossArt.Ellipse,pos,1,-25);
             sr.color=new Color(.074f,.03f,.15f,.49f);
             sr.transform.localScale=new Vector3(w,h,1);
+            return sr;
         }
         SpriteRenderer Glow(Vector2 p,float size,Color color)
         {

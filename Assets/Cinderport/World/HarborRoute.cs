@@ -9,10 +9,10 @@ namespace Cinderport
         readonly SpriteRenderer[] seals = new SpriteRenderer[2];
         readonly SpriteRenderer[] halos = new SpriteRenderer[2];
         readonly SpriteRenderer[] litRings = new SpriteRenderer[2];
-        SpriteRenderer exitArch, treasure, dummy;
+        SpriteRenderer exitArch, dummy;
+        SalvageChest treasure;
         internal Transform PracticePost => dummy ? dummy.transform : null;
         AudioSource bell;
-        int chestIndex = -1;
         Color tint;
 
         void BuildRoute()
@@ -108,6 +108,7 @@ namespace Cinderport
         internal void AddDiscoveries()
         {
             Vector2 at;
+            int chestIndex;
             if (area == 0 || field == HarborPeople.Crossing)
             {
                 var pt = area == 0 ? new Vector2(-24.4f,-4.72f) : new Vector2(-.5f,-1.45f);
@@ -128,22 +129,17 @@ namespace Cinderport
                 case HarborPeople.Yard: chestIndex=5; at=new Vector2(-7.25f,4.95f); break;
                 default: return;
             }
-            treasure=HarborArt.Place(transform,"Salvage",HarborArt.Trail(Opened?9:8),at,Opened?1.12f:.94f,area<0?2:-5);
-            Shadow(at,1.26f,.35f);
+            if (HarborGame.Instance.Progress.ChestBroken(chestIndex)) return;
+            treasure = new GameObject("Salvage").AddComponent<SalvageChest>();
+            treasure.transform.SetParent(transform, false);
+            treasure.transform.localPosition = at;
+            Shadow(at,1.26f,.35f).transform.SetParent(treasure.transform, true);
+            treasure.Begin(chestIndex);
         }
-        bool Opened => (HarborGame.Instance.Progress.chests & (1 << chestIndex)) != 0;
+
         internal void Claim()
         {
-            if(!treasure || Opened) return;
-            var g=HarborGame.Instance;
-            g.Progress.chests |= 1 << chestIndex;
-            treasure.sprite=HarborArt.Trail(9);
-            treasure.transform.localScale=Vector3.one*1.12f;
-            BossArt.Burst(transform,treasure.transform.position+Vector3.up*.7f,Color.yellow,Color.white,10,.7f,2,.035f,.08f,.54f);
-            EconomyManager.Instance.AddGold(5);
-            int xp=g.Growth.Earn(15);
-            g.Save();
-            g.Notify("Salvage   /   +5 gold"+(xp>0 ? "   /   +"+xp+" XP":""));
+            if (treasure && Nearby == Treasure) treasure.Open(false);
         }
     }
 }

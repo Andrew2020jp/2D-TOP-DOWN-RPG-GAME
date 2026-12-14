@@ -72,8 +72,34 @@ class Checks
         }
         Journey();
         Supplies();
+        Chests();
         Districts();
         Console.WriteLine("PASS " + checks + " checks across leveling, story, resources, districts, requests and rewards.");
+    }
+
+    static void Chests()
+    {
+        var p = new HarborProgress();
+        Assert(!p.TryOpenChest(-1, true, out _) && !p.TryOpenChest(HarborProgress.ChestCount, false, out _));
+        for (int i = 0; i < HarborProgress.ChestCount; i++)
+        {
+            Assert(!p.ChestOpened(i) && !p.ChestBroken(i));
+            Assert(p.TryOpenChest(i, false, out bool reward) && reward);
+            Assert(!p.TryOpenChest(i, false, out reward) && !reward);
+            var saved = p.Copy();
+            Assert(p.TryOpenChest(i, true, out reward) && !reward);
+            Assert(p.ChestBroken(i) && !p.TryOpenChest(i, true, out reward) && !reward);
+            Assert(saved.ChestOpened(i) && !saved.ChestBroken(i) && saved.Valid && p.Valid);
+
+            var direct = new HarborProgress();
+            Assert(direct.TryOpenChest(i, true, out reward) && reward && direct.Valid);
+            Assert(!direct.TryOpenChest(i, false, out reward) && !reward);
+            Assert(direct.chests == (1 << i) && direct.brokenChests == direct.chests);
+        }
+        var old = new HarborProgress { chests = 63 };
+        Assert(old.Valid && old.TryOpenChest(2, true, out bool awarded) && !awarded);
+        Assert(!new HarborProgress { brokenChests = 1 }.Valid);
+        Assert(!new HarborProgress { chests = 64 }.Valid);
     }
 
     static void Journey()

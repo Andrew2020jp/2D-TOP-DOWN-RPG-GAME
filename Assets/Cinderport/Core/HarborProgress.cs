@@ -15,6 +15,24 @@ namespace Cinderport
         // A bit belongs to a particular signal, resident or herald, never to an array index in a scene.
         public bool journey, mended, letter, chart, sawStorm, lens, trained, songReturned;
         public int signals, met, metTown, heralds, chests, districts, wish, favors;
+        // Older saves already mark looted chests. Keep their empty boxes until
+        // someone breaks them, without ever paying the contents a second time.
+        public int brokenChests;
+        public const int ChestCount = 6;
+        public bool ChestOpened(int id) => (uint)id < ChestCount && (chests & (1 << id)) != 0;
+        public bool ChestBroken(int id) => (uint)id < ChestCount && (brokenChests & (1 << id)) != 0;
+
+        public bool TryOpenChest(int id, bool smash, out bool reward)
+        {
+            reward = false;
+            if ((uint)id >= ChestCount || ChestBroken(id)) return false;
+            reward = !ChestOpened(id);
+            if (!reward && !smash) return false;
+            chests |= 1 << id;
+            if (smash) brokenChests |= 1 << id;
+            return true;
+        }
+
         public bool passportReward;
         public const int DistrictCount = 11;
         public bool Visited(int id) => (uint)id < DistrictCount && (districts & (1<<id)) != 0;
@@ -117,7 +135,8 @@ namespace Cinderport
         public bool Valid => stage >= Commission && stage <= Complete &&
                              forgeRank >= 0 && forgeRank <= MaxRank && (uint)signals <= 15 &&
                              SignalMask(0) != 2 && SignalMask(1) != 2 && (uint)heralds <= 15 &&
-                             (uint)chests < 64 && (uint)met < (1 << OldRoster) && (uint)metTown < (1 << OldRoster) &&
+                             (uint)chests < (1 << ChestCount) && (brokenChests & ~chests) == 0 &&
+                             (uint)met < (1 << OldRoster) && (uint)metTown < (1 << OldRoster) &&
                              (uint)districts < (1<<DistrictCount) && (uint)wish <= 3 && (uint)favors < 16 &&
                              (!passportReward || VisitedCount == DistrictCount) &&
                              (!journey || (!letter || mended) &&

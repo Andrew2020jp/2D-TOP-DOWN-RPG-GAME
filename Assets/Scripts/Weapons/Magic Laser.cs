@@ -23,7 +23,7 @@ public class MagicLaser : MonoBehaviour
         LaserFaceMouse();
     }
 
-    private void OnTriggerenter2D(Collider2D other)
+    private void OnTriggerEnter2D(Collider2D other)
     {
         if(other.gameObject.GetComponent<Indestructible>() && !other.isTrigger)
         {

@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class Projectile : MonoBehaviour
@@ -16,7 +14,9 @@ public class Projectile : MonoBehaviour
         startPosition = transform.position;
     }
 
-    private void Update()
+    // Advance once per physics step. At low frame rates a whole rendered
+    // frame of motion could skip both edges of a chest between trigger checks.
+    private void FixedUpdate()
     {
         MoveProjectile();
         DetectFireDistance();
@@ -50,11 +50,11 @@ public class Projectile : MonoBehaviour
         {
             if ((player && isEnemyProjectile) || ((enemyHealth || slimeKing || guardian) && !isEnemyProjectile)){
                 player?.TakeDamage(1, transform);
-                Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
+                if (particleOnHitPrefabVFX) Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
                 Destroy(gameObject);
             } else if (!other.isTrigger && indestructible)
             {
-                Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
+                if (particleOnHitPrefabVFX) Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
                 Destroy(gameObject);
             }
         }
@@ -70,6 +70,6 @@ public class Projectile : MonoBehaviour
 
     private void MoveProjectile()
     {
-        transform.Translate(Vector3.right * Time.deltaTime * moveSpeed);
+        transform.Translate(Vector3.right * Time.fixedDeltaTime * moveSpeed);
     }
 }

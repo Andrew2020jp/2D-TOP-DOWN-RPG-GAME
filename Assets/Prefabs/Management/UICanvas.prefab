@@ -236,9 +236,7 @@ GameObject:
   - component: {fileID: 1180199900449178525}
   - component: {fileID: 140818005408632817}
   - component: {fileID: 4749010820182615783}
-  - component: {fileID: 2284135910642921042}
   - component: {fileID: 4877848594552158192}
-  - component: {fileID: 4449458316047407379}
   m_Layer: 5
   m_Name: Active Inventory
   m_TagString: Untagged
@@ -306,21 +304,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9e6f4854e167f3e4f9dada018414e827, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &2284135910642921042
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 526374282238298396}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2247e3fc2632b114abe0e1221522aeec, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  fadedAlpha: 0.05
-  fadeSpeed: 5
-  bufferZone: 30
 --- !u!225 &4877848594552158192
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -329,25 +312,10 @@ CanvasGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 526374282238298396}
   m_Enabled: 1
-  m_Alpha: 1
-  m_Interactable: 1
-  m_BlocksRaycasts: 1
+  m_Alpha: 0
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
---- !u!114 &4449458316047407379
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 526374282238298396}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2247e3fc2632b114abe0e1221522aeec, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  fadedAlpha: 0.05
-  fadeSpeed: 5
-  bufferZone: 30
 --- !u!1 &656822777673950245
 GameObject:
   m_ObjectHideFlags: 0

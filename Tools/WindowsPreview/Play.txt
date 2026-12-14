@@ -1,4 +1,4 @@
-CINDERPORT  |  The Last Crossing  |  Windows 64 位试玩版 v3
+CINDERPORT  |  The Last Crossing  |  Windows 64 位试玩版 v3.1
 
 完整解压后，双击同目录下的 2D TOP DOWN RPG GAME.exe。
 请把 exe、Data 文件夹和其他文件留在一起。
@@ -26,6 +26,7 @@ B 打开背包。材料会重新生长。M 看地图，Tab 看任务、旅人和
   看到 PERFECT 后，在 1 秒内按攻击键反击。持续伤害地块不能触发精准格挡。
   E 放雷电，消耗 12 点魔力。R 开护盾，消耗 15 点魔力。
   F 交谈、确认或进门。Tab 查看任务。Esc 暂停、存档、打开 Settings。
+  看到 Open chest 时可按 F 开箱，也可以直接打碎。每个这样的宝箱只能领奖一次。
   菜单可用鼠标操作，也可用方向键和 Enter。
 
 切换装备

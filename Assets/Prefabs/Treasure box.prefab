@@ -75,7 +75,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: -1
   m_Sprite: {fileID: -2015497017, guid: d0408d129dad2db439f1add5dda0f6c9, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -119,8 +119,8 @@ CapsuleCollider2D:
   m_IsTrigger: 0
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: -0.0041143927, y: -0.02256185}
-  m_Size: {x: 2.013685, y: 1.886263}
+  m_Offset: {x: 0, y: -0.1}
+  m_Size: {x: 0.94, y: 0.74}
   m_Direction: 1
 --- !u!114 &1220417531983009570
 MonoBehaviour:
@@ -135,6 +135,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   destroyVFX: {fileID: 5094454560097899913, guid: bfcd3dbc0cf4916449fe69238b2ad55d, type: 3}
+  treasureChest: 1
 --- !u!114 &2420706915693074791
 MonoBehaviour:
   m_ObjectHideFlags: 0

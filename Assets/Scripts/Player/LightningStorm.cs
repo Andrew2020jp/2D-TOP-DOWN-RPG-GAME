@@ -100,6 +100,16 @@ public class LightningStorm : MonoBehaviour
         Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, radius);
         foreach (Collider2D hit in hits)
         {
+            if (hit.TryGetComponent<Cinderport.SalvageChest>(out var chest))
+            {
+                chest.Open(true);
+                continue;
+            }
+            if (hit.TryGetComponent<Destructible>(out var box) && box.IsChest)
+            {
+                box.Break();
+                continue;
+            }
             EnemyHealth enemyHealth = hit.GetComponent<EnemyHealth>();
             SlimeKingAI slimeKing = hit.GetComponent<SlimeKingAI>();
             var guardian = hit.GetComponent<Cinderport.HarborBoss>();

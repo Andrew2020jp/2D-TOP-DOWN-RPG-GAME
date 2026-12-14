@@ -106,7 +106,7 @@ namespace Cinderport
             if(id==HarborWorld.StepOutside) return "Step outside";
             if(id>=HarborWorld.Door && id<HarborWorld.StepOutside) return "Enter "+HarborWorld.RoomNames[id-HarborWorld.Door];
             if(id==HarborWorld.Practice) return p.trained?"Practice again":"Practice roll, guard and counter";
-            if(id==HarborWorld.Treasure) return "Open chest";
+            if(id==HarborWorld.Treasure) return "Open chest   /   Attack to break";
             if(id==HarborWorld.Ferry && p.NeedsChart) return "Check the ferry sign";
             if(id==HarborWorld.Ferry) return game.Area==0 ? "Board the ferry" :
                 p.NeedsLens && game.SceneName!=HarborPeople.Ruins ? "Sail to Bell Ruins" : "Sail to Cinderport";

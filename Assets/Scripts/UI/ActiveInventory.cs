@@ -20,12 +20,13 @@ public class ActiveInventory : Singleton<ActiveInventory>
     {
         base.Awake();
         if (Instance != this) return;
-        // The hotbar reads the original prefab's icons and weapon references.
-        // Leave the source cells alive across scene changes and respawns.
+        // Keep the owner active for input, but never render or hit-test its
+        // legacy cells. The single hotbar uses the cached icons and items.
         for (int i = 0; i < Mathf.Min(SlotCount, transform.childCount); i++)
         {
             var cell = transform.GetChild(i);
             var source = cell.GetComponentInChildren<InventorySlot>(true);
+            cell.gameObject.SetActive(false);
             var info = source ? source.GetWeaponInfo() : null;
             if (!info || !info.weaponPrefab || info.weaponPrefab.GetComponent<IWeapon>() == null) continue;
             slots[i] = info;
@@ -38,8 +39,8 @@ public class ActiveInventory : Singleton<ActiveInventory>
             if (!icons[i] && info.weaponPrefab.TryGetComponent(out SpriteRenderer sprite)) icons[i] = sprite.sprite;
             Count++;
         }
-        var fade = GetComponent<InventoryFade>();
-        if (fade) fade.enabled = false;
+        // Some older scene copies carry more than one alpha writer.
+        foreach (var fade in GetComponents<InventoryFade>()) fade.enabled = false;
         var group = GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0;
         group.blocksRaycasts = false;
