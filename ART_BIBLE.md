@@ -97,9 +97,11 @@
 现有参考可直接查看 [熔炉](Assets/StreamingAssets/Cinderport/Kiln.png)、[潮汐](Assets/StreamingAssets/Cinderport/Tide.png) 与 [守护者原图](Assets/StreamingAssets/Cinderport/Guardians.png)。上表是演出草案，动作和范围要与实际判定同步。
 
 <a id="aftermath"></a>
-### 七场初胜，七张战后插画
+### 七场胜利，七张战后插画
 
-**候选演出**　最后一击结束后，给玩家一刻安静。每张画留下刚才战斗的痕迹，再让玩家发现一件重新变得平常的小事。内陆五地可以任意顺序挑战，画面不预设其他遗物已经到手，也不强制未招募的好友出镜。
+**画面基调**　最后一击结束后，给玩家一刻安静。让视线从战斗留下的痕迹移向一件小事，比如掌心的火种、杯沿的新芽。内陆五地可以任意顺序挑战，画面只出现这一战的遗物。
+
+**与伙伴 CG 的衔接**　沿用 [Kael 的渡口](Assets/StreamingAssets/Cinderport/RecruitKael.png)、[Luna 的星图](Assets/StreamingAssets/Cinderport/RecruitLuna.png)和 [Aria 的药铺](Assets/StreamingAssets/Cinderport/RecruitAria.png)里的主角造型。侧脸保留清晰的暖白眼白、深棕瞳孔和小高光。用紫黑轮廓和成组的像素色块表现发束、围巾编纹与皮革边缘。让火种、月光或棱镜的反光落到人物身上，远景留出明暗层次。
 
 #### 01 · 西部熔炉 · 掌心的火 / A Flame to Carry
 
@@ -159,7 +161,7 @@
 
 **样图 07（Brood Weaver · 遗物：Silk Astrolabe）**　从幽暗洞穴内部向外望去。断开的蛛网垂挂在洞口两侧。左侧旅人屈起右肘，手背朝向镜头，在胸前提住吊环。金色小星盘与紫晶坠饰垂在膝前，旅人望向阳光下的山谷小道和赶早市的货车。右侧半透明绿影蜘蛛悄然退回洞壁阴影中。
 
-**播放约定与验收备注**　七张战后 CG 均已出图并归档至 [Docs/Art](Docs/Art/)，同时以 `AftermathKiln`–`AftermathSpider` 接入运行时 [StreamingAssets](Assets/StreamingAssets/Cinderport/)，统一为 1672 × 941 无字 PNG（与现有章节 CG 规格一致），主角黑发翘毛、紫围巾、棕色背包与紫金菱形挂坠连续统一。每个存档首次击败对应 Boss 自动展示，重战直接结算；奖励与进度先保存，跳过或回看均不重复发放；字幕由低矮居中的半透明字幕条独立显示（不遮挡 04、05、07 左侧或其余四张右侧的主角与遗物），无配音。玩家可在日志的「Replay memories → Victory gallery」或「Inland relics / Inland mail → Gallery」中随时回看已解锁插画（故事与自由探索存档通用，兼容旧存档）。
+**播放约定与验收备注**　七张战后 CG 均已出图并归档至 [Docs/Art](Docs/Art/)，同时以 `AftermathKiln`–`AftermathSpider` 接入运行时 [StreamingAssets](Assets/StreamingAssets/Cinderport/)，统一为 1672 × 941 无字 PNG（与现有章节 CG 规格一致），主角黑发翘毛、紫围巾、棕色背包与紫金菱形挂坠连续统一。首胜和重战胜利后都会播放对应插画。奖励与进度先保存，跳过或回看均不重复发放。字幕由低矮居中的半透明字幕条独立显示（不遮挡 04、05、07 左侧或其余四张右侧的主角与遗物），无配音。玩家可在日志的「Replay memories → Victory gallery」或「Inland relics / Inland mail → Gallery」中随时回看已解锁插画（故事与自由探索存档通用，兼容旧存档）。
 
 <a id="play"></a>
 ## 04　游玩中的可读性
