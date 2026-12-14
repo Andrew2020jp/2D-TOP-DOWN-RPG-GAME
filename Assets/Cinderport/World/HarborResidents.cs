@@ -170,6 +170,7 @@ namespace Cinderport
                 if (area < 0) folk[id].sortingOrder = player.position.y < p.y + .38f ? -1 : 2;
                 poses[id].Pose(p,left,close);
             }
+            UpdateCompanions(ref best, ref nearest, ref range, ref speaker);
             if (treasure)
             {
                 treasure.Sort(player.position.y);

@@ -31,6 +31,27 @@ namespace Cinderport
         // A bit belongs to a particular signal, resident or herald, never to an array index in a scene.
         public bool journey, mended, letter, chart, sawStorm, lens, trained, songReturned;
         public int signals, met, metTown, heralds, chests, districts, wish, favors;
+        // Stable bits are independent of the 48-entry guest book. Both default
+        // to zero when loading a save made before the companions arrived.
+        public const int CompanionCount = 3;
+        public int companions, following;
+        public int RecruitedCount => Count(companions);
+        public bool Recruited(int id) => (uint)id < CompanionCount && (companions & (1 << id)) != 0;
+        public bool Following(int id) => Recruited(id) && (following & (1 << id)) != 0;
+        public bool Recruit(int id)
+        {
+            if ((uint)id >= CompanionCount || Recruited(id)) return false;
+            companions |= 1 << id;
+            following |= 1 << id;
+            return true;
+        }
+        public void SetFollowing(int id, bool active)
+        {
+            if (!Recruited(id)) return;
+            if (active) following |= 1 << id;
+            else following &= ~(1 << id);
+        }
+
         // Older saves already mark looted chests. Keep their empty boxes until
         // someone breaks them, without ever paying the contents a second time.
         public int brokenChests;
@@ -200,6 +221,7 @@ namespace Cinderport
                              SignalMask(0) != 2 && SignalMask(1) != 2 && (uint)heralds <= 15 &&
                              (uint)chests < (1 << ChestCount) && (brokenChests & ~chests) == 0 &&
                              (uint)bossBuffs < (1 << BossBuffCount) &&
+                             (uint)companions < (1 << CompanionCount) && (following & ~companions) == 0 &&
                              (uint)met < (1 << OldRoster) && (uint)metTown < (1 << OldRoster) &&
                              (uint)districts < (1<<DistrictCount) && (uint)wish <= 3 && (uint)favors < 16 &&
                              (!passportReward || VisitedCount == DistrictCount) &&

@@ -21,6 +21,9 @@ namespace Cinderport
         readonly SpriteRenderer[] lights = new SpriteRenderer[2];
         readonly Dictionary<string, Transform> authored = new Dictionary<string, Transform>();
         readonly Sprite[] resting = new Sprite[4];
+        readonly SpriteRenderer[] homeCompanions = new SpriteRenderer[HarborCompanions.Count];
+        readonly SpriteRenderer[] homeCompanionShadows = new SpriteRenderer[HarborCompanions.Count];
+        readonly Vector2[] homeCompanionPoints = new Vector2[HarborCompanions.Count];
         bool built;
         Transform player;
         Camera view;
@@ -57,6 +60,7 @@ namespace Cinderport
                     }
                 }
                 AddLocals();
+                BuildCompanions();
                 return;
             }
             // The forest camera carries a purple night light. Match the lit player
@@ -80,7 +84,11 @@ namespace Cinderport
             if (area == 0) BuildTown();
             else if (area >= 3) BuildRoute();
             else BuildArena();
-            if (!Boss) AddLocals();
+            if (!Boss)
+            {
+                AddLocals();
+                BuildCompanions();
+            }
             if (area==0) PortPlan.BakePaths();
             SetCamera(Spawn);
         }
@@ -244,6 +252,66 @@ namespace Cinderport
             if(shake>0 && HarborSettings.Shake) centre += Random.insideUnitCircle*shake*.56f;
             view.transform.position = new Vector3(centre.x,centre.y,-10);
         }
+        void BuildCompanions()
+        {
+            string sceneName = area < 0 ? field : Names[area];
+            for (int id = 0; id < HarborCompanions.Count; id++)
+            {
+                if (!HarborCompanions.HomeInScene(id, sceneName)) continue;
+                var profile = HarborCompanions.All[id];
+                var sr = SceneArt("Companion " + profile.key);
+                if (!sr)
+                {
+                    var frames = HarborParty.LoadFrames(id);
+                    if (frames == null || frames.Length == 0 || !frames[0]) continue;
+                    sr = HarborArt.Place(transform, "Companion " + profile.key, frames[0],
+                        new Vector2(profile.defaultX, profile.defaultY), 1, profile.order);
+                }
+                homeCompanions[id] = sr;
+                homeCompanionPoints[id] = sr.transform.position;
+                var shadow = HarborArt.Place(transform, "Companion Shadow " + profile.key, BossArt.Ellipse,
+                    homeCompanionPoints[id], 1, area < 0 ? 0 : -25);
+                shadow.color = new Color(.07f, .04f, .16f, .5f);
+                shadow.transform.localScale = new Vector3(.84f, .24f, 1);
+                homeCompanionShadows[id] = shadow;
+            }
+            RefreshCompanions();
+        }
+
+        internal void RefreshCompanions()
+        {
+            var p = HarborGame.Instance ? HarborGame.Instance.Progress : null;
+            for (int id = 0; id < HarborCompanions.Count; id++)
+            {
+                if (!homeCompanions[id]) continue;
+                bool show = p == null || !p.Following(id);
+                homeCompanions[id].gameObject.SetActive(show);
+                if (homeCompanionShadows[id]) homeCompanionShadows[id].gameObject.SetActive(show);
+            }
+        }
+
+        internal Vector2 CompanionPoint(int id) => homeCompanionPoints[id];
+
+        void UpdateCompanions(ref float best, ref int nearest, ref float speakerRange, ref int speaker)
+        {
+            for (int id = 0; id < HarborCompanions.Count; id++)
+            {
+                var sr = homeCompanions[id];
+                if (!sr || !sr.gameObject.activeSelf) continue;
+                var profile = HarborCompanions.All[id];
+                if (area == 0)
+                {
+                    if ((profile.indoorRoom >= 0) != Inside) continue;
+                    if (Inside && profile.indoorRoom != RoomIndex) continue;
+                }
+                Vector2 p = homeCompanionPoints[id];
+                float d = Vector2.Distance(player.position, p + Vector2.up * .22f);
+                if (d < best) { best = d; nearest = HarborCompanions.ActionBase + id; }
+                if (d < speakerRange) { speakerRange = d; speaker = HarborCompanions.ActionBase + id; }
+                if (area < 0) sr.sortingOrder = player.position.y < p.y + .38f ? -1 : 2;
+            }
+        }
+
         void OnDestroy() { if (Current==this) Current=null; }
     }
 }

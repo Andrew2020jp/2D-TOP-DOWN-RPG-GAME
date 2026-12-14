@@ -33,6 +33,7 @@ namespace Cinderport
         float regenDelay;
         public HarborProgress Progress { get; private set; } = new HarborProgress();
         public HarborWorld World { get; private set; }
+        public HarborParty Party { get; private set; }
         internal bool InMenu => inMenu;
         internal int Area => World ? World.area : -1;
         internal bool Busy => busy;
@@ -254,6 +255,7 @@ namespace Cinderport
             Time.timeScale = 1;
             inMenu = scene.name == Menu;
             World = null;
+            Party = null;
             ActiveInlandBoss = null;
             Score.FollowScene();
             ui.Clear();
@@ -326,6 +328,9 @@ namespace Cinderport
                 Apply(restore);
                 restore = null;
             }
+            Party = new GameObject("Harbor Party").AddComponent<HarborParty>();
+            Party.Bind(PlayerController.Instance.transform);
+            if (World) World.RefreshCompanions();
             OnSceneReady?.Invoke(SceneName, zone);
             if (CameraController.Instance && zone < 0 && FindObjectOfType<Cinemachine.CinemachineVirtualCamera>())
                 CameraController.Instance.SetPlayerCameraFollow();
@@ -354,6 +359,13 @@ namespace Cinderport
             hero.transform.position = new Vector3(p.x,p.y,hero.transform.position.z);
             var trail = hero.GetComponentInChildren<TrailRenderer>();
             if (trail) trail.Clear();
+            if (Party) Party.SnapToPlayer();
+        }
+
+        internal void RefreshCompanions()
+        {
+            if (World) World.RefreshCompanions();
+            if (Party) Party.Refresh();
         }
 
         internal void SuppressInput() => ignoreUntil = Time.frameCount + 1;
@@ -459,6 +471,7 @@ namespace Cinderport
             }
             else if (id == HarborWorld.CrossingPortal) Sail(HarborPlaces.OldCrossing);
             else if (id == HarborWorld.ThreadBell && World) World.RingThreadBell();
+            else if (HarborCompanions.IsAction(id)) ui.Talk(id);
             else if (Area == 0 && id >= 60) World.TownAction(id);
             else if (HarborPeople.Local(id)) ui.Talk(id);
             else if (id == HarborWorld.Treasure && World) World.Claim();

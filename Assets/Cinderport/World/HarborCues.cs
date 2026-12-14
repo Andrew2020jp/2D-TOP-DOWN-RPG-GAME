@@ -76,16 +76,19 @@ namespace Cinderport
         bool ShowSpeaker(int who, bool showGoal, Vector2 goal)
         {
             bool local = HarborPeople.Local(who);
+            bool companion = HarborCompanions.IsAction(who);
             if (!HarborSettings.ShowHints || HarborGame.Blocked || !PlayerHealth.Instance || PlayerHealth.Instance.isDead ||
-                !(local || area==0 && !Inside && who>=0 && who<4))
+                !(local || companion || area==0 && !Inside && who>=0 && who<4))
             {
                 if (speakerCue) speakerCue.enabled=false;
                 return false;
             }
             int id = who-HarborPeople.First;
-            Vector2 p = local ? LocalPoint(id) : Spots[who];
+            int compId = HarborCompanions.FromAction(who);
+            Vector2 p = companion ? CompanionPoint(compId) : local ? LocalPoint(id) : Spots[who];
             bool atGoal = showGoal && (p-goal).sqrMagnitude < .04f;
-            Cue cue = local ? ResidentCue(id,atGoal,HarborGame.Instance.Progress) :
+            Cue cue = companion ? (HarborGame.Instance.Progress.Recruited(compId) ? Cue.Talk : Cue.Favor) :
+                local ? ResidentCue(id,atGoal,HarborGame.Instance.Progress) :
                 who==1 || who==2 ? Cue.Shop : atGoal ? Cue.Task : Cue.Talk;
             var sprite = CueSprite(cue);
             if (!speakerCue) speakerCue = BossArt.NewSprite(transform,"Speaker",sprite,Color.white,16);

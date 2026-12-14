@@ -286,9 +286,35 @@ namespace Cinderport
             curtain = Fill(root, Hex(0x081328));
         }
 
+        internal void ShowCompanionCG(int id, Action finish)
+        {
+            if ((uint)id >= HarborCompanions.Count) { finish?.Invoke(); return; }
+            var profile = HarborCompanions.All[id];
+            Begin(Page.Story, finish);
+            Backdrop(profile.cgArt);
+            BeginSignal(Signal.None);
+            sparkCount = 0;
+            if (sound) sound.PlayOneShot(BossArt.Synth("chime"), .36f);
+            advance = finish;
+            var bar = Panel(root, -48, -310, 760, 78, Hex(0x08112b, .84f)).rectTransform;
+            Panel(bar, 0, 38, 760, 2, Gold);
+            Label(bar, profile.cgTitle.ToUpperInvariant(), 0, 16, 712, 24, 14, Gold, TextAnchor.MiddleCenter, true);
+            Label(bar, profile.cgCaption, 0, -14, 712, 34, 21, Cream, TextAnchor.MiddleCenter);
+            ActionButton(root, "Continue", 468, -310, 188, finish, true, 48);
+            Select(0);
+            shotBegan = Time.unscaledTime;
+            curtain = Fill(root, Hex(0x081328));
+        }
+
         string[] StoryLines(int npc)
         {
             var p=game.Progress;
+            if(HarborCompanions.IsAction(npc))
+            {
+                int comp = HarborCompanions.FromAction(npc);
+                var profile = HarborCompanions.All[comp];
+                return p.Recruited(comp) ? profile.chatLines : profile.recruitLines;
+            }
             if(HarborPeople.Local(npc)) return HarborPeople.Lines(npc-HarborPeople.First,p,game.Bag);
             if(npc==0 && p.journey)
             {
@@ -383,6 +409,24 @@ namespace Cinderport
         void FinishConversation()
         {
             var p=game.Progress;
+            if (HarborCompanions.IsAction(talkId))
+            {
+                int comp = HarborCompanions.FromAction(talkId);
+                var profile = HarborCompanions.All[comp];
+                if (p.Recruit(comp))
+                {
+                    game.Save();
+                    game.RefreshCompanions();
+                    ShowCompanionCG(comp, () => { Play(); Notify(profile.name + " joined your party!"); });
+                    return;
+                }
+                p.SetFollowing(comp, true);
+                game.Save();
+                game.RefreshCompanions();
+                Play();
+                Notify(profile.name + " is following you again.");
+                return;
+            }
             bool letter=p.NeedsLetter, storm=p.NeedsPip, beacon=p.stage==HarborProgress.Collect;
             bool charter=talkId==0 && p.stage==HarborProgress.Complete;
             // Bram's tempers and charms are chosen inside his shop instead of on close.

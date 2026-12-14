@@ -89,9 +89,59 @@ class Checks
         Armory();
         Mail();
         Aftermath();
+        Companions();
         ChapterCaps();
         WalkDirections();
-        Console.WriteLine("PASS " + checks + " checks across movement, leveling, story, resources, districts, requests, mail, armory, aftermath, caps and rewards.");
+        Console.WriteLine("PASS " + checks + " checks across movement, leveling, story, resources, districts, requests, mail, armory, aftermath, companions, caps and rewards.");
+    }
+
+    static void Companions()
+    {
+        foreach (bool story in new[] { false, true })
+        {
+            var progress = new HarborProgress { journey = story };
+            Assert(progress.Valid && progress.RecruitedCount == 0 && progress.following == 0);
+            foreach (int id in new[] { -1, 3, 32, int.MaxValue })
+            {
+                Assert(!progress.Recruit(id) && !progress.Recruited(id));
+                progress.SetFollowing(id, true);
+                Assert(!progress.Following(id) && progress.Valid);
+            }
+            foreach (int id in new[] { 2, 0, 1 })
+            {
+                progress.SetFollowing(id, true);
+                Assert(!progress.Following(id) && progress.Valid);
+                var before = progress.Copy();
+                Assert(progress.Recruit(id) && progress.Following(id) && progress.Valid);
+                Assert(progress.RecruitedCount == before.RecruitedCount + 1 && !before.Recruited(id));
+                progress.SetFollowing(id, false);
+                Assert(!progress.Recruit(id) && progress.Recruited(id) && !progress.Following(id));
+                Assert(progress.People == 0 && progress.stage == 0 && progress.Valid);
+            }
+            Assert(progress.RecruitedCount == 3 && progress.following == 0);
+            var copy = progress.Copy();
+            copy.SetFollowing(1, true);
+            Assert(copy.Following(1) && !progress.Following(1) && copy.Valid);
+        }
+        for (int owned = -1; owned <= 8; owned++)
+            for (int active = -1; active <= 8; active++)
+            {
+                var p = new HarborProgress { companions = owned, following = active };
+                Assert(p.Valid == (owned >= 0 && owned <= 7 && (active & ~owned) == 0));
+            }
+        Assert(HarborCompanions.All.Length == HarborCompanions.Count);
+        for (int i = 0; i < HarborCompanions.Count; i++)
+        {
+            var c = HarborCompanions.All[i];
+            int action = HarborCompanions.ActionBase + i;
+            Assert(c.id == i && !string.IsNullOrEmpty(c.key) && !string.IsNullOrEmpty(c.name) &&
+                !string.IsNullOrEmpty(c.cgArt) && !string.IsNullOrEmpty(c.cgTitle) &&
+                !string.IsNullOrEmpty(c.cgCaption) && c.recruitLines.Length >= 2 && c.chatLines.Length >= 1);
+            Assert(HarborCompanions.IsAction(action) && HarborCompanions.FromAction(action) == i);
+            Assert(HarborCompanions.HomeInScene(i, c.scene) && !HarborCompanions.HomeInScene(i, "West Kiln"));
+        }
+        Assert(!HarborCompanions.IsAction(HarborCompanions.ActionBase - 1));
+        Assert(!HarborCompanions.IsAction(HarborCompanions.ActionBase + HarborCompanions.Count));
     }
 
     static void Mail()

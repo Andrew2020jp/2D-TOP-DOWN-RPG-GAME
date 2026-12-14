@@ -115,6 +115,13 @@ namespace Cinderport
             if(id==HarborWorld.CrossingPortal) return "Old Crossing Gate    /    Travel to Old Crossing";
             if(game.World.LightFor(id)!=null) return game.AtLevelCap ? "Waylight    /    Rest & travel" : "Waylight    /    Rest, travel or level up";
             if(HarborWorld.IsGather(id)) return game.World.GatherLabel(id);
+            if(HarborCompanions.IsAction(id))
+            {
+                int comp = HarborCompanions.FromAction(id);
+                var profile = HarborCompanions.All[comp];
+                return p.Recruited(comp) ? "Talk to " + profile.name + "   /   Bring along" :
+                    "Talk to " + profile.name + "   /   Invite companion";
+            }
             if(HarborPeople.Local(id))
             {
                 int resident=id-HarborPeople.First;

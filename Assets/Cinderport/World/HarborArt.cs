@@ -77,6 +77,14 @@ namespace Cinderport
         }
         public static Sprite Citizen(int id, bool greet = false) =>
             Slice(greet ? "Greetings" : "Citizens", id, Citizens[id], id == 1 ? 1.02f : id == 0 ? 1.28f : 1.16f);
+
+        static readonly RectInt[] CompanionArt = {
+            new RectInt(92, 107, 461, 725),
+            new RectInt(565, 112, 616, 719),
+            new RectInt(1250, 176, 444, 655)
+        };
+        public static Sprite CompanionPortrait(int id) =>
+            Slice("Companions", id, CompanionArt[id], 1, .5f);
         // The sheets have square cells. Some rows sit a little lower in their
         // cell, so align boots to an individual baseline before drawing a portrait.
         public static Sprite Resident(int id)

@@ -270,20 +270,29 @@ namespace Cinderport
         {
             Begin(Page.Dialog,Play);
             var frame=Frame(root,0,-151,840,304);
-            bool extra=HarborPeople.Local(talkId);
+            bool companion = HarborCompanions.IsAction(talkId);
+            bool extra = HarborPeople.Local(talkId);
+            int compId = HarborCompanions.FromAction(talkId);
             int person = talkId-HarborPeople.First;
-            var image=Panel(frame,-309,12,128,160,Color.white,extra?HarborArt.Resident(person):HarborArt.Citizen(talkId,true));
+            var portraitSprite = companion ? HarborArt.CompanionPortrait(compId) :
+                extra ? HarborArt.Resident(person) : HarborArt.Citizen(talkId,true);
+            var image=Panel(frame,-309,12,128,160,Color.white,portraitSprite);
             image.preserveAspect=true;
-            HarborGaze.Portrait(image,extra ? person : HarborGaze.Citizen(talkId));
-            Label(frame,extra?HarborPeople.Name(person):HarborLore.Name(talkId),-60,93,290,43,27,Gold,TextAnchor.MiddleLeft,true);
-            Label(frame,extra?HarborPeople.Role(person):HarborLore.Role(talkId),222,93,270,35,17,Mint,TextAnchor.MiddleRight);
+            if (!companion) HarborGaze.Portrait(image,extra ? person : HarborGaze.Citizen(talkId));
+            string speakerName = companion ? HarborCompanions.All[compId].name :
+                extra ? HarborPeople.Name(person) : HarborLore.Name(talkId);
+            string speakerRole = companion ? HarborCompanions.All[compId].role :
+                extra ? HarborPeople.Role(person) : HarborLore.Role(talkId);
+            Label(frame,speakerName,-60,93,290,43,27,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,speakerRole,222,93,270,35,17,Mint,TextAnchor.MiddleRight);
             Label(frame,lines[line],76,21,562,87,21,Cream,TextAnchor.MiddleLeft);
             bool end=line+1==lines.Length;
             string text="Next";
             if(end)
             {
                 var p=game.Progress;
-                text=extra ? LocalAction(person) :
+                text=companion ? (p.Recruited(compId) ? "Bring along" : "Invite to party") :
+                    extra ? LocalAction(person) :
                     talkId==3 && p.NeedsPip?"Watch the bay":
                     talkId==0 && p.stage==0 && !p.NeedsPip?"Accept charter":
                     talkId==0 && p.stage==3?"Collect bounty":

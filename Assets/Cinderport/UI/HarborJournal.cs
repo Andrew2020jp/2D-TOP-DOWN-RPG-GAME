@@ -86,16 +86,57 @@ namespace Cinderport
                 p.Verses+" / 4 verses for Grete in Cinderport",280,-108,367,42,17,p.CanReturnSong?Gold:Grey,TextAnchor.MiddleLeft,true);
             Panel(frame,0,-165,924,2,Edge);
             Action resume=()=>Book(close);
-            ActionButton(frame,"Back",-440,-226,110,close,true);
-            ActionButton(frame,"Guest book   "+p.People+" / "+HarborProgress.FolkCount,-272,-226,206,()=>Guests(resume,0));
-            ActionButton(frame,"Map",-111,-226,96,()=>OpenAtlas(resume));
-            ActionButton(frame,"Errands",9,-226,124,()=>Errands(resume));
-            ActionButton(frame,(p.journey && p.stage>=HarborProgress.Inland ? "Inland mail  " : "Inland relics  ")+p.InlandCount+" / "+HarborProgress.InlandBossCount,181,-226,200,
+            ActionButton(frame,"Back",-433,-226,90,close,true);
+            ActionButton(frame,"Companions "+p.RecruitedCount+"/"+HarborCompanions.Count,-295,-226,166,()=>CompanionsPage(resume));
+            ActionButton(frame,"Guests "+p.People+"/"+HarborProgress.FolkCount,-127,-226,150,()=>Guests(resume,0));
+            ActionButton(frame,"Map",-5,-226,74,()=>OpenAtlas(resume));
+            ActionButton(frame,"Errands",92,-226,100,()=>Errands(resume));
+            ActionButton(frame,(p.journey && p.stage>=HarborProgress.Inland ? "Mail " : "Relics ")+p.InlandCount+"/"+HarborProgress.InlandBossCount,226,-226,148,
                 ()=>InlandRelics(resume),p.stage==HarborProgress.Inland && p.AllInlandCleared);
             if(p.journey)
-                ActionButton(frame,"Replay memories",386,-226,190,()=>Memories(resume));
-            else ActionButton(frame,"Backpack",386,-226,190,()=>Pack(resume));
+                ActionButton(frame,"Memories",392,-226,164,()=>Memories(resume));
+            else ActionButton(frame,"Backpack",392,-226,164,()=>Pack(resume));
             Select(0);
+        }
+
+        internal void CompanionsPage(Action close, int selected=0)
+        {
+            Begin(Page.People,close);
+            var p=game.Progress;
+            var frame=Frame(root,0,0,960,600);
+            Label(frame,"Companions",-220,242,400,54,32,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,p.RecruitedCount+" / "+HarborCompanions.Count+" recruited",220,242,360,44,20,Mint,TextAnchor.MiddleRight,true);
+            Panel(frame,0,200,860,2,Edge);
+            for(int i=0;i<HarborCompanions.Count;i++)
+            {
+                var profile=HarborCompanions.All[i];
+                bool met=p.Recruited(i);
+                bool following=p.Following(i);
+                var row=Panel(frame,0,122-i*134,860,120,Blue).transform;
+                var portrait=Panel(row,-368,0,98,104,met?Color.white:Hex(0x090e24),HarborArt.CompanionPortrait(i));
+                portrait.preserveAspect=true;
+                Label(row,profile.name+"   /   "+profile.role,-95,34,420,34,21,met?Gold:Grey,TextAnchor.MiddleLeft,true);
+                Label(row,profile.location,-95,6,420,26,16,Mint,TextAnchor.MiddleLeft);
+                Label(row,met?profile.bio:profile.hint,-95,-30,420,46,16,met?Cream:Grey,TextAnchor.MiddleLeft);
+                if (met)
+                {
+                    int id=i, toggleIndex=buttons.Count;
+                    ActionButton(row,following?"Following":"At home",200,0,152,()=>{
+                        p.SetFollowing(id,!p.Following(id));
+                        game.Save();
+                        game.RefreshCompanions();
+                        CompanionsPage(close,toggleIndex);
+                    },following,46).name="CompanionToggle "+i;
+                    int cgIndex=buttons.Count;
+                    ActionButton(row,"View CG",346,0,122,()=>ShowCompanionCG(id,()=>CompanionsPage(close,cgIndex)),false,46).name="CompanionCG "+i;
+                }
+                else
+                {
+                    Label(row,"Not yet met",280,0,220,36,18,Grey,TextAnchor.MiddleCenter);
+                }
+            }
+            ActionButton(frame,"Back",0,-240,200,close,true);
+            Select(Mathf.Clamp(selected,0,buttons.Count-1));
         }
 
         void Errands(Action close)

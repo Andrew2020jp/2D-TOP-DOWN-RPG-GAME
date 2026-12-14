@@ -125,6 +125,20 @@ namespace Cinderport
                     title.settings && title.quit && title.choices && title.status, "title references");
                 return;
             }
+            if (scene.name == "Cinderport" || scene.name == HarborPlaces.Eastwatch)
+            {
+                var world = Find<HarborWorld>().Single().transform;
+                for (int i = 0; i < HarborCompanions.Count; i++)
+                {
+                    if (!HarborCompanions.HomeInScene(i, scene.name)) continue;
+                    var profile = HarborCompanions.All[i];
+                    var marker = world.Find("Companion " + profile.key);
+                    var sr = marker ? marker.GetComponent<SpriteRenderer>() : null;
+                    Require(marker && marker.gameObject.activeSelf && sr && sr.sprite, "missing companion marker " + profile.key);
+                    var sheet = Resources.LoadAll<Sprite>("Companions/" + profile.key);
+                    Require(sheet != null && sheet.Length == 9, "missing 9-frame companion sheet " + profile.key);
+                }
+            }
             if (scene.name == "Cinderport")
             {
                 var lamps = new SerializedObject(Find<HarborWorld>().Single()).FindProperty("roadLamps");
