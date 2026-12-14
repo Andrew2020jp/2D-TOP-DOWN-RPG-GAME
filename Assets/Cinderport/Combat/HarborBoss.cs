@@ -22,7 +22,18 @@ namespace Cinderport
         public int Health => health;
         public int MaxHealth => maxHealth;
         public string Title => title;
-        public string Hint => hint;
+        private enum Cue { None, Attack, Roll, Move }
+        private Cue cue;
+        public string Hint
+        {
+            get
+            {
+                if (hint.Length==0 || cue==Cue.None) return hint;
+                string button=cue==Cue.Attack ? HarborSettings.AttackHint :
+                    cue==Cue.Roll ? HarborSettings.RollHint : HarborSettings.MoveHint;
+                return "[ "+button+" ]   "+hint;
+            }
+        }
         public int Phase => phase;
         public bool IsDefeated => dead;
 
@@ -333,7 +344,7 @@ namespace Cinderport
         {
             float window = phase == 1 ? 1.55f : phase == 2 ? 1.3f : 1.05f;
             bodyHurts = false;
-            SetHint("Furnace cooling! Strike now.",window);
+            SetHint("Furnace cooling! Strike now.",window,Cue.Attack);
             yield return new WaitForSeconds(window);
             bodyHurts = true;
         }
@@ -434,8 +445,9 @@ namespace Cinderport
             };
         }
 
-        private void SetHint(string text, float seconds)
+        private void SetHint(string text, float seconds, Cue action=Cue.None)
         {
+            cue=action;
             hint = text ?? string.Empty;
             hintUntil = Time.time + seconds;
         }
@@ -675,7 +687,7 @@ namespace Cinderport
             for (int i = 0; i < count; i++)
             {
                 if (!TryGetPlayerPoint(out Vector2 target)) { yield break; }
-                SetHint(i == 0 ? "Furnace Rush! Step out of the burning lane." : "It's charging again!", 1.3f);
+                SetHint(i == 0 ? "Rush! Roll out of the lane." : "Roll again!", 1.3f,Cue.Roll);
                 Vector2 from = transform.position;
                 float warn = Mathf.Max(0.6f, (i == 0 ? 1.0f : 0.8f) / Tempo);
                 float lockAt = warn - 0.35f;
@@ -762,7 +774,7 @@ namespace Cinderport
         private IEnumerator QuakeStomp()
         {
             if (!TryGetPlayerPoint(out Vector2 target)) { yield break; }
-            SetHint("Quake Stomp! Leave the marked circle.", 1.6f);
+            SetHint("Stomp! Roll out of the circle.", 1.6f,Cue.Roll);
             squashPose = new Vector2(0.14f, -0.16f);
             animFps = 10f;
             PlaySfx(BossArt.Synth("chime"), 0.45f);
@@ -808,7 +820,7 @@ namespace Cinderport
             {
                 float toPlayer = Ang(SafeDir(p - impact));
                 float gap = toPlayer + Random.Range(-60f, 60f);
-                SetHint("Shockwave! Walk through the bright gap.", 1.8f);
+                SetHint("Shockwave! Walk through the bright gap.", 1.8f,Cue.Move);
                 RingWave.Emit(this, impact, 4.2f, 0.4f, gap, 80f, 1, themeHot);
                 if (phase >= 3)
                 {
@@ -822,7 +834,7 @@ namespace Cinderport
 
         private IEnumerator MagmaFissures()
         {
-            SetHint("Magma Fissures! Stand between the cracks.", 1.8f);
+            SetHint("Magma Fissures! Stand between the cracks.", 1.8f,Cue.Move);
             int n = phase == 1 ? 5 : phase == 2 ? 6 : 8;
             animFps = 12f;
             squashPose = new Vector2(0.1f, -0.12f);
@@ -852,7 +864,7 @@ namespace Cinderport
                         }
                     });
                 }
-                if (v > 0) { SetHint("Again! Shift between the new cracks.", 1.2f); }
+                if (v > 0) { SetHint("Again! Shift between the new cracks.", 1.2f,Cue.Move); }
                 auraBoost = 0.35f;
                 yield return new WaitForSeconds(warn + 0.25f);
                 auraBoost = 0f;
@@ -864,7 +876,7 @@ namespace Cinderport
 
         private IEnumerator EmberMortar()
         {
-            SetHint("Ember Mortar! Keep out of the targets.", 1.8f);
+            SetHint("Ember Mortar! Keep out of the targets.", 1.8f,Cue.Move);
             int n = phase == 1 ? 4 : phase == 2 ? 6 : 8;
             animFps = 14f;
             squashPose = new Vector2(-0.05f, 0.1f);
@@ -898,7 +910,7 @@ namespace Cinderport
 
         private IEnumerator BubbleRings()
         {
-            SetHint("Bubble Rings! Slip between the bubbles.", 2f);
+            SetHint("Bubble Rings! Slip between the bubbles.", 2f,Cue.Move);
             animFps = 12f;
             PlaySfx(BossArt.Synth("chime"), 0.45f);
             float t = 0f;
@@ -948,7 +960,7 @@ namespace Cinderport
 
         private IEnumerator TidalSweep()
         {
-            SetHint("Tidal Wave! Get into the bright lane.", 2.2f);
+            SetHint("Tidal Wave! Get into the bright lane.", 2.2f,Cue.Move);
             animFps = 10f;
             squashPose = new Vector2(-0.08f, 0.12f);
             auraBoost = 0.3f;
@@ -965,7 +977,7 @@ namespace Cinderport
                 float gap = Mathf.Clamp(across + Random.Range(-3.5f, 3.5f), lo + gapSize * 0.5f, hi - gapSize * 0.5f);
                 float warn = Mathf.Max(1.1f, 1.5f / Tempo);
                 SweepWave wave = SweepWave.Launch(this, alongX, positive, gap, gapSize, 1f, 5f + 0.6f * (phase - 1), warn, 2, themeDeep);
-                if (w > 0) { SetHint("A second wave! Find the new lane.", 1.6f); }
+                if (w > 0) { SetHint("A second wave! Find the new lane.", 1.6f,Cue.Move); }
                 while (wave != null && !wave.Finished) { yield return null; }
                 alongX = !alongX;
                 positive = Random.value < 0.5f;
@@ -978,7 +990,7 @@ namespace Cinderport
 
         private IEnumerator Riptide()
         {
-            SetHint("Riptide! Stand on the calm squares.", 2f);
+            SetHint("Riptide! Stand on the calm squares.", 2f,Cue.Move);
             animFps = 10f;
             auraBoost = 0.3f;
             PlaySfx(BossArt.Synth("chime"), 0.45f);
@@ -1007,7 +1019,7 @@ namespace Cinderport
                         });
                     }
                 }
-                if (w > 0) { SetHint("Switch squares!", 1f); }
+                if (w > 0) { SetHint("Switch squares!", 1f,Cue.Move); }
                 squashPose = new Vector2(0.06f, -0.08f);
                 yield return new WaitForSeconds(warn + 0.15f);
                 squashPose = Vector2.zero;
@@ -1092,7 +1104,7 @@ namespace Cinderport
 
         private IEnumerator JellyWisps()
         {
-            SetHint("Jelly Wisps! Keep moving until they burst.", 2f);
+            SetHint("Jelly Wisps! Keep moving until they burst.", 2f,Cue.Move);
             int n = phase >= 3 ? 3 : 2;
             animFps = 11f;
             auraBoost = 0.3f;

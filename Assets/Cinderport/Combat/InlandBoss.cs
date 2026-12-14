@@ -61,14 +61,12 @@ namespace Cinderport
             get
             {
                 if (defeated || !HarborSettings.ShowHints) return string.Empty;
-                if (grape) return grape.Finishing ? "Dodge the last falling grapes!" :
-                    "Watch the shadows. Each volley shrinks the boss.";
-                if (knight && knight.enabled && knight.IsResting) return "The knight is resting. Move in!";
+                if (grape) return "[ "+HarborSettings.MoveHint+" ]   "+(grape.Finishing ? "Dodge the last volley!" : "Move out of the shadows.");
+                if (knight && knight.enabled && knight.IsResting) return "[ "+HarborSettings.AttackHint+" ]   Knight resting! Attack now.";
                 if (Time.time >= hintUntil) return string.Empty;
-                if (king) return "Keep moving when the king disappears.";
-                if (spider) return "Sidestep the leap and watch for venom.";
-                return bossId == 1 ? "Dodge the sweep and watch for reinforcements." :
-                    "Watch the sweep reverse direction.";
+                if (king) return "[ "+HarborSettings.MoveHint+" ]   Move when the king vanishes.";
+                if (spider) return "[ "+HarborSettings.RollHint+" ]   Roll away from the leap.";
+                return "[ "+HarborSettings.RollHint+" ]   "+(bossId == 1 ? "Roll through the sweep." : "Dodge the returning sweep.");
             }
         }
 

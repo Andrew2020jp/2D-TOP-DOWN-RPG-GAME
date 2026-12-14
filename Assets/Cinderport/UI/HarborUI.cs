@@ -169,6 +169,8 @@ namespace Cinderport
                 bossMeter.anchoredPosition=new Vector2(-230,-15);
                 hint=HudText(0,242,505,36,17,Cream);
             }
+            counterPrompt=HudText(0,105,348,38,21,Gold);
+            counterPrompt.transform.parent.gameObject.SetActive(false);
             toast=BottomText(208,620,40,19,Mint);
             toast.transform.parent.gameObject.SetActive(false);
             toastEnd=0;
@@ -192,11 +194,16 @@ namespace Cinderport
             return Label(plate.transform,"",0,0,w-20,h-4,size,c,TextAnchor.MiddleCenter,true);
         }
 
+        TMP_Text counterPrompt;
+
         void UpdateHud()
         {
             UpdateVitals();
             if(game.Area<0) UpdateFieldCompass(); else UpdateCompass();
             UpdateJourneyHud();
+            bool counter=drill==0 && HeroDefense.Instance && HeroDefense.Instance.CounterReady;
+            counterPrompt.transform.parent.gameObject.SetActive(counter);
+            if(counter) counterPrompt.text="[ "+HarborSettings.AttackHint+" ]    Counter now!";
             var world=game.World;
             if(toast) toast.transform.parent.gameObject.SetActive(Time.unscaledTime<toastEnd);
             if(prompt && world)
