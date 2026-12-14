@@ -10,6 +10,7 @@ namespace Cinderport
         string shownObjective;
         bool shownPad;
         TMP_Text introTip;
+        bool showIntro;
         CanvasGroup arrivalCard;
         float arrivedAt;
         int drill, startRolls, startCounters;
@@ -55,7 +56,7 @@ namespace Cinderport
             if (!game.World || game.InArena) return;
             if (HarborSettings.ShowHints && (game.Progress.NeedsChart || game.Progress.NeedsPip))
             {
-                introTip=HudText(0,-251,495,34,16,Grey);
+                introTip=BottomText(118,495,28,16,Grey);
                 introTip.transform.parent.gameObject.SetActive(false);
             }
             if(!game.World.PracticePost) return;
@@ -83,9 +84,8 @@ namespace Cinderport
                 bool road=p.letter && p.NeedsChart && game.SceneName==HarborGame.Home;
                 bool lesson=p.NeedsChart && game.SceneName==HarborPeople.Crossing && game.Bag.ore>=2;
                 bool learn=game.Growth.Ready && p.NeedsPip && game.SceneName==HarborPeople.Crossing;
-                bool show=drill==0 && (letter || road || lesson || learn);
-                introTip.transform.parent.gameObject.SetActive(show);
-                if(show)
+                showIntro=drill==0 && (letter || road || lesson || learn);
+                if(showIntro)
                 {
                     string bag=HarborSettings.UsingPad || !HarborSettings.HasBagKey ? "Menu" : "B";
                     introTip.text=letter ? bag+"    Backpack     /     Drink or brew a tonic" :
@@ -94,6 +94,13 @@ namespace Cinderport
                 }
             }
             if (drill!=0) DrillStep();
+        }
+
+        // Equipment selection finishes in Update after the journey HUD.
+        void LateUpdate()
+        {
+            if (page==Page.Play && introTip)
+                introTip.transform.parent.gameObject.SetActive(showIntro && !SkillCooldownUI.TipShown);
         }
 
         string NearbyAction(int id)

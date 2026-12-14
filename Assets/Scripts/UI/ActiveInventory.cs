@@ -19,32 +19,28 @@ public class ActiveInventory : Singleton<ActiveInventory>
     protected override void Awake()
     {
         base.Awake();
-        // Always silence every legacy cell immediately, including on a duplicate
-        // scene canvas that is queued for Destroy on a transition frame.
-        for (int i = 0; i < transform.childCount; i++)
-            transform.GetChild(i).gameObject.SetActive(false);
-        foreach (var fade in GetComponents<InventoryFade>()) fade.enabled = false;
-        if (!TryGetComponent(out CanvasGroup group)) group = gameObject.AddComponent<CanvasGroup>();
-        group.alpha = 0;
-        group.blocksRaycasts = false;
-        group.interactable = false;
-        if (Instance != this) return;
-        // Keep the owner active for input, but never render or hit-test its
-        // legacy cells. The single hotbar uses the cached icons and items.
-        for (int i = 0; i < Mathf.Min(SlotCount, transform.childCount); i++)
+        // The scene's Loadout is both the data source and the displayed row.
+        // Hide it until gameplay starts, including on a duplicate scene canvas.
+        var row = transform.Find("Loadout");
+        if (row) row.gameObject.SetActive(false);
+        else
         {
-            var cell = transform.GetChild(i);
+            // Old serialized scenes only have legacy grid cells.
+            foreach (Transform child in transform) child.gameObject.SetActive(false);
+            foreach (var fade in GetComponents<InventoryFade>()) fade.enabled = false;
+        }
+        if (Instance != this) return;
+        for (int i = 0; i < SlotCount; i++)
+        {
+            var cell = row ? row.Find("Slot " + (i+1)) : i < transform.childCount ? transform.GetChild(i) : null;
+            if (!cell) continue;
             var source = cell.GetComponentInChildren<InventorySlot>(true);
-            cell.gameObject.SetActive(false);
+            if (!row) cell.gameObject.SetActive(false);
             var info = source ? source.GetWeaponInfo() : null;
             if (!info || !info.weaponPrefab || info.weaponPrefab.GetComponent<IWeapon>() == null) continue;
             slots[i] = info;
-            foreach (var image in cell.GetComponentsInChildren<Image>(true))
-            {
-                if (image.transform == cell || image.name == "Active" || !image.sprite) continue;
-                icons[i] = image.sprite;
-                break;
-            }
+            var icon = cell.Find(row ? "Icon" : "Image");
+            if (icon && icon.TryGetComponent(out Image image)) icons[i] = image.sprite;
             if (!icons[i] && info.weaponPrefab.TryGetComponent(out SpriteRenderer sprite)) icons[i] = sprite.sprite;
             Count++;
         }

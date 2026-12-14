@@ -43,7 +43,7 @@ function adapt(file, source) {
         text = text.replaceAll(before,after);
     }
     switch (path.basename(file)) {
-        case "Main Menu.cs":
+        case "MainMenu.cs":
             replace("private void Awake() => Cinderport.HarborGame.Bootstrap();",
                 "private void Awake() { Cinderport.HarborGame.Bootstrap(); Cinderport.DesktopPlayer.Connect(); }");
             break;

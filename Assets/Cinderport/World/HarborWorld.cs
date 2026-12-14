@@ -9,6 +9,7 @@ namespace Cinderport
     public sealed partial class HarborWorld : MonoBehaviour
     {
         public int area;
+        [SerializeField] Transform residents;
         public const int Ferry = 6;
         public HarborBoss Boss { get; private set; }
         public int Nearby { get; private set; } = -1;
@@ -18,7 +19,8 @@ namespace Cinderport
         readonly SpriteRenderer[] people = new SpriteRenderer[4];
         readonly SpriteRenderer[] gates = new SpriteRenderer[2];
         readonly SpriteRenderer[] lights = new SpriteRenderer[2];
-        readonly Dictionary<string, Vector2> authored = new Dictionary<string, Vector2>();
+        readonly Dictionary<string, Transform> authored = new Dictionary<string, Transform>();
+        readonly Sprite[] resting = new Sprite[4];
         bool built;
         Transform player;
         Camera view;
@@ -27,8 +29,6 @@ namespace Cinderport
         float shake;
         public static HarborWorld Current { get; private set; }
         public static int Index(string scene) => System.Array.IndexOf(Names, scene);
-
-        void Awake() => PrepareSceneMarkers();
 
         public void Build(int zone)
         {
@@ -88,32 +88,54 @@ namespace Cinderport
         void PrepareSceneMarkers()
         {
             if (built) return;
-            for (int i = 0; i < transform.childCount; i++)
+            if (residents)
             {
-                var child = transform.GetChild(i);
+                foreach (var npc in residents.GetComponentsInChildren<HarborResident>())
+                    if (npc.Valid && npc.isActiveAndEnabled) folk[npc.Id] = npc.GetComponent<SpriteRenderer>();
+            }
+            foreach (Transform child in transform)
+            {
                 if (!child.gameObject.activeSelf) continue;
-                if (child.name != "Scene Preview" && !authored.ContainsKey(child.name))
-                    authored[child.name] = child.localPosition;
-                // Deactivate Edit-Mode preview/marker objects on frame 0 so Play Mode
-                // never flashes or renders duplicate sprites.
-                child.gameObject.SetActive(false);
+                // Only combat previews and generated street decorations have a
+                // separate play-mode representation. Keep authored objects live.
+                if (child.name == "Scene Preview")
+                {
+                    child.gameObject.SetActive(false);
+                    continue;
+                }
+                if (child.name == "Waylights" || child.name == "Scenery")
+                {
+                    foreach (Transform item in child)
+                        if (item.gameObject.activeSelf) authored[item.name] = item;
+                    continue;
+                }
+                authored[child.name] = child;
             }
         }
 
         Vector2 Mark(string name, float x, float y) =>
-            authored.TryGetValue(name, out var p) ? p : new Vector2(x, y);
+            authored.TryGetValue(name, out var item) ? (Vector2)item.position : new Vector2(x, y);
+
+        SpriteRenderer SceneArt(string name)
+        {
+            if (authored.TryGetValue(name, out var item) &&
+                item.TryGetComponent(out SpriteRenderer renderer) && renderer.sprite) return renderer;
+            return null;
+        }
 
         void BuildArena()
         {
             Spawn = Mark("Arrival",-5,-1.2f);
-            var bg = HarborArt.Place(transform,"Arena",HarborArt.Full(area == 1 ? "Kiln" : "Tide"),Vector2.zero,12,-50);
-            bg.transform.localScale = new Vector3(12,12,1);
+            if (!SceneArt("Arena Background"))
+                HarborArt.Place(transform,"Arena",HarborArt.Full(area == 1 ? "Kiln" : "Tide"),Vector2.zero,12,-50);
             var floor = area == 1 ? new Rect(-8.78f,-3.94f,17.56f,7.85f) : new Rect(-8.13f,-4.21f,16.26f,8);
             Block(floor.xMin-.5f,0,1,13); Block(floor.xMax+.5f,0,1,13);
             Block(0,floor.yMin-.5f,22,1); Block(0,floor.yMax+.5f,22,1);
             var boss = new GameObject(Names[area] + " guardian");
             boss.transform.SetParent(transform,false);
             boss.transform.position = Mark("Guardian",4.42f,1.07f);
+            var portrait=SceneArt("Guardian");
+            if (portrait) portrait.enabled=false;
             Boss = boss.AddComponent<HarborBoss>();
             Boss.framesFaceRight = false;
             Boss.Begin(area-1,floor,HarborArt.Frames(area-1),()=>HarborGame.Instance.Victory(area-1));
@@ -162,7 +184,7 @@ namespace Cinderport
             var lamp=NearestLight(true);
             if(lamp!=null && lamp.portal && Vector2.Distance(player.position,lamp.point)<best) nearest=lamp.action;
             Nearby = nearest;
-            if(boat) boat.transform.localPosition = boatBase + Vector2.up * (Mathf.Sin(Time.time*2f)*.06f);
+            if(boat) boat.transform.position = boatBase + Vector2.up * (Mathf.Sin(Time.time*2f)*.06f);
             if(area < 0) return;
             if(area==0) UpdateTown();
             if(area >= 3) { UpdateRoute(); return; }
@@ -174,7 +196,7 @@ namespace Cinderport
             for(int i=0;i<4;i++)
             {
                 bool greeting = i==nearest || Mathf.Repeat(Time.time + i*1.2f,4f) < .7f;
-                people[i].sprite=HarborArt.Citizen(i,greeting);
+                people[i].sprite=greeting ? HarborArt.Citizen(i,true) : resting[i];
                 people[i].flipX = player.position.x < Spots[i].x;
             }
             for(int i=0;i<2;i++)

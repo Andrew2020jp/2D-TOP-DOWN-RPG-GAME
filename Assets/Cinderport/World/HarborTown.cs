@@ -43,14 +43,15 @@ namespace Cinderport
             PortPlan.BeginTown();
             HasFerry=true;
             Spawn=Mark("Arrival",0,0);
-            HarborArt.Place(transform,"Cinderport",HarborPaving.Town(),Vector2.zero,1,-50);
+            if (!SceneArt("Cinderport Ground"))
+                HarborArt.Place(transform,"Cinderport",HarborPaving.Town(),Vector2.zero,1,-50);
             BuildShore();
             for(int i=0;i<PortPlan.Homes.Length;i++)
             {
                 var house=PortPlan.Homes[i];
                 string label=i<LandmarkNames.Length ? LandmarkNames[i] : "Residence "+i;
                 Vector2 at=Mark(label,house.foot.x,house.foot.y);
-                var art=HarborArt.Place(transform,label,HarborArt.Building(house.art),at,house.height,-17);
+                var art=SceneArt(label) ?? HarborArt.Place(transform,label,HarborArt.Building(house.art),at,house.height,-17);
                 Shadow(at,house.width*1.15f,.66f);
                 TownBlock(at.x,at.y+house.Base.height*.5f,house.Base.width,house.Base.height);
                 if(i==3) lighthouseTower=art;
@@ -62,18 +63,21 @@ namespace Cinderport
             Spots[4]=Mark("Kiln Gate",-54,-.33f); Spots[5]=Mark("Shrine Gate",54,-.33f);
             Spots[Ferry]=Mark("Ferry",0,-32);
             boatBase=Mark("Ferry Boat",Spots[Ferry].x,Spots[Ferry].y-4.12f);
-            boat=Prop(2,boatBase,2.57f,-16);
-            HarborArt.Place(transform,"Ferry sign",HarborPaving.FerrySign(),Spots[Ferry]-Vector2.up*.62f,1.08f,-9);
+            boat=SceneArt("Ferry Boat") ?? Prop(2,boatBase,2.57f,-16);
+            if (!SceneArt("Ferry"))
+                HarborArt.Place(transform,"Ferry sign",HarborPaving.FerrySign(),Spots[Ferry]-Vector2.up*.62f,1.08f,-9);
+            string[] names={"Mara","Bram","Sera","Pip"};
             for(int i=0;i<4;i++)
             {
                 Shadow(Spots[i],.92f,.29f);
-                people[i]=HarborArt.Place(transform,HarborLore.Name(i),HarborArt.Citizen(i),Spots[i],1,-4);
+                people[i]=SceneArt(names[i]) ?? HarborArt.Place(transform,HarborLore.Name(i),HarborArt.Citizen(i),Spots[i],1,-4);
+                resting[i]=people[i].sprite;
                 HarborGaze.Wear(people[i],HarborGaze.Citizen(i));
                 TownBlock(Spots[i].x,Spots[i].y+.26f,.56f,.49f);
             }
             for(int i=0;i<2;i++)
             {
-                gates[i]=Prop(i,Spots[i+4],3.6f,-12);
+                gates[i]=SceneArt(i==0 ? "Kiln Gate" : "Shrine Gate") ?? Prop(i,Spots[i+4],3.6f,-12);
                 lights[i]=Glow(Spots[i+4]+Vector2.up*1.2f,4.3f,i==0?new Color(1,.4f,.08f,.6f):new Color(.05f,.9f,1f,.6f));
                 TownBlock(Spots[i+4].x,Spots[i+4].y+1.41f,2.54f,1.20f);
             }
@@ -85,7 +89,8 @@ namespace Cinderport
             {
                 Vector2 pt=Mark("Post "+i,Posts[i].x,Posts[i].y);
                 postPoints[i]=pt;
-                HarborArt.Place(transform,"Sign for "+PortPlan.Titles[i],HarborArt.Market(9),pt,1.61f,-7);
+                if (!SceneArt("Post "+i))
+                    HarborArt.Place(transform,"Sign for "+PortPlan.Titles[i],HarborArt.Market(9),pt,1.61f,-7);
                 Shadow(pt,1.01f,.29f);
             }
             hasTownMarkers=true;

@@ -113,6 +113,13 @@ namespace Cinderport
 
         void Awake()
         {
+            // The previous player survives a map change. A second prefab can
+            // run Awake before its PlayerController is discarded.
+            if (Instance && Instance != this)
+            {
+                enabled = false;
+                return;
+            }
             Instance = this;
             rb = GetComponent<Rigidbody2D>();
             main = GetComponent<SpriteRenderer>();

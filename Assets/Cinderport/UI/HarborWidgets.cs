@@ -117,6 +117,13 @@ namespace Cinderport
             fill.raycastTarget=true;
             var b=frame.gameObject.AddComponent<Button>();
             b.targetGraphic=fill;
+            Label(frame.transform,title,0,1,width-20,height-5,20,primary?Ink:Cream,TextAnchor.MiddleCenter,true);
+            Register(b,action,primary);
+            return b;
+        }
+
+        void Register(Button b,Action action,bool primary)
+        {
             var colors=b.colors;
             colors.normalColor=primary?Hex(0xe9a554):Hex(0x24385b);
             colors.highlightedColor=primary?Hex(0xffd786):Hex(0x336587);
@@ -125,14 +132,12 @@ namespace Cinderport
             colors.fadeDuration=.06f;
             b.colors=colors;
             b.navigation=new Navigation{mode=Navigation.Mode.None};
-            Label(frame.transform,title,0,1,width-20,height-5,20,primary?Ink:Cream,TextAnchor.MiddleCenter,true);
             buttons.Add(b);
             b.onClick.AddListener(()=>{
                 if(!b.isActiveAndEnabled || game.Busy) return;
                 if(tap) sound.PlayOneShot(tap,.22f);
                 action();
             });
-            return b;
         }
 
         void Select(int index)

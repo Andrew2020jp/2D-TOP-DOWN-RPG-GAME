@@ -77,8 +77,13 @@ namespace Cinderport
         {
             var lamp=new Waylight { action=action,point=point,title=title,district=district,portal=portal,
                 radius=district>=0 ? 1.48f : 1.92f };
-            var at=point+offset;
-            lamp.lamp=HarborArt.Place(transform,"Waylight "+title,Lantern,at,.91f,area<0 ? 1 : -3);
+            string marker=district>=0 ? "Post "+district : action==Ferry ? "Ferry" :
+                portal && field==HarborGame.Home ? "Forest Portal" :
+                area>=3 ? (action==0 ? "Return" : "Sanctum") : title;
+            lamp.lamp=SceneArt("Waylight "+marker) ??
+                HarborArt.Place(transform,"Waylight "+title,Lantern,point+offset,.91f,area<0 ? 1 : -3);
+            Vector2 at=lamp.lamp.transform.position;
+            if (portal) lamp.point=point=at-offset;
             lamp.halo=Glow(at,2.1f,Color.clear);
             lamp.halo.sortingOrder=area<0 ? 0 : -4;
             lamp.ring=HarborArt.Place(transform,"Landing ring",BossArt.Ring,point,1,area<0 ? 0 : -21);

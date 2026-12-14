@@ -25,14 +25,17 @@ namespace Cinderport
             Spots[2] = Mark("Second Seal",6*s,-3.4f);
             Spots[3] = Mark("Sanctum",15*s,0);
             tint = west ? new Color(1,.48f,.14f) : new Color(.15f,.94f,1);
-            var road = HarborArt.Full(west ? "Causeway" : "Reach");
-            var floor = HarborArt.Place(transform,"Causeway",road,Vector2.zero,1,-50);
-            floor.transform.localScale = new Vector3(47f/road.bounds.size.x,26.7f,1);
+            if (!SceneArt("Route Background"))
+            {
+                var road = HarborArt.Full(west ? "Causeway" : "Reach");
+                var floor = HarborArt.Place(transform,"Causeway",road,Vector2.zero,1,-50);
+                floor.transform.localScale = new Vector3(47f/road.bounds.size.x,26.7f,1);
+            }
             Block(-17.5f,0,1,16); Block(17.5f,0,1,16);
             Block(0,-7,36,1); Block(0,7,36,1);
-            var sign = HarborArt.Place(transform,"Return sign",HarborArt.Trail(10),Spots[0] - Vector2.up*.44f,1.34f,-11);
+            var sign = SceneArt("Return") ?? HarborArt.Place(transform,"Return sign",HarborArt.Trail(10),Spots[0] - Vector2.up*.44f,1.34f,-11);
             sign.flipX = west;
-            exitArch = Prop(area-3,Spots[3] - Vector2.up*.48f,3.04f);
+            exitArch = SceneArt("Sanctum") ?? Prop(area-3,Spots[3] - Vector2.up*.48f,3.04f);
             Shadow(Spots[3],2.87f,.77f);
             Block(Spots[3].x,Spots[3].y+1.64f,2.22f,1.15f);
             bell = gameObject.AddComponent<AudioSource>();
@@ -41,7 +44,8 @@ namespace Cinderport
             {
                 Vector2 p=Spots[i+1];
                 Shadow(p,1.43f,.44f);
-                seals[i]=HarborArt.Place(transform,"Seal "+(i+1),HarborArt.Trail(area+1),p,1.53f,-12);
+                seals[i]=SceneArt(i==0 ? "First Seal" : "Second Seal") ??
+                    HarborArt.Place(transform,"Seal "+(i+1),HarborArt.Trail(area+1),p,1.53f,-12);
                 halos[i]=Glow(p+Vector2.up*.9f,3.68f,tint);
                 litRings[i]=HarborArt.Place(transform,"Lit seal",BossArt.Ring,p,1.92f,-16);
                 litRings[i].color=Color.Lerp(tint,Color.white,.55f);
@@ -112,7 +116,7 @@ namespace Cinderport
             if (area == 0 || field == HarborPeople.Crossing)
             {
                 var pt = area == 0 ? Mark("Practice Post",-24.4f,-4.72f) : Mark("Practice Post",-.5f,-1.45f);
-                dummy = HarborArt.Place(transform,"Practice post",HarborArt.Trail(11),pt,1.42f,area==0?-6:2);
+                dummy = SceneArt("Practice Post") ?? HarborArt.Place(transform,"Practice post",HarborArt.Trail(11),pt,1.42f,area==0?-6:2);
                 Shadow(pt,1.09f,.36f);
                 if (area == 0) return;
             }
@@ -129,10 +133,21 @@ namespace Cinderport
                 case HarborPeople.Yard: chestIndex=5; at=Mark("Salvage Chest",-7.25f,4.95f); break;
                 default: return;
             }
-            if (HarborGame.Instance.Progress.ChestBroken(chestIndex)) return;
-            treasure = new GameObject("Salvage").AddComponent<SalvageChest>();
-            treasure.transform.SetParent(transform, false);
-            treasure.transform.localPosition = at;
+            if (authored.TryGetValue("Salvage Chest",out var chest))
+                treasure = chest.GetComponent<SalvageChest>();
+            if (HarborGame.Instance.Progress.ChestBroken(chestIndex))
+            {
+                if (chest) chest.gameObject.SetActive(false);
+                treasure = null;
+                return;
+            }
+            if (!treasure)
+            {
+                if (chest) chest.gameObject.SetActive(false);
+                treasure = new GameObject("Salvage").AddComponent<SalvageChest>();
+                treasure.transform.SetParent(transform, false);
+                treasure.transform.position = at;
+            }
             Shadow(at,1.26f,.35f).transform.SetParent(treasure.transform, true);
             treasure.Begin(chestIndex);
         }

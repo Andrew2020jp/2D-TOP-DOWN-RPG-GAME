@@ -6,8 +6,7 @@ namespace Cinderport
     [Serializable]
     internal sealed class HarborSave
     {
-        const string Slot = "Cinderport.save.v1";
-        const string Backup = Slot + ".previous";
+        internal const string Slot = "Cinderport.save.v1";
         public int version;
         public HarborProgress quest;
         public HeroGrowth growth;
@@ -23,17 +22,17 @@ namespace Cinderport
         public string[] defeated;
         public float[] remaining;
 
-        public void Write()
+        public void Write(string slot)
         {
             version = 3;
-            string old = PlayerPrefs.GetString(Slot);
-            if (Decode(old) != null) PlayerPrefs.SetString(Backup, old);
-            PlayerPrefs.SetString(Slot, JsonUtility.ToJson(this));
+            string old = PlayerPrefs.GetString(slot);
+            if (Decode(old) != null) PlayerPrefs.SetString(slot + ".previous", old);
+            PlayerPrefs.SetString(slot, JsonUtility.ToJson(this));
             PlayerPrefs.Save();
         }
 
-        public static HarborSave Read() =>
-            Decode(PlayerPrefs.GetString(Slot)) ?? Decode(PlayerPrefs.GetString(Backup));
+        public static HarborSave Read(string slot) =>
+            Decode(PlayerPrefs.GetString(slot)) ?? Decode(PlayerPrefs.GetString(slot + ".previous"));
 
         static HarborSave Decode(string json)
         {

@@ -28,9 +28,10 @@ namespace Cinderport
         internal HarborSave LastSave { get; private set; }
         internal const string Home = "Scene1";
         const string Menu = "Main Menu";
+        string saveSlot = HarborSave.Slot;
         HarborSave restore;
         HarborUI ui;
-        bool inMenu, busy, returning, landing;
+        bool enteredScene, inMenu, busy, returning, landing;
         Vector2? fieldLanding;
         int ignoreUntil;
         int arrival = -1;
@@ -49,7 +50,6 @@ namespace Cinderport
             DontDestroyOnLoad(gameObject);
             HarborSettings.Load();
             Mana = Growth.MaxMana;
-            LastSave = HarborSave.Read();
             Score = gameObject.AddComponent<HarborScore>();
             ui = gameObject.AddComponent<HarborUI>();
             SceneManager.sceneLoaded += Enter;
@@ -124,8 +124,9 @@ namespace Cinderport
 
         void Start()
         {
-            // A player launched straight from an existing menu may miss sceneLoaded.
-            if (!busy && !inMenu && SceneManager.GetActiveScene().name == Menu)
+            // Play can start in an already open level without a Single sceneLoaded
+            // event. Bind that scene once, just as we do when arriving from the menu.
+            if (!enteredScene)
                 Enter(SceneManager.GetActiveScene(), LoadSceneMode.Single);
         }
 
@@ -138,6 +139,16 @@ namespace Cinderport
         void Enter(Scene scene, LoadSceneMode mode)
         {
             if (mode != LoadSceneMode.Single) return;
+#if UNITY_EDITOR
+            // Testing a level directly should never overwrite a campaign save.
+            if (!enteredScene && scene.name != Menu)
+            {
+                saveSlot = HarborSave.Slot + ".sceneTest";
+                Progress.journey = scene.name == Home;
+            }
+#endif
+            if (!enteredScene || scene.name == Menu) LastSave = HarborSave.Read(saveSlot);
+            enteredScene = true;
             StopAllCoroutines();
             busy = true;
             Time.timeScale = 1;
@@ -148,9 +159,10 @@ namespace Cinderport
             if (inMenu)
             {
                 Cleanup();
-                var menu = GameObject.Find("Canvas");
-                if (menu) menu.SetActive(false);
-                LastSave = HarborSave.Read();
+#if CINDERPORT_DESKTOP_PREVIEW
+                var legacy = GameObject.Find("Canvas");
+                if (legacy && !legacy.GetComponent<HarborTitle>()) legacy.SetActive(false);
+#endif
                 ui.Main();
                 busy = false;
                 return;
@@ -186,7 +198,9 @@ namespace Cinderport
                 busy = false;
                 yield break;
             }
+#if CINDERPORT_DESKTOP_PREVIEW
             SkillCooldownUI.Bootstrap();
+#endif
             if (World) World.Build(zone);
             if (zone >= 0)
             {
@@ -453,7 +467,7 @@ namespace Cinderport
         {
             if (busy || inMenu || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
             LastSave = Capture();
-            LastSave.Write();
+            LastSave.Write(saveSlot);
         }
 
         void Apply(HarborSave data)

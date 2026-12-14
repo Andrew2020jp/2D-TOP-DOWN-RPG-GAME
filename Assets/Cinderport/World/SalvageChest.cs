@@ -7,6 +7,8 @@ namespace Cinderport
     {
         int id;
         SpriteRenderer art;
+        Vector3 closedSize;
+        Sprite closedLid;
         BoxCollider2D footprint, hitArea;
 
         internal bool Opened => HarborGame.Instance.Progress.ChestOpened(id);
@@ -15,10 +17,17 @@ namespace Cinderport
         internal void Begin(int index)
         {
             id = index;
-            footprint = gameObject.AddComponent<BoxCollider2D>();
-            footprint.offset = new Vector2(0, .33f);
-            footprint.size = new Vector2(.94f, .62f);
-            art = HarborArt.Place(transform, "Chest", HarborArt.Trail(8), Vector2.zero, .94f, 2);
+            if (!TryGetComponent(out footprint))
+            {
+                footprint = gameObject.AddComponent<BoxCollider2D>();
+                footprint.offset = new Vector2(0, .33f);
+                footprint.size = new Vector2(.94f, .62f);
+            }
+            var lid = transform.Find("Chest");
+            art = lid ? lid.GetComponent<SpriteRenderer>() : null;
+            if (!art) art = HarborArt.Place(transform, "Chest", HarborArt.Trail(8), Vector2.zero, .94f, 2);
+            closedLid = art.sprite;
+            closedSize = art.transform.localScale;
             // With the hero in front, share their sorting order and sit just
             // behind them, above the original ground tiles.
             art.transform.localPosition = Vector3.forward * .58f;
@@ -35,13 +44,12 @@ namespace Cinderport
 
         void SetLid(bool open)
         {
-            float scale = open ? 1.12f : .94f;
-            art.sprite = HarborArt.Trail(open ? 9 : 8);
-            art.transform.localScale = Vector3.one * scale;
+            art.sprite = open ? HarborArt.Trail(9) : closedLid;
+            art.transform.localScale = closedSize * (open ? 1.12f / .94f : 1);
             // Hits on the raised lid count too. Only the base blocks movement.
             var shape = art.sprite.bounds;
-            hitArea.offset = (Vector2)shape.center * scale;
-            hitArea.size = (Vector2)shape.size * scale;
+            hitArea.offset = Vector2.Scale(shape.center, art.transform.localScale);
+            hitArea.size = Vector2.Scale(shape.size, art.transform.localScale);
         }
 
         void OnTriggerEnter2D(Collider2D other)

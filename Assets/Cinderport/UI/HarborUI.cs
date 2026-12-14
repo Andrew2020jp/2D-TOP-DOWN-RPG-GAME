@@ -21,6 +21,7 @@ namespace Cinderport
 
         internal void Clear()
         {
+            if (titleScreen) titleScreen.gameObject.SetActive(false);
             drill = 0;
             prompt=objective=bossName=hint=toast=null;
             page=Page.None;
@@ -45,7 +46,7 @@ namespace Cinderport
             }
             Time.timeScale=game.InMenu || next==Page.Play || next==Page.Loading ? 1 : 0;
             game.SuppressInput();
-            if(game.InMenu && next!=Page.Story) Backdrop();
+            if(game.InMenu && next!=Page.Story && (next!=Page.Main || !titleScreen)) Backdrop();
             if(next!=Page.Main && next!=Page.Play && next!=Page.Story)
                 Fill(root,Hex(0x060c20,next==Page.Loading?1:.69f),true);
         }
@@ -143,7 +144,7 @@ namespace Cinderport
             {
                 if(world)
                 {
-                    prompt=HudText(0,-207,448,40,18,Cream);
+                    prompt=BottomText(160,448,40,18,Cream);
                     prompt.transform.parent.gameObject.SetActive(false);
                 }
                 objective=HudText(0,315,498,44,17,Cream);
@@ -160,12 +161,20 @@ namespace Cinderport
                 bossMeter.anchoredPosition=new Vector2(-230,-15);
                 hint=HudText(0,242,505,36,17,Cream);
             }
-            toast=HudText(0,-149,620,40,19,Mint);
+            toast=BottomText(208,620,40,19,Mint);
             toast.transform.parent.gameObject.SetActive(false);
             toastEnd=0;
             if(game.Area<0) BuildFieldCompass(); else BuildCompass();
             BuildJourneyHud();
             UpdateHud();
+        }
+
+        TMP_Text BottomText(float y,float w,float h,int size,Color c)
+        {
+            var text=HudText(0,y,w,h,size,c);
+            var plate=(RectTransform)text.transform.parent;
+            plate.anchorMin=plate.anchorMax=new Vector2(.5f,0);
+            return text;
         }
 
         TMP_Text HudText(float x,float y,float w,float h,int size,Color c)

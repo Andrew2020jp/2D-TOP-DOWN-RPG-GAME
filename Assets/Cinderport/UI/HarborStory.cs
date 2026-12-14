@@ -45,29 +45,56 @@ namespace Cinderport
         readonly RectTransform[] sparks = new RectTransform[28];
         int sparkCount;
         bool raining;
+        HarborTitle titleScreen;
+
+        void TitleButton(Button button,Action action,bool primary=false)
+        {
+            // The same scene button is reused when returning from settings.
+            button.onClick.RemoveAllListeners();
+            button.image.color=Color.white;
+            button.GetComponent<Image>().color=primary?Hex(0xf6bd64):Hex(0x546b8b);
+            button.GetComponentInChildren<TMP_Text>().color=primary?Ink:Cream;
+            Register(button,action,primary);
+        }
+
+        void StartStory() => Fresh(()=>Show(Morning,()=>game.StartNew(false,true)));
 
         internal void Main()
         {
+            if (!titleScreen) titleScreen=FindObjectOfType<HarborTitle>();
             Begin(Page.Main);
             Fireflies(false);
+            var save=game.LastSave;
+            string info=save==null ? "A morning in Lantern Wood" :
+                "Lv. "+save.growth.Level+"     /     "+HarborPlaces.Name(save.scene);
+            if (titleScreen)
+            {
+                titleScreen.gameObject.SetActive(true);
+                titleScreen.Refresh(save!=null,info);
+                if (save!=null) TitleButton(titleScreen.resume,()=>game.Continue(),true);
+                TitleButton(titleScreen.story,StartStory,save==null);
+                TitleButton(titleScreen.roam,FreeRoam);
+                TitleButton(titleScreen.settings,()=>Settings(0));
+                TitleButton(titleScreen.quit,Application.Quit);
+                Select(0);
+                return;
+            }
+            // Compatibility for previously built menu scenes.
             var column=Box(root,"Title",-326,0,520,640);
             Panel(column,-192,256,85,2,Gold);
             Panel(column,192,256,85,2,Gold);
             Label(column,"T H E   L A S T   C R O S S I N G",0,256,288,32,15,Cream,TextAnchor.MiddleCenter,true).enableWordWrapping=false;
             Panel(column,0,181,500,80,Color.white,Wordmark());
-            var save=game.LastSave;
             float y=save==null ? 40 : 72;
             if(save!=null)
             {
                 ActionButton(column,"Continue",0,y,324,()=>game.Continue(),true,54);
                 y-=64;
             }
-            ActionButton(column,"New story",0,y,324,()=>Fresh(()=>Show(Morning,()=>game.StartNew(false,true))),save==null,54);
+            ActionButton(column,"New story",0,y,324,StartStory,save==null,54);
             ActionButton(column,"Free roam",0,y-64,324,FreeRoam,false,54);
             ActionButton(column,"Settings",0,y-128,324,()=>Settings(0),false,54);
             ActionButton(column,"Quit",0,y-192,324,Application.Quit,false,54);
-            string info=save==null ? "A morning in Lantern Wood" :
-                "Lv. "+save.growth.Level+"     /     "+HarborPlaces.Name(save.scene);
             Label(column,info,0,y-252,449,35,18,Cream,TextAnchor.MiddleCenter,true);
             Select(0);
         }

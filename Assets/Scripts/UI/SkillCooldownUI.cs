@@ -11,7 +11,7 @@ public class SkillCooldownUI : MonoBehaviour
 {
     private const int Weapons = ActiveInventory.SlotCount;
     private const int Cells = Weapons + 3;
-    private const float Step = 70, Gap = 21;
+    private const float Step = 74, Gap = 20;
     private static readonly Color Ink = new Color32(16, 21, 45, 255);
     private static readonly Color Cream = new Color32(255, 240, 205, 255);
     private static readonly Color Mint = new Color32(121, 229, 207, 255);
@@ -29,13 +29,14 @@ public class SkillCooldownUI : MonoBehaviour
         internal Image backing, icon, cover, outline, keycap, track;
         internal TMP_Text label, timer;
         internal int seconds, cost;
+        internal string key, swap;
     }
 
     private readonly Cell[] cells = new Cell[Cells];
     private RectTransform bar;
     private TMP_Text tooltip;
-    private Image tipPlate, alternate;
-    private TMP_Text swapKey;
+    private Image tipPlate;
+    internal static bool TipShown => instance && instance.tipPlate && instance.tipPlate.gameObject.activeInHierarchy;
     private CanvasGroup group;
     private int selected = -1, tipIndex = -1;
     private float changeTime;
@@ -47,73 +48,92 @@ public class SkillCooldownUI : MonoBehaviour
     public static bool Contains(Vector2 point) => instance && instance.bar && instance.bar.gameObject.activeInHierarchy &&
         RectTransformUtility.RectangleContainsScreenPoint(instance.bar, point);
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    public static void Bootstrap()
+#if CINDERPORT_DESKTOP_PREVIEW
+    // Only the archived player has scenes without the authored Loadout.
+    internal static void Bootstrap()
     {
-        if (instance) return;
-        instance = new GameObject("Equipment and skills").AddComponent<SkillCooldownUI>();
-        DontDestroyOnLoad(instance.gameObject);
+        if (!instance && ActiveInventory.Instance)
+            ActiveInventory.Instance.gameObject.AddComponent<SkillCooldownUI>();
     }
 
-    private void Awake()
+    private void BuildLegacyRow()
     {
-        if (instance && instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-        instance = this;
-        var canvas = new GameObject("Hotbar", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        canvas.transform.SetParent(transform, false);
-        var overlay = canvas.GetComponent<Canvas>();
-        overlay.renderMode = RenderMode.ScreenSpaceOverlay;
-        overlay.sortingOrder = 100;
+        var canvas = GetComponentInParent<Canvas>().rootCanvas;
         var scaler = canvas.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280, 720);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-        bar = Box(canvas.transform, "Loadout", 0, 53, Cells * Step + Gap + 8, 79);
+        bar = Box(canvas.transform, "Loadout", 0, 54, Cells * Step + Gap, 92);
         bar.anchorMin = bar.anchorMax = new Vector2(.5f, 0);
-        group = bar.gameObject.AddComponent<CanvasGroup>();
+        var box = Resources.Load<Sprite>("SkillIcons/slot_box");
+        var outline = Resources.Load<Sprite>("SkillIcons/slot_outline");
+        string[] iconNames = { "SkillIcons/icon_heal", "SkillIcons/icon_lightning", "SkillIcons/icon_shield" };
+        for (int i = 0; i < Cells; i++)
+        {
+            float x = (i - (Cells-1)*.5f)*Step + (i < Weapons ? -Gap : Gap)*.5f;
+            var slot = Box(bar, "Slot " + (i+1), x, 0, 70, 88);
+            Draw(slot, "Tile", 0, 10, 56, 56, Tile, box);
+            Draw(slot, "Icon", 0, 10, 40, 40, Color.white).preserveAspect = true;
+            Draw(slot, "Outline", 0, 10, 64, 64, Mint, outline);
+            var cap = Draw(slot, "Binding", 0, -32, 32, 18, Ink);
+            Text(cap.transform, "", 0, 0, 30, 18, 15);
+        }
+        for (int i = 0; i < iconNames.Length; i++)
+            bar.Find("Slot " + (Weapons+i+1) + "/Icon").GetComponent<Image>().sprite = Resources.Load<Sprite>(iconNames[i]);
+    }
+#endif
+
+    private void Awake()
+    {
+        bar = transform.Find("Loadout") as RectTransform;
+        if ((instance && instance != this) || ActiveInventory.Instance != GetComponent<ActiveInventory>())
+        {
+            if (bar) bar.gameObject.SetActive(false);
+            enabled = false;
+            return;
+        }
+#if CINDERPORT_DESKTOP_PREVIEW
+        if (!bar) BuildLegacyRow();
+#endif
+        if (!bar)
+        {
+            Debug.LogError("Missing Loadout in UICanvas", this);
+            enabled = false;
+            return;
+        }
+        instance = this;
+        bar.gameObject.SetActive(false);
+        if (!bar.TryGetComponent(out group)) group = bar.gameObject.AddComponent<CanvasGroup>();
         group.blocksRaycasts = false;
         sound = gameObject.AddComponent<AudioSource>();
         sound.playOnAwake = false;
         tick = BossArt.Synth("blip");
-        var box = Resources.Load<Sprite>("SkillIcons/slot_box");
-        var outline = Resources.Load<Sprite>("SkillIcons/slot_outline");
-        string[] iconNames = { "SkillIcons/icon_heal", "SkillIcons/icon_lightning", "SkillIcons/icon_shield" };
-        for (int i = 0; i < Cells; i++) cells[i] = MakeCell(i, box, outline);
-        for (int i = 0; i < iconNames.Length; i++)
-            cells[i+Weapons].icon.sprite = Resources.Load<Sprite>(iconNames[i]);
-        alternate = Draw(bar, "Quick swap", 0, -22, 22, 19, Ink);
-        swapKey = Text(alternate.transform, "", 0, 0, 20, 18, 14);
-        swapKey.color = Gold;
-        tipPlate = Draw(bar, "Detail", 0, 60, 390, 30, new Color(.045f,.07f,.16f,.94f));
-        Draw(tipPlate.transform, "Edge", -193, 0, 4, 30, Gold);
+        for (int i = 0; i < Cells; i++) cells[i] = BindCell(i);
+        tipPlate = Draw(bar, "Detail", 0, 64, 390, 28, new Color(.045f,.07f,.16f,.94f));
+        Draw(tipPlate.transform, "Edge", -193, 0, 4, 28, Gold);
         tooltip = Text(tipPlate.transform, "", 0, 0, 369, 25, 16);
         tipPlate.gameObject.SetActive(false);
         bar.gameObject.SetActive(false);
     }
 
-    private Cell MakeCell(int index, Sprite box, Sprite outline)
+    private Cell BindCell(int index)
     {
         var c = new Cell();
-        c.root = Box(bar, "Slot " + (index + 1), 0, 0, 65, 66);
-        c.backing = Draw(c.root, "Tile", 0, 0, 61, 61, Tile, box);
-        c.icon = Draw(c.root, "Icon", 0, 1, 42, 42, Color.white);
-        c.icon.preserveAspect = true;
-        c.cover = Draw(c.root, "Recovery", 0, 0, 61, 61, new Color(.03f,.05f,.14f,.75f), box);
+        c.root = (RectTransform)bar.Find("Slot " + (index + 1));
+        c.backing = c.root.Find("Tile").GetComponent<Image>();
+        c.icon = c.root.Find("Icon").GetComponent<Image>();
+        c.outline = c.root.Find("Outline").GetComponent<Image>();
+        c.keycap = c.root.Find("Binding").GetComponent<Image>();
+        c.label = c.keycap.GetComponentInChildren<TMP_Text>(true);
+        c.cover = Draw(c.root, "Recovery", 0, 10, 56, 56, new Color(.03f,.05f,.14f,.75f), c.backing.sprite);
+        c.cover.transform.SetSiblingIndex(c.outline.transform.GetSiblingIndex());
         c.cover.type = Image.Type.Filled;
         c.cover.fillMethod = Image.FillMethod.Vertical;
         c.cover.fillOrigin = (int)Image.OriginVertical.Bottom;
         c.cover.fillAmount = 0;
-        c.outline = Draw(c.root, "Outline", 0, 0, 69, 69, Mint, outline);
-        c.outline.enabled = false;
-        c.track = Draw(c.root, "Time left", -24, -24, 48, 3, Mint);
+        c.track = Draw(c.root, "Time left", -24, -14, 48, 3, Mint);
         c.track.rectTransform.pivot = new Vector2(0, .5f);
-        c.timer = Text(c.root, "", 0, 0, 38, 32, 22);
-        c.keycap = Draw(c.root, "Binding", -20, 21, 22, 20, Ink);
-        c.label = Text(c.keycap.transform, index < Weapons ? (index+1).ToString() : "", 0, 0, 20, 19, 15);
+        c.timer = Text(c.root, "", 0, 10, 38, 32, 22);
         return c;
     }
 
@@ -121,7 +141,7 @@ public class SkillCooldownUI : MonoBehaviour
     {
         owner = inventory;
         int count = inventory.Count + 3;
-        bar.sizeDelta = new Vector2(count * Step + Gap + 8, 79);
+        if (count != Cells) bar.sizeDelta = new Vector2(count * Step + Gap, 92);
         int position = 0;
         for (int i=0; i<Cells; i++)
         {
@@ -135,7 +155,7 @@ public class SkillCooldownUI : MonoBehaviour
                 cell.cost = inventory.Info(i).Cost;
             }
             float x = (position++ - (count-1)*.5f)*Step + (i < Weapons ? -Gap : Gap)*.5f;
-            cell.root.anchoredPosition = new Vector2(x, 0);
+            if (count != Cells) cell.root.anchoredPosition = new Vector2(x, 0);
         }
         selected = tipIndex = -1;
     }
@@ -149,7 +169,7 @@ public class SkillCooldownUI : MonoBehaviour
         bool show = player && inventory && active && PlayerHealth.Instance && !PlayerHealth.Instance.isDead &&
             game && !game.Busy && !game.InMenu && Time.timeScale > 0;
         if (bar.gameObject.activeSelf != show) bar.gameObject.SetActive(show);
-        if (!show) { tipIndex = -1; return; }
+        if (!show) { tipIndex = -1; changeTime = -10f; return; }
         if (owner != inventory) Layout(inventory);
         int hover = -1;
         if (!HarborGame.Blocked && !HarborSettings.UsingPad && PointerOverBar)
@@ -179,16 +199,7 @@ public class SkillCooldownUI : MonoBehaviour
         }
         int previous = inventory.PreviousSlot;
         bool canSwap = previous != selected && inventory.Info(previous);
-        alternate.gameObject.SetActive(canSwap);
-        if (canSwap)
-        {
-            string shortcut = HarborSettings.UsingPad ? "RS" : HarborSettings.KeyName(9);
-            float width = Mathf.Clamp(shortcut.Length*8 + 8, 22, 60);
-            alternate.rectTransform.sizeDelta = new Vector2(width, 19);
-            swapKey.rectTransform.sizeDelta = new Vector2(width-3, 18);
-            alternate.rectTransform.anchoredPosition = cells[previous].root.anchoredPosition + new Vector2(31-width/2,-22);
-            if (swapKey.text != shortcut) swapKey.text = shortcut;
-        }
+        string swap = canSwap ? (HarborSettings.UsingPad ? "RS" : HarborSettings.KeyName(9)) : null;
         float since = Time.time - changeTime;
         int gold = EconomyManager.Instance ? EconomyManager.Instance.CurrentGold : 0;
         for (int i=0; i<Weapons; i++)
@@ -196,7 +207,7 @@ public class SkillCooldownUI : MonoBehaviour
             var info = inventory.Info(i);
             if (!info) continue;
             float remaining = active.Remaining(info, out float duration);
-            SetLabel(cells[i], HarborSettings.UsingPad ? PadHint(i) : Numbers[i]);
+            SetLabel(cells[i], HarborSettings.UsingPad ? PadHint(i) : Numbers[i], i == previous ? swap : null);
             DrawState(i, i == selected, hover == i, gold < cells[i].cost,
                 duration > 0 ? remaining / duration : 0, remaining, since);
         }
@@ -224,14 +235,15 @@ public class SkillCooldownUI : MonoBehaviour
         group.alpha = Mathf.MoveTowards(group.alpha, obstructing && hover < 0 ? .35f : 1, Time.deltaTime * 5);
     }
 
-    private static void SetLabel(Cell cell, string key)
+    private static void SetLabel(Cell cell, string key, string swap = null)
     {
-        if (cell.label.text == key) return;
-        cell.label.text = key;
-        float width = Mathf.Clamp(key.Length*8 + 9, 22, 65);
-        cell.keycap.rectTransform.sizeDelta = new Vector2(width, 20);
-        cell.keycap.rectTransform.anchoredPosition = new Vector2(-31 + width/2, 21);
-        cell.label.rectTransform.sizeDelta = new Vector2(width-3, 19);
+        if (cell.key == key && cell.swap == swap) return;
+        cell.key = key;
+        cell.swap = swap;
+        cell.label.text = swap == null ? key : key + " / " + swap;
+        float width = Mathf.Clamp(cell.label.text.Length*8 + 10, 32, 68);
+        cell.keycap.rectTransform.sizeDelta = new Vector2(width, 18);
+        cell.label.rectTransform.sizeDelta = new Vector2(width-2, 18);
     }
 
     private void DrawState(int index, bool equipped, bool hover, bool empty, float fraction, float remaining, float since)
@@ -243,9 +255,9 @@ public class SkillCooldownUI : MonoBehaviour
         cell.icon.color = empty ? Quiet : index == Weapons+2 ? new Color(.54f,.91f,1f) : Color.white;
         cell.keycap.color = equipped ? Mint : hover ? Gold : Ink;
         cell.label.color = equipped || hover ? Ink : Cream;
-        float size = equipped ? 1.06f : 1;
+        float size = equipped ? 1.04f : 1;
         if (equipped && index < Weapons && since < .19f) size += .08f * Mathf.Sin(since * 16.53f);
-        cell.root.localScale = Vector3.one * size;
+        cell.icon.rectTransform.localScale = Vector3.one * size;
         cell.cover.fillAmount = fraction;
         cell.track.enabled = fraction > 0;
         if (fraction > 0) cell.track.rectTransform.sizeDelta = new Vector2(48 * (1 - fraction), 3);
@@ -253,6 +265,7 @@ public class SkillCooldownUI : MonoBehaviour
         if (cell.seconds != seconds)
         {
             cell.seconds = seconds;
+            cell.icon.enabled = seconds == 0;
             cell.timer.text = seconds > 0 ? seconds.ToString() : "";
         }
     }

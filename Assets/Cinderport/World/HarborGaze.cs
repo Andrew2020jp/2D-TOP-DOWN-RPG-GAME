@@ -69,6 +69,10 @@ namespace Cinderport
                 case 47: r=new Rect(1246,887,30,18); break; // Anya
                 default: bounds=default; return false;
             }
+            // The editor uses single-sprite crops. Eye locations are measured
+            // on the original sheet, so use its rect for the coordinate conversion.
+            if (sprite.name.StartsWith("Resident_") || sprite.name.StartsWith("Citizen_"))
+                sprite=id<0 ? HarborArt.Citizen(-1-id) : HarborArt.Resident(id);
             bounds=new Rect(r.x-sprite.rect.x,sprite.texture.height-r.yMax-sprite.rect.y,r.width,r.height);
             return true;
         }

@@ -8,6 +8,7 @@ namespace Cinderport
     {
         readonly Transform[] feet = new Transform[HarborProgress.FolkCount];
         readonly SpriteRenderer[] folk = new SpriteRenderer[HarborProgress.FolkCount];
+        readonly Vector3[] naturalSize = new Vector3[HarborProgress.FolkCount];
         readonly Dictionary<string,Vector2> exits = new Dictionary<string,Vector2>();
         public readonly List<int> Locals = new List<int>();
         public bool HasFerry { get; private set; }
@@ -38,7 +39,7 @@ namespace Cinderport
                 case HarborGame.Home:
                     Spots[Ferry] = Mark("Ferry", -2.15f, -2.26f);
                     boatBase = Mark("Ferry Boat", -9.36f, -.83f);
-                    boat = Prop(2,boatBase,1.54f,2);
+                    boat = SceneArt("Ferry Boat") ?? Prop(2,boatBase,1.54f,2);
                     break;
                 case HarborPeople.Crossing: Spots[Ferry] = Mark("Ferry", 8.55f, 5.14f); break;
                 case HarborPeople.Ruins: Spots[Ferry] = Mark("Ferry", 6.03f, -.85f); break;
@@ -46,7 +47,7 @@ namespace Cinderport
                 default: return;
             }
             HasFerry = true;
-            var sign=HarborArt.Place(transform,"Ferry sign",HarborPaving.FerrySign(),Spots[Ferry]-Vector2.up*.43f,1,0);
+            var sign=SceneArt("Ferry") ?? HarborArt.Place(transform,"Ferry sign",HarborPaving.FerrySign(),Spots[Ferry]-Vector2.up*.43f,1,0);
             // Draw above the original road tiles but behind the hero.
             sign.transform.localPosition+=Vector3.forward*.58f;
             Glow(Spots[Ferry],2.15f,new Color(.25f,.9f,.97f,.47f)).sortingOrder = -1;
@@ -63,21 +64,28 @@ namespace Cinderport
 
         void AddLocals()
         {
+#if CINDERPORT_DESKTOP_PREVIEW
             string scene = area < 0 ? field : Names[area];
+#endif
             for (int i=0;i<HarborPeople.All.Length;i++)
             {
+#if CINDERPORT_DESKTOP_PREVIEW
+                // The archived player predates the authored NPCs hierarchy.
                 var resident = HarborPeople.All[i];
-                if (resident.scene != scene && !(i == 7 && scene == "Scene Maze 2")) continue;
+                if (!residents && (resident.scene == scene || (i == 7 && scene == "Scene Maze 2")))
+                    folk[i] = HarborArt.Place(transform,resident.name,HarborArt.Resident(i),resident.point,1,area < 0 ? 2 : -5);
+#endif
+                if (!folk[i]) continue;
                 // Keep narrow passageways open. Only the original four townsfolk
                 // have solid bodies. Talk range is measured from each sprite's feet.
-                Vector2 p = Mark(resident.name,resident.point.x,resident.point.y);
+                Vector2 p = LocalPoint(i);
                 Locals.Add(i);
                 if(area==0) nativePoints[i]=p;
                 var shadow = HarborArt.Place(transform,"Footprint",BossArt.Ellipse,p,1,area < 0 ? 0 : -25);
                 feet[i] = shadow.transform;
                 shadow.color = new Color(.07f,.04f,.16f,.52f);
                 shadow.transform.localScale = new Vector3(.88f,.25f,1);
-                folk[i] = HarborArt.Place(transform,resident.name,HarborArt.Resident(i),p,1,area < 0 ? 2 : -5);
+                naturalSize[i] = folk[i].transform.localScale;
                 HarborGaze.Wear(folk[i],i);
             }
             BuildLights();
@@ -104,7 +112,8 @@ namespace Cinderport
                 if (area < 0) folk[id].sortingOrder = player.position.y < p.y + .38f ? -1 : 2;
                 float breath = .017f*Mathf.Sin(2.5f*Time.time+id);
                 // A fixed width keeps the two pupils from blending on small displays.
-                folk[id].transform.localScale = new Vector3(1,1+breath,1);
+                var size=naturalSize[id];
+                folk[id].transform.localScale = new Vector3(size.x,size.y*(1+breath),size.z);
             }
             if (treasure)
             {

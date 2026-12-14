@@ -51,7 +51,7 @@ public class PlayerController : Singleton<PlayerController>
         myAnimator = GetComponent<Animator>();
         mySpriteRender = GetComponent<SpriteRenderer>();
         knockback = GetComponent<Knockback>();
-        // Roll, guard and counter. Added at runtime so the serialized layout stays unchanged.
+        // Older scenes can still supply a player without the new components.
         defense = GetComponent<Cinderport.HeroDefense>();
         if (!defense) defense = gameObject.AddComponent<Cinderport.HeroDefense>();
         if (!GetComponent<Cinderport.TravelerSkin>()) gameObject.AddComponent<Cinderport.TravelerSkin>();

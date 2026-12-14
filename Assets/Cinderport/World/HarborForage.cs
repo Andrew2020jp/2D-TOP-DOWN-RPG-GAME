@@ -76,6 +76,7 @@ namespace Cinderport
             internal int id, kind, phase; // phase 0 idle, 1 growing back, 2 being picked
             internal Vector2 at;
             internal SpriteRenderer body, glow, shade;
+            internal Vector3 size;
             internal bool shown;
             internal float clock, glowLevel;
         }
@@ -111,8 +112,9 @@ namespace Cinderport
                 plot.shade.transform.localScale = new Vector3(.82f, .24f, 1);
                 plot.glow = HarborArt.Place(transform, "Supply glow", BossArt.SoftDisc, at + Vector2.up * .08f, 1, fieldMap ? 1 : -9);
                 plot.glow.transform.localScale = new Vector3(1.7f, .8f, 1);
-                plot.body = HarborArt.Place(transform, SupplyNames[patch.kind], HarborArt.Supply(patch.kind), at,
+                plot.body = SceneArt("Supply " + i) ?? HarborArt.Place(transform, SupplyNames[patch.kind], HarborArt.Supply(patch.kind), at,
                     BodyScale[patch.kind], fieldMap ? 2 : -5);
+                plot.size = plot.body.transform.localScale;
                 plot.shown = bag != null && bag.Ready(i);
                 Show(plot, plot.shown);
                 plots.Add(plot);
@@ -127,7 +129,7 @@ namespace Cinderport
         void Show(Plot plot, bool visible)
         {
             plot.body.enabled = plot.glow.enabled = visible;
-            plot.body.transform.localScale = Vector3.one * BodyScale[plot.kind];
+            plot.body.transform.localScale = plot.size;
             plot.body.transform.localRotation = Quaternion.identity;
             plot.body.color = Color.white;
             plot.shade.color = new Color(.07f, .04f, .16f, visible ? .45f : .16f);
@@ -179,12 +181,11 @@ namespace Cinderport
         {
             if (!plot.shown) return;
             var t = plot.body.transform;
-            float baseScale = BodyScale[plot.kind];
             plot.clock += dt;
             if (plot.phase == 2)
             {
                 float k = Mathf.Clamp01(plot.clock / PluckTime);
-                t.localScale = new Vector3(baseScale * (1 + .3f * k), baseScale * (1 - .75f * k), 1);
+                t.localScale = new Vector3(plot.size.x * (1 + .3f * k), plot.size.y * (1 - .75f * k), 1);
                 var c = Color.white; c.a = 1 - k;
                 plot.body.color = c;
                 var g = SupplyTint[plot.kind]; g.a = .5f * (1 - k);
@@ -207,7 +208,7 @@ namespace Cinderport
             float h = plot.glowLevel;
             float pulse = .5f + .5f * Mathf.Sin(now * 4.2f + plot.id);
             float bob = 1 + .045f * h * pulse;
-            t.localScale = new Vector3(baseScale * grow, baseScale * grow * bob, 1);
+            t.localScale = new Vector3(plot.size.x * grow, plot.size.y * grow * bob, 1);
             // Herbs and saplings lean in the wind. Ore stays put and glints instead.
             float sway = plot.kind == 2 ? 0 : (plot.kind == 1 ? 3.2f : 1.4f) * Mathf.Sin(now * 1.7f + plot.id * 1.3f);
             t.localRotation = Quaternion.Euler(0, 0, sway);
