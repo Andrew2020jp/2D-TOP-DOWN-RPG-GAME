@@ -37,6 +37,8 @@ namespace Cinderport
         }
 
 #if UNITY_EDITOR
+        public static Vector2 RoomArrival(int id) => new Vector2(id==7 ? 1.25f : 0,id==ArchiveRoom ? -2.35f : -2.04f);
+
         public ExplorationStage AuthorRoom(int id)
         {
             var map=gameObject.AddComponent<ExplorationStage>();
@@ -55,7 +57,7 @@ namespace Cinderport
             var sign=Place("Exit sign",HarborPaving.FerrySign(),new Vector2(1.05f,-4.87f),.72f,-7);
             sign.color=new Color(1,.87f,.62f);
             sign.transform.SetParent(map.exit,true);
-            map.arrival=Place("Arrival",HarborArt.Trail(10),Vector2.down*(id<4?2.04f:id==4?2.35f:3.05f),.62f,0).transform;
+            map.arrival=Place("Arrival",HarborArt.Trail(10),RoomArrival(id),.62f,0).transform;
             map.markers=new SpriteRenderer[Vaults.Length];
             for(int i=0;i<Vaults.Length;i++)
             {

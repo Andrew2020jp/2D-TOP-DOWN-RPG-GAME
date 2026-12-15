@@ -705,6 +705,7 @@ class Checks
                 pending.Enqueue((x,y));
             }
             var sites=Frontier.Sites[zone];
+            Assert(!map.FishingBank(-map.halfX-1,0,out _) && !map.FishingBank(0,map.halfY+1,out _));
             Visit(sites[0].x+map.halfX,sites[0].y+map.halfY);
             while(pending.Count!=0)
             {
@@ -721,24 +722,39 @@ class Checks
                 {
                     Assert(map.FishingBank(site,out int side) && Math.Abs(side)==1);
                     Assert(map.terrain[x+side,y]==Frontier.Ground.Water);
+                    Assert(map.FishingBank(site.x,site.y,out int bank) && side==bank);
+                    Assert(!map.FishingBank(site.x+side,site.y,out _));
                 }
                 else Assert(!map.FishingBank(site,out _));
             }
         }
         var p=new HarborProgress();
+        bool Goal(int zone,int index)=>Frontier.IsObjective(p,zone,Frontier.Sites[zone][index]);
         Assert(p.ValidFrontier && !p.AdvanceWild(1,0) && !p.WinWild(2));
+        Assert(Goal(0,4) && Goal(0,6) && !Goal(0,2));
         Assert(p.HarvestWild(0)==1 && p.chartPieces==1 && p.HarvestWild(0)==0);
+        Assert(!Goal(0,4) && !Goal(1,2) && Goal(1,5));
         Assert(p.HarvestWild(7)==3 && p.chartPieces==3 && p.ValidFrontier);
+        Assert(Goal(0,2) && Goal(1,0) && !Goal(0,6));
         p.AdvanceHours(1);
         Assert(p.CanHarvestWild(0) && p.CanHarvestWild(7));
         for(int q=0;q<2;q++)
         {
+            Assert(Goal(2,q+1));
             Assert(p.WinWild(q) && !p.WinWild(q) && p.AdvanceWild(q,0));
+            Assert(!Goal(2,q+1) && Goal(q,q==0?3:1));
             Assert(!p.AdvanceWild(q,1) && !p.AdvanceWild(q,5));
-            foreach(int station in Frontier.Order[q]) Assert(p.AdvanceWild(q,station) && p.ValidFrontier);
-            Assert(!p.AdvanceWild(q,4) && p.WinWild(q+2) && p.AdvanceWild(q,4));
+            foreach(int station in Frontier.Order[q])
+            {
+                for(int i=1;i<=3;i++) Assert(Goal(q+3,i)==(i==station));
+                Assert(p.AdvanceWild(q,station) && p.ValidFrontier);
+            }
+            Assert(Goal(q+3,5) && !Goal(q+3,4) && !p.AdvanceWild(q,4) && p.WinWild(q+2));
+            Assert(!Goal(q+3,5) && Goal(q+3,4) && p.AdvanceWild(q,4));
+            Assert(Goal(q+3,0) && Goal(2,q+1));
             Assert(p.AdvanceWild(q,5) && !p.AdvanceWild(q,5) && p.ValidFrontier);
         }
+        Assert(!Goal(2,1) && !Goal(2,2) && !Goal(0,2) && !Goal(1,0));
         Assert(p.HarvestWild(0)==2 && p.wildElites==15 && p.ValidFrontier);
         Assert(!new HarborProgress{shoalQuest=6}.ValidFrontier);
         Assert(!new HarborProgress{chartPieces=3,ridgeQuest=5}.ValidFrontier);

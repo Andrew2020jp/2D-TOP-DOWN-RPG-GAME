@@ -56,7 +56,7 @@
 
 ## 芦湾海岸和隐藏村庄
 
-在港城 Chart Library 室内左下角查看旧海图，按 F、Xbox A 或 PS × 前往 Reedwater Coast。东边的路通向 Copperpine Ridge。按 M、Xbox View 或 PS Share 查看本地地图，白圈表示当前位置。在 Stories → Adventures → Reedwater trails 可查委托和鱼篓。
+在港城 Chart Library 室内左下角查看旧海图，按 F、Xbox A 或 PS × 前往 Reedwater Coast。东边的路通向 Copperpine Ridge。按 M、Xbox View 或 PS Share 查看本地地图，白圈表示当前位置，金底编号与右侧高亮条目指向下一步目标。钓点和矿脉采集后会变灰，恢复后可再次采集。在 Stories → Adventures → Reedwater trails 可查委托和鱼篓。
 
 - 沿河找岸边的鱼篓和水上的红白浮漂。白线进入绿色区域时，按交互键（默认 F）、Enter、Xbox A 或 PS × 收线。失手后等浮漂下一次经过就能再试。钓到鱼后浮漂会消失，等它重新出现就能再钓。雨天鱼获更多。
 - 矿点用方向键或十字键选择发光的裂缝，确认两次。矿石可用于锻造。

@@ -66,9 +66,12 @@ namespace Cinderport
 
         void MarkPool(Frontier.Site site, SpriteRenderer gear, SpriteRenderer glow)
         {
-            if(!Wild.FishingBank(site,out int side)) return;
+            // The stage is translated when loaded. Keep both effects in its local space.
+            Vector2 bank=wildRoot.transform.InverseTransformPoint(gear.transform.parent.position);
+            int x=Mathf.RoundToInt(bank.x*.5f), y=Mathf.RoundToInt(bank.y*.5f);
+            if(!Wild.FishingBank(x,y,out int side)) return;
             gear.flipX=side<0;
-            var at=(Vector2)gear.transform.position+new Vector2(2*side,.32f);
+            var at=new Vector2(2*(x+side),bank.y);
             var ring=WildPlace("Pool ripple",WharfDetails.Ripple,at,1,-8);
             var bobber=WildPlace("Silverfin float",WharfDetails.Bobber,at,1,-7);
             fishingPools.Add(new FishingPool{id=site.id,at=at,bobber=bobber,ripple=ring,glow=glow});
@@ -84,7 +87,7 @@ namespace Cinderport
                 float t=Time.time+pool.id*1.74f;
                 float phase=Mathf.Repeat(t*.51f,1);
                 float dip=Mathf.Max(0,1-Mathf.Abs(phase-.08f)*10);
-                pool.bobber.transform.position=pool.at+Vector2.up*(Mathf.Sin(t*3)*.042f-.14f*dip);
+                pool.bobber.transform.localPosition=pool.at+Vector2.up*(Mathf.Sin(t*3)*.042f-.14f*dip);
                 pool.ripple.transform.localScale=Vector3.one*(.42f+phase*1.25f);
                 pool.ripple.color=new Color(1,1,1,Mathf.Sin(phase*Mathf.PI)*.93f);
             }

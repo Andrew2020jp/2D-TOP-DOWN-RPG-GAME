@@ -71,6 +71,28 @@ namespace Cinderport
         }
         public static readonly string[] Names={"Reedwater Coast","Copperpine Ridge","Hushwick","The Drowned Choir","Cinder Aqueduct"};
         public static readonly int[][] Order={new[]{2,1,3},new[]{3,2,1}};
+
+        public static bool IsObjective(HarborProgress p,int zone,Site site)
+        {
+            if(zone<2)
+            {
+                if(p.chartPieces!=3)
+                    return (site.kind==Kind.Fish && (p.chartPieces&1)==0 ||
+                            site.kind==Kind.Ore && (p.chartPieces&2)==0) && p.CanHarvestWild(site.id);
+                int step=p.WildStep(zone);
+                if(step>=1 && step<=4) return site.kind==Kind.Gate;
+                if(step==6 && p.WildStep(1-zone)==6) return false;
+                if(zone==1 || step==6 && p.ridgeQuest>=1 && p.ridgeQuest<=4) return site.kind==Kind.Route;
+                return site.kind==Kind.Secret;
+            }
+            if(zone==2)
+                return site.kind==Kind.Elder && (p.WildStep(site.id)==0 || p.WildStep(site.id)==5);
+            int q=zone-3, stage=p.WildStep(q);
+            if(stage>=1 && stage<=3) return site.kind==Kind.Switch && site.id==Order[q][stage-1];
+            if(stage==4) return site.kind==(p.WildDefeated(q+2)?Kind.Cache:Kind.Elite);
+            return site.kind==Kind.Route;
+        }
+
         public static readonly Site[][] Sites={
             new[]{
                 new Site(0,-15,Kind.Port,"Return to port"),
@@ -130,8 +152,14 @@ namespace Cinderport
         public bool FishingBank(Site site,out int side)
         {
             side=0;
-            int x=site.x+halfX, y=site.y+halfY;
-            if(site.kind!=Kind.Fish || (uint)x>=Width || (uint)y>=Height) return false;
+            return site.kind==Kind.Fish && FishingBank(site.x,site.y,out side);
+        }
+
+        public bool FishingBank(int tileX,int tileY,out int side)
+        {
+            side=0;
+            int x=tileX+halfX, y=tileY+halfY;
+            if((uint)x>=Width || (uint)y>=Height || !Open(terrain[x,y])) return false;
             if(x>0 && terrain[x-1,y]==Ground.Water) side=-1;
             else if(x+1<Width && terrain[x+1,y]==Ground.Water) side=1;
             return side!=0;

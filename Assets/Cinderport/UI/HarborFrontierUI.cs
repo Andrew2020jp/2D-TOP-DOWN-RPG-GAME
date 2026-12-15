@@ -49,6 +49,24 @@ namespace Cinderport
             Select(0);
         }
 
+        static string TrailHint(HarborProgress p,int zone)
+        {
+            if(zone>=3) return p.WildStep(zone-3)==5 ? "Take the south exit. "+WildHint(p,zone-3) : WildHint(p,zone-3);
+            if(zone==2)
+            {
+                for(int q=0;q<2;q++) if(p.WildStep(q)==5) return WildHint(p,q);
+                if(p.shoalQuest==0 || p.ridgeQuest==0) return "Meet the villagers by their cottages. Finch trades for Silverfin.";
+                return "The south path leads back to Reedwater Coast.";
+            }
+            if(p.chartPieces!=3) return ArchHint(p);
+            int step=p.WildStep(zone);
+            if(step>=1 && step<=4) return "Enter "+Frontier.Names[zone+3]+". "+WildHint(p,zone);
+            if(step==6 && p.WildStep(1-zone)==6) return "Both trails complete. Trade your Silverfin with Finch in Hushwick.";
+            if(zone==1) return "Take the west path to Reedwater Coast.";
+            if(step==6 && p.ridgeQuest>=1 && p.ridgeQuest<=4) return "Take the east path to Copperpine Ridge.";
+            return "Follow the northwest moss arch to Hushwick.";
+        }
+
         void FrontierChart(Action close)
         {
             Begin(Page.Map,close);
@@ -62,25 +80,32 @@ namespace Cinderport
             float unit=Mathf.Min(620f/map.Width,421f/map.Height);
             var chart=Panel(f,-188,14,map.Width*unit,map.Height*unit,Color.white,w.WildMap).transform;
             var sites=Frontier.Sites[zone];
+            var you=unit*w.WildOffset;
+            bool nearSite=false;
             for(int i=0;i<sites.Length;i++)
             {
                 var s=sites[i];
                 if(s.kind==Kind.Patrol) continue;
                 bool spent=s.kind==Kind.Elite && p.WildDefeated(s.id) ||
-                    (s.kind==Kind.Fish || s.kind==Kind.Ore) && !p.CanHarvestWild(s.id);
+                    (s.kind==Kind.Fish || s.kind==Kind.Ore) && !p.CanHarvestWild(s.id) ||
+                    s.kind==Kind.Cache && p.WildStep(zone-3)>=5;
+                bool target=Frontier.IsObjective(p,zone,s);
                 var tint=spent?Grey:s.kind==Kind.Elite?Hex(0xff9470):s.kind==Kind.Fish?Mint:Gold;
                 string n=(i+1).ToString();
                 var point=(w.WildPoint(i)-HarborWorld.RoomCentre(w.RoomIndex))*.5f;
-                var mark=Panel(chart,point.x*unit,point.y*unit,24,24,Ink).transform;
-                Label(mark,n,0,0,24,24,16,tint,TextAnchor.MiddleCenter,true);
-                Label(f,n+"    "+s.name,330,188-i*38,320,36,20,tint,TextAnchor.MiddleLeft,true);
+                var pos=point*unit;
+                nearSite|=Vector2.Distance(pos,you)<18;
+                var mark=Panel(chart,pos.x,pos.y,24,24,Ink).transform;
+                if(target) Panel(mark,0,0,20,20,Gold);
+                Label(mark,n,0,0,24,24,16,target?Ink:tint,TextAnchor.MiddleCenter,true);
+                float y=188-i*38;
+                if(target) Panel(f,320,y,334,34,Gold);
+                Label(f,n+"    "+s.name,330,y,320,36,20,target?Ink:tint,TextAnchor.MiddleLeft,true);
             }
-            var you=unit*w.WildOffset;
-            Panel(chart,you.x,you.y,14,14,Color.white,BossArt.Ring);
-            Label(f,"White circle   /   You",316,-192,328,35,16,Cream);
-            string hint=zone>=3?WildHint(p,zone-3):zone==2?"Visit Nell and Orrin by the cottages. Finch trades for Silverfin." :
-                p.chartPieces==3 && p.WildStep(zone)>0 && p.WildStep(zone)<6 ? WildHint(p,zone) : ArchHint(p);
-            Label(f,hint,-132,-253,739,65,19,Cream,TextAnchor.MiddleLeft);
+            float diameter=nearSite?38:18;
+            Panel(chart,you.x,you.y,diameter,diameter,Color.white,BossArt.Ring);
+            Label(f,"White ring   /   You       Gold   /   Goal",316,-192,355,35,16,Cream);
+            Label(f,TrailHint(p,zone),-132,-253,739,65,19,Cream,TextAnchor.MiddleLeft);
             ActionButton(f,"Back",365,-251,245,close);
             Select(0);
         }

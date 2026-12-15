@@ -147,7 +147,10 @@ namespace Cinderport
             if(HarborPlaces.IsBoss(game.SceneName))
                 Item(11,game.SceneName==HarborPlaces.CrystalKeep?"Retreat to bridge":"Retreat from fight",game.LeaveInlandArena);
             else if(canReturn) Item(11,game.Area>0?"Retreat to Cinderport":"Return to Cinderport",()=>game.Sail(HarborWorld.Names[0]));
-            else if(game.Area==0 && game.World.Inside) Item(11,game.World.InFrontier?"Return to port":"Step outside",()=>{game.World.Outside(); Play();});
+            else if(game.Area==0 && game.World.Inside) Item(11,game.World.InFrontier?"Return to port":"Step outside",()=>{
+                game.World.Outside();
+                if(!game.World.ChangingStage) Play();
+            });
             else if(game.Area==0) Item(11,"Board ferry",()=>Sailing(Pause));
             else Item(11,"Guest book",()=>Guests(Pause,0));
             if(game.World && !game.InArena)

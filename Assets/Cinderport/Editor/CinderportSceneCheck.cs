@@ -113,8 +113,35 @@ namespace Cinderport
                 Require(map.id==i && map.HasLayout() && !Find<Camera>().Any(),"map layout, arrival or camera");
                 if(i<ExplorationStage.Camp)
                 {
-                    Require(Find<BoxCollider2D>().Length>=4,"missing map collisions");
+                    var walls=Find<BoxCollider2D>().Where(b=>b.enabled && !b.isTrigger).ToArray();
+                    Require(walls.Length>=4,"missing map collisions");
                     Require(Find<SpriteRenderer>().All(r=>r.sprite && r.sharedMaterial),"missing scenery");
+                    var body=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Management/Player.prefab")
+                        .GetComponent<CapsuleCollider2D>();
+                    Vector2 scale=body.transform.localScale;
+                    Physics2D.SyncTransforms();
+                    void CheckArrival(Transform spawn,Transform door,float reach)
+                    {
+                        Vector2 at=spawn.position;
+                        Require(Vector2.Distance(at,door.position)>reach,"arrival triggers "+door.name);
+                        var bounds=new Bounds(at+Vector2.Scale(body.offset,scale),Vector2.Scale(body.size,scale));
+                        foreach(var wall in walls)
+                            Require(!wall.bounds.Intersects(bounds),"arrival at "+door.name+" blocked by "+wall.name);
+                    }
+                    if(i<ExplorationStage.FrontierStart) CheckArrival(map.arrival,map.exit,1.92f);
+                    else
+                    {
+                        int zone=i-ExplorationStage.FrontierStart;
+                        var grid=new Frontier(zone);
+                        for(int j=0;j<map.sites.Length;j++)
+                        {
+                            if(map.approaches[j]) CheckArrival(map.approaches[j],map.sites[j],1.95f);
+                            var site=Frontier.Sites[zone][j];
+                            if(site.kind!=Frontier.Kind.Fish) continue;
+                            var tile=Vector2Int.RoundToInt(map.Point(j)*.5f);
+                            Require(grid.FishingBank(tile.x,tile.y,out _),site.name+" needs a bank beside water");
+                        }
+                    }
                 }
                 return;
             }

@@ -114,7 +114,16 @@ namespace Cinderport
                 if(d<best){best=d;nearest=WildDoor+1+i;}
             }
         }
-        internal string FrontierLabel(int id)=>id==WildDoor?"Follow the Reedwater chart":Frontier.Sites[Wild.zone][id-WildDoor-1].name;
+        internal string FrontierLabel(int id)
+        {
+            if(id==WildDoor) return "Follow the Reedwater chart";
+            var site=Frontier.Sites[Wild.zone][id-WildDoor-1];
+            var p=HarborGame.Instance.Progress;
+            if((site.kind==Kind.Fish || site.kind==Kind.Ore) && !p.CanHarvestWild(site.id))
+                return site.name+"   /   Recovering";
+            if(site.kind==Kind.Cache && p.WildStep(Wild.zone-3)>=5) return site.name+"   /   Opened";
+            return site.name;
+        }
         internal void FrontierAction(int id)
         {
             if(Nearby!=id) return;
