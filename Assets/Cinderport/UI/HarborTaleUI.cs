@@ -208,17 +208,17 @@ namespace Cinderport
             Select(0);
         }
 
-        internal void WaitForMoon()
+        internal void WaitForMoon(Action enter)
         {
             var p=game.Progress;
             int minutes=(3*1440+20*60-p.TotalMinutes%(4*1440)+4*1440)%(4*1440);
             Begin(Page.People,Play);
             var f=Frame(root,0,0,722,344);
             Label(f,"The moon stair",0,107,598,49,30,Gold);
-            Label(f,"Every fourth night, moonlight fills the missing steps.\nWait here for the full moon? Time will pass across the harbor.",0,22,632,91,21,Cream);
+            Label(f,"Moonlight fills the steps every fourth night.\nWait "+((minutes+59)/60)+" h and enter Moonvault? Time will pass across the harbor.",0,22,632,91,21,Cream);
             ActionButton(f,"Leave",-150,-97,264,Play);
-            ActionButton(f,"Wait   /   "+((minutes+59)/60)+" h",150,-97,264,()=>{
-                p.AdvanceMinutes(minutes); game.Save(); Play(); Notify("The stairs are lit. "+HarborSettings.UseHint+"   Enter Moonvault");
+            ActionButton(f,"Wait and enter",150,-97,264,()=>{
+                p.AdvanceMinutes(minutes); game.Save(); enter();
             },true);
             Select(1);
         }

@@ -21,7 +21,8 @@ namespace Cinderport
         static Vector2 LastLetter => RoomCentre(7)+new Vector2(0,-2);
         readonly SpriteRenderer[] caches=new SpriteRenderer[HarborProgress.CacheCount];
         readonly SpriteRenderer[] guardianSeals=new SpriteRenderer[2];
-        SpriteRenderer evidence, miner, finalPage;
+        SpriteRenderer evidence, miner, finalPage, moonStair;
+        bool moonLit;
         HarborTales.Beat shownBeat;
         WayfarerEnemy sentinel;
         internal WayfarerEnemy RoomBoss => FightingGuardian && sentinel.ChapterBoss ? sentinel : null;
@@ -33,8 +34,9 @@ namespace Cinderport
             for(int i=0;i<Thresholds.Length;i++)
             {
                 var at=Thresholds[i];
-                HarborArt.Place(transform,RoomNames[i+5],i==0 ? HarborArt.Supply(2) :
-                    i==1 ? WharfDetails.Launch : i==2 ? HarborArt.Trail(10) : HarborArt.Market(9),at,1.28f,-6);
+                var marker=HarborArt.Place(transform,RoomNames[i+5],i==0 ? HarborArt.Supply(2) :
+                    i==1 ? WharfDetails.Launch : i==2 ? TrialStage.StairArt(1,0) : HarborArt.Market(9),at,1.28f,-6);
+                if(i==2) moonStair=marker;
                 if(i==1) TownBlock(at.x,at.y+.52f,.85f,.59f);
                 Glow(at,1.65f,new Color(.4f,.9f,1,.5f));
             }
@@ -54,6 +56,12 @@ namespace Cinderport
         void UpdateExpeditions(ref float best,ref int nearest)
         {
             var p=HarborGame.Instance.Progress;
+            if(moonStair && moonLit!=p.FullMoon)
+            {
+                moonLit=p.FullMoon;
+                moonStair.sprite=TrialStage.StairArt(1,moonLit?7:0);
+                HarborGame.Instance.Interface.RefreshNearby();
+            }
             var beat=HarborTales.Current(p);
             Vector2 here=player.position;
             float distance=best;
@@ -128,6 +136,7 @@ namespace Cinderport
             if(id>=Counter) return "Browse keepsakes";
             if(id>=Encounter) return "Challenge "+Guardians[id-Encounter];
             if(id>=Cache) return "Open hidden cache";
+            if(id==Threshold+2 && !HarborGame.Instance.Progress.FullMoon) return "Moonvault   /   Wait for full moon";
             return "Visit "+RoomNames[id-Threshold+5];
         }
 
@@ -165,7 +174,7 @@ namespace Cinderport
             else if(id>=Threshold && id<Threshold+Thresholds.Length)
             {
                 int room=5+id-Threshold;
-                if(room==7 && !p.FullMoon) { g.Interface.WaitForMoon(); return; }
+                if(room==7 && !p.FullMoon) { g.Interface.WaitForMoon(()=>EnterRoom(room)); return; }
                 EnterRoom(room);
             }
         }

@@ -7,6 +7,7 @@ namespace Cinderport
     public sealed partial class HarborUI
     {
         int shownNearby;
+        internal void RefreshNearby() => shownNearby=-1;
         string shownObjective;
         bool shownPad, shownPS;
         TMP_Text introTip;

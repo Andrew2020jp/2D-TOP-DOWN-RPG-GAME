@@ -114,6 +114,7 @@ namespace Cinderport
                 }
                 for(int i=0;i<6;i++)
                     markers[i]=layout.sites[i].GetComponentInChildren<SpriteRenderer>();
+                RefreshStairs();
             }
             game.Position(layout.arrival.position);
             BeginSolo();
@@ -191,7 +192,7 @@ namespace Cinderport
         }
         internal string DepthTitle => Rescuing ? (SoloId==0 ? "Protect the crew    /    Wave "+rescueWave+" of 2" :
             "Mending Chime by the patient    /    "+(rescueWave-1)+" of 2") : Maze==null ? HarborDepths.Bosses[Floor/4]+(sentinel ? "    /    Phase "+sentinel.TrialPhase+"    /    "+sentinel.TrialHealth+" HP" : "") :
-            HarborDepths.Floors[Floor]+"    /    "+( (DepthChecked(1)?1:0)+(DepthChecked(2)?1:0)+(DepthChecked(3)?1:0))+" of 3 seals    /    "+HarborSettings.MapHint+"  Map";
+            HarborDepths.Floors[Floor]+"    /    "+SealCount+" of 3 seals    /    "+HarborSettings.MapHint+"  Map";
         void CheckDepth(ref float best,ref int nearest)
         {
             if(!Inside) return;
@@ -211,8 +212,17 @@ namespace Cinderport
             }
         }
         internal static bool IsDepth(int id)=>id>=DepthDoor && id<DepthSite+6;
+        internal int SealCount => (DepthChecked(1)?1:0)+(DepthChecked(2)?1:0)+(DepthChecked(3)?1:0);
+        internal bool StairsOpen => HarborGame.Instance.Progress.Seals(Floor)==7;
+        internal string StairAction => !StairsOpen ? "Stairs sealed   /   "+SealCount+" of 3" :
+            Floor%4!=3 ? "Next floor   /   "+HarborDepths.Floors[Floor+1] :
+            HarborGame.Instance.Progress.WonDepth(SoloId) ? "Return to town" : "Enter the sanctum";
+        void RefreshStairs()
+        {
+            markers[5].sprite=TrialStage.StairArt(SoloId,HarborGame.Instance.Progress.Seals(Floor));
+        }
         internal string DepthLabel(int id)=>id<DepthSite ? HarborDepths.Names[id-DepthDoor] :
-            id==DepthSite+2 ? SoloTask : id==DepthSite+5 && Floor%4==3 ? "Enter the sanctum" : SiteLabels[id-DepthSite];
+            id==DepthSite+2 ? SoloTask : id==DepthSite+5 ? StairAction : SiteLabels[id-DepthSite];
         internal void DepthAction(int id)
         {
             if(Nearby!=id) return;
@@ -238,7 +248,13 @@ namespace Cinderport
             }
             if(site==5)
             {
-                if(g.Progress.Seals(Floor)!=7){g.Interface.Notify("Find all three seals. Open the chart with "+HarborSettings.MapHint+".");return;}
+                if(!StairsOpen)
+                {
+                    string next=!DepthChecked(1) ? "1   Read the inscription" :
+                        !DepthChecked(2) ? "2   "+SoloTask : "3   Challenge the sentry";
+                    g.Interface.Notify(next+"    /    "+HarborSettings.MapHint+"   Map");
+                    return;
+                }
                 if(Floor%4!=3) EnterDepth(Floor+1);
                 else if(g.Progress.WonDepth(Floor/4)) { Outside();g.Interface.Play(); }
                 else EnterDepth(Floor,true);
@@ -248,6 +264,8 @@ namespace Cinderport
         {
             var g=HarborGame.Instance;
             if(!InDepth || !g.Progress.ClaimSeal(Floor,site-1)) return;
+            RefreshStairs();
+            g.Interface.RefreshNearby();
             g.Progress.SoloXp(SoloId,20);g.Save();
             g.Interface.Notify(g.Progress.Seals(Floor)==7?"Stairs open!    /    +20 XP":"Seal lit    /    +20 XP");
         }

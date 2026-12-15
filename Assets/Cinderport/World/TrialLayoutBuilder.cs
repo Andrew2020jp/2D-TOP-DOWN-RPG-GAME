@@ -43,7 +43,7 @@ namespace Cinderport
                 for(int i=0;i<6;i++)
                 {
                     var art=i==2 && SoloId!=1 ? HarborArt.Citizen(SoloId) : i==0 ? HarborPaving.FerrySign() : i==4 ? HarborArt.Trail(8) :
-                        i==1 ? HarborArt.Market(9) : i==2 ? HarborArt.Prop(6) : i==3 ? HarborArt.Trail(1) : HarborArt.Trail(10);
+                        i==1 ? HarborArt.Market(9) : i==2 ? HarborArt.Prop(6) : i==3 ? HarborArt.Trail(1) : TrialStage.StairArt(SoloId,0);
                     layout.sites[i]=Anchor(SiteLabels[i],DepthPoint(i));
                     markers[i]=HarborArt.Place(depthRoot.transform,SiteLabels[i],art,DepthPoint(i)-centre+Vector2.down*.38f,1.25f,-6);
                     if (i==2 && SoloId!=1)

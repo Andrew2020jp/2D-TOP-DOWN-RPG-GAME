@@ -195,11 +195,12 @@ namespace Cinderport
                 Panel(f,at.x+(end-i)*size*.5f,at.y,(end-i+1)*size+.6f,size+.6f,Hex(0x48617b));
                 i=end;
             }
-            string[] names={"Exit","Inscription",w.SoloId==0?"Crew":w.SoloId==1?"Stars":"Patient","Sentry","Coffer","Stairs","You"};
+            string[] names={"Exit","Inscription",w.SoloId==0?"Crew":w.SoloId==1?"Stars":"Patient","Sentry","Coffer",
+                w.StairsOpen?"Stairs   /   Open":"Stairs   /   "+w.SealCount+" of 3","You"};
             for(int i=0;i<7;i++)
             {
                 var at=centre+(i==6 ? w.ChartPosition : w.ChartSite(i))*size;
-                Color color=i==6 ? Mint : i==0?Cream : i==5?Hex(0xe493ff):w.DepthChecked(i)?Grey:Gold;
+                Color color=i==6 ? Mint : i==0?Cream : i==5?(w.StairsOpen?Mint:Hex(0xe493ff)):w.DepthChecked(i)?Grey:Gold;
                 Panel(f,at.x,at.y,i==6?10:18,i==6?10:18,color);
                 if(i!=6) Label(f,i.ToString(),at.x,at.y,20,20,14,Ink,TextAnchor.MiddleCenter,true);
                 Label(f,(i==6?"*":i.ToString())+"   "+names[i]+(w.DepthChecked(i)?"   /   Done":""),355,163-i*51,244,43,19,color,TextAnchor.MiddleLeft,true);
