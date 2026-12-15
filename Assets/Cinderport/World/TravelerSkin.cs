@@ -88,16 +88,16 @@ namespace Cinderport
             return 11;
         }
 
-        // Side, front and back. Anchor the rear boot through the lunge.
-        // Each row has a brace, extension, follow-through and return to guard.
+        // The sword crosses the nominal column boundaries in both the high
+        // and low cuts. Keep the entire blade and anchor the stance at the boots.
         static Sprite[] CounterFrames()
         {
-            Sprite At(int id, int centre, int sole) => HarborArt.TravelerCounterFrame(id,
-                new RectInt(id % 4 * 362, id / 4 * 362, 362, 362), centre, sole);
+            Sprite At(int id, int left, int right, int centre, int sole) => HarborArt.TravelerCounterFrame(id,
+                new RectInt(left, id / 4 * 362, right - left, 362), centre, sole);
             return new[] {
-                At(0,183,337), At(1,522,337), At(2,893,337), At(3,1265,337),
-                At(4,183,692), At(5,560,681), At(6,910,688), At(7,1270,692),
-                At(8,182,1055), At(9,533,1063), At(10,906,1057), At(11,1270,1055)
+                At(0,60,310,179,337), At(1,370,748,510,337), At(2,748,1050,888,337), At(3,1140,1430,1262,337),
+                At(4,60,310,185,694), At(5,370,725,546,686), At(6,725,1040,900,694), At(7,1130,1420,1268,694),
+                At(8,60,320,178,1055), At(9,360,750,517,1064), At(10,750,1110,899,1054), At(11,1140,1440,1266,1055)
             };
         }
 
@@ -109,7 +109,7 @@ namespace Cinderport
                 : Mathf.Abs(dir.y) >= Mathf.Abs(dir.x) ? (dir.y > 0 ? 8 : 4) : 0;
             counterLeft = row == 0 && (dir == Vector2.zero ? gait.Left : dir.x < 0);
             // Damage lands on press. Anticipation belongs to the perfect guard,
-            // so even a same-frame counter goes straight to full extension.
+            // so even a same-frame counter goes straight to the forward cut.
             float t = defense.CounterProgress;
             counterPose = row + (!defense.Countering ? 0 : t < .4f ? 1 : t < .72f ? 2 : 3);
         }

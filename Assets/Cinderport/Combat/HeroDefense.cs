@@ -564,17 +564,18 @@ namespace Cinderport
             Spawn(BossArt.Ring, origin, .5f, CounterRadius * 2, CounterColor, Bright ? .95f : .5f, .32f, -1);
             if (Bright) Spawn(BossArt.SoftDisc, origin, .6f, 2.8f, new Color(1, .9f, .7f), .55f, .2f, -1);
             var rotation = Quaternion.Euler(0, 0, angle);
-            // The outward edge starts just beyond the fist and follows the actual
-            // strike, including diagonals. Keep the player's silhouette clear.
-            Spawn(BossArt.CounterWave, origin + dir * .72f, origin + dir * (CounterReach - .62f),
-                new Vector3(.55f, .8f, 1), new Vector3(1.24f, CounterWidth * 1.15f, 1),
+            // A short silver edge sweeps along the sword, then the gold arc
+            // carries on along the aimed direction, including diagonals.
+            Vector2 cut = (Vector2)transform.position + dir * .8f;
+            Spawn(BossArt.CounterWave, cut, origin + dir * (CounterReach - .62f),
+                new Vector3(.65f, 1.2f, 1), new Vector3(1.24f, CounterWidth * 1.15f, 1),
                 rotation, PerfectColor, Bright ? 1f : .64f, .23f, 5).fadeSlow = true;
             if (Bright)
-                Spawn(BossArt.Square, origin + dir * .8f, origin + dir * (CounterReach * .55f),
-                    new Vector3(.4f, .09f, 1), new Vector3(CounterReach * .8f, .04f, 1), rotation, Color.white, .85f, .18f, 6);
+                Spawn(BossArt.CounterWave, cut - dir * .1f, cut + dir * .24f,
+                    new Vector3(.65f, 1f, 1), new Vector3(.86f, 1.8f, 1), rotation, Color.white, .9f, .14f, -1);
             Popup("COUNTER!", CounterColor);
-            Play("boom", .55f, 1.2f);
-            Play("whoosh", .45f, 1.5f);
+            Play("whoosh", .65f, 1.65f);
+            Play("buckler", .3f, 1.65f);
             if (ScreenShakeManager.Instance) ScreenShakeManager.Instance.ShakeScreen();
         }
 
