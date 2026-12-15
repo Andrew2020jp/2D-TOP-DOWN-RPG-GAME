@@ -13,12 +13,21 @@ class Checks
     {
         var events=new HarborProgress();
         Assert(events.Valid && !events.SupperDue);
+        Assert(!events.FoundLowglass && events.ShipClues==0 && events.CoastalSecrets==0);
+        foreach(int flag in new[]{1,4,HarborProgress.LowglassVisit})
+        {
+            events.revelFlags=flag;
+            Assert(events.Valid && events.Copy().FoundLowglass);
+        }
+        events.revelFlags=2 | (1<<7) | (1<<12);
+        Assert(!events.FoundLowglass);
         events.inlandBosses=11;
         Assert(events.SupperDue);
         events.supperFlags=8;
         Assert(!events.Valid);
         events.supperFlags=15;
         events.oceanFinds=15;
+        Assert(events.ShipClues==3 && events.CoastalSecrets==4);
         events.rescueFlags=3;
         events.revelFlags=3;
         events.revelTokens=9999;

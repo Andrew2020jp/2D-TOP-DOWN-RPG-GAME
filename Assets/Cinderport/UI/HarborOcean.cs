@@ -204,11 +204,10 @@ namespace Cinderport
             seaTrail.gameObject.SetActive(move.sqrMagnitude>.01f);
             seaTrail.anchoredPosition=seaBoat-heading*39;
             seaTrail.up=heading;
-            int count=0;
-            for(int i=0;i<4;i++) if(SeaMark(i)) count++;
+            int count=game.Progress.CoastalSecrets;
             seaTitle.text=count==4?"4 / 4   •   All coastal secrets found":count+" / 4   •   Coastal secrets";
             int shore=NearShore();
-            string action=shore<0?"Row fast":shore==1?"Salvage":"Land";
+            string action=seaCharge>0 || shore<0?(seaBoost>1?"Rowing fast":seaBoost>0?"Recovering":"Row fast"):shore==1?"Salvage":"Land";
             seaHint.text=seaCharge>0?"Leviathan! Steer above or below the red wake.":
                 seaClock<seaToastUntil?seaToast:shore>=0?SeaNames[shore]+(SeaMark(shore)?"     /     Revisit":"     /     Explore"):
                 seaPearl.gameObject.activeSelf?"A pearl glows in the middle of the channel.":
@@ -381,7 +380,7 @@ namespace Cinderport
             if(seaLanding>=0) { ShoreStep(move,interact,dt); return; }
             int shore=NearShore();
             if(interact && shore>=0 && seaCharge<=0) { EnterShore(shore); return; }
-            if(interact && seaBoost<=0) seaBoost=1.5f;
+            if(interact && seaBoost<=0 && move.sqrMagnitude>.01f) seaBoost=1.5f;
             seaBoost-=dt;
             Vector2 delta=move*(dt*(seaBoost>1?337:171));
             SailStep(new Vector2(delta.x,0));

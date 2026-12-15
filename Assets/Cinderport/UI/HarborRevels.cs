@@ -40,6 +40,11 @@ namespace Cinderport
 
         void Revels(Action close,bool village)
         {
+            if(village && (game.Progress.revelFlags & HarborProgress.LowglassVisit)==0)
+            {
+                game.Progress.revelFlags |= HarborProgress.LowglassVisit;
+                game.Save();
+            }
             leaveRevel=close;
             inLowglass=village;
             revelFeet=new Vector2(-111,-180);
@@ -324,16 +329,17 @@ namespace Cinderport
                     int bit=1<<lamp;
                     p.revelFlags^=((bit | bit<<1 | bit>>1)<<2)&GlassMask;
                     bool dawn=GlassLights==31;
+                    int bonus=Math.Min(5,9999-p.revelTokens);
                     if(dawn)
                     {
                         p.revelFlags|=GlassDawn;
                         p.AddDust(5);
-                        p.revelTokens=Math.Min(9999,p.revelTokens+5);
+                        p.revelTokens+=bonus;
                     }
                     game.Save();
                     PlayChime();
                     if(dawn) RevelMessage("Lowglass   /   The first sky",
-                        "A hundred little faces lean over the lake. Far overhead, five bright pools appear between the boards of the pier.   +5 skill dust   /   +5 festival tokens");
+                        "A hundred little faces lean over the lake. Far overhead, five bright pools appear between the boards of the pier.   +5 skill dust   /   +"+bonus+" festival tokens");
                     else RevelSquare();
                 }
                 return;
@@ -469,11 +475,12 @@ namespace Cinderport
                 return;
             }
             var p=game.Progress;
-            p.revelTokens=Math.Min(9999,p.revelTokens+sparksCaught);
+            int earned=Math.Min(9999-p.revelTokens,sparksCaught);
+            p.revelTokens+=earned;
             if(sparksCaught>=3) p.revelFlags|=SparkWon;
             game.Save();
             catchingSparks=false;
-            RevelMessage("Caught   "+sparksCaught+" / "+SparkCount,"+"+sparksCaught+" tokens. "+
+            RevelMessage("Caught   "+sparksCaught+" / "+SparkCount,earned+" tokens earned. "+
                 (RevelHas(SparkWon)?"Your lantern is ready at the central stand.":"Catch three in a single round to release a lantern."),"Play again",StartGlow);
             Select(0);
         }

@@ -9,6 +9,21 @@ namespace Cinderport
         static string SkillKey(int slot) => HarborSettings.UsingPad ?
             HarborSettings.PadSkill(slot) : HarborSettings.KeyName(slot + 5);
 
+        void ChooseSkill(Action close,int id)
+        {
+            if(!game.CanUseSkill(id)) { SkillBook(close,id,id); return; }
+            var p=game.Progress;
+            int slot=id>=7?2:0;
+            for(int i=slot;i<3;i++)
+            {
+                if(p.Skill(i)==id) { slot=i; break; }
+                if(p.Skill(i)==HarborProgress.EmptySkill && p.Skill(slot)!=HarborProgress.EmptySkill) slot=i;
+            }
+            string hint=p.Skill(slot)==id?"Equipped here. Confirm to clear, or choose another slot.":
+                id>=7?"Ultimate skills use slot 3. Confirm to equip.":"Choose a slot and confirm to equip.";
+            SkillBook(close,id,HarborSkills.All.Length+slot,hint);
+        }
+
         void SkillBook(Action close, int preview = -1, int selected = -1, string note = null)
         {
             Begin(Page.Skills, close);
@@ -31,7 +46,7 @@ namespace Cinderport
                 int id=i;
                 bool known=game.CanUseSkill(id);
                 float x=-380+i%3*162, y=129-i/3*131;
-                var card=ActionButton(frame,"",x,y,150,()=>SkillBook(close,id,id),preview==i,120).transform;
+                var card=ActionButton(frame,"",x,y,150,()=>ChooseSkill(close,id),preview==i,120).transform;
                 Panel(card,0,0,142,112,preview==i?Hex(0x324362):Blue);
                 if(!known)
                 {
@@ -65,7 +80,7 @@ namespace Cinderport
                         if(!p.EquipSkill(slot,current==preview ? HarborProgress.EmptySkill : preview,game.AllAccess)) return;
                         game.Save();
                         PlayChime();
-                        SkillBook(close,preview,9+slot,current==preview ? "Slot cleared." : skill.name+" equipped in slot "+(slot+1)+".");
+                        SkillBook(close,preview,HarborSkills.All.Length+slot,current==preview ? "Slot cleared." : skill.name+" equipped in slot "+(slot+1)+".");
                     },current==preview,100);
                     cell.interactable=allowed;
                     Panel(cell.transform,0,0,102,92,Ink);

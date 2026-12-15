@@ -23,6 +23,7 @@ namespace Cinderport
         internal void Clear()
         {
             if (titleScreen) titleScreen.gameObject.SetActive(false);
+            eventPause=null;
             fishingNeedle=null;
             drill = 0;
             prompt=objective=bossName=hint=toast=null;
@@ -54,6 +55,31 @@ namespace Cinderport
                 Fill(root,Hex(0x060c20,.69f),true);
         }
 
+        Image eventPause;
+
+        // These activities use unscaled time. Keep their actors and timers intact.
+        bool PauseActivity(Gamepad pad, Keyboard keys, bool escape)
+        {
+            bool toggle=(pad!=null && pad.startButton.wasPressedThisFrame) ||
+                (keys!=null && keys.pauseKey.wasPressedThisFrame);
+            if(eventPause)
+            {
+                if(toggle || escape || HarborSettings.Interact || Input.GetKeyDown(KeyCode.Return) ||
+                    (pad!=null && pad.buttonEast.wasPressedThisFrame))
+                {
+                    Destroy(eventPause.gameObject);
+                    eventPause=null;
+                }
+                return true;
+            }
+            if(!toggle) return false;
+            eventPause=Fill(root,Hex(0x060c20,.75f),true);
+            var card=Frame(eventPause.transform,0,0,520,182);
+            Label(card,"Paused",0,35,465,54,31,Gold);
+            Label(card,"[ "+HarborSettings.UseHint+" ]   Resume",0,-34,465,48,22,Cream);
+            return true;
+        }
+
         void OnDisable() => Cursor.visible=true;
 
         void Update()
@@ -63,6 +89,8 @@ namespace Cinderport
             var pad=Gamepad.current;
             var keyboard=Keyboard.current;
             bool escape=(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
+            if((page==Page.Ocean || page==Page.Rescue || page==Page.Revels ||
+                page==Page.LanternShip || page==Page.Campsite) && PauseActivity(pad,keyboard,escape)) return;
             if(page==Page.Ocean) { TickOcean(escape,pad); return; }
             if(page==Page.Rescue) { TickRescue(escape,pad); return; }
             if(page==Page.Revels) { TickRevels(escape,pad); return; }

@@ -370,6 +370,11 @@ namespace Cinderport
         // Optional harbor encounters. Missing fields in earlier chapter saves start at zero.
         public int oceanFinds, rescueFlags, revelFlags, revelTokens, supperFlags;
         public bool SupperDue => InlandCount>=3;
+        // Older saves only recorded the puzzle and its toggled lights.
+        public const int LowglassVisit = 1 << 13;
+        public bool FoundLowglass => (revelFlags & (LowglassVisit | 1 | (31 << 2))) != 0;
+        public int ShipClues => Count(supperFlags & 7);
+        public int CoastalSecrets => Count(oceanFinds & 15);
         public bool SupperSolved => (supperFlags&8)!=0;
         public bool ValidHarborEvents => (uint)oceanFinds<256 && (uint)rescueFlags<256 &&
             (uint)revelFlags<65536 && (uint)revelTokens<=9999 && (uint)supperFlags<16 &&

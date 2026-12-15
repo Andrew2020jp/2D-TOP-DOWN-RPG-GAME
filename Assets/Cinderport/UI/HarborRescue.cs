@@ -266,6 +266,11 @@ namespace Cinderport
         void RescuePower(RescueRun r)
         {
             if(r.cooldown>0) return;
+            if(!r.Search && !Array.Exists(r.enemy,pos=>Vector2.Distance(r.feet,pos)<=217))
+            {
+                RescueNotice(r,"Move closer to a raider. Repel is still ready.");
+                return;
+            }
             if(r.lead==HarborCompanions.Aria && r.hearts==3) { RescueNotice(r,"Your party is already well.");return; }
             r.cooldown=r.Search?9:1.35f;
             r.effect=r.Search ? r.lead==HarborCompanions.Luna?5:4 : .36f;
@@ -329,7 +334,7 @@ namespace Cinderport
                 r.people[r.escort].gameObject.SetActive(false);
                 r.escort=-1;
                 r.count++;
-                RescueNotice(r,r.count==1?"The bell keeper is safe. Two more to go!":"One more out on the quay!");
+                RescueNotice(r,r.count==1?"One safe. Two more to go!":r.count==2?"One more out on the quay!":"Everyone is safe!");
             }
             return r.count==3;
         }
@@ -359,7 +364,7 @@ namespace Cinderport
                         r.enemy[i]=Vector2.MoveTowards(r.enemy[i],goal,dt*(36+r.count*8));
                         if(Vector2.Distance(r.enemy[i],goal)<24)
                         {
-                            r.hearts--;
+                            if(r.immunity<=0) { r.hearts--; r.immunity=1.2f; }
                             r.enemy[i]=new Vector2((i-1)*468,-320);
                             RescueNotice(r,"A raider got through! Move close and use Repel.");
                         }
@@ -373,10 +378,10 @@ namespace Cinderport
                     RescueNotice(r,"A spirit caught your shadow. Keep moving!");
                 }
                 r.warnings[i].rectTransform.anchoredPosition=pos;
-                r.warnings[i].color=frozen?Mint:Hex(0xff746c,.82f);
+                r.warnings[i].color=frozen || r.stunned[i]>0?Mint:Hex(0xff746c,.82f);
                 r.spirits[i].rectTransform.anchoredPosition=pos+Vector2.up*(42+6*Mathf.Sin(r.patrol*4+i));
                 r.spirits[i].sprite=(r.Search?SeasonArt.LunarFrames:SeasonArt.StalkerFrames)[(int)(r.patrol*5+i)%2];
-                r.spirits[i].color=frozen?Mint:Color.white;
+                r.spirits[i].color=frozen || r.stunned[i]>0?Mint:Color.white;
             }
         }
 
