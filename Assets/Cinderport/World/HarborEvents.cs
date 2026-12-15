@@ -5,7 +5,7 @@ namespace Cinderport
     {
         internal const int EventBase=970;
         internal static readonly string[] EventNames={"The Sounding Sea","The Fourth Place","The Bell at Low Tide","Where the Lantern Fell","Lowglass","Lantern Revel"};
-        internal static readonly Vector2[] EventSites={new Vector2(-30.5f,-31),new Vector2(0,-29),new Vector2(49,-4),new Vector2(0,20),new Vector2(-34,23),new Vector2(-4,-3)};
+        internal static readonly Vector2[] EventSites={new Vector2(-30.5f,-31),new Vector2(0,-29),new Vector2(49,-4),new Vector2(0,20),new Vector2(-32.75f,24.8f),new Vector2(-4,-3)};
         internal static bool IsHarborEvent(int id)=>(uint)(id-EventBase)<EventNames.Length;
         internal bool MistAtPier {get;private set;}
         SpriteRenderer phantom;
@@ -13,11 +13,21 @@ namespace Cinderport
         void BuildHarborEvents()
         {
             var p=HarborGame.Instance.Progress;
-            Sprite[] icons={HarborRebirthArt.SeaBuoy,HarborRebirthArt.ShipWake,HarborRebirthArt.SilkBanner,HarborArt.Prop(6),HarborRebirthArt.CrystalVeinFull,HarborArt.Prop(6)};
+            Sprite[] icons={HarborRebirthArt.SeaBuoy,HarborRebirthArt.ShipWake,HarborRebirthArt.SilkBanner,HarborArt.Prop(6),HarborArt.Trail(5),HarborArt.Prop(6)};
             for(int i=0;i<EventSites.Length;i++)
             {
                 if(i==1 && !p.SupperDue || i==2 && p.journey && p.stage<HarborProgress.Shrine) continue;
                 var at=EventSites[i];
+                if(i==4)
+                {
+                    // Keep the hollow stone on the open verge above the orchard canopy.
+                    var foot=at-Vector2.up*.23f;
+                    Shadow(foot,1.02f,.26f);
+                    HarborArt.Place(transform,EventNames[i],icons[i],foot,1.23f,-11);
+                    TownBlock(at.x,at.y-.04f,.78f,.38f);
+                    Glow(foot+Vector2.up*.88f,1.32f,new Color(.34f,.83f,1,.46f));
+                    continue;
+                }
                 HarborArt.Place(transform,EventNames[i],icons[i],at-Vector2.up*.28f,i==1?.38f:1.25f,-4);
                 Glow(at+Vector2.up*.5f,2.3f,new Color(.34f,.95f,1,.48f));
             }

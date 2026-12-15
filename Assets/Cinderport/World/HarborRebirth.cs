@@ -65,7 +65,7 @@ namespace Cinderport
             internal Vector2 point;
             internal SpriteRenderer body, glow;
             internal HarborNpcAnimator animator;
-            internal bool outdoorPort;
+            internal bool outdoorPort, harvested;
         }
 
         sealed class FriendlySlime
@@ -228,18 +228,22 @@ namespace Cinderport
             }
         }
 
+        static Sprite HarvestArt(int kind, bool ready) => kind == 2
+            ? (ready ? HarborArt.Supply(2) : HarborRebirthArt.CrystalVeinSpent)
+            : (ready ? HarborRebirthArt.BloomBowerFull : HarborRebirthArt.BloomBowerPicked);
+
         void SpawnHarvestNode(int actionId, int kind, string label, Vector2 pos, Color glowColor)
         {
             bool ready = RebirthNodeReady(actionId);
-            Sprite sprite = kind == 2
-                ? (ready ? HarborRebirthArt.CrystalVeinFull : HarborRebirthArt.CrystalVeinSpent)
-                : (ready ? HarborRebirthArt.BloomBowerFull : HarborRebirthArt.BloomBowerPicked);
+            Sprite sprite = HarvestArt(kind, ready);
             PlaceRebirthShadow(pos, 1.1f, .3f);
-            var glow = PlaceRebirthGlow(pos + Vector2.up * .45f, 1.9f, ready ? glowColor : Color.clear);
+            var glow = PlaceRebirthGlow(pos + Vector2.up * .45f, 1.9f, glowColor);
+            glow.enabled = ready;
             var body = PlaceRebirthSprite(label, sprite, pos, 1f, PropOrder);
             rebirthSpots.Add(new RebirthSpot
             {
                 id = actionId,
+                harvested = !ready,
                 kind = kind,
                 point = pos,
                 body = body,
@@ -414,7 +418,7 @@ namespace Cinderport
                 SpawnRebirthNpc(RbMineSurveyor, "Garrick", 20, new Vector2(-30.5f, 20.6f));
 
                 SpawnHarvestNode(RbCrystalPortA, 2, "Rich Crystal Vein", new Vector2(-47.2f, -3.4f), prismGlow);
-                SpawnHarvestNode(RbCrystalPortB, 2, "Shimmering Ore Vein", new Vector2(-32.2f, 20.8f), prismGlow);
+                SpawnHarvestNode(RbCrystalPortB, 2, "Shimmering Ore Vein", new Vector2(-34.94f, 18.12f), prismGlow);
             }
             else if (scene == HarborPlaces.LanternBridge)
             {
@@ -727,13 +731,12 @@ namespace Cinderport
                 if (spot.kind == 2 || spot.kind == 3)
                 {
                     bool ready = RebirthNodeReady(spot.id);
-                    if (spot.body)
+                    if (spot.harvested == ready)
                     {
-                        spot.body.sprite = spot.kind == 2
-                            ? (ready ? HarborRebirthArt.CrystalVeinFull : HarborRebirthArt.CrystalVeinSpent)
-                            : (ready ? HarborRebirthArt.BloomBowerFull : HarborRebirthArt.BloomBowerPicked);
+                        spot.harvested = !ready;
+                        if (spot.body) spot.body.sprite = HarvestArt(spot.kind, ready);
+                        if (spot.glow) spot.glow.enabled = ready;
                     }
-                    if (spot.glow) spot.glow.enabled = ready;
                 }
 
                 float d = Vector2.Distance(player.position, spot.point + Vector2.up * .22f);
