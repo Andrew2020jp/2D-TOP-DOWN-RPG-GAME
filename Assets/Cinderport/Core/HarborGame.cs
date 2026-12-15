@@ -376,6 +376,22 @@ namespace Cinderport
             StartCoroutine(Ready(zone));
         }
 
+        void PrepareInlandView()
+        {
+            bool arena = HarborPlaces.IsBoss(SceneName);
+            foreach (var light in FindObjectsOfType<UnityEngine.Rendering.Universal.Light2D>())
+            {
+                if (light.lightType != UnityEngine.Rendering.Universal.Light2D.LightType.Global) continue;
+                light.color = new Color(Mathf.Max(light.color.r, arena ? .76f : .88f),
+                    Mathf.Max(light.color.g, arena ? .82f : .92f), Mathf.Max(light.color.b, .96f));
+                light.intensity = Mathf.Clamp(light.intensity, arena ? .85f : .94f, 1f);
+            }
+            // Preserve the arena's attack warning range and authored confiner.
+            if (arena) return;
+            foreach (var cameraRig in FindObjectsOfType<Cinemachine.CinemachineVirtualCamera>())
+                cameraRig.m_Lens.OrthographicSize = 6.5f;
+        }
+
         IEnumerator Ready(int zone)
         {
             // Wait for PlayerHealth, the inventory and the original scene entrances.
@@ -389,6 +405,8 @@ namespace Cinderport
             SkillCooldownUI.Bootstrap();
 #endif
             earnedArmory.SyncProgress(Progress);
+            // Normalize legacy night-baked maps before the weather system samples them.
+            if (zone < 0) PrepareInlandView();
             if (World) World.Build(zone);
             if (zone >= 0)
             {

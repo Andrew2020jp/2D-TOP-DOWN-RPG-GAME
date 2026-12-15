@@ -29,7 +29,7 @@ namespace Cinderport
             {
                 var road = HarborArt.Full(west ? "Causeway" : "Reach");
                 var floor = HarborArt.Place(transform,"Causeway",road,Vector2.zero,1,-50);
-                floor.transform.localScale = new Vector3(47f/road.bounds.size.x,26.7f,1);
+                floor.transform.localScale = new Vector3(26.7f,26.7f,1);
             }
             Block(-17.5f,0,1,16); Block(17.5f,0,1,16);
             Block(0,-7,36,1); Block(0,7,36,1);

@@ -632,10 +632,18 @@ namespace Cinderport
             {
                 rain = 0f;
             }
+            if (world.area < 0) veilColor.a = Mathf.Min(veilColor.a, .19f);
         }
 
         void ApplyLights(Color tint, float scale, float blend)
         {
+            // Lit characters also receive the sky overlay, even on unlit port backgrounds.
+            if (world.area != 1 && world.area != 2)
+            {
+                tint.r = Mathf.Max(.72f, tint.r);
+                tint.g = Mathf.Max(.81f, tint.g);
+                scale = Mathf.Max(.81f, scale);
+            }
             for (int i = 0; i < globals.Count; i++)
             {
                 var st = globals[i];
