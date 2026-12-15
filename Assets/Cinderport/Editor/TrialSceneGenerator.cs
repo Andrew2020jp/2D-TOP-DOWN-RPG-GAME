@@ -13,7 +13,7 @@ namespace Cinderport
         const string Art="Assets/Cinderport/Art/Trials";
         static readonly Dictionary<Sprite,Sprite> sprites=new Dictionary<Sprite,Sprite>();
 
-        static Sprite Persist(Sprite source,string label)
+        internal static Sprite Persist(Sprite source,string label,string folder=Art)
         {
             if(AssetDatabase.Contains(source)) return source;
             if(sprites.TryGetValue(source,out var cached) && cached) return cached;
@@ -32,7 +32,7 @@ namespace Cinderport
             finally { RenderTexture.active=previous; RenderTexture.ReleaseTemporary(rt); }
             var data=copy.EncodeToPNG();
             Object.DestroyImmediate(copy);
-            string file=Art+"/"+label+"-"+Hash128.Compute(data).ToString().Substring(0,12)+".png";
+            string file=folder+"/"+label+"-"+Hash128.Compute(data).ToString().Substring(0,12)+".png";
             if(!File.Exists(file))
             {
                 File.WriteAllBytes(file,data);
@@ -42,6 +42,7 @@ namespace Cinderport
                 importer.spriteImportMode=SpriteImportMode.Single;
                 importer.spritePixelsPerUnit=source.pixelsPerUnit;
                 importer.mipmapEnabled=false;
+                importer.maxTextureSize=4096;
                 importer.textureCompression=TextureImporterCompression.Uncompressed;
                 importer.filterMode=tex.filterMode;
                 importer.wrapMode=TextureWrapMode.Clamp;

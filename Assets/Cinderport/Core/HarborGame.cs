@@ -319,6 +319,7 @@ namespace Cinderport
         }
 
 #if UNITY_EDITOR
+        int testExplore=-1;
         int testTrial=-1;
         bool testArena;
 #endif
@@ -334,6 +335,15 @@ namespace Cinderport
                 // Standalone trial Play uses the normal port services and an isolated save.
                 foreach (var root in scene.GetRootGameObjects())
                 {
+                    if(root.TryGetComponent(out ExplorationStage map))
+                    {
+                        testExplore=map.id;
+                        enteredScene=busy=true;
+                        Progress.basicsStep=0;
+                        for(int i=0;i<3;i++) Progress.Recruit(i);
+                        SceneManager.LoadSceneAsync(HarborWorld.Names[0]);
+                        return;
+                    }
                     if (!root.TryGetComponent(out TrialStage stage)) continue;
                     if (testTrial<0 || stage.floor<testTrial) testTrial=stage.floor;
                     testArena=stage.arena;
@@ -505,6 +515,12 @@ namespace Cinderport
             if (!InArena && !HarborPlaces.IsBoss(SceneName)) Save();
             ui.Arrived();
 #if UNITY_EDITOR
+            if(testExplore>=0 && zone==0)
+            {
+                int id=testExplore;
+                testExplore=-1;
+                World.TestExplore(id);
+            }
             if (testTrial>=0 && zone==0)
             {
                 int floor=testTrial;

@@ -12,6 +12,22 @@
 4. Wire up travel, return paths and save recovery. Verify direct Play from the scene and entry through the game. Check that a changed marker affects gameplay and run `Cinderport.CinderportSceneCheck.Run` in a dedicated Unity batch process.
 5. Push game changes only to `cinderport`. Leave `main` and the original demo untouched.
 
+### 第一章探索地图 / Chapter One exploration scenes
+
+从 **Cinderport → Open Scene** 进入以下三个子菜单，或直接打开 `Assets/Scenes/` 下的同名文件。选中场景根节点，按 **F** 聚焦地图。共 25 张独立探索场景，构建序号 29–53，保留原有 0–28 的顺序。
+
+| 子菜单 | 场景 |
+| --- | --- |
+| Interiors | The Brass Mug、Chart Library、Star House、Glass Garden、The Lost Archive、Prism Mine、Driftglass Isle、Moonvault、Bronze Works、Glassworks |
+| Reedwater | Reedwater Coast、Copperpine Ridge、Hushwick、The Drowned Choir、Cinder Aqueduct |
+| Activities | Trail Camp、The Sounding Sea、The Fourth Place、The Bell at Low Tide、Where the Lantern Fell、Lowglass、Lantern Revel、Saltglass Cay、The Riven Gull、Beacon Reef |
+
+每张地图用 `ExplorationStage` 保存布局。直接 Play 会用独立的 `.sceneTest` 存档载入港城提供的相机、角色和界面，再进入选中的场景。正常游玩从原入口叠加载入，退出时卸载。营地和活动暂停外层地图，离开后继续原位置。海岸存档继续从图书馆门外出发。
+
+- **室内和野外**　拖动 Arrival、Exit 或交互点父节点。野外路线各有对应的 Arrival。敌人位置用图标预览，实际敌人和奖励根据存档生成。改地形时同步检查碰撞、地图和水域。
+- **营地和活动**　按 1280 × 720 画布坐标编辑。Scenery 保存静态布景，Sites 保存互动位置，Walk Area 控制移动范围。角色、天气、任务状态与动画由运行时控制。沉船的 Winch 控制打捞条位置。
+- **维护**　保留 Sites 和 Approaches 的索引顺序。编辑已有地图请直接保存场景。`ExplorationSceneGenerator.Generate` 仅用于在独立 Unity 批处理进程中创建缺失文件，已有场景不会被覆盖。
+
 ### Boss lighting regression check / Boss 房灯光回归
 
 Use **Build And Run** for camera or lighting changes. Enter Crystal Keep from Lantern Bridge, retreat, then re-enter with companions. Verify that the arena keeps animating through the first attack, the pause menu stays closed, and `Player.log` contains neither `Light2D.GetTopMostLitLayer` nor `Arena camera lost`.

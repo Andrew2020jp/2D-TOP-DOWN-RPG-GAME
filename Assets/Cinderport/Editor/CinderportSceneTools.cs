@@ -66,6 +66,91 @@ namespace Cinderport
         [MenuItem("Cinderport/Open Scene/Thorn Matron", priority = 33)]
         public static void OpenThornMatron() => Open("Thorn Matron");
 
+        [MenuItem("Cinderport/Open Scene/Interiors/The Brass Mug")]
+        static void OpenTheBrassMug() => Open("The Brass Mug");
+
+        [MenuItem("Cinderport/Open Scene/Interiors/Chart Library")]
+        static void OpenChartLibrary() => Open("Chart Library");
+
+        [MenuItem("Cinderport/Open Scene/Interiors/Star House")]
+        static void OpenStarHouse() => Open("Star House");
+
+        [MenuItem("Cinderport/Open Scene/Interiors/Glass Garden")]
+        static void OpenGlassGarden() => Open("Glass Garden");
+
+        [MenuItem("Cinderport/Open Scene/Interiors/The Lost Archive")]
+        static void OpenTheLostArchive() => Open("The Lost Archive");
+
+        [MenuItem("Cinderport/Open Scene/Interiors/Prism Mine")]
+        static void OpenPrismMine() => Open("Prism Mine");
+
+        [MenuItem("Cinderport/Open Scene/Interiors/Driftglass Isle")]
+        static void OpenDriftglassIsle() => Open("Driftglass Isle");
+
+        [MenuItem("Cinderport/Open Scene/Interiors/Moonvault")]
+        static void OpenMoonvault() => Open("Moonvault");
+
+        [MenuItem("Cinderport/Open Scene/Interiors/Bronze Works")]
+        static void OpenBronzeWorks() => Open("Bronze Works");
+
+        [MenuItem("Cinderport/Open Scene/Interiors/Glassworks")]
+        static void OpenGlassworks() => Open("Glassworks");
+
+        [MenuItem("Cinderport/Open Scene/Reedwater/Reedwater Coast")]
+        static void OpenReedwaterCoast() => Open("Reedwater Coast");
+
+        [MenuItem("Cinderport/Open Scene/Reedwater/Copperpine Ridge")]
+        static void OpenCopperpineRidge() => Open("Copperpine Ridge");
+
+        [MenuItem("Cinderport/Open Scene/Reedwater/Hushwick")]
+        static void OpenHushwick() => Open("Hushwick");
+
+        [MenuItem("Cinderport/Open Scene/Reedwater/The Drowned Choir")]
+        static void OpenTheDrownedChoir() => Open("The Drowned Choir");
+
+        [MenuItem("Cinderport/Open Scene/Reedwater/Cinder Aqueduct")]
+        static void OpenCinderAqueduct() => Open("Cinder Aqueduct");
+
+        [MenuItem("Cinderport/Open Scene/Activities/Trail Camp")]
+        static void OpenTrailCamp() => Open("Trail Camp");
+
+        [MenuItem("Cinderport/Open Scene/Activities/The Sounding Sea")]
+        static void OpenTheSoundingSea() => Open("The Sounding Sea");
+
+        [MenuItem("Cinderport/Open Scene/Activities/The Fourth Place")]
+        static void OpenTheFourthPlace() => Open("The Fourth Place");
+
+        [MenuItem("Cinderport/Open Scene/Activities/The Bell at Low Tide")]
+        static void OpenTheBellatLowTide() => Open("The Bell at Low Tide");
+
+        [MenuItem("Cinderport/Open Scene/Activities/Where the Lantern Fell")]
+        static void OpenWheretheLanternFell() => Open("Where the Lantern Fell");
+
+        [MenuItem("Cinderport/Open Scene/Activities/Lowglass")]
+        static void OpenLowglass() => Open("Lowglass");
+
+        [MenuItem("Cinderport/Open Scene/Activities/Lantern Revel")]
+        static void OpenLanternRevel() => Open("Lantern Revel");
+
+        [MenuItem("Cinderport/Open Scene/Activities/Saltglass Cay")]
+        static void OpenSaltglassCay() => Open("Saltglass Cay");
+
+        [MenuItem("Cinderport/Open Scene/Activities/The Riven Gull")]
+        static void OpenTheRivenGull() => Open("The Riven Gull");
+
+        [MenuItem("Cinderport/Open Scene/Activities/Beacon Reef")]
+        static void OpenBeaconReef() => Open("Beacon Reef");
+
+        [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected)]
+        static void DrawMapBounds(ExplorationStage map,GizmoType type)
+        {
+            if(Application.isPlaying || !map || map.walkArea.width<=0) return;
+            var old=Gizmos.color;
+            Gizmos.color=new Color(.3f,1,.8f,.7f);
+            Gizmos.DrawWireCube(map.transform.TransformPoint(map.walkArea.center),map.walkArea.size);
+            Gizmos.color=old;
+        }
+
         [MenuItem("Cinderport/Select Harbor World", priority = 50)]
         public static void SelectHarborWorld()
         {

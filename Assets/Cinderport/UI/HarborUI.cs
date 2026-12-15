@@ -87,7 +87,7 @@ namespace Cinderport
         void Update()
         {
             HarborSettings.UpdateDevice();
-            if (game.Busy || Time.frameCount<=changedAt || page==Page.None || page==Page.Loading) return;
+            if (game.Busy || (game.World && game.World.ChangingStage) || Time.frameCount<=changedAt || page==Page.None || page==Page.Loading) return;
             var pad=Gamepad.current;
             var keyboard=Keyboard.current;
             bool escape=(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
@@ -224,6 +224,7 @@ namespace Cinderport
 
         internal void Play()
         {
+            if(game.World) game.World.EndActivity();
             pauseSelection=0;
             leaveTales=null;
             Begin(Page.Play);

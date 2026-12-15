@@ -4,39 +4,120 @@ namespace Cinderport
 {
     public sealed partial class HarborWorld
     {
-        static Vector2 HiddenShelf => RoomCentre(1)+new Vector2(5.5f,1.7f);
+        Vector2 HiddenShelf => RoomIndex==1 && interior ? (Vector2)interior.sites[1].position : RoomCentre(1)+new Vector2(5.5f,1.7f);
+        Vector2 RoomExit => interior && interior.exit ? (Vector2)interior.exit.position : RoomCentre(RoomIndex)+Vector2.down*4.35f;
 
-        void BuildRooms()
+        void EnterRoom(int id,bool fromArchive=false)
         {
-            // Only the room under the camera renders. Each room shares a doorway at
-            // the centre of its south wall so a save can always return to the right street.
-            for(int id=0;id<RoomNames.Length;id++)
-            {
-                Vector2 at=RoomCentre(id);
-                var room=SceneArt(RoomNames[id]+" Room");
-                if (!room)
+            OpenStage(id,map=>{
+                var game=HarborGame.Instance;
+                RoomIndex=id;
+                map.transform.position=RoomCentre(id);
+                map.arrival.gameObject.SetActive(false);
+                map.gameObject.SetActive(true);
+                if(id==6 || id==7) HarborCurrent.IslandRoom(map.terrain,id==7);
+                for(int i=0;i<caches.Length;i++)
                 {
-                    var spr=id>=5 ? HarborArt.Full(SecretArt[id-5]) :
-                        HarborArt.Room(id==ArchiveRoom ? 1 : id);
-                    room=HarborArt.Place(transform,RoomNames[id],spr,at,1,-50);
-                    if(id==ArchiveRoom)
-                    {
-                        room.color=new Color(.52f,.65f,.92f);
-                        room.flipX=true;
-                        Glow(at+Vector2.up,4f,new Color(.4f,.85f,1,.46f));
-                        Glow(HiddenShelf,.85f,new Color(1,.83f,.32f,.7f));
-                        HarborArt.Place(transform,"Loose page",HarborArt.Trail(10),HiddenShelf,.65f,2);
-                    }
-                    room.transform.localScale=new Vector3(20.6f/spr.bounds.size.x,11.56f,1);
+                    caches[i]=map.markers[i];
+                    if(caches[i]) SetCache(i);
                 }
-                if(id==6 || id==7) HarborCurrent.IslandRoom(room,id==7);
-                Block(at.x-8.48f,0,2.5f,12); Block(at.x+8.48f,0,2.5f,12);
-                Block(at.x,4.2f,21,3.36f); Block(at.x,-5.2f,21,1.35f);
-                var glow=Glow(at+Vector2.down*4.3f,1.75f,new Color(1f,.81f,.32f,.48f));
-                glow.sortingOrder=-14;
-                var sign=HarborArt.Place(transform,"Exit",HarborPaving.FerrySign(),at+new Vector2(1.05f,-4.87f),.72f,-7);
-                sign.color=new Color(1f,.87f,.62f);
-            }
+                if(id==5 || id==7)
+                {
+                    int foe=id==5?0:1;
+                    guardianSeals[foe]=map.sites[0].GetComponent<SpriteRenderer>();
+                    guardianSeals[foe].enabled=!game.Progress.Fallen(foe);
+                }
+                game.Position(fromArchive ? HiddenShelf+Vector2.down*1.7f : (Vector2)map.arrival.position);
+                Nearby=-1;
+                SetCamera(player.position);
+                game.Interface.Play();
+                game.Save();
+                game.Interface.Arrived();
+            });
         }
+
+#if UNITY_EDITOR
+        public ExplorationStage AuthorRoom(int id)
+        {
+            var map=gameObject.AddComponent<ExplorationStage>();
+            map.id=id;
+            gameObject.name=RoomNames[id];
+            var spr=id>=5 ? HarborArt.Full(SecretArt[id-5]) : HarborArt.Room(id==ArchiveRoom?1:id);
+            SpriteRenderer Place(string label,Sprite art,Vector2 at,float size,int order=-6) =>
+                HarborArt.Place(transform,label,art,at,size,order);
+            var room=map.terrain=Place("Interior",spr,Vector2.zero,1,-50);
+            room.transform.localScale=new Vector3(20.6f/spr.bounds.size.x,11.56f/spr.bounds.size.y,1);
+            Block(-8.48f,0,2.5f,12); Block(8.48f,0,2.5f,12);
+            Block(0,4.2f,21,3.36f); Block(0,-5.2f,21,1.35f);
+            map.exit=Glow(Vector2.down*4.35f,1.75f,new Color(1,.81f,.32f,.48f)).transform;
+            map.exit.name="Exit";
+            map.exit.GetComponent<SpriteRenderer>().sortingOrder=-14;
+            var sign=Place("Exit sign",HarborPaving.FerrySign(),new Vector2(1.05f,-4.87f),.72f,-7);
+            sign.color=new Color(1,.87f,.62f);
+            sign.transform.SetParent(map.exit,true);
+            map.arrival=Place("Arrival",HarborArt.Trail(10),Vector2.down*(id<4?2.04f:id==4?2.35f:3.05f),.62f,0).transform;
+            map.markers=new SpriteRenderer[Vaults.Length];
+            for(int i=0;i<Vaults.Length;i++)
+            {
+                var at=Vaults[i]-RoomCentre(id);
+                if(Mathf.Abs(at.x)>8) continue;
+                var cache=map.markers[i]=Place("Smuggler cache "+i,HarborArt.Trail(8),at,.94f,-5);
+                var box=cache.gameObject.AddComponent<BoxCollider2D>();
+                box.size=new Vector2(.9f,.58f)/.94f;
+                box.offset=Vector2.up*(.31f/.94f);
+            }
+            if(id<4)
+            {
+                int trial=System.Array.IndexOf(DepthRooms,id);
+                Vector2 at=new Vector2(-4.6f,-3.35f);
+                var portal=Place(id==1?"Reedwater chart":HarborDepths.Names[trial],id==1?HarborArt.Market(9):HarborArt.Trail(10),at,id==1?1.44f:1.35f);
+                if(id!=1) portal.color=Lamps[trial];
+                Glow(at+Vector2.up*.5f,2,id==1?new Color(.2f,.86f,.77f,.5f):Lamps[trial]*.65f).transform.SetParent(portal.transform,true);
+                map.sites=new[]{portal.transform};
+                if(id==1)
+                {
+                    var page=Place("Loose page",HarborArt.Trail(10),new Vector2(5.5f,1.7f),.65f,2);
+                    Glow(page.transform.position,.85f,new Color(1,.83f,.32f,.7f)).transform.SetParent(page.transform,true);
+                    map.sites=new[]{portal.transform,page.transform};
+                }
+            }
+            if(id==ArchiveRoom)
+            {
+                room.color=new Color(.52f,.65f,.92f);
+                room.flipX=true;
+                Glow(Vector2.up,4,new Color(.4f,.85f,1,.46f));
+            }
+            if(id==5 || id==7)
+            {
+                var seal=id==5 ? Place(Guardians[0],HarborArt.Full("CopperHeart"),Vector2.up,WayfarerEnemy.CopperSize)
+                               : Place(Guardians[1],HarborArt.Trail(2),Vector2.up,1.46f);
+                map.sites=new[]{seal.transform};
+            }
+            if(id==6)
+            {
+                void CargoAt(string label,Sprite sprite,float x,float y,float height,float width)
+                {
+                    var obj=Place(label,sprite,new Vector2(x,y),height,-7);
+                    var box=obj.gameObject.AddComponent<BoxCollider2D>();
+                    box.size=new Vector2(width,.46f)/height;
+                    box.offset=Vector2.up*(.23f/height);
+                }
+                CargoAt("Beached skiff",HarborArt.Prop(2),-1.7f,1.35f,2.1f,1.45f);
+                CargoAt("Mail sacks",HarborArt.Market(5),.1f,1.17f,1.27f,1.1f);
+                CargoAt("Salvage",HarborArt.Prop(7),5.9f,.8f,1.6f,1.22f);
+                CargoAt("Signal lamp",HarborArt.Prop(6),-5.5f,-2.75f,1.85f,.42f);
+                Glow(new Vector2(-5.5f,-1.34f),2.1f,new Color(1,.65f,.3f,.5f));
+            }
+            if(id>=8)
+            {
+                var dealer=Place(id==8?"Bronzesmith":"Glassmaker",HarborArt.Resident(id+2),Vector2.up,1);
+                map.sites=new[]{dealer.transform};
+                Place("Display counter",HarborArt.Market(5),Vector2.up*.18f,1.14f,-4).transform.SetParent(dealer.transform,true);
+                var box=dealer.gameObject.AddComponent<BoxCollider2D>();
+                box.offset=Vector2.down*.36f;box.size=new Vector2(1.38f,.96f);
+            }
+            return map;
+        }
+#endif
     }
 }

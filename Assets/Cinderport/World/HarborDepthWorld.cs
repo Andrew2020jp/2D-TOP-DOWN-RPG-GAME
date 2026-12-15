@@ -12,7 +12,6 @@ namespace Cinderport
         internal static readonly int[] DepthRooms={0,2,3};
         static readonly string[] SiteLabels={"Return to town","Read the inscription","Play the echo","Challenge the sentry","Open the coffer","Take the stairs"};
         static readonly Color[] Lamps={new Color(1,.62f,.24f),new Color(.59f,.56f,1),new Color(.55f,1,.61f)};
-        static Vector2 Portal(int id)=>RoomCentre(DepthRooms[id])+new Vector2(-4.6f,-3.35f);
         GameObject depthRoot;
         Scene trialScene;
         TrialStage stageLayout;
@@ -32,15 +31,6 @@ namespace Cinderport
         Vector2 Cell(int index)=>RoomCentre(DepthRoom)+new Vector2(index%Maze.width-Maze.width/2,index/Maze.width-Maze.height/2)*Pitch;
         internal Vector2 ChartSite(int i)=>(DepthPoint(i)-RoomCentre(DepthRoom))/Pitch;
         internal Vector2 ChartPosition=>((Vector2)player.position-RoomCentre(DepthRoom))/Pitch;
-
-        void BuildDepthDoors()
-        {
-            for(int i=0;i<3;i++)
-            {
-                HarborArt.Place(transform,HarborDepths.Names[i],HarborArt.Trail(10),Portal(i),1.35f,-6).color=Lamps[i];
-                Glow(Portal(i)+Vector2.up*.5f,2,Lamps[i]*.65f);
-            }
-        }
 
         internal void EnterDepth(int floor,bool arena=false)
         {
@@ -208,7 +198,7 @@ namespace Cinderport
             if(!InDepth)
             {
                 for(int id=0;id<3;id++)
-                    if(DepthRooms[id]==RoomIndex && Vector2.Distance(player.position,Portal(id))<best) nearest=DepthDoor+id;
+                    if(DepthRooms[id]==RoomIndex && Vector2.Distance(player.position,interior.sites[0].position)<best) nearest=DepthDoor+id;
                 return;
             }
             nearest=-1;best=1.42f;

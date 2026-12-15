@@ -18,8 +18,6 @@ namespace Cinderport
             RoomCentre(7)+new Vector2(-6,-2), RoomCentre(7)+new Vector2(6,1)
         };
         const int Threshold=600, Cache=610, Encounter=620, Counter=630, Evidence=640, Letter=641;
-        static Vector2 Shrine(int i) => RoomCentre(i==0 ? 5 : 7)+Vector2.up;
-        static Vector2 Dealer(int i) => RoomCentre(i+8)+Vector2.up;
         static Vector2 LastLetter => RoomCentre(7)+new Vector2(0,-2);
         readonly SpriteRenderer[] caches=new SpriteRenderer[HarborProgress.CacheCount];
         readonly SpriteRenderer[] guardianSeals=new SpriteRenderer[2];
@@ -39,38 +37,6 @@ namespace Cinderport
                     i==1 ? WharfDetails.Launch : i==2 ? HarborArt.Trail(10) : HarborArt.Market(9),at,1.28f,-6);
                 if(i==1) TownBlock(at.x,at.y+.52f,.85f,.59f);
                 Glow(at,1.65f,new Color(.4f,.9f,1,.5f));
-            }
-            // Salvage left by the mail boat. Keep a clear path from the landing
-            // to both caches, the compass in the west and the torn sail in the east.
-            Vector2 island=RoomCentre(6);
-            void Flotsam(string label,Sprite sprite,float x,float y,float height,float width)
-            {
-                Vector2 at=island+new Vector2(x,y);
-                HarborArt.Place(transform,label,sprite,at,height,-7);
-                Block(at.x,at.y+.23f,width,.46f);
-            }
-            Flotsam("Beached skiff",HarborArt.Prop(2),-1.7f,1.35f,2.1f,1.45f);
-            Flotsam("Mail sacks",HarborArt.Market(5),.1f,1.17f,1.27f,1.1f);
-            Flotsam("Salvage",HarborArt.Prop(7),5.9f,.8f,1.6f,1.22f);
-            Flotsam("Signal lamp",HarborArt.Prop(6),-5.5f,-2.75f,1.85f,.42f);
-            Glow(island+new Vector2(-5.5f,-1.34f),2.1f,new Color(1,.65f,.3f,.5f));
-            for(int i=0;i<Vaults.Length;i++)
-            {
-                var at=Vaults[i];
-                caches[i]=HarborArt.Place(transform,"Smuggler cache",HarborArt.Trail(8),at,.94f,-5);
-                Block(at.x,at.y+.31f,.9f,.58f);
-                SetCache(i);
-            }
-            for(int i=0;i<2;i++)
-            {
-                guardianSeals[i]=i==0
-                    ? HarborArt.Place(transform,Guardians[i],HarborArt.Full("CopperHeart"),Shrine(i),WayfarerEnemy.CopperSize,-6)
-                    : HarborArt.Place(transform,Guardians[i],HarborArt.Trail(2),Shrine(i),1.46f,-6);
-                guardianSeals[i].enabled=!HarborGame.Instance.Progress.Fallen(i);
-                var shop=Dealer(i);
-                HarborArt.Place(transform,i==0?"Bronzesmith":"Glassmaker",HarborArt.Resident(10+i),shop,1,-6);
-                HarborArt.Place(transform,"Display counter",HarborArt.Market(5),shop+Vector2.down*.82f,1.14f,-4);
-                Block(shop.x,shop.y-.36f,1.38f,.96f);
             }
             evidence=HarborArt.Place(transform,"Tale",HarborArt.Trail(10),Vector2.zero,1,-5);
             miner=HarborArt.Place(transform,"Finn",HarborArt.Resident(20),Vector2.zero,1,-5);
@@ -102,12 +68,14 @@ namespace Cinderport
             else if(!FightingGuardian)
             {
                 for(int i=0;i<Vaults.Length;i++)
-                    if((p.hiddenCaches & 1<<i)==0) Check(Cache+i,Vaults[i]+Vector2.up*.3f);
-                for(int i=0;i<2;i++)
+                    if(caches[i] && (p.hiddenCaches & 1<<i)==0) Check(Cache+i,(Vector2)caches[i].transform.position+Vector2.up*.3f);
+                if(RoomIndex==5 || RoomIndex==7)
                 {
-                    if(!p.Fallen(i)) Check(Encounter+i,Shrine(i));
-                    Check(Counter+i,Dealer(i)+Vector2.down*.65f);
+                    int foe=RoomIndex==5 ? 0 : 1;
+                    if(!p.Fallen(foe)) Check(Encounter+foe,interior.sites[0].position);
                 }
+                if(RoomIndex==8 || RoomIndex==9)
+                    Check(Counter+RoomIndex-8,(Vector2)interior.sites[0].position+Vector2.down*.65f);
             }
             if(beat!=shownBeat)
             {
@@ -198,13 +166,7 @@ namespace Cinderport
             {
                 int room=5+id-Threshold;
                 if(room==7 && !p.FullMoon) { g.Interface.WaitForMoon(); return; }
-                RoomIndex=room;
-                g.Position(RoomExit+Vector2.up*1.3f);
-                Nearby=-1;
-                SetCamera(player.position);
-                g.Save();
-                g.Interface.Arrived();
-                g.SuppressInput();
+                EnterRoom(room);
             }
         }
 
@@ -216,7 +178,7 @@ namespace Cinderport
             obj.transform.SetParent(transform,false);
             sentinel=obj.AddComponent<WayfarerEnemy>();
             if(foe<2) guardianSeals[foe].enabled=false;
-            sentinel.BeginGuardian(foe,RoomCentre(RoomIndex),player,DefeatGuardian);
+            sentinel.BeginGuardian(foe,foe<2 ? (Vector2)interior.sites[0].position-Vector2.up : RoomCentre(RoomIndex),player,DefeatGuardian);
             g.Interface.Notify(Guardians[foe]+"   /   Dodge the rings or retreat south.");
         }
 
@@ -237,13 +199,14 @@ namespace Cinderport
 
         void LeaveEncounter()
         {
+            ReleaseStage(ref interior);
+            System.Array.Clear(caches,0,caches.Length);
             ClearFrontier();
             ClearDepth();
             if(!sentinel) return;
             sentinel.gameObject.SetActive(false);
             Destroy(sentinel.gameObject);
             sentinel=null;
-            for(int i=0;i<2;i++) guardianSeals[i].enabled=!HarborGame.Instance.Progress.Fallen(i);
         }
     }
 }

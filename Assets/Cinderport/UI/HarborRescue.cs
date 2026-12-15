@@ -11,9 +11,10 @@ namespace Cinderport
         const string RaidTitle="The Bell at Low Tide", SearchTitle="Where the Lantern Fell";
         static readonly string[] RescuePowers={"Shield   /   Ignore spirits for 4 seconds",
             "Moonlight   /   Freeze all spirits for 5 seconds","Chime   /   Restore one heart"};
-        static readonly Vector2 Refuge=new Vector2(0,143), Trailhead=new Vector2(0,-192);
-        static readonly Vector2[] Stranded={new Vector2(-430,29),new Vector2(0,-162),new Vector2(430,29)};
-        static readonly Vector2[] Clues={new Vector2(-437,-131),new Vector2(-302,103),
+        Vector2 Refuge, Trailhead;
+        Vector2[] Stranded, Clues;
+        static readonly Vector2[] DefaultStranded={new Vector2(-430,29),new Vector2(0,-162),new Vector2(430,29)};
+        static readonly Vector2[] DefaultClues={new Vector2(-437,-131),new Vector2(-302,103),
             new Vector2(0,130),new Vector2(302,103),new Vector2(437,-131)};
         static readonly string[] Discoveries={"A torn letter. The ink is still wet.",
             "A purple thread caught on a thorn. Someone came this way.",
@@ -125,39 +126,20 @@ namespace Cinderport
         void StartRescue(Action close,int lead)
         {
             Begin(Page.Rescue,close);
-            var r=rescue=new RescueRun{lead=lead,close=close,feet=lead<0?new Vector2(0,80):Trailhead};
+            var r=rescue=new RescueRun{lead=lead,close=close,feet=Activity.arrival.localPosition};
+            if(r.Search) { Clues=Activity.Positions(); Trailhead=Activity.exit.localPosition; }
+            else { Stranded=Activity.Positions(); Refuge=Activity.exit.localPosition; }
             Fill(root,Ink,true);
             var scene=Box(root,"Rescue",0,0,1280,720);
             scene.gameObject.AddComponent<RectMask2D>();
-            if(r.Search) Panel(scene,0,0,1280,720,Hex(0x7a8ace),CampArt.Clearing());
-            else WaterPanel(scene,Color.white,RescueQuay(),HarborCurrent.Surface.Quay);
-            var shade=r.Search?Hex(0x717fb5):Hex(0xafadd7);
-            for(int i=-4;i<=4;i++)
-                RescueSprite(scene,r.Search?HarborArt.Prop(3):HarborArt.House((i+4)%4),
-                    new Vector2(i*148,191+10*(i%2)),r.Search?196:172,shade);
-            for(int side=-1;side<=1;side+=2)
-            {
-                for(int i=-2;i<=1;i++)
-                    RescueSprite(scene,r.Search?HarborArt.Prop(3):HarborArt.Prop(7),
-                        new Vector2(side*590,i*118-12),r.Search?168:116,shade);
-                if(r.Search)
-                {
-                    for(int i=0;i<6;i++)
-                        RescueSprite(scene,HarborArt.Prop(5),new Vector2(side*(120+i*86),-322+i%2*25),75,shade);
-                }
-                else
-                {
-                    RescueSprite(scene,SeasonArt.NightAwning,new Vector2(side*349,175),102,Color.white);
-                    RescueSprite(scene,HarborArt.Prop(6),new Vector2(side*150,162),109,Color.white);
-                    Panel(scene,side*150,242,198,198,Hex(0xffbf63,.7f),BossArt.SoftDisc);
-                    RescueSprite(scene,HarborArt.Prop(2),new Vector2(side*318,-363),120,shade);
-                }
-            }
+            if(r.Search) Panel(scene,0,0,1280,720,Hex(0x7a8ace),Activity.surface);
+            else WaterPanel(scene,Color.white,Activity.surface,HarborCurrent.Surface.Quay);
+            Instantiate(Activity.scenery,scene,false);
             Vector2 safe=r.Search?Trailhead:Refuge;
             RescueSprite(scene,r.Search?CampArt.Tent:HarborArt.Building(0),safe+Vector2.up*(r.Search?-69:12),132,Color.white);
             Panel(scene,safe.x,safe.y,211,110,Hex(0x77ffdb,.83f),BossArt.SoftDisc);
             Panel(scene,safe.x,safe.y,134,45,Mint,BossArt.Ring);
-            var sign=Panel(scene,0,safe.y+(r.Search?-55:62),149,31,Hex(0x10152d,.93f));
+            var sign=Panel(scene,safe.x,safe.y+(r.Search?-55:62),149,31,Hex(0x10152d,.93f));
             Label(sign.transform,r.Search?"Camp":"Shelter",0,0,143,28,18,Mint,TextAnchor.MiddleCenter,true);
 
             if(r.Search)
@@ -185,7 +167,7 @@ namespace Cinderport
                     r.people[i]=RescueSprite(scene,HarborArt.Resident(24+2*i),Stranded[i],78,Color.white);
                     r.lamps[i]=Panel(scene,Stranded[i].x,Stranded[i].y+97,15,15,Gold).rectTransform;
                     r.lamps[i].localRotation=Quaternion.Euler(0,0,45);
-                    r.enemy[i]=new Vector2((i-1)*468,i==1?-404:-325);
+                    r.enemy[i]=Activity.approaches[i].localPosition;
                 }
                 r.warnings[i]=Panel(scene,0,0,98,57,Hex(0xf65366,.58f),BossArt.Ring);
                 r.spirits[i]=RescueSprite(scene,r.Search?SeasonArt.LunarFrames[0]:SeasonArt.StalkerFrames[0],Vector2.zero,73,Color.white);
@@ -239,13 +221,13 @@ namespace Cinderport
             if(sound) sound.PlayOneShot(BossArt.Synth("chime"),.32f);
         }
 
-        static void MoveRescuer(RescueRun r,float dt)
+        void MoveRescuer(RescueRun r,float dt)
         {
             var move=HarborSettings.CampMove();
             var old=r.feet;
             r.feet+=move*(dt*(r.escort>=0||r.returning?236:296));
-            r.feet.x=Mathf.Clamp(r.feet.x,-513,513);
-            r.feet.y=Mathf.Clamp(r.feet.y,-217,165);
+            r.feet.x=Mathf.Clamp(r.feet.x,Activity.walkArea.xMin,Activity.walkArea.xMax);
+            r.feet.y=Mathf.Clamp(r.feet.y,Activity.walkArea.yMin,Activity.walkArea.yMax);
             float distance=Vector2.Distance(old,r.feet)/58;
             Sprite art;
             bool flip;
@@ -434,8 +416,8 @@ namespace Cinderport
                     if(!frozen) r.delay[i]+=Mathf.Min(dt,r.stunned[i]);
                     r.stunned[i]=Mathf.Max(0,r.stunned[i]-dt);
                     float phase=i*2.1f, t=r.patrol-r.delay[i];
-                    r.enemy[i]=new Vector2((i-1)*274+128*Mathf.Sin(t*1.21f+phase),
-                        (i==1?8:-32)+(i==1?118:163)*Mathf.Cos(t*1.45f+phase));
+                    r.enemy[i]=(Vector2)Activity.approaches[i].localPosition+new Vector2(128*Mathf.Sin(t*1.21f+phase),
+                        (i==1?118:163)*Mathf.Cos(t*1.45f+phase));
                 }
                 else
                 {
@@ -451,7 +433,7 @@ namespace Cinderport
                         if(Vector2.Distance(r.enemy[i],goal)<24)
                         {
                             if(r.immunity<=0) { r.hearts--; r.immunity=1.2f; }
-                            r.enemy[i]=new Vector2((i-1)*468,-320);
+                            r.enemy[i]=Activity.approaches[i].localPosition;
                             RescueNotice(r,"A raider got through! Move close and use Repel.");
                         }
                     }

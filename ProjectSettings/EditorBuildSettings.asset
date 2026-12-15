@@ -92,4 +92,79 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Thorn Matron.unity
     guid: d664ba4682aff5b28a2667f6f99bff19
+  - enabled: 1
+    path: Assets/Scenes/The Brass Mug.unity
+    guid: 697ded83ce854148eaca791bcfd0a418
+  - enabled: 1
+    path: Assets/Scenes/Chart Library.unity
+    guid: 3854f31da74f0ada1a4fc8c9da979109
+  - enabled: 1
+    path: Assets/Scenes/Star House.unity
+    guid: a94967c2cf1ee7f7993a3796b915c3af
+  - enabled: 1
+    path: Assets/Scenes/Glass Garden.unity
+    guid: f518569c8cead00b995604ee0c1afaab
+  - enabled: 1
+    path: Assets/Scenes/The Lost Archive.unity
+    guid: 33870297b2f625d18b0c17bf60d26364
+  - enabled: 1
+    path: Assets/Scenes/Prism Mine.unity
+    guid: 6d0a0308ca313c6f490dbd9cc4d3893f
+  - enabled: 1
+    path: Assets/Scenes/Driftglass Isle.unity
+    guid: 1da2c5363bdd028e085a3df59d47d6dd
+  - enabled: 1
+    path: Assets/Scenes/Moonvault.unity
+    guid: 7eb444e9df370bdf8a7760865ce0aa07
+  - enabled: 1
+    path: Assets/Scenes/Bronze Works.unity
+    guid: 9a421abeac9941cc2b182d7b12351de7
+  - enabled: 1
+    path: Assets/Scenes/Glassworks.unity
+    guid: 3874a21a1e6fc7136a1c970ea8027034
+  - enabled: 1
+    path: Assets/Scenes/Reedwater Coast.unity
+    guid: 46ab897a0156e11ff9cf9626a1dc74c4
+  - enabled: 1
+    path: Assets/Scenes/Copperpine Ridge.unity
+    guid: 2615bbe7d90f26f3086721e99e86a4d1
+  - enabled: 1
+    path: Assets/Scenes/Hushwick.unity
+    guid: d2e4d9dbd87cc1e65bef9a7bb39c99fe
+  - enabled: 1
+    path: Assets/Scenes/The Drowned Choir.unity
+    guid: 2983d47b7ca219492b10e7ee44ec6775
+  - enabled: 1
+    path: Assets/Scenes/Cinder Aqueduct.unity
+    guid: ece47f9af74a43561be3c7f90fe18f40
+  - enabled: 1
+    path: Assets/Scenes/Trail Camp.unity
+    guid: 694882a4aa1ab3f2e83c38518b71df82
+  - enabled: 1
+    path: Assets/Scenes/The Sounding Sea.unity
+    guid: 5e02f714289b09115bac85b412899b0d
+  - enabled: 1
+    path: Assets/Scenes/The Fourth Place.unity
+    guid: a91bd0d09343fbd2088c8124cc5c822c
+  - enabled: 1
+    path: Assets/Scenes/The Bell at Low Tide.unity
+    guid: cd2a245cb71880fd192a05451b9c7d8d
+  - enabled: 1
+    path: Assets/Scenes/Where the Lantern Fell.unity
+    guid: 0b363f0e1cb047556b497555d8606efb
+  - enabled: 1
+    path: Assets/Scenes/Lowglass.unity
+    guid: 6b49cdba4427d9bcb9c15aa7ba80ecdf
+  - enabled: 1
+    path: Assets/Scenes/Lantern Revel.unity
+    guid: 0faae9679d3f927bda0188eb14507c7b
+  - enabled: 1
+    path: Assets/Scenes/Saltglass Cay.unity
+    guid: 55e6ca4519a6ac7b6a4a748ca064a750
+  - enabled: 1
+    path: Assets/Scenes/The Riven Gull.unity
+    guid: 71d7304a5160febe6808a10c8510b82f
+  - enabled: 1
+    path: Assets/Scenes/Beacon Reef.unity
+    guid: e69fb334a5841c87ca3b1b8a743a764d
   m_configObjects: {}

@@ -14,7 +14,7 @@ namespace Cinderport
                 CampBlocked(close, reason);
                 return;
             }
-            EnterCampMap();
+            OpenClearing();
         }
 
         void CampBlocked(Action close, string reason)

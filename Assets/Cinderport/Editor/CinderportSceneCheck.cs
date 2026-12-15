@@ -28,6 +28,9 @@ namespace Cinderport
                 foreach(bool arena in new[]{false,true})
                     if(!levels.Contains(TrialStage.SceneName(id*4,arena)))
                         throw new InvalidOperationException("Missing companion trial scene");
+            for(int i=0;i<ExplorationStage.Count;i++)
+                if(!levels.Contains(ExplorationStage.Title(i)))
+                    throw new InvalidOperationException("Missing map "+ExplorationStage.Title(i));
             foreach (var entry in entries)
             {
                 var scene = EditorSceneManager.OpenScene(entry.path, OpenSceneMode.Single);
@@ -102,6 +105,18 @@ namespace Cinderport
             void Require(bool ok, string why)
             {
                 if (!ok) throw new InvalidOperationException(scene.name + " - " + why);
+            }
+            for(int i=0;i<ExplorationStage.Count;i++)
+            {
+                if(scene.name!=ExplorationStage.Title(i)) continue;
+                var map=Find<ExplorationStage>().Single();
+                Require(map.id==i && map.HasLayout() && !Find<Camera>().Any(),"map layout, arrival or camera");
+                if(i<ExplorationStage.Camp)
+                {
+                    Require(Find<BoxCollider2D>().Length>=4,"missing map collisions");
+                    Require(Find<SpriteRenderer>().All(r=>r.sprite && r.sharedMaterial),"missing scenery");
+                }
+                return;
             }
             // Additive trial scenes reuse the port camera, global light, player and HUD.
             var stages=Find<TrialStage>();

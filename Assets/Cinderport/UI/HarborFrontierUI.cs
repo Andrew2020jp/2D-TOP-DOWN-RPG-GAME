@@ -70,7 +70,8 @@ namespace Cinderport
                     (s.kind==Kind.Fish || s.kind==Kind.Ore) && !p.CanHarvestWild(s.id);
                 var tint=spent?Grey:s.kind==Kind.Elite?Hex(0xff9470):s.kind==Kind.Fish?Mint:Gold;
                 string n=(i+1).ToString();
-                var mark=Panel(chart,s.x*unit,s.y*unit,24,24,Ink).transform;
+                var point=(w.WildPoint(i)-HarborWorld.RoomCentre(w.RoomIndex))*.5f;
+                var mark=Panel(chart,point.x*unit,point.y*unit,24,24,Ink).transform;
                 Label(mark,n,0,0,24,24,16,tint,TextAnchor.MiddleCenter,true);
                 Label(f,n+"    "+s.name,330,188-i*38,320,36,20,tint,TextAnchor.MiddleLeft,true);
             }

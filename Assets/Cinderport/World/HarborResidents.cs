@@ -152,7 +152,7 @@ namespace Cinderport
             BuildBriarTrail();
             BuildSeasons();
             BuildCrossings();
-            if(area==0) { BuildExpeditions(); BuildDepthDoors(); BuildFrontierDoor(); BuildHarborEvents(); BuildTownLife(); }
+            if(area==0) { BuildExpeditions(); BuildHarborEvents(); BuildTownLife(); }
             if (area<0) AddRoadScouts();
             guide = HarborArt.Place(transform,"Destination",BossArt.Square,Vector2.zero,.17f,15);
             guide.color = new Color(1,.82f,.35f);

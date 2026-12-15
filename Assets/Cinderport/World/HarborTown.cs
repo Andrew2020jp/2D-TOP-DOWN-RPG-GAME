@@ -25,7 +25,6 @@ namespace Cinderport
         internal static Vector2 ActivePost(int id) => Current && Current.area == 0 ? Current.PostPoint(id) : Posts[id];
         Vector2 DoorPoint(int id) => id==WildRoom ? DoorPoint(1) : id==DepthRoom ? DoorPoint(DepthRooms[Floor/4]) : id>=5 ? Thresholds[id-5] : id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
         internal static Vector2 RoomCentre(int id) => new Vector2(128+id*54,0);
-        internal Vector2 RoomExit => RoomCentre(RoomIndex)+Vector2.down*4.35f;
         readonly List<SpriteRenderer> sails=new List<SpriteRenderer>();
         readonly List<Vector2> moorings=new List<Vector2>();
         readonly List<SpriteRenderer> lamps=new List<SpriteRenderer>();
@@ -98,7 +97,12 @@ namespace Cinderport
                 Shadow(pt,1.01f,.29f);
             }
             hasTownMarkers=true;
-            BuildRooms();
+            // The old port retains its four editor previews only.
+            foreach(var name in RoomNames)
+            {
+                var preview=SceneArt(name+" Room");
+                if(preview) preview.gameObject.SetActive(false);
+            }
         }
 
         // One collider per contiguous rectangle of water. This also closes the
@@ -438,30 +442,20 @@ namespace Cinderport
 
         internal void TownAction(int id)
         {
-            var game=HarborGame.Instance;
             if(Inside)
             {
                 if(id==StepOutside) Outside();
                 else if(id==ArchiveDoor && RoomIndex==1 && Nearby==id)
                 {
-                    RoomIndex=ArchiveRoom;
-                    game.Position(RoomExit+Vector2.up*2);
-                    Nearby=-1;
-                    SetCamera(player.position);
-                    game.SuppressInput();
+                    EnterRoom(ArchiveRoom);
                 }
                 return;
             }
-            if(id==Signpost) game.Interface.PostsMenu(game.Interface.Play);
+            var ui=HarborGame.Instance.Interface;
+            if(id==Signpost) ui.PostsMenu(ui.Play);
             else if(id>=Door && id<Door+houseId.Length)
             {
-                RoomIndex=id-Door;
-                game.Position(RoomExit+Vector2.up*2.31f);
-                Nearby=-1;
-                SetCamera(player.position);
-                game.Save();
-                game.Interface.Arrived();
-                game.SuppressInput();
+                EnterRoom(id-Door);
             }
         }
 
@@ -471,11 +465,7 @@ namespace Cinderport
             var g=HarborGame.Instance;
             if(RoomIndex==ArchiveRoom)
             {
-                RoomIndex=1;
-                g.Position(HiddenShelf+Vector2.down*1.7f);
-                Nearby=-1;
-                SetCamera(player.position);
-                g.SuppressInput();
+                EnterRoom(1,true);
                 return;
             }
             LeaveEncounter();

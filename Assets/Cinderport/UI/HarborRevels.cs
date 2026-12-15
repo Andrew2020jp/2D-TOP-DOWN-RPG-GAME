@@ -11,12 +11,12 @@ namespace Cinderport
         // The saved five-bit pattern is the difference from the first night.
         const int GlassDawn=1, RevelSeen=2, GlassMask=31<<2, SparkWon=1<<7,
             LotusLamp=1<<8, DustParcel=1<<9, WishKael=1<<10;
-        static readonly Vector2[] GlassSpots={
+        static readonly Vector2[] DefaultGlass={
             new Vector2(-325,142),new Vector2(0,142),new Vector2(325,142),
             new Vector2(-370,-69),new Vector2(-185,-100),new Vector2(0,-118),
             new Vector2(185,-100),new Vector2(370,-69),new Vector2(0,-244)
         };
-        static readonly Vector2[] RevelSpots={
+        static readonly Vector2[] DefaultRevel={
             new Vector2(-323,92),new Vector2(0,117),new Vector2(323,92),
             new Vector2(-260,-112),new Vector2(0,-112),new Vector2(260,-112),new Vector2(0,-244)
         };
@@ -33,7 +33,7 @@ namespace Cinderport
         readonly RectTransform[] revelMotes=new RectTransform[24];
         int revelNear;
         bool revelUsingPad, revelPS;
-        Vector2[] RevelPlaces=>inLowglass?GlassSpots:RevelSpots;
+        Vector2[] RevelPlaces;
         bool RevelHas(int bit)=>(game.Progress.revelFlags&bit)!=0;
         int GlassLights=>4^((game.Progress.revelFlags&GlassMask)>>2);
         bool RevelPresent(int i)=>inLowglass || i<3 || i==6 || game.Progress.Recruited(i-3);
@@ -47,7 +47,8 @@ namespace Cinderport
             }
             leaveRevel=close;
             inLowglass=village;
-            revelFeet=new Vector2(-111,-180);
+            RevelPlaces=Activity.Positions();
+            revelFeet=Activity.arrival.localPosition;
             revelWalk=default;
             RevelSquare();
         }
@@ -105,7 +106,7 @@ namespace Cinderport
             Fill(root,Ink,true);
             var scene=Box(root,inLowglass?"Lowglass":"Lantern Revel",0,0,1280,720);
             scene.gameObject.AddComponent<RectMask2D>();
-            WaterPanel(scene,Color.white,RevelGround(inLowglass),HarborCurrent.Surface.Pier);
+            WaterPanel(scene,Color.white,Activity.surface,HarborCurrent.Surface.Pier);
             var p=game.Progress;
             bool dawn=RevelHas(GlassDawn);
             Color light=inLowglass?Hex(dawn?0x81fff2:0x8ab7ff):Gold;
@@ -116,54 +117,23 @@ namespace Cinderport
                 tint.a=alpha;
                 Panel(scene,x,y,size,size,tint,BossArt.SoftDisc);
             }
-            var rng=new System.Random(85);
-            for(int i=-4;i<=4;i++)
+            var dressing=Instantiate(Activity.scenery,scene,false);
+            if(inLowglass && dawn)
             {
-                float x=i*150;
-                Place(HarborArt.House((i+4)%4),x,182+rng.Next(25),rng.Next(149,188),
-                    inLowglass?Hex(dawn?0x9bdcee:0x576ea6):Hex(0xc1bbe5));
-                Glow(x,235,173,light,inLowglass && !dawn?.17f:.38f);
-            }
-            for(int side=-1;side<=1;side+=2)
-            {
-                for(int i=0;i<6;i++)
+                foreach(var image in dressing.GetComponentsInChildren<Image>())
                 {
-                    int y=140-i*78;
-                    float x=side*rng.Next(503,541);
-                    if(inLowglass)
-                    {
-                        Place(HarborRebirthArt.CrystalVeinFull,x,y,rng.Next(66,106),light);
-                        Glow(x,y+25,142,light,.35f);
-                    }
-                    else
-                    {
-                        Place(i%2==0?HarborArt.Market(7):HarborArt.Prop(7),x,y,69,Hex(0xbbaeec));
-                        Place(HarborArt.Resident(14+i+(side>0?12:0)),side*458,y,61,Color.white);
-                    }
+                    if(image.color==Hex(0x576ea6)) image.color=Hex(0x9bdcee);
+                    else if(image.color.b==1 && image.color.r<.6f)
+                        image.color=new Color(light.r,light.g,light.b,Mathf.Max(.35f,image.color.a));
                 }
-                Place(HarborArt.Prop(6),side*106,-271,96,Color.white);
-                Glow(side*106,-198,156,light,.52f);
             }
-            if(!inLowglass)
-            {
-                for(int i=0;i<22;i++)
-                {
-                    float x=-588+i*56, y=232+22*Mathf.Cos(i*.6f);
-                    Panel(scene,x,y+47,2,76,Hex(0x32152c));
-                    Place(HarborWorld.Lantern,x,y,40,i%2==0?Gold:Cream);
-                    Glow(x,y+18,88,Gold,.6f);
-                }
-                Place(SeasonArt.NightAwning,323,91,138,Color.white);
-                Place(HarborRebirthArt.SilkBanner,-381,90,105,Color.white);
-                Place(HarborRebirthArt.SilkBanner,-265,90,105,Color.white);
-            }
-            else
+            if(inLowglass)
             {
                 // The stone conduit connects the five lamps on the lower terrace.
                 for(int i=3;i<7;i++)
                 {
                     var pipe=Panel(scene,0,0,1,6,Hex(0x182447)).rectTransform;
-                    PlaceSegment(pipe,GlassSpots[i],GlassSpots[i+1]);
+                    PlaceSegment(pipe,RevelPlaces[i],RevelPlaces[i+1]);
                 }
             }
             var places=RevelPlaces;
@@ -236,7 +206,7 @@ namespace Cinderport
             var places=RevelPlaces;
             bool Open(Vector2 at)
             {
-                if(Mathf.Abs(at.x)>415 || at.y< -248 || at.y>173) return false;
+                if(!Activity.walkArea.Contains(at)) return false;
                 for(int i=0;i<places.Length;i++)
                 {
                     if(!RevelPresent(i)) continue;
@@ -289,7 +259,7 @@ namespace Cinderport
         void RevelMessage(string name,string story,string choice=null,Action accept=null)
         {
             Begin(Page.People,RevelSquare);
-            Panel(root,0,0,1280,720,Hex(0x66677e),RevelGround(inLowglass));
+            Panel(root,0,0,1280,720,Hex(0x66677e),Activity.surface);
             var box=Frame(root,0,0,832,350);
             Label(box,name,0,116,750,50,29,Gold,TextAnchor.MiddleCenter,true);
             Label(box,story,0,17,722,124,22,Cream);

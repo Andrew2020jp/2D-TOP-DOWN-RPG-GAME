@@ -9,11 +9,12 @@ namespace Cinderport
     {
         // The clearing has its own unscaled movement. Outside actors and the return position
         // stay frozen even when the player opens a recipe, a story or a conversation.
-        static readonly Vector2[] CampPlaces={
+        static readonly Vector2[] DefaultCamp={
             new Vector2(-308,93),new Vector2(310,103),new Vector2(0,-22),
             new Vector2(-231,-94),new Vector2(0,139),new Vector2(231,-94),new Vector2(0,-252)
         };
         static readonly string[] CampLabels={"Sleep","Cook","Camp stories","Kael","Luna","Aria","Leave camp"};
+        Vector2[] CampPlaces;
         Vector2 campFeet;
         TravelerGait campGait;
         Image campWalker,campFlame,campLight;
@@ -24,10 +25,10 @@ namespace Cinderport
 
         // Each route leaves the fire, the main path and the southern exit clear.
         // Positions live for the whole visit, including time spent in submenus.
-        static readonly Vector2[][] CampRoutes={
-            new[]{CampPlaces[3],new Vector2(-338,-44),new Vector2(-305,-14),new Vector2(-166,10),new Vector2(-146,-76)},
-            new[]{CampPlaces[4],new Vector2(111,142),new Vector2(72,121),new Vector2(-106,127),new Vector2(-64,149)},
-            new[]{CampPlaces[5],new Vector2(151,-52),new Vector2(207,22),new Vector2(304,-12),new Vector2(357,-59)}
+        readonly Vector2[][] CampRoutes={
+            new[]{DefaultCamp[3],new Vector2(-338,-44),new Vector2(-305,-14),new Vector2(-166,10),new Vector2(-146,-76)},
+            new[]{DefaultCamp[4],new Vector2(111,142),new Vector2(72,121),new Vector2(-106,127),new Vector2(-64,149)},
+            new[]{DefaultCamp[5],new Vector2(151,-52),new Vector2(207,22),new Vector2(304,-12),new Vector2(357,-59)}
         };
         sealed class Camper
         {
@@ -137,7 +138,9 @@ namespace Cinderport
 
         void EnterCampMap()
         {
-            campFeet=new Vector2(0,-146);
+            campFeet=Activity.arrival.localPosition;
+            CampPlaces=Activity.Positions();
+            for(int i=0;i<3;i++) CampRoutes[i][0]=CampPlaces[i+3];
             campGait=default;
             for(int id=0;id<campers.Length;id++)
                 campers[id]=game.Progress.Recruited(id) ? new Camper {
@@ -152,7 +155,7 @@ namespace Cinderport
             var scene=Box(root,"Camp clearing",0,0,1280,720);
             bool night=game.Progress.IsNight;
             Color shade=night?Hex(0x8796d3):Color.white;
-            Panel(scene,0,0,1280,720,night?Hex(0x6576b3):Color.white,CampArt.Clearing());
+            Panel(scene,0,0,1280,720,night?Hex(0x6576b3):Color.white,Activity.surface);
             Image Place(Sprite sprite,float x,float y,float h,Color tint)
             {
                 float width=h*sprite.rect.width/sprite.rect.height;
@@ -162,27 +165,9 @@ namespace Cinderport
             {
                 Panel(scene,x,y,width,width*.23f,Hex(0x0c1020,.45f),BossArt.Ellipse);
             }
-            var rng=new System.Random(703);
-            for(int i=-5;i<=5;i++)
-            {
-                Place(HarborArt.Prop(i%3==1?4:3),i*126,199+rng.Next(59),213,shade);
-                if(Mathf.Abs(i)>1) Place(HarborArt.Prop(3),i*124,-439+rng.Next(27),191,shade);
-            }
-            for(int side=-1;side<=1;side+=2)
-            {
-                for(int j=2;j>=-3;j--)
-                {
-                    Place(HarborArt.Prop(j==0?4:3),side*rng.Next(537,621),j*99,193,shade);
-                    Place(HarborArt.Prop(5),side*rng.Next(441,500),j*83,62,shade);
-                }
-                for(int j=0;j<11;j++)
-                    Place(HarborArt.Prop(5),side*rng.Next(149,435),rng.Next(-285,-217),rng.Next(30,58),shade);
-                Place(HarborArt.Prop(6),side*112,-243,92,shade);
-                Panel(scene,side*112,-173,154,154,Hex(0xffad46,night?.66f:.2f),BossArt.SoftDisc);
-                Place(HarborArt.Market(7),side*201,-133,62,shade);
-            }
-            Place(HarborArt.Prop(7),406,110,82,shade);
-            Place(HarborArt.Prop(7),-423,108,74,shade);
+            var dressing=Instantiate(Activity.scenery,scene,false);
+            if(night) foreach(var image in dressing.GetComponentsInChildren<Image>())
+                image.color=image.color==Color.white ? shade : Hex(0xffad46,.66f);
             for(int i=0;i<CampPlaces.Length;i++)
             {
                 if(!CampPresent(i)) continue;
@@ -192,7 +177,7 @@ namespace Cinderport
                 float height=i==0?138:i==6?55:78;
                 Shadow(at.x,at.y,i==0?246:84);
                 var sprite=i==0?CampArt.Tent:i==1?CampArt.Pot:i==2?CampArt.Fire:HarborArt.Trail(10);
-                if(i==2) campLight=Panel(scene,0,7,418,364,Hex(0xffac39,.55f),BossArt.SoftDisc);
+                if(i==2) campLight=Panel(scene,at.x,at.y+29,418,364,Hex(0xffac39,.55f),BossArt.SoftDisc);
                 var prop=Place(sprite,at.x,at.y,height,i==0 || i==1 || i==6?shade:Color.white);
                 if(i==2) campFlame=prop;
                 if(i==6) prop.rectTransform.localRotation=Quaternion.Euler(0,0,90);
@@ -229,7 +214,7 @@ namespace Cinderport
         }
         bool CampOpen(Vector2 at)
         {
-            if(Mathf.Abs(at.x)>411 || at.y< -254 || at.y>195) return false;
+            if(!Activity.walkArea.Contains(at)) return false;
             if(Mathf.Abs(Mathf.Abs(at.x)-201)<51 && at.y> -145 && at.y< -103) return false;
             for(int i=0;i<6;i++)
             {

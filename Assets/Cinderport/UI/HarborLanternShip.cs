@@ -54,6 +54,13 @@ namespace Cinderport
 
         internal void EnterHarborEvent(int id,Action close)
         {
+            game.World.OpenStage(ExplorationStage.EventStart+id,map=>{
+                void Leave() { game.World.EndActivity(); close(); }
+                StartEvent(id,Leave);
+            });
+        }
+        void StartEvent(int id,Action close)
+        {
             switch(id)
             {
                 case 0: Ocean(close);break;
@@ -75,7 +82,8 @@ namespace Cinderport
         int shipTune;
         bool bellHeld;
         TravelerGait shipGait;
-        static readonly Vector2[] deckSites={new Vector2(0,60),new Vector2(-370,96),new Vector2(370,96),new Vector2(0,-174)};
+        Vector2[] deckSites;
+        static readonly Vector2[] DefaultDeck={new Vector2(0,60),new Vector2(-370,96),new Vector2(370,96),new Vector2(0,-174)};
         static readonly string[] deckLabels={"Supper","Logbook","Lookout","Ship bell"};
         static readonly string[] evidence={
             "Four hot bowls. One has your name on it. As you lift the paper boat, the pier slips away.",
@@ -84,40 +92,19 @@ namespace Cinderport
         void BoardShip(Action close,bool resume=false)
         {
             Begin(Page.LanternShip,close);
-            if(!resume) shipFeet=new Vector2(-128,-151);
+            deckSites=Activity.Positions();
+            if(!resume) shipFeet=Activity.arrival.localPosition;
             shipTune=-1;shipGait=default;
             Fill(root,Hex(0x071931),true);
             var scene=Box(root,"The empty packet boat",0,0,1280,720);
-            WaterPanel(scene,Hex(0x476c91),OceanArt.Water);
-            for(int i=0;i<23;i++)
-            {
-                float w=950-Mathf.Pow(Mathf.Abs(i-11)/11f,3)*328;
-                Panel(scene,0,220-i*20,w+18,21,Hex(0x31233b));
-                Panel(scene,0,220-i*20,w,18,i%3==0?Hex(0x865447):Hex(0x73463f));
-                Panel(scene,(i%4-2)*104,220-i*20,3,18,Hex(0x432944));
-            }
-            for(int side=-1;side<=1;side+=2)
-            {
-                for(int x=-3;x<=3;x++)
-                {
-                    float px=x*98,py=side*207;
-                    Panel(scene,px,py,98,7,Hex(0x341c30));
-                    Panel(scene,px,py+5,98,3,Hex(0xdd9b60));
-                    Panel(scene,px,py,15,24,Hex(0x3a2030));
-                    Panel(scene,px,py+6,11,8,Hex(0xd68e57));
-                }
-                Panel(scene,side*365,-119,94,89,Hex(0xb29186),HarborArt.Market(5)).preserveAspect=true;
-                Panel(scene,side*360,-105,232,210,Hex(0x6ed8da,.38f),BossArt.SoftDisc);
-                Panel(scene,side*90,58,21,89,Hex(0xc3854f));
-                Panel(scene,side*59,60,34,76,Hex(0x96383d));
-                Panel(scene,side*59,60,29,21,Hex(0xffdcaa),BossArt.Ellipse);
-            }
+            WaterPanel(scene,Hex(0x476c91),Activity.surface);
+            Instantiate(Activity.scenery,scene,false);
             Sprite[] art={CampArt.Pot,HarborArt.Prop(7),HarborArt.Prop(6),HarborRebirthArt.SeaBuoy};
             for(int i=0;i<4;i++)
             {
                 var v=deckSites[i];
                 Panel(scene,v.x,v.y,134,134,Hex(0xffbb65,.45f),BossArt.SoftDisc);
-                if(i==0) Panel(scene,0,v.y,90,68,Hex(0x462638));
+                if(i==0) Panel(scene,v.x,v.y,90,68,Hex(0x462638));
                 Panel(scene,v.x,v.y+16,68,68,Color.white,art[i]).preserveAspect=true;
                 var tag=Panel(scene,v.x,v.y+78,150,33,Ink);
                 shipTags[i]=Label(tag.transform,deckLabels[i],0,0,144,31,17,Gold);
@@ -174,8 +161,9 @@ namespace Cinderport
             }
             Vector2 move=HarborSettings.CampMove();
             Vector2 next=shipFeet+move*(Mathf.Min(.06f,Time.unscaledDeltaTime)*273);
-            next.y=Mathf.Clamp(next.y,-194,183);
-            next.x=Mathf.Clamp(next.x,-441+Mathf.Max(0,Mathf.Abs(next.y)-105),441-Mathf.Max(0,Mathf.Abs(next.y)-105));
+            var bounds=Activity.walkArea;
+            next.y=Mathf.Clamp(next.y,bounds.yMin,bounds.yMax);
+            next.x=Mathf.Clamp(next.x,bounds.xMin+Mathf.Max(0,Mathf.Abs(next.y)-105),bounds.xMax-Mathf.Max(0,Mathf.Abs(next.y)-105));
             for(int i=0;i<4;i++)
             {
                 var delta=next-deckSites[i];

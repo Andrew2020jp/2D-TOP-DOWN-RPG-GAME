@@ -7,7 +7,6 @@ namespace Cinderport
     public sealed partial class HarborWorld
     {
         const int WildRoom=16, WildDoor=900;
-        internal static Vector2 WildEntry=>RoomCentre(1)+new Vector2(-4.6f,-3.35f);
         internal Frontier Wild {get;private set;}
         internal Sprite WildMap {get;private set;}
         internal bool InFrontier=>Inside && RoomIndex==WildRoom && Wild!=null;
@@ -18,47 +17,51 @@ namespace Cinderport
         SpriteRenderer wildGround;
         readonly System.Collections.Generic.List<SpriteRenderer> wildLights=new System.Collections.Generic.List<SpriteRenderer>();
 
-        void BuildFrontierDoor()
-        {
-            HarborArt.Place(transform,"Reedwater chart",HarborArt.Market(9),WildEntry,1.44f,-6);
-            Glow(WildEntry+Vector2.up*.6f,2,new Color(.2f,.86f,.77f,.5f));
-        }
         void ClearFrontier()
         {
-            if(wildRoot){wildRoot.SetActive(false);Destroy(wildRoot);}
-            if(WildMap){Destroy(WildMap.texture);Destroy(WildMap);}
+            wildRoot=null;
+            WildMap=null;
             wildLights.Clear();
             fishingPools.Clear();
             wildGround=null;
             Wild=null; wildMarkers=null;
         }
-        static Vector2 WildAt(int x,int y)=>RoomCentre(WildRoom)+new Vector2(x,y)*2;
-        internal Vector2 WildPoint(int index)
-        {
-            var site=Frontier.Sites[Wild.zone][index];
-            return WildAt(site.x,site.y);
-        }
+
+        internal Vector2 WildPoint(int index) => interior.sites[index].position;
 
         void EnterFrontier(int zone)
         {
             int previous=InFrontier?Wild.zone:-1;
-            LeaveEncounter();
+            OpenStage(ExplorationStage.FrontierStart+zone,map=>ActivateFrontier(zone,previous,map));
+        }
+
+        void ActivateFrontier(int zone,int previous,ExplorationStage map)
+        {
             RoomIndex=WildRoom;
             Wild=new Frontier(zone);
-            wildRoot=new GameObject(Frontier.Names[zone]);
-            wildRoot.transform.SetParent(transform,false);
-            DrawFrontier();
+            wildRoot=map.gameObject;
+            map.transform.position=RoomCentre(WildRoom);
+            wildGround=map.terrain;
+            WildMap=wildGround.sprite;
+            wildLights.AddRange(map.lamps);
+            foreach(var lamp in wildLights) lamp.color=Color.clear;
+            if(zone==0 || zone==1 || zone==3)
+                HarborCurrent.Over(wildGround,zone==3 ? HarborCurrent.Surface.Canal : HarborCurrent.Surface.River);
+            if(zone==2) HarborCurrent.Over(map.transform.Find("Well").GetComponent<SpriteRenderer>(),HarborCurrent.Surface.Fountain);
+            wildRoot.SetActive(true);
             var g=HarborGame.Instance;
             var sites=Frontier.Sites[zone];
-            wildMarkers=new SpriteRenderer[sites.Length];
+            wildMarkers=map.markers;
             int entry=0;
             for(int i=0;i<sites.Length;i++)
             {
                 var s=sites[i];
+                if(map.approaches[i]) map.approaches[i].gameObject.SetActive(false);
                 if((s.kind==Kind.Route || s.kind==Kind.Secret || s.kind==Kind.Gate) && s.id==previous) entry=i;
                 var at=WildPoint(i);
                 if(s.kind==Kind.Elite || s.kind==Kind.Patrol)
                 {
+                    map.sites[i].gameObject.SetActive(false);
                     bool elite=s.kind==Kind.Elite;
                     if(elite && g.Progress.WildDefeated(s.id)) continue;
                     var actor=new GameObject(s.name);
@@ -75,29 +78,12 @@ namespace Cinderport
                     else foe.BeginKeeper(s.id,at,player,()=>HarborGame.AwardExperience(5),true);
                     continue;
                 }
-                Sprite art=s.kind switch {
-                    Kind.Camp=>CampArt.Fire, Kind.Secret=>HarborArt.Prop(0), Kind.Gate=>HarborArt.Prop(1),
-                    Kind.Fish=>WharfDetails.Creel, Kind.Ore=>HarborRebirthArt.CrystalVeinFull,
-                    Kind.Elder=>HarborArt.Resident(s.id==0?15:27), Kind.Trader=>HarborArt.Resident(42),
-                    Kind.Rest=>HarborArt.Resident(31), Kind.Cache=>HarborArt.Trail(8),
-                    Kind.Switch=>HarborArt.Trail(zone==3?4:5), _=>HarborArt.Trail(10)
-                };
-                float size=s.kind==Kind.Gate || s.kind==Kind.Secret ? 3.25f :
-                    s.kind==Kind.Elder || s.kind==Kind.Rest || s.kind==Kind.Trader ? 1 : 1.55f;
-                wildMarkers[i]=WildPlace(s.name,art,at+Vector2.down*.32f,size,-6);
-                var halo=WildPlace("Beacon",BossArt.SoftDisc,at,2.7f,-13);
-                halo.color=new Color(.96f,.8f,.36f,.39f);
-                if(s.kind==Kind.Fish) MarkPool(s,wildMarkers[i],halo);
-                WildBlock(at+Vector2.up*.18f,Mathf.Min(size,1.8f),.68f);
+                if(s.kind==Kind.Fish) MarkPool(s,wildMarkers[i],map.halos[i]);
             }
-            var spawn=WildPoint(entry);
-            var start=sites[entry];
-            var step=start.y>0?Vector2.down:Vector2.up;
-            if(!Frontier.Open(Wild.terrain[start.x+Wild.halfX,start.y+Wild.halfY+(int)step.y])) step=-step;
-            g.Position(spawn+step*2);
+            UpdatePools(g.Progress);
+            g.Position(map.approaches[entry].position);
             Nearby=-1;
             SetCamera(player.position);
-            g.SuppressInput();
             g.Save();
             g.Interface.Play();
         }
@@ -107,7 +93,7 @@ namespace Cinderport
         {
             if(!InFrontier)
             {
-                if(RoomIndex==1 && Vector2.Distance(player.position,WildEntry)<best) nearest=WildDoor;
+                if(RoomIndex==1 && Vector2.Distance(player.position,interior.sites[0].position)<best) nearest=WildDoor;
                 return;
             }
             var p=HarborGame.Instance.Progress;
@@ -162,6 +148,70 @@ namespace Cinderport
 
         SpriteRenderer WildPlace(string title,Sprite sprite,Vector2 at,float scale,int order=-16)=>
             HarborArt.Place(wildRoot.transform,title,sprite,at,scale,order);
+#if UNITY_EDITOR
+        public ExplorationStage AuthorFrontier(int zone)
+        {
+            Wild=new Frontier(zone);
+            wildRoot=gameObject;
+            gameObject.name=Frontier.Names[zone];
+            var map=gameObject.AddComponent<ExplorationStage>();
+            map.id=ExplorationStage.FrontierStart+zone;
+            DrawFrontier();
+            map.terrain=wildGround;
+            map.lamps=wildLights.ToArray();
+            foreach(var lamp in map.lamps) lamp.color=new Color(1,.72f,.38f,.35f);
+            var sites=Frontier.Sites[zone];
+            map.sites=new Transform[sites.Length];
+            map.approaches=new Transform[sites.Length];
+            map.markers=new SpriteRenderer[sites.Length];
+            map.halos=new SpriteRenderer[sites.Length];
+            for(int i=0;i<sites.Length;i++)
+            {
+                var s=sites[i];
+                var at=WildAt(s.x,s.y);
+                if(s.kind==Kind.Elite || s.kind==Kind.Patrol)
+                {
+                    int artId=s.kind==Kind.Elite ? new[]{2,3,0,1}[s.id] : s.id;
+                    map.sites[i]=WildPlace(s.name,HarborArt.Trail(artId),at,s.kind==Kind.Elite?2:1.25f,-5).transform;
+                    continue;
+                }
+                var site=new GameObject(s.name).transform;
+                site.SetParent(transform,false);
+                site.localPosition=at;
+                map.sites[i]=site;
+                Sprite art=s.kind switch {
+                    Kind.Camp=>CampArt.Fire, Kind.Secret=>HarborArt.Prop(0), Kind.Gate=>HarborArt.Prop(1),
+                    Kind.Fish=>WharfDetails.Creel, Kind.Ore=>HarborRebirthArt.CrystalVeinFull,
+                    Kind.Elder=>HarborArt.Resident(s.id==0?15:27), Kind.Trader=>HarborArt.Resident(42),
+                    Kind.Rest=>HarborArt.Resident(31), Kind.Cache=>HarborArt.Trail(8),
+                    Kind.Switch=>HarborArt.Trail(zone==3?4:5), _=>HarborArt.Trail(10)
+                };
+                float size=s.kind==Kind.Gate || s.kind==Kind.Secret ? 3.25f :
+                    s.kind==Kind.Elder || s.kind==Kind.Rest || s.kind==Kind.Trader ? 1 : 1.55f;
+                var icon=map.markers[i]=WildPlace("Art",art,at+Vector2.down*.32f,size,-6);
+                icon.transform.SetParent(site,true);
+                if(Wild.FishingBank(s,out int side)) icon.flipX=side<0;
+                var halo=map.halos[i]=WildPlace("Beacon",BossArt.SoftDisc,at,2.7f,-13);
+                halo.color=new Color(.96f,.8f,.36f,.39f);
+                halo.transform.SetParent(site,true);
+                var box=site.gameObject.AddComponent<BoxCollider2D>();
+                box.offset=Vector2.up*.18f;
+                box.size=new Vector2(Mathf.Min(size,1.8f),.68f);
+                if(i==0 || s.kind==Kind.Route || s.kind==Kind.Secret || s.kind==Kind.Gate || s.kind==Kind.Port)
+                {
+                    var step=s.y>0?Vector2.down:Vector2.up;
+                    if(!Frontier.Open(Wild.terrain[s.x+Wild.halfX,s.y+Wild.halfY+(int)step.y])) step=-step;
+                    var arrival=WildPlace("Arrival",HarborArt.Trail(10),at+step*2,.75f,0).transform;
+                    arrival.SetParent(site,true);
+                    map.approaches[i]=arrival;
+                }
+            }
+            map.arrival=map.approaches[0];
+            map.exit=map.sites[0];
+            return map;
+        }
+
+        static Vector2 WildAt(int x,int y)=>new Vector2(x,y)*2;
         void WildBlock(Vector2 at,float width,float height)
         {
             var wall=wildRoot.AddComponent<BoxCollider2D>();
@@ -177,9 +227,7 @@ namespace Cinderport
         void DrawFrontier()
         {
             WildMap=FrontierArt.Surface(Wild);
-            wildGround=WildPlace("Trail",WildMap,RoomCentre(WildRoom),1,-50);
-            if(Wild.zone==0 || Wild.zone==1 || Wild.zone==3)
-                HarborCurrent.Over(wildGround,Wild.zone==3 ? HarborCurrent.Surface.Canal : HarborCurrent.Surface.River);
+            wildGround=WildPlace("Trail",WildMap,Vector2.zero,1,-50);
             var rng=new System.Random(578+Wild.zone);
             for(int y=0;y<Wild.Height;y++)
             {
@@ -265,9 +313,10 @@ namespace Cinderport
                         wildLights.Add(WildPlace("Silk glow",BossArt.SoftDisc,lamp+Vector2.up*1.6f,4,37));
                     }
                 }
-                HarborCurrent.Over(WildPlace("Well",HarborArt.Prop(8),WildAt(0,1),3),HarborCurrent.Surface.Fountain);
+                WildPlace("Well",HarborArt.Prop(8),WildAt(0,1),3);
                 WildBlock(WildAt(0,1)+Vector2.up*.75f,2.7f,1.6f);
             }
         }
+#endif
     }
 }
