@@ -214,7 +214,7 @@ namespace Cinderport
                 targetPos=world.TaleDestination(lead);
                 hudLabel=lead.room<0 ? lead.label : HarborWorld.RoomNames[lead.room==HarborWorld.ArchiveRoom?1:lead.room];
                 isPin=false;
-                targetCode=1000+game.Progress.trackedTale*3+game.Progress.TaleStep(game.Progress.trackedTale-1);
+                targetCode=1000+game.Progress.trackedTale*10+game.Progress.TaleStep(game.Progress.trackedTale-1);
                 return true;
             }
             if (questSpot >= 0 && questSpot < 7)

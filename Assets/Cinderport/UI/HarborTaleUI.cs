@@ -36,20 +36,22 @@ namespace Cinderport
                 int id=arc*3+i;
                 if(id>=HarborProgress.TaleCount) break;
                 int step=p.TaleStep(id);
+                bool done=p.TaleDone(id);
                 bool active=p.trackedTale==id+1;
                 var tale=HarborTales.All[id];
                 float y=92-106*i;
                 var row=Panel(f,0,y,914,97,Ink).rectTransform;
-                Label(row,tale.title,-144,23,578,31,22,step==3?Mint:Gold,TextAnchor.MiddleLeft,true);
-                Label(row,step==3 ? tale.beats[2].line : !p.CanTrack(id) ? "Follow the previous lead first." :
+                Label(row,tale.title,-144,23,578,31,22,done?Mint:Gold,TextAnchor.MiddleLeft,true);
+                Label(row,done ? tale.beats[step-1].Text(p.SecondChoice(id)) : !p.CanTrack(id) ? "Follow the previous lead first." :
                     tale.hook+"\n"+BeatHint(tale.beats[step]),-122,-15,624,53,17,Cream,TextAnchor.MiddleLeft);
+                if(step>0) ActionButton(row,"Notes",240,0,88,()=>TaleNotes(id,step-1),false,44);
                 if(p.CanTrack(id))
-                    ActionButton(row,active?"Stop tracking":"Track   "+step+"/3",323,0,218,()=>{
+                    ActionButton(row,active?"Stop "+step+"/"+tale.beats.Length:"Track "+step+"/"+tale.beats.Length,366,0,144,()=>{
                         if(active) p.trackedTale=0; else { p.Track(id); mapPinSpot=mapPinLandmark=-1; }
                         game.Save(); Play();
                         Notify(active?"Returned to the main story.":game.Area==0?BeatHint(HarborTales.Current(p)):"Take the ferry to Cinderport.");
                     },active);
-                else Label(row,step==3?"Complete":"Sealed",323,0,218,40,18,step==3?Mint:Grey);
+                else Label(row,done?"Complete":"Sealed",366,0,144,40,18,done?Mint:Grey);
             }
             ActionButton(f,"Back",-369,-240,172,Pause);
             ActionButton(f,"Gear",-182,-240,176,()=>ShowKeepsakes(()=>Tales(arc)));
@@ -58,6 +60,24 @@ namespace Cinderport
             if(p.northernLetter) ActionButton(f,"Last page",360,-240,174,()=>NorthPage(()=>Tales(arc)),true);
             else Label(f,p.CanReadNorth?"A page waits in Moonvault.":"",360,-240,174,57,17,Mint);
             Select(arc);
+        }
+
+        void TaleNotes(int id,int index)
+        {
+            void Close() => Tales(id/3);
+            Begin(Page.People,Close);
+            var p=game.Progress;
+            var story=HarborTales.All[id];
+            var beat=story.beats[index];
+            var f=Frame(root,0,0,826,426);
+            Label(f,story.title+"    /    "+(index+1)+" of "+p.TaleStep(id),0,147,740,42,26,Gold);
+            Label(f,BeatHint(beat),0,91,720,32,18,Mint);
+            Label(f,beat.Text(p.SecondChoice(id)),0,12,698,110,22,Cream,TextAnchor.MiddleLeft);
+            if(beat.answer!=null) Label(f,(beat.choice ? "Story path    " : "Answer    ")+(beat.choice && p.SecondChoice(id)?beat.decoy:beat.answer),0,-62,700,33,18,Mint);
+            if(index>0) ActionButton(f,"Previous",-225,-139,196,()=>TaleNotes(id,index-1));
+            ActionButton(f,"Back",0,-139,196,Close);
+            if(index+1<p.TaleStep(id)) ActionButton(f,"Next",225,-139,196,()=>TaleNotes(id,index+1));
+            Select(0);
         }
 
         void News(int arc)
@@ -126,15 +146,18 @@ namespace Cinderport
             Begin(beat.answer==null ? Page.Dialog : Page.People,Play);
             var p=game.Progress;
             int id=p.trackedTale-1, step=p.TaleStep(id);
+            int length=HarborProgress.TaleLength(id);
+            bool last=step+1==length;
             var f=Frame(root,0,-146,872,338);
-            Label(f,HarborTales.All[id].title+"   /   "+beat.label,0,107,765,48,25,Gold,TextAnchor.MiddleLeft,true);
-            Label(f,beat.line,0,26,766,111,23,Cream,TextAnchor.MiddleLeft);
-            void Accept()
+            Label(f,HarborTales.All[id].title+"   /   "+beat.label+"    "+(step+1)+"/"+length,0,107,765,48,25,Gold,TextAnchor.MiddleLeft,true);
+            Label(f,beat.Text(p.SecondChoice(id)),0,26,766,111,23,Cream,TextAnchor.MiddleLeft);
+            void Accept() => Resolve(false);
+            void Resolve(bool second)
             {
                 int skill=id-HarborProgress.LessonStart+1;
-                bool learning=step==2 && skill>0 && !p.KnowsSkill(skill);
-                if(!p.AdvanceTale(id,step)) return;
-                if(step==2)
+                bool learning=last && skill>0 && !p.KnowsSkill(skill);
+                if(!p.AdvanceTale(id,step,second)) return;
+                if(last)
                 {
                     p.AddDust(3);
                     EconomyManager.Instance.AddGold(20);
@@ -143,21 +166,25 @@ namespace Cinderport
                 game.Save();
                 if(learning) { LearnedSkill(skill); return; }
                 Play();
-                Notify(step==2 ? "Story complete!   +20 gold   +3 skill dust   /   "+p.TalesFinished+" of "+HarborProgress.TaleCount : BeatHint(HarborTales.Current(p)));
+                Notify(last ? "Story complete!   +20 gold   +3 skill dust   /   "+p.TalesFinished+" of "+HarborProgress.TaleCount : BeatHint(HarborTales.Current(p)));
             }
             if(beat.answer==null)
             {
                 advance=Accept;
-                ActionButton(f,(step==2?"Complete":"Continue")+"   ["+HarborSettings.UseHint+"]",243,-98,272,Accept,true);
+                ActionButton(f,(last?"Complete":"Continue")+"   ["+HarborSettings.UseHint+"]",243,-98,272,Accept,true);
             }
             else
             {
-                Label(f,HarborSettings.UsingPad?"A   Choose":"Enter   Choose",0,-56,400,25,15,Mint);
-                int side=id%2==0?-1:1;
+                string prompt=beat.choice ? "Your decision" : "Check the clues";
+                Label(f,prompt+(HarborSettings.UsingPad?"    /    A   Choose":"    /    Enter   Choose"),0,-56,540,25,15,beat.choice ? Gold : Mint);
+                int side=beat.choice || (id+step/2)%2==0 ? -1 : 1;
                 ActionButton(f,beat.answer,side*172,-98,297,Accept);
-                ActionButton(f,beat.decoy,-side*172,-98,297,()=>{ Play(); Notify("That doesn't fit the evidence. Try again."); });
+                ActionButton(f,beat.decoy,-side*172,-98,297,()=>{
+                    if(beat.choice) Resolve(true);
+                    else { Play(); Notify("That doesn't fit the evidence. Try again."); }
+                });
             }
-            Select(beat.answer!=null && id%2!=0?1:0);
+            Select(beat.answer!=null && !beat.choice && (id+step/2)%2!=0 ? 1 : 0);
         }
 
         void LearnedSkill(int skill)

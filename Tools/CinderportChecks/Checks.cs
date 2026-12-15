@@ -121,7 +121,7 @@ class Checks
         {
             int tale=HarborProgress.LessonStart+id-1;
             Assert(novice.Track(tale));
-            for(int step=0;step<3;step++)
+            for(int step=0;step<HarborProgress.TaleLength(tale);step++)
             {
                 Assert(!novice.KnowsSkill(id) && novice.AdvanceTale(tale,step));
                 Assert(!novice.AdvanceTale(tale,step) && novice.Copy().ValidExpeditions);
@@ -140,13 +140,24 @@ class Checks
         Assert(partial.Track(12) && partial.AdvanceTale(12,0) && partial.Copy().TaleStep(19)==1);
         Assert(!partial.AdvanceTale(19,1) && !partial.KnowsSkill(8) && !partial.KnowsSkill(1));
         Assert(partial.Track(19) && partial.AdvanceTale(19,1) && partial.AdvanceTale(19,2));
+        for(int i=3;i<8;i++) Assert(partial.AdvanceTale(19,i,i==3));
+        Assert(partial.Copy().SecondChoice(19) && !partial.SecondChoice(12));
+        for(int i=0;i<4;i++)
+        {
+            var old=new HarborProgress{lessonSteps=i<<14,taleSteps=i};
+            Assert(old.ImportShortTales() && old.Valid);
+            Assert(old.TaleStep(19)==new[]{0,1,3,8}[i] && old.TaleStep(0)==new[]{0,1,3,5}[i]);
+            Assert(old.KnowsSkill(8)==(i==3));
+        }
+        Assert(!new HarborProgress{lessonSteps=65536}.ImportShortTales());
+        Assert(!new HarborProgress{taleSteps=6}.ValidExpeditions);
         Assert(partial.KnowsSkill(8) && !partial.KnowsSkill(1) && partial.TaleStep(12)==1);
         var former=new HarborProgress { journey=true, apprentice=true };
         Assert(former.ImportOldSkills(4) && former.Valid && former.Skill(1)==1 && former.KnowsSkill(5));
         Assert(former.Skill(0)==HarborProgress.EmptySkill && !former.KnowsSkill(2));
         Assert(!new HarborProgress{skillLoadout=0x211}.ImportOldSkills(4));
-        Assert(!new HarborProgress{lessonSteps=65536}.ValidExpeditions);
-        var free = new HarborProgress { lessonSteps=65535, favors=HarborProgress.HealingFavor };
+        Assert(!new HarborProgress{lessonSteps=9}.ValidExpeditions);
+        var free = new HarborProgress { lessonSteps=0x88888888L, favors=HarborProgress.HealingFavor };
         for (int i=0;i<9;i++)
         for (int j=0;j<3;j++)
         {
@@ -695,7 +706,7 @@ class Checks
             for(int id=0;id<12;id++)
             {
                 Assert(p.Track(id));
-                for(int step=0;step<3;step++)
+                for(int step=0;step<HarborProgress.TaleLength(id);step++)
                 {
                     Assert(p.AdvanceTale(id,step) && !p.AdvanceTale(id,step));
                     Assert(p.Copy().Valid && p.TaleStep(id)==step+1);
@@ -710,10 +721,10 @@ class Checks
             for(int id=HarborProgress.LessonStart;id<HarborProgress.TaleCount;id++)
             {
                 Assert(p.Track(id));
-                for(int step=0;step<3;step++)
+                for(int step=0;step<HarborProgress.TaleLength(id);step++)
                     Assert(p.AdvanceTale(id,step) && p.CanReadNorth && p.Copy().Valid);
             }
-            Assert(p.TalesFinished==20 && p.taleSteps==0xffffff);
+            Assert(p.TalesFinished==20 && p.taleSteps==0x555555555555L);
         }
         {
             var p=new HarborProgress();

@@ -31,7 +31,7 @@ namespace Cinderport
         public int skillLoadout, legacySkills;
         public int Skill(int slot) => skillLoadout == 0 || (uint)slot>=3 ? EmptySkill : (skillLoadout >> (slot * 4)) & 15;
         public bool KnowsSkill(int id, bool all=false) => (uint)id < 9 &&
-            (all || (legacySkills & 1<<id)!=0 || (id==0 ? (favors & HealingFavor)!=0 : TaleStep(LessonStart+id-1)==3));
+            (all || (legacySkills & 1<<id)!=0 || (id==0 ? (favors & HealingFavor)!=0 : TaleDone(LessonStart+id-1)));
 
         // Capture only the skills the previous rules actually allowed at import.
         // Level and story gates are never evaluated again after migration.

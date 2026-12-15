@@ -25,7 +25,7 @@ namespace Cinderport
 
         public void Write(string slot)
         {
-            version = 7;
+            version = 8;
             string old = PlayerPrefs.GetString(slot);
             if (Decode(old) != null) PlayerPrefs.SetString(slot + ".previous", old);
             PlayerPrefs.SetString(slot, JsonUtility.ToJson(this));
@@ -89,7 +89,12 @@ namespace Cinderport
                     if(!data.quest.ImportOldSkills(data.growth.Level)) return null;
                     data.version=7;
                 }
-                if (data.version == 7 && data.quest != null && data.quest.Valid &&
+                if(data.version==7 && data.quest!=null)
+                {
+                    if(!data.quest.ImportShortTales()) return null;
+                    data.version=8;
+                }
+                if (data.version == 8 && data.quest != null && data.quest.Valid &&
                     data.growth != null && data.growth.Valid && data.bag != null && data.bag.Valid &&
                     data.armory != null && data.armory.Valid &&
                     data.mana >= 0 && data.mana <= data.growth.MaxMana &&
