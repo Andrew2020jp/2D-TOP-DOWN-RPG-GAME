@@ -12,7 +12,7 @@ namespace Cinderport
         HarborWorld world;
         int rendered, retry;
         float lastFrame;
-        bool recovering;
+        bool recovering, crystal;
         static ArenaView current;
 
         internal static Camera Watch(HarborWorld world = null)
@@ -20,8 +20,9 @@ namespace Cinderport
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return Camera.main;
             current = new GameObject("Arena view check").AddComponent<ArenaView>();
             current.world = world;
+            current.crystal = HarborPlaces.Name(current.gameObject.scene.name) == HarborPlaces.CrystalKeep;
             current.view = Camera.main;
-            if (!current.view) current.RestoreCamera();
+            if (!current.view || current.crystal) current.RestoreCamera();
             current.MarkFrame();
             return current.view;
         }
@@ -80,6 +81,19 @@ namespace Cinderport
             }
         }
 
+        // Crystal Keep has a rectangular playfield. Frame it directly, including
+        // on the first render before the old state-driven rig has a follow target.
+        void LateUpdate()
+        {
+            if (!crystal || !view) return;
+            var hero = PlayerController.Instance;
+            Vector2 p = hero ? (Vector2)hero.transform.position : Vector2.zero;
+            float halfWidth = view.orthographicSize * view.aspect;
+            float limit = Mathf.Max(0, 19f - halfWidth);
+            view.transform.SetPositionAndRotation(new Vector3(
+                Mathf.Clamp(p.x, -limit, limit), Mathf.Clamp(p.y, -2.9f, 2f), -10f), Quaternion.identity);
+        }
+
         void RestoreCamera()
         {
             if (!view) view = Camera.main;
@@ -91,7 +105,7 @@ namespace Cinderport
                 view.orthographic = true;
                 view.orthographicSize = 8;
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,gameObject.scene);
-                if (!world) go.AddComponent<Cinemachine.CinemachineBrain>();
+                if (!world && !crystal) go.AddComponent<Cinemachine.CinemachineBrain>();
                 if (!FindObjectOfType<AudioListener>()) go.AddComponent<AudioListener>();
             }
             view.enabled = false;
@@ -103,6 +117,17 @@ namespace Cinderport
             view.clearFlags = CameraClearFlags.SolidColor;
             if (view.cullingMask == 0) view.cullingMask = ~0;
             if (!(view.orthographicSize > 0)) view.orthographicSize = 8;
+            if (crystal)
+            {
+                if (view.TryGetComponent(out Cinemachine.CinemachineBrain brain)) brain.enabled = false;
+                view.orthographic = true;
+                view.orthographicSize = 8;
+                view.nearClipPlane = .1f;
+                view.farClipPlane = 100;
+                view.cullingMask = ~0;
+                view.ResetAspect();
+                LateUpdate();
+            }
             view.ResetProjectionMatrix();
             view.ResetWorldToCameraMatrix();
             view.ResetCullingMatrix();

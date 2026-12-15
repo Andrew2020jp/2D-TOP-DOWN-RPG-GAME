@@ -360,6 +360,9 @@ namespace Cinderport
             World = null;
             Party = null;
             ActiveInlandBoss = null;
+            var level = HarborPlaces.Name(scene.name);
+            if (HarborPlaces.IsArena(level) && UIFade.Instance) UIFade.Instance.ClearImmediate();
+            if (level == HarborPlaces.CrystalKeep) ArenaView.Watch();
             Score.FollowScene();
             ui.Clear();
             if (inMenu)
@@ -373,7 +376,6 @@ namespace Cinderport
                 busy = false;
                 return;
             }
-            var level = HarborPlaces.Name(scene.name);
             int zone = HarborWorld.Index(level);
             // Without its own scene in Build Settings, a port area is hosted in the home scene.
             if (zone < 0 && level == Home && HarborWorld.Index(target) >= 0)
@@ -388,7 +390,6 @@ namespace Cinderport
                 if (!World) World = new GameObject("Harbor World").AddComponent<HarborWorld>();
                 World.area = zone;
             }
-            if (HarborPlaces.IsArena(level) && UIFade.Instance) UIFade.Instance.ClearImmediate();
             if (restore != null && FlagHolder.Instance)
             {
                 FlagHolder.Instance.isSpecialEnemyDefeated = restore.openPath;
@@ -400,6 +401,12 @@ namespace Cinderport
         void PrepareInlandView()
         {
             bool arena = HarborPlaces.IsBoss(SceneName);
+            // Keep the paving below foot shadows (-2) and north-facing residents (-1).
+            foreach (var tiles in FindObjectsOfType<UnityEngine.Tilemaps.TilemapRenderer>())
+            {
+                if (tiles.name == "Grass") tiles.sortingOrder = -4;
+                else if (tiles.name == "ForeGround" || tiles.name == "Cosmetic") tiles.sortingOrder = -3;
+            }
             foreach (var light in FindObjectsOfType<UnityEngine.Rendering.Universal.Light2D>())
             {
                 if (light.lightType != UnityEngine.Rendering.Universal.Light2D.LightType.Global) continue;
@@ -407,8 +414,12 @@ namespace Cinderport
                     Mathf.Max(light.color.g, arena ? .82f : .92f), Mathf.Max(light.color.b, .96f));
                 light.intensity = Mathf.Clamp(light.intensity, arena ? .85f : .94f, 1f);
             }
-            // Preserve the arena's attack warning range and authored confiner.
-            if (arena) { ArenaView.Watch(); return; }
+            // Crystal Keep already installed its view in the scene-loaded callback.
+            if (arena)
+            {
+                if (SceneName != HarborPlaces.CrystalKeep) ArenaView.Watch();
+                return;
+            }
             foreach (var cameraRig in FindObjectsOfType<Cinemachine.CinemachineVirtualCamera>())
                 cameraRig.m_Lens.OrthographicSize = 6.5f;
         }
@@ -417,11 +428,29 @@ namespace Cinderport
         {
             // Wait for PlayerHealth, the inventory and the original scene entrances.
             yield return null;
-            if (PlayerController.Instance == null || PlayerHealth.Instance == null)
+            if (SceneName == HarborPlaces.CrystalKeep)
             {
-                busy = false;
+                try
+                {
+                    if (!PlayerController.Instance || !PlayerHealth.Instance)
+                        throw new System.InvalidOperationException("Missing player on Crystal Keep arrival");
+                    FinishArrival(zone);
+                }
+                catch (System.Exception error)
+                {
+                    Debug.LogException(error);
+                    busy = false;
+                    if (UIFade.Instance) UIFade.Instance.ClearImmediate();
+                    LeaveInlandArena();
+                }
                 yield break;
             }
+            if (!PlayerController.Instance || !PlayerHealth.Instance) { busy = false; yield break; }
+            FinishArrival(zone);
+        }
+
+        void FinishArrival(int zone)
+        {
 #if CINDERPORT_DESKTOP_PREVIEW
             SkillCooldownUI.Bootstrap();
 #endif
@@ -456,7 +485,11 @@ namespace Cinderport
             OnSceneReady?.Invoke(SceneName, zone);
             if (CameraController.Instance && zone < 0 && FindObjectOfType<Cinemachine.CinemachineVirtualCamera>())
                 CameraController.Instance.SetPlayerCameraFollow();
-            if (UIFade.Instance) UIFade.Instance.FadeToClear();
+            if (UIFade.Instance)
+            {
+                if (HarborPlaces.IsArena(SceneName)) UIFade.Instance.ClearImmediate();
+                else UIFade.Instance.FadeToClear();
+            }
             if (EconomyManager.Instance) EconomyManager.Instance.UpdateGoldUI();
             if (zone < 0 && SceneName == HarborPeople.Crossing && Progress.journey)
                 PlayerHealth.Instance.TOWN_TEXT = HarborPeople.Crossing;

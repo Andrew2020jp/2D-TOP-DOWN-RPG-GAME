@@ -112,7 +112,7 @@ namespace Cinderport
                 Vector2 p = PrepareResidentSpace(i, LocalPoint(i));
                 Locals.Add(i);
                 var marker=folk[i].GetComponent<HarborResident>();
-                var shadow = HarborArt.Place(transform,"Footprint",BossArt.Ellipse,p,1,area < 0 ? 0 : -25);
+                var shadow = HarborArt.Place(transform,"Footprint",BossArt.Ellipse,p,1,area < 0 ? -2 : -25);
                 feet[i] = shadow.transform;
                 shadow.color = new Color(.07f,.04f,.16f,.52f);
                 shadow.transform.localScale = new Vector3(.88f,.25f,1);

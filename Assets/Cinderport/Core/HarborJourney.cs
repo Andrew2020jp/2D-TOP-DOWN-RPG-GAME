@@ -66,8 +66,16 @@ namespace Cinderport
             if (HarborPlaces.IsArena(destination))
             {
                 ui.Loading(destination);
-                SceneManager.LoadSceneAsync(HarborPlaces.BuildName(destination));
-                return true;
+                try
+                {
+                    if (SceneManager.LoadSceneAsync(HarborPlaces.BuildName(destination)) != null) return true;
+                }
+                catch (System.Exception error) { Debug.LogException(error); }
+                busy = false;
+                if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(string.Empty);
+                ui.Play();
+                ui.Notify("Could not load " + destination + ". Please try the gate again.");
+                return false;
             }
             if (UIFade.Instance) UIFade.Instance.FadeToBlack();
             StartCoroutine(CrossAfterFade(destination));
