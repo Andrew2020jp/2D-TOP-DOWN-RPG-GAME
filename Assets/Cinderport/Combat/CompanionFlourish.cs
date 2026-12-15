@@ -107,9 +107,12 @@ namespace Cinderport
             fx.id=hero;
             fx.skillKey=hero*3+slot;
             fx.rank=slot<0 ? 1 : HarborGame.Instance.Progress.CompanionRank(hero,slot);
+            if (hero == HarborCompanions.Luna && slot >= 0)
+                CompanionCast.Constellation(parent,origin-Vector2.up*.35f,fx.rank);
             for(int i=0;i<Count;i++)
             {
                 Sprite sprite = Art(hero,i);
+                if (hero == HarborCompanions.Aria && i < 2 && fx.rank >= 2) sprite = BossArt.FineRing;
                 if (slot == 1 && hero == HarborCompanions.Kael) sprite = BossArt.Square;
                 if (slot == 1 && hero == HarborCompanions.Luna && i > 0) sprite = CompanionSkillFx.Mark(4);
                 fx.parts[i]=BossArt.NewSprite(fx.transform,"Accent",sprite,Color.white,12);

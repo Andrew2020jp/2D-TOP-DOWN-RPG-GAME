@@ -281,12 +281,22 @@ namespace Cinderport
         }
 
         // Small procedurally synthesized effects so each boss has its own voice.
+        static float ChimeTone(float t, float frequency, float decay)
+        {
+            if (t < 0) return 0;
+            float x = t * (2*Mathf.PI*frequency);
+            return Mathf.Min(1,t*180) * Mathf.Exp(-decay*t) * (Mathf.Sin(x)+.23f*Mathf.Sin(x*2.014f));
+        }
+
         public static AudioClip Synth(string kind)
         {
             if (clips.TryGetValue(kind, out AudioClip cached) && cached != null) { return cached; }
             const int rate = 22050;
             float dur = kind switch
             {
+                "shield strike" => .36f, "earth fall" => .49f, "trail wind" => .31f,
+                "nova" => .64f, "frost chord" => .71f, "moon breath" => .47f,
+                "bell song" => .84f, "bell peal" => .82f, "warm heart" => .45f,
                 "buckler" => .31f,
                 "starlight" => .48f,
                 "handbell" => .84f,
@@ -311,6 +321,37 @@ namespace Cinderport
                 float s;
                 switch (kind)
                 {
+                    case "shield strike":
+                    case "earth fall":
+                        bool slam = kind == "earth fall";
+                        phase += (slam ? 64+138*Mathf.Exp(-32*t) : 93+170*Mathf.Exp(-45*t))/rate;
+                        lp += .17f*(noise-lp);
+                        s = .58f*Mathf.Sin(phase*2*Mathf.PI)*Mathf.Exp(-6*u)
+                            + .7f*lp*Mathf.Exp(-12*u)
+                            + .28f*ChimeTone(t-.024f,slam ? 147 : 882,15);
+                        break;
+                    case "trail wind":
+                        lp += .11f*(noise-lp);
+                        s = lp*Mathf.Sin(Mathf.PI*u) + .26f*ChimeTone(t,392,13);
+                        break;
+                    case "nova":
+                    case "frost chord":
+                        float frequency = kind == "nova" ? 587.33f : 440;
+                        s = .32f*ChimeTone(t,frequency,10) + .26f*ChimeTone(t-.068f,frequency*1.5f,9)
+                            + .23f*ChimeTone(t-.14f,frequency*2,8);
+                        break;
+                    case "moon breath":
+                        s = .27f*ChimeTone(t,659,10) + .16f*ChimeTone(t-.08f,988,13);
+                        break;
+                    case "bell song":
+                    case "bell peal":
+                        float b = kind == "bell song" ? 523.25f : 659.25f;
+                        s = .34f*ChimeTone(t,b,6) + .24f*ChimeTone(t-.13f,b*1.5f,7)
+                            + .17f*ChimeTone(t-.22f,b*2,9);
+                        break;
+                    case "warm heart":
+                        s = .36f*ChimeTone(t,330,13) + .24f*ChimeTone(t-.11f,440,13);
+                        break;
                     case "buckler":
                         phase += Mathf.Lerp(178,54,Mathf.Sqrt(u))/rate;
                         s = .52f*Mathf.Sin(phase*2*Mathf.PI)*Mathf.Exp(-6*u)

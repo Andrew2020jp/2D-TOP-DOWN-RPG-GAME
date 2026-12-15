@@ -13,6 +13,8 @@ namespace Cinderport
         internal readonly float[] SoloReady = new float[2];
         SpriteRenderer soloBody, traveler;
         CompanionGait soloGait;
+        CompanionMotion soloMotion;
+        float fallAt;
         Sprite[] soloWalk, soloStrike;
         Vector2 lastSoloPosition;
         float swingUntil, nextSwing, hurtUntil, soloPassiveReady;
@@ -48,6 +50,7 @@ namespace Cinderport
             lastSoloPosition = player.position;
             soloGait = default;
             SoloLife = SoloMax;
+            soloMotion = new CompanionMotion(SoloMax);
             SoloReady[0] = SoloReady[1] = swingUntil = nextSwing = hurtUntil = soloPassiveReady = 0;
             UpdateSolo();
         }
@@ -71,25 +74,31 @@ namespace Cinderport
             soloBody.transform.position = pos + Vector2.down * .44f;
             soloBody.enabled = traveler.enabled;
             soloBody.sortingOrder = traveler.sortingOrder;
-            bool striking = Time.time < swingUntil && soloStrike.Length >= 3;
+            bool striking = SoloLife > 0 && Time.time < swingUntil && soloStrike.Length >= 3;
             if (striking && SoloId == HarborCompanions.Kael)
                 soloBody.transform.position += (Vector3)(bashDirection * CompanionFlourish.Dash(.3f - (swingUntil-Time.time)));
             if (striking && poseSlot >= 0)
                 soloBody.transform.position += (Vector3)CompanionSkillFx.Pose(SoloId * 3 + poseSlot, poseRank,
                     3 * Mathf.Clamp01(1 - (swingUntil-Time.time)/.3f), bashDirection);
-            soloBody.sprite = striking ? HarborParty.AttackPose(soloStrike, 1 - (swingUntil-Time.time)/.3f)
+            soloBody.sprite = striking ? CompanionMotion.Cast(SoloId, soloStrike, poseRank, poseSlot, 3*Mathf.Clamp01(1 - (swingUntil-Time.time)/.3f))
                 : soloWalk[soloGait.Frame % soloWalk.Length];
             soloBody.flipX = striking ? facingLeft : soloGait.FlipX;
-            soloBody.color = Time.time < hurtUntil - .38f ? new Color(1,.55f,.55f) : Color.white;
+            // Match the defeat menu's real-time delay even at a fixed capture frame rate.
+            float elapsed = SoloLife == 0 ? Time.realtimeSinceStartup - fallAt : 0;
+            soloBody.transform.position += (Vector3)soloMotion.React(soloBody, SoloId, SoloLife, SoloMax,
+                soloGait.Walking, striking, Time.time + elapsed);
+            bool flash = SoloLife == 0 ? elapsed < .12f : Time.time < hurtUntil - .38f;
+            soloBody.color = HarborSettings.Flashes && flash ? new Color(1,.55f,.55f) : Color.white;
         }
 
         internal void SoloHurt(int damage)
         {
-            if (Time.time < hurtUntil || damage <= 0) return;
+            if (SoloLife == 0 || Time.time < hurtUntil || damage <= 0) return;
             hurtUntil = Time.time + .65f;
             SoloLife = Mathf.Max(0, SoloLife - damage);
             if (SoloLife > 0) { CombatJuice.HitPlayer(player.position,damage); return; }
-            HarborGame.Instance.Interface.Defeat();
+            fallAt = Time.realtimeSinceStartup;
+            HarborGame.Instance.Interface.TrialFall(this);
         }
 
         // slot -1 is the basic attack. Slot 2 is always passive.
@@ -179,6 +188,13 @@ namespace Cinderport
             if (slot >= 0 && !(id == 1 && slot == 0))
                 CompanionSkillFx.Play(root, id * 3 + slot, poseRank, slot == 1 || heal ? at : at + dir*.72f,
                     slot == 1 ? 4.4f : 1f, dir);
+            if (slot >= 0)
+            {
+                CompanionCast.Sound(id*3+slot,poseRank);
+                if (id == HarborCompanions.Kael)
+                    CompanionCast.Impact(root,at-Vector2.up*.4f,slot==1);
+                if (heal) CompanionCast.Heal(root,at + dir*.45f,player,at,poseRank);
+            }
             var color=Lamps[id];
             float angle=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;
             string cue=id==0 ? "buckler" : id==1 ? "starlight" : "handbell";
@@ -193,7 +209,7 @@ namespace Cinderport
                     var rot=Quaternion.Euler(0,0,theta);
                     Vector2 axis=rot*Vector3.right;
                     if(id==2)
-                        InlandFade.Create(root,BossArt.Ring,at,Vector3.one*(.3f+i*.4f),
+                        InlandFade.Create(root,BossArt.FineRing,at,Vector3.one*(.3f+i*.4f),
                             Vector3.one*((heal?3.6f:8.8f)-i*1.4f),color,.73f,.46f+i*.06f,11);
                     else
                         InlandFade.Create(root,BossArt.Square,at+axis*.65f,new Vector3(.12f,.11f,1),

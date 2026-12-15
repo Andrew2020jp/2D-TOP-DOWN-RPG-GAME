@@ -40,6 +40,7 @@ namespace Cinderport
             public readonly Sprite[] frames;
             public readonly Sprite[] attackFrames;
             public CompanionGait gait;
+            public CompanionMotion motion;
             public Vector2 previousFeet;
             public Vector2 travelVelocity;
             public Vector2 anchorSlot;
@@ -272,6 +273,7 @@ namespace Cinderport
 
                 var attackFrames = LoadAttackFrames(id);
                 var actor = new Actor(id, go.transform, rb, col, body, shadow, frames, attackFrames, spawnPos);
+                actor.motion = new CompanionMotion(progress.CompanionHp(id));
                 actor.gait.SetFacing(HeroFeet.x - spawnPos.x, HeroFeet.y - spawnPos.y);
                 slotOrder[actors.Count] = actors.Count;
                 AddHealthBar(actor);
@@ -648,7 +650,7 @@ namespace Cinderport
                     int slot = actor.secondary ? 1 : 0;
                     int rank = HarborGame.Instance.Progress.CompanionRank(actor.id, slot);
                     offset = CompanionSkillFx.Pose(actor.id * 3 + slot, rank, pose + part, actor.combatDir);
-                    actor.body.sprite = AttackPose(actor.attackFrames, pose, part);
+                    actor.body.sprite = CompanionMotion.Cast(actor.id, actor.attackFrames, rank, slot, pose + part);
                     actor.body.flipX = actor.combatDir.x < -.02f;
                 }
                 else if (actor.frames.Length >= 9)
@@ -672,6 +674,9 @@ namespace Cinderport
                         : .009f * Mathf.Sin(Time.time * (2.4f + .11f * actor.id) + actor.id * 2f);
                 }
                 Transform poseTransform = actor.body.transform;
+                var progress = HarborGame.Instance.Progress;
+                offset += actor.motion.React(actor.body, actor.id, progress.CompanionHp(actor.id),
+                    progress.CompanionMaxHp(actor.id), actor.gait.Walking, actor.combatState != CombatState.None, Time.time);
                 poseTransform.localPosition = offset;
                 float height = Mathf.MoveTowards(poseTransform.localScale.y, 1 + motion, .38f * Time.deltaTime);
                 poseTransform.localScale = new Vector3(1, height, 1);
@@ -710,7 +715,9 @@ namespace Cinderport
                         actor.stateTimer = spec.active;
                         int slot = actor.secondary ? 1 : 0;
                         var progress = HarborGame.Instance.Progress;
-                        int rank = progress.CompanionRank(actor.id, slot) + (progress.WonDepth(actor.id) ? 1 : 0);
+                        int skillRank = progress.CompanionRank(actor.id, slot);
+                        CompanionCast.Sound(actor.id * 3 + slot, skillRank);
+                        int rank = skillRank + (progress.WonDepth(actor.id) ? 1 : 0);
                         readyAt[actor.id, slot] = Time.time + spec.active + spec.recover +
                             (actor.secondary ? HarborCompanions.SecondaryCooldown : HarborCompanions.ActionCooldown(actor.id, companionLevel));
                         if (actor.secondary && actor.id != HarborCompanions.Aria)

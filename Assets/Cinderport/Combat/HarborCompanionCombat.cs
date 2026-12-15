@@ -80,6 +80,7 @@ namespace Cinderport
             int dmg = rank + (relic ? 1 : 0) + (progress != null ? progress.CampMealAttackBonus : 0);
             float force = (relic ? (frost ? 4.5f : 5.5f) : 3f) + (progress != null ? progress.CampMealKnockbackBonus : 0f);
             var color = frost ? new Color(.5f, .84f, 1f) : new Color(1f, .63f, .21f);
+            if (!frost) CompanionCast.Impact(InlandCombat.FxRoot,at-Vector2.up*.25f,true);
             InlandCombat.Play(frost ? "chime" : "thud", relic ? .4f : .32f);
             InlandFade.Create(InlandCombat.FxRoot, BossArt.FineRing, at, Vector3.one * .35f,
                 Vector3.one * radius * 2, color, .9f, .3f, 11);
@@ -141,7 +142,10 @@ namespace Cinderport
             BossArt.Burst(InlandCombat.FxRoot, hitCenter, new Color(1f, .84f, .36f), new Color(.92f, .48f, .18f),
                 relic ? 11 : 7, 1.2f, relic ? 3.3f : 2.8f, .05f, .09f, .30f, order: 13);
             if (totalDealt > 0)
+            {
+                CompanionCast.Impact(InlandCombat.FxRoot,origin,false);
                 CompanionSkillFx.Play(InlandCombat.FxRoot, 0, progress?.CompanionRank(0, 0) ?? 1, hitCenter, radius, dir);
+            }
             return totalDealt;
         }
 
@@ -200,7 +204,9 @@ namespace Cinderport
                 if (game) game.RestoreMana(HarborCompanions.AriaManaRestore(companionLevel) + (relic ? 4f : 0f));
                 if (relic && Stamina.Instance) Stamina.Instance.RefreshStamina(15);
                 Vector2 heroPos = heroFeet + Vector2.up * .40f;
-                CompanionSkillFx.Play(InlandCombat.FxRoot, 6, progress?.CompanionRank(2, 0) ?? 1, heroPos);
+                int level = progress?.CompanionRank(2, 0) ?? 1;
+                CompanionCast.Heal(InlandCombat.FxRoot,bellPos,life.transform,heroPos,level);
+                CompanionSkillFx.Play(InlandCombat.FxRoot, 6, level, heroPos);
                 InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, heroPos,
                     Vector3.one * .3f, Vector3.one * (relic ? 1.85f : 1.45f), new Color(.52f, 1f, .68f), .88f, .34f, 12);
                 BossArt.Burst(InlandCombat.FxRoot, heroPos, new Color(.6f, 1f, .74f), Color.white,
@@ -209,7 +215,7 @@ namespace Cinderport
             }
             else if (healHero && game && game.Party)
             {
-                helped = game.Party.HealAlly(HarborCompanions.AriaHealAmount(companionLevel) + rank - 1 + (relic ? 1 : 0));
+                helped = game.Party.HealAlly(bellPos, HarborCompanions.AriaHealAmount(companionLevel) + rank - 1 + (relic ? 1 : 0));
             }
             else if (!healHero)
             {

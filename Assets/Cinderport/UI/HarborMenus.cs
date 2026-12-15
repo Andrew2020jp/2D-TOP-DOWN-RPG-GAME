@@ -14,6 +14,19 @@ namespace Cinderport
                 "Arrow keys   Choose       Enter   Confirm";
         }
 
+        internal void TrialFall(HarborWorld world)
+        {
+            Begin(Page.None, null, .12f);
+            StartCoroutine(FinishFall(world, changedAt));
+        }
+
+        System.Collections.IEnumerator FinishFall(HarborWorld world, int frame)
+        {
+            yield return new WaitForSecondsRealtime(.55f);
+            if (world && world == HarborWorld.Solo && world.SoloLife == 0 && page == Page.None && changedAt == frame)
+                Defeat();
+        }
+
         internal void Defeat()
         {
             CaptureWalkInput();

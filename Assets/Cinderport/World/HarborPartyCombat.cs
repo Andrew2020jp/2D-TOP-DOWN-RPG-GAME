@@ -135,7 +135,7 @@ namespace Cinderport
             return patient;
         }
 
-        internal bool HealAlly(int amount)
+        internal bool HealAlly(Vector2 from, int amount)
         {
             Actor patient = WoundedAlly();
             if (patient == null) return false;
@@ -143,8 +143,10 @@ namespace Cinderport
             if (healed > 0)
             {
                 CombatJuice.Heal(patient.rb.position + Vector2.up, healed);
-                CompanionSkillFx.Play(InlandCombat.FxRoot, 6, HarborGame.Instance.Progress.CompanionRank(2, 0),
-                    patient.rb.position + Vector2.up * .4f);
+                int rank = HarborGame.Instance.Progress.CompanionRank(2,0);
+                Vector2 to = patient.rb.position + Vector2.up * .4f;
+                CompanionCast.Heal(InlandCombat.FxRoot,from,patient.root,to,rank);
+                CompanionSkillFx.Play(InlandCombat.FxRoot,6,rank,to);
             }
             return healed > 0;
         }

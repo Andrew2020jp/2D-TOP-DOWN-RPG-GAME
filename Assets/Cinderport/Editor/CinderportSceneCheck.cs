@@ -223,6 +223,14 @@ namespace Cinderport
                     Require(sheet != null && sheet.Length == 9, "missing 9-frame companion sheet " + profile.key);
                     var attack = Resources.LoadAll<Sprite>("Companions/" + profile.key + "Attack");
                     Require(attack != null && attack.Length == 3, "missing 3-frame companion attack sheet " + profile.key);
+                    var motion = Resources.LoadAll<Sprite>("Companions/CompanionMotion");
+                    for (int pose = 0; pose < 4; pose++)
+                    {
+                        string key = profile.key + "Motion_" + pose;
+                        var drawing = motion.SingleOrDefault(sprite => sprite.name == key);
+                        Require(drawing && drawing.texture.filterMode == FilterMode.Point &&
+                            drawing.pivot.y < drawing.rect.height * .1f, "missing or misaligned companion pose " + key);
+                    }
                 }
             }
             if (scene.name == "Cinderport")

@@ -48,9 +48,10 @@ namespace Cinderport
             Vector2 forward = facing.sqrMagnitude > .001f ? facing.normalized : Vector2.right;
             switch (key)
             {
-                case 0: return forward * ((.19f * release - .10f * charge) * weight);
+                case 0: return (forward * (.19f * release - .10f * charge)
+                    + Vector2.up * (.065f * release - .034f * charge)) * weight;
                 case 1: return Vector2.up * (weight * (.24f * charge - .05f * release));
-                case 3: return (.085f * rise * Vector2.up - .13f * release * forward) * weight;
+                case 3: return (.18f * rise * Vector2.up - .13f * release * forward) * weight;
                 case 4: return Vector2.up * (.21f * rise * weight);
                 case 6: return Vector2.up * (.095f * rise * weight);
                 case 7: return (forward * (.09f * charge - .07f * release) + Vector2.up * (.06f * rise)) * weight;
@@ -68,6 +69,7 @@ namespace Cinderport
             Vector2 direction = default)
         {
             if (rank < 1 || (rank == 1 && key % 3 != 2)) return;
+            if (key % 3 == 2) CompanionCast.Sound(key,rank);
             var fx = new GameObject(HarborCompanions.SkillNames[key] + " accents").AddComponent<CompanionSkillFx>();
             fx.transform.SetParent(root, false);
             fx.transform.position = at;
