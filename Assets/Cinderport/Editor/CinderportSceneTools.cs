@@ -141,6 +141,21 @@ namespace Cinderport
         [MenuItem("Cinderport/Open Scene/Activities/Beacon Reef")]
         static void OpenBeaconReef() => Open("Beacon Reef");
 
+        [MenuItem("Cinderport/Open Scene/Activities/Amber Shoals")]
+        static void OpenAmberShoals() => Open("Amber Shoals");
+
+        [MenuItem("Cinderport/Open Scene/Activities/The Sunken Hold")]
+        static void OpenTheSunkenHold() => Open("The Sunken Hold");
+
+        [MenuItem("Cinderport/Open Scene/Activities/Starlit Breakwater")]
+        static void OpenStarlitBreakwater() => Open("Starlit Breakwater");
+
+        [MenuItem("Cinderport/Open Scene/Activities/Lantern Ford")]
+        static void OpenLanternFord() => Open("Lantern Ford");
+
+        [MenuItem("Cinderport/Open Scene/Activities/Echo Pines")]
+        static void OpenEchoPines() => Open("Echo Pines");
+
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected)]
         static void DrawMapBounds(ExplorationStage map,GizmoType type)
         {

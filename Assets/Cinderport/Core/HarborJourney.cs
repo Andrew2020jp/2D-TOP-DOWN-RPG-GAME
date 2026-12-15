@@ -195,6 +195,7 @@ namespace Cinderport
         {
             var life = PlayerHealth.Instance;
             if (!life || life.isDead || busy || inMenu) return "Cannot use items now.";
+            if (HeroDefense.Instance && HeroDefense.Instance.Staggered) return "Recover your footing first.";
             if (Bag.Count(kind) < 1) return "You do not have any " + HarborMarket.Items[kind].name + ".";
             if (kind == HarborMarket.Tonic || kind == HarborMarket.Elixir)
             {

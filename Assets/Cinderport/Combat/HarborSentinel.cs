@@ -8,13 +8,13 @@ namespace Cinderport
     {
         System.Action<int> defeated;
         internal const float CopperSize = 3.6f;
-        int guardian, cast;
-        bool sanctuary, charge;
+        int guardian, cast, coast=-1;
+        bool sanctuary, charge, seaActor;
         SpriteRenderer safeRing;
         float duration;
 
         internal bool ChapterBoss => trial >= 0 || (guardian < 2 && defeated != null);
-        internal string EncounterName => trial >= 0 ? HarborDepths.Bosses[trial] : HarborWorld.Guardians[guardian];
+        internal string EncounterName => coast>=0 ? HarborWorld.CoastBosses[coast] : trial >= 0 ? HarborDepths.Bosses[trial] : HarborWorld.Guardians[guardian];
         internal int EncounterPhase => trial >= 0 ? TrialPhase : health * 2 <= maximum ? 2 : 1;
         internal int MaxHealth => maximum;
         internal bool OpenToCounter { get; private set; }
@@ -60,6 +60,29 @@ namespace Cinderport
             SetLife();
         }
 
+        internal void BeginShorePatrol(int zone,Vector2 at,Transform target)
+        {
+            BeginKeeper(zone+1,at,target,()=>HarborGame.AwardExperience(8),true);
+            maximum=health=10+4*zone;
+            body.sprite=HarborArt.SeaActor(zone,false);
+            seaActor=true;
+            SetLife();
+        }
+
+        internal void BeginCoastBoss(int zone,Vector2 at,Transform target,System.Action<int> won)
+        {
+            coast=zone;
+            seaActor=true;
+            BeginGuardian(zone==2?1:0,at,target,_=>won(zone));
+            body.sprite=HarborArt.SeaActor(zone,true);
+            body.transform.localScale=restingScale=Vector3.one*2.9f;
+            shade.transform.localPosition=Vector3.down*1.05f;
+            shade.transform.localScale=new Vector3(2.35f,.52f,1);
+            GetComponent<CircleCollider2D>().radius=.95f;
+            maximum=health=HarborGame.Instance.Progress.BossHealth(220+zone*42);
+            SetLife();
+        }
+
         void GuardianTick(float dt,Vector2 at,Vector2 p,float speed)
         {
             bool furious=EncounterPhase==2;
@@ -75,10 +98,11 @@ namespace Cinderport
                 if(ready>0) return;
                 cast++;
                 sanctuary=guardian==1 && cast%2==0;
-                charge=guardian==0 && cast%2==1;
+                charge=coast==0 ? cast%3==0 : coast==1 ? cast%3!=0 :
+                    coast==2 ? cast%4==3 : guardian==0 && cast%2==1;
                 origin=transform.position;
                 impact=sanctuary?origin:p;
-                radius=sanctuary?2.55f:major?(furious?2.15f:1.78f):1.4f;
+                radius=sanctuary?2.55f:coast==0?2.38f:major?(furious?2.15f:1.78f):1.4f;
                 duration=windup=sanctuary?1.65f:furious?.82f:major?1f:1.15f;
                 warning.enabled=dial.enabled=aiming=true;
                 safeRing.enabled=sanctuary;

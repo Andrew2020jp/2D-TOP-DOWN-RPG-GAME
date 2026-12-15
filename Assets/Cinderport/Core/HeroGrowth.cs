@@ -10,6 +10,8 @@ namespace Cinderport
         public enum Stat { Health, Stamina, Magic, Attack, Defense, Focus }
         public const int RankLimit = 6;
         public const int StatCount = 6;
+        // Impact is the incoming PvE hit after field/boss scaling, before armor.
+        public static int GuardDrain(int impact) => impact<=0 ? 0 : 24+8*Math.Min(impact-1,5);
         public const int LightningCost = 12, ShieldCost = 15;
         public int experience;
         public int[] ranks = new int[StatCount];

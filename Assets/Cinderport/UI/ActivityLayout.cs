@@ -25,7 +25,7 @@ namespace Cinderport
             root.gameObject.AddComponent<Canvas>().renderMode=RenderMode.WorldSpace;
             var map=root.gameObject.AddComponent<ExplorationStage>();
             map.id=id;
-            map.surface=id==15 || id==19 ? CampArt.Clearing() : id==18 ? RescueQuay() :
+            map.surface=id==15 || id==19 || id>=28 ? CampArt.Clearing() : id==18 ? RescueQuay() :
                 id==20 || id==21 ? RevelGround(id==20) : OceanArt.Water;
             Panel(root,0,0,1280,720,Color.white,map.surface).name="Surface";
             var scene=map.scenery=Box(root,"Scenery",0,0,1280,720);
@@ -68,13 +68,44 @@ namespace Cinderport
                     Sprite[] deck={CampArt.Pot,HarborArt.Prop(7),HarborArt.Prop(6),HarborRebirthArt.SeaBuoy};
                     Points(DefaultDeck,deckLabels,i=>deck[i]);
                     break;
-                case 18: case 19:
-                    bool search=id==19;
+                case 18: case 19: case 28: case 29:
+                    bool search=id!=18;
                     map.walkArea=Rect.MinMaxRect(-513,-217,513,165);
                     spawn=new Vector2(0,search?-192:80);
                     AuthorRescue(scene,search);
                     map.exit=Pin(search?"Trailhead":"Shelter",new Vector2(0,search?-192:143),search?CampArt.Tent:HarborArt.Building(0),102);
-                    Points(search?DefaultClues:DefaultStranded,null,i=>search?HarborArt.Prop(6):HarborArt.Resident(24+2*i));
+                    if(id==28)
+                    {
+                        foreach(int side in new[]{-1,1})
+                        {
+                            for(int j=-10;j<=10;j++)
+                            {
+                                float y=side*(48+5*Mathf.Cos(j*2));
+                                Panel(scene,j*62,y,66,11,Hex(0x254445));
+                                Panel(scene,j*62,y-side*6,66,3,Hex(0x81dfed));
+                                if(j%3==1 || j%3==-2) Picture(HarborArt.Prop(5),new Vector2(j*62,y+17),44);
+                            }
+                        }
+                        for(int bridge=-1;bridge<=1;bridge++)
+                        {
+                            float x=bridge*FordSpan;
+                            Panel(scene,x,0,120,126,Hex(0x37263c));
+                            for(int k=-4;k<=4;k++)
+                                Panel(scene,x,k*14,124,12,k%2==0?Hex(0xb27c57):Hex(0x92614e));
+                            foreach(int side in new[]{-1,1})
+                            {
+                                Panel(scene,x+side*55,0,7,134,Hex(0x502f3b));
+                                Picture(HarborArt.Prop(6),new Vector2(x+side*64,62),67);
+                            }
+                        }
+                    }
+                    if(id==29)
+                        for(int side=-1;side<=1;side+=2)
+                            for(int j=0;j<7;j++)
+                                Picture(j%3==0?HarborArt.Supply(2):HarborArt.Prop(5),new Vector2(side*(150+62*j),j%2==0?212:-236),j%3==0?94:51);
+                    Points(id==28?new[]{new Vector2(-346,-99),new Vector2(-441,131),new Vector2(-120,74),new Vector2(414,80),new Vector2(220,-139)}:
+                        id==29?new[]{new Vector2(-426,9),new Vector2(-178,-132),new Vector2(70,161),new Vector2(375,-131),new Vector2(402,112)}:
+                        search?DefaultClues:DefaultStranded,null,i=>search?HarborArt.Prop(6):HarborArt.Resident(24+2*i));
                     map.approaches=new Transform[3];
                     for(int i=0;i<3;i++)
                         map.approaches[i]=Pin("Spirit "+i,new Vector2((i-1)*(search?274:468),search?(i==1?8:-32):(i==1?-404:-325)),HarborArt.Trail(1));
@@ -227,7 +258,7 @@ namespace Cinderport
                     else
                     {
                         Place(i%2==0?HarborArt.Market(7):HarborArt.Prop(7),x,y,69,Hex(0xbbaeec));
-                        Place(HarborArt.Resident(14+i+(side>0?12:0)),side*458,y,61,Color.white);
+                        Place(HarborArt.Resident(14+i+(side>0?12:0)),side*458,y,78,Color.white);
                     }
                 }
                 Place(HarborArt.Prop(6),side*106,-271,96,Color.white);

@@ -409,7 +409,7 @@ namespace Cinderport
             Begin(Page.People,close);
             var p=game.Progress;
             int unlocked=HarborAftermath.UnlockedCount(p);
-            var frame=Frame(root,0,0,1080,656);
+            var frame=Frame(root,0,0,1260,656);
             Label(frame,"Chapter 1    /    Boss gallery",-191,272,592,54,32,Gold,TextAnchor.MiddleLeft,true);
             Label(frame,unlocked+" / "+HarborAftermath.Count+" defeated",340,272,280,44,21,Mint,TextAnchor.MiddleRight,true);
             for(int i=0;i<HarborAftermath.Count;i++)
@@ -418,7 +418,7 @@ namespace Cinderport
                 bool won=HarborAftermath.Unlocked(p,i);
                 bool trial=i>=HarborAftermath.TrialOffset;
                 bool secret=i>=HarborAftermath.SecretOffset && !trial;
-                float x=(i%4-1.5f)*250, y=158-(i/4)*157;
+                float x=(i%5-2)*246, y=158-(i/5)*157;
                 string name=BossTitle(i);
                 var card=Panel(frame,x,y,241,144,Ink).rectTransform;
                 if(won)

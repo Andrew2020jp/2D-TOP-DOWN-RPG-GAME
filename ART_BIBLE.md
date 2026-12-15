@@ -203,7 +203,25 @@
 
 > Aria leaves the collar in the moss. The grove can breathe again.
 
-**播放约定**　十二幅无字插画在 [Docs/Art](Docs/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴按三行四列排列，前九格沿用原通关记录，最后三格在伙伴试炼首胜后开放。首胜先保存战绩再播放 CG，原七场重战仍会播放。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
+#### 13 · 琥珀浅滩 · 正北 / True north
+
+![阳光下的海湾与背负琥珀的巨龟](Docs/Art/Saltback-Aftermath.png)
+
+> All three needles turn together. The old shell slips beneath the foam.
+
+#### 14 · 沉船底舱 · 最后一封信 / Last delivery
+
+![信鸥飞过沉船](Docs/Art/The-Letter-Gull-Aftermath.png)
+
+> One dry letter. The gull knows the way.
+
+#### 15 · 星辉防波堤 · 第二片天空 / A second sky
+
+![灯塔下游过的星鳐](Docs/Art/Astral-Ray-Aftermath.png)
+
+> The lamps go out one by one. The stars keep swimming.
+
+**播放约定**　十五幅无字插画在 [Docs/Art](Docs/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴按三行五列排列。前九格沿用原通关记录，第十至十二格记录伙伴试炼，最后三格记录海上探索。首胜先保存战绩再播放 CG，原七场重战仍会播放。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
 
 <a id="play"></a>
 ## 04　游玩中的可读性

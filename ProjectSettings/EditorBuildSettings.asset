@@ -167,4 +167,19 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Beacon Reef.unity
     guid: e69fb334a5841c87ca3b1b8a743a764d
+  - enabled: 1
+    path: Assets/Scenes/Amber Shoals.unity
+    guid: 15db0678f656fa6b2974d6012587c05a
+  - enabled: 1
+    path: Assets/Scenes/The Sunken Hold.unity
+    guid: 963563204621c0f018aa316b2f8c4e5f
+  - enabled: 1
+    path: Assets/Scenes/Starlit Breakwater.unity
+    guid: f252da2ae0b69be4aa0151297a319f36
+  - enabled: 1
+    path: Assets/Scenes/Lantern Ford.unity
+    guid: 64dcc20da486a21899ffda067e247058
+  - enabled: 1
+    path: Assets/Scenes/Echo Pines.unity
+    guid: a762d4148a7467bebb655acf7ca551a4
   m_configObjects: {}

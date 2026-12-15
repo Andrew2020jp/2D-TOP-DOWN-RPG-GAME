@@ -111,7 +111,7 @@ namespace Cinderport
                 if(scene.name!=ExplorationStage.Title(i)) continue;
                 var map=Find<ExplorationStage>().Single();
                 Require(map.id==i && map.HasLayout() && !Find<Camera>().Any(),"map layout, arrival or camera");
-                if(i<ExplorationStage.Camp)
+                if(i<ExplorationStage.Camp || i>=ExplorationStage.CoastStart && i<ExplorationStage.TrailStart)
                 {
                     var walls=Find<BoxCollider2D>().Where(b=>b.enabled && !b.isTrigger).ToArray();
                     Require(walls.Length>=4,"missing map collisions");
@@ -128,7 +128,13 @@ namespace Cinderport
                         foreach(var wall in walls)
                             Require(!wall.bounds.Intersects(bounds),"arrival at "+door.name+" blocked by "+wall.name);
                     }
-                    if(i<ExplorationStage.FrontierStart) CheckArrival(map.arrival,map.exit,1.92f);
+                    if(i>=ExplorationStage.CoastStart)
+                    {
+                        CheckArrival(map.arrival,map.exit,1.92f);
+                        foreach(var site in map.sites) CheckArrival(site,map.exit,1.8f);
+                        foreach(var guard in map.approaches) CheckArrival(guard,map.exit,1.8f);
+                    }
+                    else if(i<ExplorationStage.FrontierStart) CheckArrival(map.arrival,map.exit,1.92f);
                     else
                     {
                         int zone=i-ExplorationStage.FrontierStart;

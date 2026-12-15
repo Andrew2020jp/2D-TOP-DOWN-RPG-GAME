@@ -142,6 +142,7 @@ namespace Cinderport
                         }
                     }
                     break;
+                case 12:
                 case 4: // Alternating facets catch the light.
                     for(int i=0;i<16;i++)
                     {
@@ -207,6 +208,7 @@ namespace Cinderport
                         Stroke(p,p+new Vector2(8,26),2,Fade(ink,.6f));
                     }
                     break;
+                case 14:
                 case 10: // A collapsing constellation.
                     for(int i=0;i<9;i++)
                     {
@@ -217,6 +219,7 @@ namespace Cinderport
                         Jewel(Polar(a,r),0,15,4,Color.white);
                     }
                     break;
+                case 13:
                 case 11: // Two layers of unfolding petals.
                     for(int i=0;i<18;i++)
                     {

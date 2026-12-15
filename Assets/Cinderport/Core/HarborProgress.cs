@@ -377,6 +377,24 @@ namespace Cinderport
             !(index == 1 && NeedsLens);
 
         // Optional harbor encounters. Missing fields in earlier chapter saves start at zero.
+        public int coastSites, coastWins, searchWins;
+        public int SeaVictories => Count(coastWins);
+        public int SearchVictories => Count(searchWins);
+        public bool CoastWon(int zone) => (uint)zone<3 && (coastWins & 1<<zone)!=0;
+        public int CoastCount(int zone) => (uint)zone<3 ? Count((coastSites>>(zone*3))&7) : 0;
+        public bool CoastSite(int zone,int site) => (uint)zone<3 && (uint)site<3 && (coastSites & 1<<(3*zone+site))!=0;
+        public bool ClaimCoast(int zone,int site)
+        {
+            if((uint)zone>=3 || (uint)site>=3 || CoastSite(zone,site)) return false;
+            coastSites|=1<<(3*zone+site);
+            return true;
+        }
+        public bool WinCoast(int zone)
+        {
+            if(CoastCount(zone)!=3 || CoastWon(zone)) return false;
+            coastWins|=1<<zone;
+            return true;
+        }
         public int oceanFinds, rescueFlags, revelFlags, revelTokens, supperFlags;
         public bool briarRouteOpen;
         public bool BriarShortcut => briarRouteOpen || InlandCleared(3);
@@ -387,7 +405,8 @@ namespace Cinderport
         public int ShipClues => Count(supperFlags & 7);
         public int CoastalSecrets => Count(oceanFinds & 15);
         public bool SupperSolved => (supperFlags&8)!=0;
-        public bool ValidHarborEvents => (uint)oceanFinds<256 && (uint)rescueFlags<256 &&
+        public bool ValidHarborEvents => (uint)searchWins<8 && (uint)coastSites<512 && (uint)coastWins<8 &&
+            (!CoastWon(0)||CoastCount(0)==3) && (!CoastWon(1)||CoastCount(1)==3) && (!CoastWon(2)||CoastCount(2)==3) && (uint)oceanFinds<256 && (uint)rescueFlags<256 &&
             (uint)revelFlags<65536 && (uint)revelTokens<=9999 && (uint)supperFlags<16 &&
             (!SupperSolved || (supperFlags&7)==7);
 

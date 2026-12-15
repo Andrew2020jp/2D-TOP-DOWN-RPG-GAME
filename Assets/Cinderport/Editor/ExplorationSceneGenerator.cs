@@ -24,10 +24,10 @@ namespace Cinderport
                 {
                     var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
                     ExplorationStage map;
-                    if(i<ExplorationStage.Camp)
+                    if(i<ExplorationStage.Camp || i>=ExplorationStage.CoastStart && i<ExplorationStage.TrailStart)
                     {
                         var builder=new GameObject("Builder").AddComponent<HarborWorld>();
-                        map=i<ExplorationStage.FrontierStart ? builder.AuthorRoom(i) : builder.AuthorFrontier(i-ExplorationStage.FrontierStart);
+                        map=i>=ExplorationStage.CoastStart ? builder.AuthorCoast(i-ExplorationStage.CoastStart) : i<ExplorationStage.FrontierStart ? builder.AuthorRoom(i) : builder.AuthorFrontier(i-ExplorationStage.FrontierStart);
                         Object.DestroyImmediate(builder);
                     }
                     else map=HarborUI.AuthorActivity(i);

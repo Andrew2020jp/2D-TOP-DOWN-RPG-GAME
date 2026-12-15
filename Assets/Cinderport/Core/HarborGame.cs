@@ -685,6 +685,7 @@ namespace Cinderport
             else if (World && World.IsRebirth(id)) World.RebirthAction(id);
             else if (World && World.IsCrossingAction(id)) World.CrossingAction(id);
             else if (World && id==HarborWorld.CampfireId && World.Nearby==id) ui.Camp(ui.Play);
+            else if (World && HarborWorld.IsCoastAction(id)) World.CoastInteract(id);
             else if (World && HarborWorld.IsFrontier(id)) World.FrontierAction(id);
             else if (World && HarborWorld.IsDepth(id)) World.DepthAction(id);
             else if (World && World.IsSeasonAction(id)) World.SeasonAction(id);

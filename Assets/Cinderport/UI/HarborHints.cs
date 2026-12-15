@@ -83,7 +83,7 @@ namespace Cinderport
                     break;
                 case 3:
                     basicsAction.text="Hold [ "+HarborSettings.GuardButtons+" ]    Guard";
-                    basicsDetail.text="Hold to block. Release guard to recover stamina.";
+                    basicsDetail.text="Hits drain stamina. At zero you stagger. Release to recover.";
                     practiced=ready && defense.Guarding ? practiced+Time.deltaTime : 0;
                     progress=practiced/.55f;
                     complete=progress>=1;
@@ -211,6 +211,7 @@ namespace Cinderport
             if(game.World.IsCrossingAction(id)) return game.World.CrossingLabel(id);
             if(HarborWorld.IsBriarStop(id)) return HarborWorld.BriarStopLabel(id);
             if(id==HarborWorld.CampfireId) return "Enter camp";
+            if(HarborWorld.IsCoastAction(id)) return game.World.CoastLabel(id);
             if(HarborWorld.IsFrontier(id)) return game.World.FrontierLabel(id);
             if(HarborWorld.IsDepth(id)) return game.World.DepthLabel(id);
             if(game.World.IsSeasonAction(id)) return game.World.SeasonLabel(id);

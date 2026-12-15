@@ -19,6 +19,7 @@ namespace Cinderport
         TravelerGait gait;
         float blinkAt;
         int pose;
+        SpriteRenderer[] stars;
         bool useVertical;
 
         static Sprite Frame(int id, int x, int y, int width, int height, int centre, int sole) =>
@@ -83,6 +84,7 @@ namespace Cinderport
             previous = p;
 
             var input = controller ? controller.MoveIntent : Vector2.zero;
+            if (!defense) defense = GetComponent<HeroDefense>();
             bool rolling = defense && defense.Rolling;
             // Feed the committed direction through the normal pose selection so
             // standing still after a swing keeps the traveler facing the target.
@@ -93,6 +95,13 @@ namespace Cinderport
 
             useVertical = false;
             if (health && health.isDead) { pose = 11; return; }
+            if (defense && defense.Staggered)
+            {
+                // Brace, crumple, fall, then rise in two steps. Never rotate the collider.
+                float t=defense.StaggerProgress;
+                pose=t<.08f ? 3 : t<.18f ? 10 : t<.72f ? 11 : t<.86f ? 10 : 3;
+                return;
+            }
             if (rolling) { pose = 10; return; }
             if (defense && (defense.Countering || defense.Guarding) && !gait.Vertical)
             {
@@ -134,12 +143,35 @@ namespace Cinderport
             }
         }
 
+        void StaggerStars()
+        {
+            bool show=defense && defense.Staggered && !health.isDead && !HarborWorld.Solo;
+            if(!show && stars==null) return;
+            if(stars==null) stars=new SpriteRenderer[4];
+            for(int i=0;i<stars.Length;i++)
+            {
+                if(!stars[i]) stars[i]=BossArt.NewSprite(transform,"Dazed",BossArt.Square,
+                    new Color(1,.84f,.32f),body.sortingOrder+2);
+                var star=stars[i];
+                star.enabled=show;
+                if(!show) continue;
+                float t=defense.StaggerProgress, angle=Time.time*6+i*1.571f;
+                star.sortingLayerID=body.sortingLayerID;
+                star.sortingOrder=body.sortingOrder+2;
+                star.transform.localPosition=new Vector3(.38f*Mathf.Cos(angle),
+                    (pose==11?.62f:.91f)+.082f*Mathf.Sin(angle),0);
+                star.transform.localRotation=Quaternion.Euler(0,0,45);
+                star.transform.localScale=Vector3.one*(.095f+.023f*Mathf.Sin(angle))*Mathf.Clamp01((1-t)*7);
+            }
+        }
+
         void LateUpdate()
         {
             if (Time.timeScale > 0) UpdatePose();
             body.sprite = useVertical ? verticalFrames[pose] : sideFrames[pose];
             bool combatPose = !useVertical && (pose == 3 || pose == 10 || pose == 11);
             body.flipX = combatPose && controller ? controller.FacingLeft : gait.Left;
+            StaggerStars();
             footprint.sortingLayerID = body.sortingLayerID;
             footprint.sortingOrder = body.sortingOrder - 1;
             float shadowW = !useVertical && pose == 11 ? 1.2f : !useVertical && pose == 10 ? .68f : .84f;

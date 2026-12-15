@@ -145,7 +145,7 @@ namespace Cinderport
                 bool exit=i==places.Length-1;
                 bool lamp=inLowglass && i>=3 && !exit;
                 bool lit=lamp && (GlassLights&(1<<(i-3)))!=0;
-                float h=exit?46:lamp?63:78;
+                float h=exit?46:lamp?63:!inLowglass && i>=3 ? 84 : 78;
                 Sprite icon;
                 if(exit) icon=HarborArt.Trail(10);
                 else if(lamp) icon=lit?HarborRebirthArt.CrystalVeinFull:HarborRebirthArt.CrystalVeinSpent;

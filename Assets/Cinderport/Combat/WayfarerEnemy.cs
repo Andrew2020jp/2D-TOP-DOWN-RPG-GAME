@@ -178,7 +178,7 @@ namespace Cinderport
             body.transform.localPosition=Vector3.up*(flowing ? .15f+.105f*Mathf.Sin(t) : .035f*Mathf.Sin(t));
             Vector2 p=hero.position;
             Vector2 at=transform.position;
-            body.flipX=p.x>at.x;
+            body.flipX=seaActor ? p.x<at.x : p.x>at.x;
             if(trial>=0) { TrialTick(dt,at,p,status ? status.MoveScale : 1); return; }
             if(defeated!=null) { GuardianTick(dt,at,p,status ? status.MoveScale : 1); return; }
             if (!aiming)

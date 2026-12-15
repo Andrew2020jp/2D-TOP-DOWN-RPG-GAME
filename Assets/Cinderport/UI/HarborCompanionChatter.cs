@@ -74,7 +74,7 @@ namespace Cinderport
             }
 
             // Give a companion the first word on their own trial.
-            int first = lastVictory >= HarborAftermath.TrialOffset ? lastVictory - HarborAftermath.TrialOffset : nextSpeaker;
+            int first = lastVictory >= HarborAftermath.TrialOffset && lastVictory < HarborAftermath.CoastOffset ? lastVictory - HarborAftermath.TrialOffset : nextSpeaker;
             for (int i = 0; i < HarborCompanions.Count; i++)
             {
                 int speaker = (first + i) % HarborCompanions.Count;

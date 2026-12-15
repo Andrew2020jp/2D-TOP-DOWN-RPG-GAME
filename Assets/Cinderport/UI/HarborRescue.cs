@@ -18,7 +18,26 @@ namespace Cinderport
             new Vector2(0,130),new Vector2(302,103),new Vector2(437,-131)};
         static readonly string[] Discoveries={"A torn letter. The ink is still wet.",
             "A purple thread caught on a thorn. Someone came this way.",
+            "Bootprints stop at the water. Look for a way across.",
+            "A half-tied rope. The current took the other end.",
+            "Scuff marks on the stones. Someone crawled out here.",
+            "A scrap of map says Echo Pines. Follow the light.",
+            "Three faint knocks. Wait. Three more.",
+            "A cold campfire. The ashes are scattered uphill.",
             "The compass is pointing at a tree. A voice calls from behind it!"};
+        const float FordSpan=356;
+        // Both banks allow free movement. On the water stay between the rails of one bridge.
+        internal static Vector2 FordStep(Vector2 old, Vector2 next)
+        {
+            const float bank=53, lane=45;
+            if(Mathf.Abs(next.y)>=bank) return next;
+            float bridge=Mathf.Round((Mathf.Abs(old.y)<bank ? old.x : next.x)/FordSpan)*FordSpan;
+            if(Mathf.Abs(old.y)>=bank && Mathf.Abs(next.x-bridge)>lane)
+                next.y=Mathf.Sign(old.y)*bank;
+            else next.x=Mathf.Clamp(next.x,bridge-lane,bridge+lane);
+            return next;
+        }
+
         static readonly string[] Powers={"Shield","Moonlight","Chime"};
 
         // The event runs on the unscaled UI clock. None of its actors or damage
@@ -26,7 +45,7 @@ namespace Cinderport
         sealed class RescueRun
         {
             public Action close;
-            public int lead, count, escort=-1, hearts=3;
+            public int leg, lead, count, escort=-1, hearts=3;
             public float clock, patrol, cooldown, effect, immunity, messageUntil;
             public bool Search => lead>=0;
             public bool returning;
@@ -64,7 +83,7 @@ namespace Cinderport
                 0,top-68,756,67,21,Cream);
             string key="[ "+HarborSettings.UseHint+" ]";
             Label(frame,companion?
-                "Follow three golden lights. Use [ "+HarborSettings.AttackHint+" ] to stun spirits and bring the traveler back to camp.":
+                "Track nine lights across three clearings. Use [ "+HarborSettings.AttackHint+" ] to stun spirits and bring the traveler back to camp.":
                 "Walk up to a resident, then lead them to the northern shelter. Use "+key+" near a raider to drive it back.",
                 0,top-141,756,69,20,Mint);
             if(companion)
@@ -78,7 +97,7 @@ namespace Cinderport
                     Panel(row,-354,0,55,57,Color.white,HarborArt.CompanionPortrait(i)).preserveAspect=true;
                     if(game.Progress.Recruited(i))
                     {
-                        Label(row,RescuePowers[i],-73,0,485,53,18,Cream,TextAnchor.MiddleLeft);
+                        Label(row,((game.Progress.searchWins & (1<<i))!=0 ? "Done    /    " : "")+RescuePowers[i],-73,0,485,53,18,Cream,TextAnchor.MiddleLeft);
                         ActionButton(row,"Play as "+profile.name,263,0,216,()=>StartRescue(close,id));
                     }
                     else Label(row,profile.hint,20,0,674,56,18,Grey,TextAnchor.MiddleLeft);
@@ -123,42 +142,63 @@ namespace Cinderport
             return quay;
         }
 
-        void StartRescue(Action close,int lead)
+#if UNITY_EDITOR
+        internal void TestRescueTrail(int id) => StartRescue(Play,0,id-ExplorationStage.TrailStart+1);
+#endif
+        void StartRescue(Action close,int lead,int leg=0,bool home=false,int hearts=3,float cooldown=0)
         {
+            int stage=leg==0?19:ExplorationStage.TrailStart+leg-1;
+            if(lead>=0 && (!Activity || Activity.id!=stage))
+            {
+                game.World.OpenStage(stage,_=>StartRescue(close,lead,leg,home,hearts,cooldown));
+                return;
+            }
             Begin(Page.Rescue,close);
-            var r=rescue=new RescueRun{lead=lead,close=close,feet=Activity.arrival.localPosition};
+            var r=rescue=new RescueRun{leg=leg,returning=home,hearts=hearts,cooldown=cooldown,immunity=lead>=0?1.4f:0,lead=lead,close=close,feet=Activity.arrival.localPosition};
             if(r.Search) { Clues=Activity.Positions(); Trailhead=Activity.exit.localPosition; }
             else { Stranded=Activity.Positions(); Refuge=Activity.exit.localPosition; }
             Fill(root,Ink,true);
             var scene=Box(root,"Rescue",0,0,1280,720);
             scene.gameObject.AddComponent<RectMask2D>();
-            if(r.Search) Panel(scene,0,0,1280,720,Hex(0x7a8ace),Activity.surface);
+            if(r.Search)
+            {
+                Panel(scene,0,0,1280,720,Hex(leg==0?0x7a8ace:leg==1?0x71c8da:0xa381c6),Activity.surface);
+                if(leg==1)
+                {
+                    activityWater=HarborCurrent.For(HarborCurrent.Surface.Ocean);
+                    var stream=Panel(scene,0,0,1280,88,Color.white,OceanArt.Water);
+                    if(activityWater) Panel(scene,0,0,1280,88,Color.white,stream.sprite).material=activityWater;
+                }
+            }
             else WaterPanel(scene,Color.white,Activity.surface,HarborCurrent.Surface.Quay);
             Instantiate(Activity.scenery,scene,false);
             Vector2 safe=r.Search?Trailhead:Refuge;
-            RescueSprite(scene,r.Search?CampArt.Tent:HarborArt.Building(0),safe+Vector2.up*(r.Search?-69:12),132,Color.white);
+            RescueSprite(scene,r.Search?(leg==0?CampArt.Tent:HarborArt.Trail(10)):HarborArt.Building(0),safe+Vector2.up*(r.Search?-59:12),leg==0?132:76,Color.white);
             Panel(scene,safe.x,safe.y,211,110,Hex(0x77ffdb,.83f),BossArt.SoftDisc);
             Panel(scene,safe.x,safe.y,134,45,Mint,BossArt.Ring);
             var sign=Panel(scene,safe.x,safe.y+(r.Search?-55:62),149,31,Hex(0x10152d,.93f));
-            Label(sign.transform,r.Search?"Camp":"Shelter",0,0,143,28,18,Mint,TextAnchor.MiddleCenter,true);
+            Label(sign.transform,r.Search?(leg==0?"Camp":"South path"):"Shelter",0,0,143,28,18,Mint,TextAnchor.MiddleCenter,true);
 
             if(r.Search)
             {
-                var rng=new System.Random();
-                for(int i=0;i<4;i++)
-                {
-                    int j=rng.Next(i,5);
-                    (r.order[i],r.order[j])=(r.order[j],r.order[i]);
-                    if(i>0 && (Clues[r.order[i]]-Clues[r.order[i-1]]).sqrMagnitude<160000 && j<4)
-                        (r.order[i],r.order[4])=(r.order[4],r.order[i]);
-                }
+                int[][] routes={new[]{0,3,1,4},new[]{4,1,3,0},new[]{1,4,0,2}};
+                routes[(lead+leg)%3].CopyTo(r.order,0);
                 r.destination=Clues[r.order[0]];
                 r.target=Box(scene,"Lantern trail",0,0,1,1);
                 r.target.anchoredPosition=r.destination;
                 Panel(r.target,0,25,138,138,Hex(0xffb340,.95f),BossArt.SoftDisc);
                 RescueSprite(r.target,HarborArt.Prop(6),Vector2.zero,79,Color.white);
                 r.friend=RescueSprite(scene,TravelerSkin.CampFrame(false,11),Clues[r.order[3]],57,Color.white);
-                r.friend.gameObject.SetActive(false);
+                r.friend.gameObject.SetActive(home);
+                if(home)
+                {
+                    r.feet=new Vector2(0,141);
+                    r.friend.sprite=TravelerSkin.CampFrame(false,0);
+                    r.friend.rectTransform.sizeDelta=new Vector2(56,78);
+                    r.friend.rectTransform.anchoredPosition=r.feet+new Vector2(64,39);
+                    r.target.gameObject.SetActive(false);
+                    r.destination=Trailhead;
+                }
             }
             for(int i=0;i<3;i++)
             {
@@ -185,7 +225,7 @@ namespace Cinderport
                     r.accents[i]=Panel(scene,0,0,0,0,Color.white,CompanionFlourish.Art(lead,i));
             }
             var header=Panel(scene,0,316,1156,58,Hex(0x0c1428,.95f)).transform;
-            Label(header,r.Search?SearchTitle:RaidTitle,-302,0,497,49,24,Gold,TextAnchor.MiddleLeft,true);
+            Label(header,r.Search?(leg==0?SearchTitle:ExplorationStage.Title(stage)):RaidTitle,-302,0,497,49,24,Gold,TextAnchor.MiddleLeft,true);
             r.tally=Label(header,"",227,0,636,46,21,Cream,TextAnchor.MiddleRight,true);
             var footer=Panel(scene,0,-314,1156,82,Hex(0x0c1428,.95f)).transform;
             r.text=Label(footer,"",0,17,1124,39,20,Mint,TextAnchor.MiddleCenter,true);
@@ -197,10 +237,10 @@ namespace Cinderport
         void RefreshRescue(RescueRun r)
         {
             r.tally.text=(r.Search?HarborCompanions.All[r.lead].name+"     /     Clues  ":"Residents safe  ")+
-                r.count+" / 3        "+(r.Search?"Hearts  ":"Shelter  ")+r.hearts+" / 3";
+                (r.Search?(r.returning?9:r.leg*3+r.count)+" / 9":r.count+" / 3")+"        "+(r.Search?"Hearts  ":"Shelter  ")+r.hearts+" / 3";
             if(r.messageUntil<=r.clock)
-                r.text.text=r.Search ? (r.returning?"Bring the traveler to the tent in the south.":
-                    r.count==3?"Reach the fallen traveler.":"Follow the golden lantern. Stay outside the red circles.") :
+                r.text.text=r.Search ? (r.returning?(r.leg==0?"Bring the traveler to the tent in the south.":"Take the southern path back through the woods."):
+                    r.count==3?(r.leg==2?"Reach the fallen traveler.":"Follow the beacon to "+ExplorationStage.Title(28+r.leg)+"."):"Follow the golden lantern. Stay outside the red circles.") :
                     r.escort>=0?"Lead your passenger to the shelter in the north.":"Reach a gold diamond. Drive the raiders back before they reach the residents.";
             int second=Mathf.CeilToInt(r.cooldown);
             if(second==r.lastSecond && r.pad==HarborSettings.UsingPad && r.ps==HarborSettings.PlayStation) return;
@@ -228,6 +268,7 @@ namespace Cinderport
             r.feet+=move*(dt*(r.escort>=0||r.returning?236:296));
             r.feet.x=Mathf.Clamp(r.feet.x,Activity.walkArea.xMin,Activity.walkArea.xMax);
             r.feet.y=Mathf.Clamp(r.feet.y,Activity.walkArea.yMin,Activity.walkArea.yMax);
+            if(r.leg==1) r.feet=FordStep(old,r.feet);
             float distance=Vector2.Distance(old,r.feet)/58;
             Sprite art;
             bool flip;
@@ -258,7 +299,12 @@ namespace Cinderport
             {
                 var follower=(r.Search?r.friend:r.people[r.escort]).rectTransform;
                 Vector2 centre=r.feet+Vector2.up*39,from=centre-follower.anchoredPosition;
-                if(from.magnitude>68) follower.anchoredPosition=centre-from.normalized*68;
+                if(from.magnitude>68)
+                {
+                    var step=centre-from.normalized*68;
+                    var offset=Vector2.up*39;
+                    follower.anchoredPosition=r.leg==1 ? FordStep(follower.anchoredPosition-offset,step-offset)+offset : step;
+                }
             }
         }
 
@@ -358,18 +404,24 @@ namespace Cinderport
         bool SearchTrail(RescueRun r)
         {
             if(Vector2.Distance(r.feet,r.destination)>67) return false;
-            if(r.returning) return true;
+            if(r.returning)
+            {
+                if(r.leg==0) return true;
+                StartRescue(r.close,r.lead,r.leg-1,true,r.hearts,r.cooldown);
+                return false;
+            }
             if(r.count<3)
             {
-                RescueNotice(r,Discoveries[r.count]);
+                RescueNotice(r,Discoveries[3*r.leg+r.count]);
                 r.destination=Clues[r.order[++r.count]];
                 r.target.anchoredPosition=r.destination;
-                if(r.count==3)
+                if(r.count==3 && r.leg==2)
                 {
                     r.friend.gameObject.SetActive(true);
                     r.target.GetChild(1).gameObject.SetActive(false);
                 }
             }
+            else if(r.leg<2) StartRescue(r.close,r.lead,r.leg+1,false,r.hearts,r.cooldown);
             else
             {
                 r.returning=true;
@@ -377,7 +429,9 @@ namespace Cinderport
                 r.friend.sprite=TravelerSkin.CampFrame(false,0);
                 r.friend.rectTransform.sizeDelta=new Vector2(56,78);
                 r.destination=Trailhead;
-                RescueNotice(r,"Traveler: I knew you would find me. Let's get back to camp.");
+                RescueNotice(r,r.lead==0?"Kael: Lean on my shield. I have you.":r.lead==1?
+                    "Luna: You left nine lights for me. Now follow mine.":
+                    "Aria: Squeeze my hand if you can hear the bell. Good. Slowly now.");
             }
             return false;
         }
@@ -478,6 +532,7 @@ namespace Cinderport
                 r.pulse.rectTransform.sizeDelta=Vector2.one*(r.Search?128:434*(1-r.effect/.36f));
             }
             bool won=r.Search?SearchTrail(r):EscortResident(r);
+            if(game.World.ChangingStage || page!=Page.Rescue) return;
             if(!won) RescueThreats(r,dt);
             if(won || r.hearts<=0) FinishRescue(r,won);
             else RefreshRescue(r);
@@ -488,13 +543,14 @@ namespace Cinderport
             rescue=null;
             int flag=r.Search?2:1;
             string prize="";
-            if(won && (game.Progress.rescueFlags&flag)==0)
+            if(won && (r.Search ? (game.Progress.searchWins & (1<<r.lead))==0 : (game.Progress.rescueFlags&flag)==0))
             {
                 game.Progress.rescueFlags|=flag;
                 game.Progress.AddDust(4);
                 prize="+4 skill dust";
                 if(r.Search)
                 {
+                    game.Progress.searchWins|=1<<r.lead;
                     int bond=game.Progress.AddCompanionBond(r.lead,12);
                     if(bond>0) prize+="     /     +"+bond+" bond with "+HarborCompanions.All[r.lead].name;
                 }

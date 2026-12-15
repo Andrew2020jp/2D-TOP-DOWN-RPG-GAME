@@ -8,10 +8,11 @@ namespace Cinderport
     // Keep the port (or the world outside camp) alive for NPCs, camera, saves and music.
     public sealed class ExplorationStage : MonoBehaviour
     {
-        public const int FrontierStart=10, Camp=15, EventStart=16, ShoreStart=22, Count=25;
+        public const int FrontierStart=10, Camp=15, EventStart=16, ShoreStart=22, CoastStart=25, TrailStart=28, Count=30;
         public static string Title(int id) => id<FrontierStart ? HarborWorld.RoomNames[id] :
             id<Camp ? Frontier.Names[id-FrontierStart] : id==Camp ? "Trail Camp" :
-            id<ShoreStart ? HarborWorld.EventNames[id-EventStart] : HarborUI.SeaNames[id-ShoreStart];
+            id<ShoreStart ? HarborWorld.EventNames[id-EventStart] : id<CoastStart ? HarborUI.SeaNames[id-ShoreStart] :
+            id<TrailStart ? HarborWorld.CoastNames[id-CoastStart] : id==TrailStart ? "Lantern Ford" : "Echo Pines";
 
         public int id;
         public Transform arrival, exit;
@@ -49,10 +50,14 @@ namespace Cinderport
                 }
                 return true;
             }
+            if(id>=CoastStart && id<TrailStart)
+                return terrain && exit && sites.Length==4 && markers!=null && markers.Length==4 &&
+                    halos!=null && halos.Length==4 && approaches!=null && approaches.Length==6 &&
+                    Array.TrueForAll(approaches,t=>t) && Array.TrueForAll(markers,t=>t) && Array.TrueForAll(halos,t=>t);
             if(!surface || !scenery || scenery.childCount==0) return false;
-            if(id==18 || id==19)
+            if(id==18 || id==19 || id>=TrailStart)
                 if(!exit || approaches==null || approaches.Length!=3 || !Array.TrueForAll(approaches,t=>t)) return false;
-            return sites.Length==SiteCounts[id-Camp] && (id==23 || walkArea.Contains(arrival.localPosition));
+            return sites.Length==(id>=TrailStart ? 5 : SiteCounts[id-Camp]) && (id==23 || walkArea.Contains(arrival.localPosition));
         }
         static readonly int[] SiteCounts={7,3,4,3,5,9,7,5,1,3};
         void Awake() => gameObject.SetActive(false);
@@ -90,7 +95,8 @@ namespace Cinderport
         {
             string title=ExplorationStage.Title(id);
             var game=HarborGame.Instance;
-            bool landing=id>=ExplorationStage.ShoreStart;
+            bool landing=id>=ExplorationStage.ShoreStart && id<ExplorationStage.CoastStart;
+            bool coast=id>=ExplorationStage.CoastStart && id<ExplorationStage.TrailStart;
             ChangingStage=true;
             if(!landing) { game.Interface.Loading(title); Time.timeScale=0; }
             AsyncOperation op=null;
@@ -115,7 +121,11 @@ namespace Cinderport
                 yield break;
             }
             if(landing) shore=map;
-            else if(id>=ExplorationStage.Camp) activity=map;
+            else if(id>=ExplorationStage.Camp && !coast)
+            {
+                ReleaseStage(ref activity);
+                activity=map;
+            }
             else
             {
                 LeaveEncounter();
@@ -126,7 +136,7 @@ namespace Cinderport
             catch(Exception e)
             {
                 Debug.LogException(e);
-                if(id<ExplorationStage.Camp)
+                if(id<ExplorationStage.Camp || coast)
                 {
                     LeaveEncounter();
                     RoomIndex=-1;
@@ -146,7 +156,9 @@ namespace Cinderport
             else if(id<ExplorationStage.Camp) EnterFrontier(id-ExplorationStage.FrontierStart);
             else if(id==ExplorationStage.Camp) ui.OpenClearing();
             else if(id<ExplorationStage.ShoreStart) ui.EnterHarborEvent(id-ExplorationStage.EventStart,ui.Play);
-            else ui.TestShore(id-ExplorationStage.ShoreStart);
+            else if(id<ExplorationStage.CoastStart) ui.TestShore(id-ExplorationStage.ShoreStart);
+            else if(id<ExplorationStage.TrailStart) EnterCoast(id-ExplorationStage.CoastStart);
+            else ui.TestRescueTrail(id);
         }
 #endif
     }

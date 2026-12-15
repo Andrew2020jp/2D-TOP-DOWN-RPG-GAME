@@ -22,14 +22,14 @@ namespace Cinderport
                 "High Lanterns   /   A companion must take the lead.",
                 p.FoundLowglass?"Copper Orchard   /   Return beneath the roots.":"Copper Orchard   /   Look for blue crystal west of the mine.",
                 "Bell Square   /   Catch sparks and send a wish to sea."};
-            if(p.CoastalSecrets>0) notes[0]="Shipyard   /   Coastal secrets found   "+p.CoastalSecrets+" / 4";
+            if(p.CoastalSecrets>0) notes[0]="Shipyard   /   Coastal secrets found   "+p.CoastalSecrets+" / 4     Bosses   "+p.SeaVictories+" / 3";
             if(p.ShipClues>0) notes[1]=p.SupperSolved?"South Pier   /   The crew is home.":"South Pier   /   Clues found   "+p.ShipClues+" / 3";
             if(p.journey && p.stage<HarborProgress.Shrine) notes[2]="Tidewatch   /   The watch awaits news from West Kiln.";
             if((p.rescueFlags&1)!=0) notes[2]="Tidewatch   /   All three residents are safe.";
-            if((p.rescueFlags&2)!=0) notes[3]="High Lanterns   /   The traveler is safe.";
+            if((p.rescueFlags&2)!=0) notes[3]="High Lanterns   /   "+(p.SearchVictories==0?"The traveler is safe.":"Rescues   "+p.SearchVictories+" / 3");
             if(RevelHas(GlassDawn)) notes[4]="Lowglass   /   All five lights shine again.";
             if(RevelHas(SparkWon)) notes[5]=RevelHas(RevelSeen)?"Bell Square   /   Lanterns afloat. Tokens   "+p.revelTokens:"Bell Square   /   Release your lantern at the center.";
-            bool[] done={p.CoastalSecrets==4,p.SupperSolved,(p.rescueFlags&1)!=0,
+            bool[] done={p.CoastalSecrets==4 && p.SeaVictories==3,p.SupperSolved,(p.rescueFlags&1)!=0,
                 (p.rescueFlags&2)!=0,RevelHas(GlassDawn),RevelHas(RevelSeen)};
             for(int i=0;i<6;i++)
             {

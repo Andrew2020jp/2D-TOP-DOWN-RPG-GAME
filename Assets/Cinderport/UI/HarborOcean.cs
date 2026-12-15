@@ -63,6 +63,12 @@ namespace Cinderport
             SeaStops=Activity.Positions();
             SeaMooring=Activity.arrival.localPosition;
             seaBoat=SeaMooring;
+            if(returnZone>=0)
+            {
+                if(SeaDistance(returnPoint,SeaStops[returnZone])<156) seaBoat=returnPoint;
+                else seaBoat=SeaStops[returnZone]+Vector2.right*(returnZone==0?135:-135);
+                returnZone=-1;
+            }
             seaClock=seaBoost=seaCharge=seaRecovery=seaToastUntil=0;
             seaPawn=null;
             buriedIndex=UnityEngine.Random.Range(0,SeaCaches.Length);
@@ -296,7 +302,7 @@ namespace Cinderport
             seaTitle.text=count==4?"4 / 4   •   All coastal secrets found":count+" / 4   •   Coastal secrets";
             int shore=NearShore();
             bool sailing=seaCharge>0 || shore<0;
-            string action=sailing ? "Row fast while moving" : shore==1 ? "Salvage" : "Land";
+            string action=sailing ? "Row fast while moving" : SeaMark(shore) ? "Explore "+HarborWorld.CoastNames[shore] : shore==1 ? "Salvage" : "Land";
             seaHint.text=seaCharge>0?"Leviathan! Steer above or below the red wake.":
                 seaClock<seaToastUntil?seaToast:shore>=0?SeaNames[shore]+(SeaMark(shore)?"     /     Revisit":"     /     Explore"):
                 seaPearl.gameObject.activeSelf?"A pearl glows in the middle of the channel.":
@@ -315,7 +321,48 @@ namespace Cinderport
         RectTransform seaChart;
         Image seaBoatImage;
         TMP_Text chartTitle,chartHint,chartControls;
-        void EnterShore(int id) => game.World.OpenStage(ExplorationStage.ShoreStart+id,map=>ShowShore(id,map));
+        void EnterShore(int id)
+        {
+            if(SeaMark(id)) game.World.EnterCoast(id);
+            else game.World.OpenStage(ExplorationStage.ShoreStart+id,map=>ShowShore(id,map));
+        }
+
+        internal void ReturnToSea(int zone)
+        {
+            var mooring=seaBoat;
+            EnterHarborEvent(0,Play);
+            returnPoint=mooring;
+            returnZone=zone;
+        }
+        int returnZone=-1;
+        Vector2 returnPoint;
+
+        void CoastChart(Action close)
+        {
+            var w=game.World;
+            Begin(Page.Map,close);
+            var frame=Frame(root,0,0,1040,682);
+            Label(frame,HarborWorld.CoastNames[w.Coast],0,295,800,48,30,Gold);
+            Panel(frame,0,26,817,517,Color.white,w.CoastMap);
+            void Mark(Vector2 at,string label,Color c)
+            {
+                var p=(at-HarborWorld.RoomCentre(w.RoomIndex))*16.68f+Vector2.up*26;
+                Panel(frame,p.x,p.y,21,21,Ink,BossArt.Disc);
+                Panel(frame,p.x,p.y,15,15,c,BossArt.Disc);
+                if(label==null) return;
+                float y=p.y+(label=="Boat"?-26:26);
+                var plate=Panel(frame,p.x,y,Mathf.Max(90,label.Length*10+18),28,Ink);
+                Label(plate.transform,label,0,0,180,26,17,Cream);
+            }
+            for(int i=0;i<3;i++)
+                Mark(w.CoastTarget(i),game.Progress.CoastSite(w.Coast,i)?"Done":"Watch "+(i+1),game.Progress.CoastSite(w.Coast,i)?Mint:Gold);
+            Mark(w.CoastTarget(3),HarborWorld.CoastBosses[w.Coast],Hex(0xff8077));
+            Mark(w.CoastTarget(4),"Boat",Mint);
+            Mark(PlayerController.Instance.transform.position,null,Color.white);
+            Label(frame,w.CoastGoal,0,-240,930,38,20,Mint);
+            ActionButton(frame,"Back",0,-294,190,close);
+            Select(0);
+        }
         void ShowShore(int id,ExplorationStage map)
         {
             if(id==0) seaBuried=map.Point(buriedIndex);
@@ -381,8 +428,8 @@ namespace Cinderport
             if(seaFound)
             {
                 seaHint.text=seaToast;
-                seaControls.text="[ "+HarborSettings.UseHint+" ]    Board boat";
-                if(interact) LeaveShore();
+                ShowSeaKeys(null,"Explore "+HarborWorld.CoastNames[seaLanding],"Board boat");
+                if(interact) game.World.EnterCoast(seaLanding);
                 return;
             }
             if(seaLanding==1)

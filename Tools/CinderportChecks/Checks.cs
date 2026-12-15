@@ -55,6 +55,10 @@ class Checks
         }
         var build=new HeroGrowth();
         Assert(build.Valid && build.Level==1 && !build.Ready && build.Price==40);
+        Assert(HeroGrowth.GuardDrain(0)==0 && HeroGrowth.GuardDrain(1)==24);
+        Assert(HeroGrowth.GuardDrain(HarborProgress.FieldImpact(1))==32);
+        Assert(HeroGrowth.GuardDrain(HarborProgress.BossImpact(2))==48);
+        Assert(HeroGrowth.GuardDrain(HarborProgress.BossImpact(3))==64 && HeroGrowth.GuardDrain(999)==64);
         Assert(HarborProgress.FieldImpact(0)==0 && HarborProgress.FieldImpact(1)==2);
         Assert(HarborProgress.FieldImpact(2)==3 && HarborProgress.FieldImpact(3)==4);
         Assert(HarborProgress.BossImpact(0)==0 && HarborProgress.BossImpact(1)==2);
@@ -849,7 +853,17 @@ class Checks
 
     static void Aftermath()
     {
-        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 12);
+        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 15);
+        var coast = new HarborProgress();
+        Assert(coast.ValidHarborEvents && !coast.WinCoast(-1) && !coast.ClaimCoast(3,0));
+        for(int z=0; z<3; z++)
+        {
+            Assert(!coast.WinCoast(z) && !HarborAftermath.Unlocked(coast,12+z));
+            for(int i=0;i<3;i++) Assert(coast.ClaimCoast(z,i) && !coast.ClaimCoast(z,i));
+            Assert(coast.WinCoast(z) && !coast.WinCoast(z) && coast.ValidHarborEvents);
+            Assert(HarborAftermath.Unlocked(coast.Copy(),12+z));
+        }
+        Assert(!new HarborProgress{coastWins=1}.ValidHarborEvents && !new HarborProgress{searchWins=8}.ValidHarborEvents);
         Assert(HarborAftermath.ForHarborBoss(0) == HarborAftermath.Kiln);
         Assert(HarborAftermath.ForHarborBoss(1) == HarborAftermath.Tide);
         Assert(HarborAftermath.ForHarborBoss(-1) == -1 && HarborAftermath.ForHarborBoss(2) == -1);

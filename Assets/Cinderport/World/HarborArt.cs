@@ -76,6 +76,16 @@ namespace Cinderport
         public static Sprite SkillIcon(int id) =>
             Slice("SkillAtlas", id, new RectInt(id % 3 * 418, id / 3 * 418, 418, 418), 1, .5f);
 
+        static readonly RectInt[] SeaActors = {
+            new RectInt(58,54,362,398), new RectInt(552,76,420,318), new RectInt(1060,54,410,398),
+            new RectInt(1,516,492,460), new RectInt(496,491,514,470), new RectInt(1011,508,525,448)
+        };
+        internal static Sprite SeaActor(int zone,bool boss)
+        {
+            int id=zone+(boss?3:0);
+            return Slice("SeaGuardians",id,SeaActors[id],1,.5f);
+        }
+
         public static Sprite Full(string name)
         {
             var tex = Sheet(name);

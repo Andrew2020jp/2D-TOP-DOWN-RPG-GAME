@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class Stamina : Singleton<Stamina>
 {
-    public const int RollCost = 28, GuardCost = 12, HealCost = 24;
+    public const int RollCost = 28, HealCost = 24;
     int capacity = HeroGrowth.StartStamina;
     float energy, recoverAt;
     int Bonus => HarborGame.Instance ? HarborGame.Instance.Growth.StaminaBonus : 0;
@@ -25,6 +25,16 @@ public class Stamina : Singleton<Stamina>
             float bonus = game ? game.Progress.ExtraEnergyRegen : 0;
             energy = Mathf.Min(MaxStamina, energy + (34f + bonus) * Time.deltaTime);
         }
+    }
+
+    // Spending the last visible point also breaks the guard, even during fractional regen.
+    internal bool Brace(int damage)
+    {
+        int cost = HeroGrowth.GuardDrain(damage);
+        if (CurrentStamina > cost) return Spend(cost);
+        energy = 0;
+        recoverAt = Time.time + .8f;
+        return false;
     }
 
     public bool Spend(int cost)

@@ -33,10 +33,14 @@ namespace Cinderport
             new EntranceTheme(0xebbcff,"A shadow takes its first bite of the moon.","starlight"),
             new EntranceTheme(0x70d9ee,"The lost ferry sounds its bell.","handbell"),
             new EntranceTheme(0xb8acff,"One by one, the stars go out.","starlight"),
-            new EntranceTheme(0x9df4ae,"Under the roots, a wild heart stirs.","chime")
+            new EntranceTheme(0x9df4ae,"Under the roots, a wild heart stirs.","chime"),
+            new EntranceTheme(0xffbf63,"The sandbank lifts its head.","thud"),
+            new EntranceTheme(0x90ecff,"A cry splits the mist.","whoosh"),
+            new EntranceTheme(0xa8aaff,"The stars beneath the pier take wing.","starlight")
         };
 
-        static string BossTitle(int id) => id>=HarborAftermath.TrialOffset ? HarborDepths.Bosses[id-HarborAftermath.TrialOffset] :
+        static string BossTitle(int id) => id>=HarborAftermath.CoastOffset ? HarborWorld.CoastBosses[id-HarborAftermath.CoastOffset] :
+            id>=HarborAftermath.TrialOffset ? HarborDepths.Bosses[id-HarborAftermath.TrialOffset] :
             id>=HarborAftermath.SecretOffset ? HarborWorld.Guardians[id-HarborAftermath.SecretOffset] :
             id==0 ? "Kiln Warden" : id==1 ? "Tide Oracle" : HarborMarket.InlandBosses[id-HarborAftermath.InlandOffset].title;
 

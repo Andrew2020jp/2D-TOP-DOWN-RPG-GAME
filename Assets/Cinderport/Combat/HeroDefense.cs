@@ -29,7 +29,7 @@ namespace Cinderport
         const float GuardShare = .6f;          // part of a hit a normal guard absorbs (rounded up)
         const float GuardMoveScale = .45f;
         const float GuardKnockScale = .3f;
-        const float GuardBreakTime = .9f;
+        const float GuardBreakTime = 1.45f;
 
         const float CounterWindow = 1f;        // time to press attack after a perfect guard
         const float CounterTime = .3f;         // Countering is true (and the hero untouchable)
@@ -48,6 +48,9 @@ namespace Cinderport
         // ---- public state ----
         public bool Rolling => rolling;
         public bool Guarding => guarding;
+        bool releaseGuard;
+        internal bool Staggered => Time.time < guardBrokenUntil;
+        internal float StaggerProgress => Mathf.Clamp01(1-(guardBrokenUntil-Time.time)/GuardBreakTime);
         public bool CounterReady => counterUntil > Time.time && Alive;
         internal float CounterFraction => Mathf.Clamp01((counterUntil - Time.time) / CounterWindow);
         public bool Countering => counteringUntil > Time.time;
@@ -56,10 +59,10 @@ namespace Cinderport
         public int Counters => counters;
 
         internal Vector2 RollDirection => rollDir;
-        internal float MoveScale => Drinking ? .25f : guarding ? GuardMoveScale :
+        internal float MoveScale => Staggered ? 0 : Drinking ? .25f : guarding ? GuardMoveScale :
             Countering ? .3f : Time.time < heavyUntil ? .4f : 1f;
-        internal bool HoldsAttacks => rolling || guarding || Countering || Drinking;
-        internal bool HoldsSkills => rolling || Countering || Drinking;
+        internal bool HoldsAttacks => Staggered || rolling || guarding || Countering || Drinking;
+        internal bool HoldsSkills => Staggered || rolling || Countering || Drinking;
         internal void CommitHeavySwing() => heavyUntil = Time.time + .32f;
 
         const float DrinkTime = .8f;
@@ -159,6 +162,7 @@ namespace Cinderport
         internal void Cancel()
         {
             if (rolling) EndRoll();
+            releaseGuard = false;
             guarding = false;
             DrinkKind = -1;
             heavyUntil = 0;
@@ -189,6 +193,8 @@ namespace Cinderport
                 guarding = false;
                 return;
             }
+            if (!HarborSettings.GuardHeld) releaseGuard = false;
+            if (Staggered || releaseGuard) return;
             PollGuardPress();
             if (rolling && Time.time - rollStart > RollTime + .15f) EndRoll();
             guarding = HarborSettings.GuardHeld && !rolling && !Countering && Time.time >= guardBrokenUntil;
@@ -228,7 +234,7 @@ namespace Cinderport
 
         internal bool TryRoll(Vector2 input, float dashDistance, TrailRenderer dashTrail)
         {
-            if (!Alive || HarborGame.Blocked || rolling || Countering || Time.time < nextRollAt) return false;
+            if (!Alive || HarborGame.Blocked || Staggered || rolling || Countering || Time.time < nextRollAt) return false;
             if (knockback && knockback.GettingKnockedBack) return false;
             var stamina = Stamina.Instance;
             if (!stamina || !stamina.Spend(Stamina.RollCost))
@@ -353,6 +359,7 @@ namespace Cinderport
             if (rolling && now - rollStart <= RollSafe) return -1;
             if (Countering || now < safeUntil) return -1;
             if (rolling) EndRoll(); // caught in the landing
+            if (Staggered || releaseGuard) return damage;
             PollGuardPress();
 
             bool ready = now >= guardBrokenUntil && !HarborGame.Blocked;
@@ -365,8 +372,7 @@ namespace Cinderport
 
             var stamina = Stamina.Instance;
             // A timed guard above still refunds stamina. Bracing through a heavy hit costs more.
-            int cost=Stamina.GuardCost+Mathf.Clamp(damage-1,0,3)*4;
-            if (!stamina || !stamina.Spend(cost))
+            if (!stamina || !stamina.Brace(damage))
             {
                 GuardBreak(source);
                 return damage;
@@ -416,6 +422,10 @@ namespace Cinderport
         void GuardBreak(Transform source)
         {
             guarding = false;
+            releaseGuard = true;
+            guardPressedAt = -10;
+            counterUntil = 0;
+            InterruptDrink();
             guardBrokenUntil = Time.time + GuardBreakTime;
             EnsureFx();
             Vector2 centre = Centre;
@@ -424,7 +434,7 @@ namespace Cinderport
                 6, .8f, 2.2f, .05f, .09f, .3f, 0, .1f, false, SortOrder + 5);
             Popup("GUARD BREAK", EmptyColor);
             Play("thud", .6f, .7f);
-            Tell("Guard broken! Release guard to recover stamina.", ref nextBreakNote, 8);
+            Tell("Guard broken! Release guard, then brace again.", ref nextBreakNote, 8);
         }
 
         // =====================================================================
@@ -685,7 +695,7 @@ namespace Cinderport
                 float since = now - guardPressedAt;
                 bool closing = since <= PerfectWindow;
                 size = closing ? Mathf.Lerp(1.9f, 1.35f, since / PerfectWindow) : 1.35f;
-                bool tired = !Stamina.Instance || Stamina.Instance.CurrentStamina < Stamina.GuardCost;
+                bool tired = !Stamina.Instance || Stamina.Instance.CurrentStamina <= HeroGrowth.GuardDrain(2);
                 c = tired ? EmptyColor : GuardColor;
                 c.a = closing ? .65f : .42f;
             }
