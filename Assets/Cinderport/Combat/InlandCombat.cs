@@ -341,31 +341,12 @@ namespace Cinderport
     internal sealed class InlandWatcher : MonoBehaviour
     {
         string scene;
-        Transform lantern;
         float next = 1.5f;
 
-        internal void Bind(string current)
-        {
-            scene = current;
-            if (lantern || HarborMarket.InlandIdForScene(scene) < 0) return;
-            // The keep maps have very dark global lights. Carry a small warm pool
-            // around the traveler without flattening the original night palette.
-            lantern = new GameObject("Traveler's lantern").transform;
-            lantern.SetParent(transform, false);
-            var light = lantern.gameObject.AddComponent<Light2D>();
-            light.lightType = Light2D.LightType.Point;
-            light.pointLightInnerRadius = .32f;
-            light.pointLightOuterRadius = 2.85f;
-            light.color = new Color(1f, .79f, .52f);
-            light.intensity = .74f;
-            LateUpdate();
-        }
-
-        void LateUpdate()
-        {
-            if (lantern && PlayerController.Instance)
-                lantern.position = PlayerController.Instance.transform.position;
-        }
+        // Keep arena lighting on the authored scene lights. URP 14 initializes
+        // a new Light2D's sorting layers only in the editor, leaving them null
+        // during the standalone player's volume pass.
+        internal void Bind(string current) => scene = current;
 
         void Update()
         {

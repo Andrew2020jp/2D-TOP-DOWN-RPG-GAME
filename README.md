@@ -12,6 +12,12 @@
 4. Wire up travel, return paths and save recovery. Verify direct Play from the scene and entry through the game. Check that a changed marker affects gameplay and run `Cinderport.CinderportSceneCheck.Run` in a dedicated Unity batch process.
 5. Push game changes only to `cinderport`. Leave `main` and the original demo untouched.
 
+### Boss lighting regression check / Boss 房灯光回归
+
+Use **Build And Run** for camera or lighting changes. Enter Crystal Keep from Lantern Bridge, retreat, then re-enter with companions. Verify that the arena keeps animating through the first attack, the pause menu stays closed, and `Player.log` contains neither `Light2D.GetTopMostLitLayer` nor `Arena camera lost`.
+
+URP 14 initializes the sorting layers of a runtime `AddComponent<Light2D>()` only in the editor. Use a scene light or instantiate a prefab with **Target Sorting Layers** assigned. An unset layer list can interrupt the standalone renderer while the HUD keeps drawing.
+
 ### Companion trials / 伙伴试炼场景
 
 Open these scenes through **Cinderport → Open Scene** or double-click the files in `Assets/Scenes/`.
