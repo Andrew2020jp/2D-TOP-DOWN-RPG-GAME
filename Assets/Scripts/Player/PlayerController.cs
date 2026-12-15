@@ -80,6 +80,7 @@ public class PlayerController : Singleton<PlayerController>
         // Older scenes can still supply a player without the new components.
         defense = GetComponent<Cinderport.HeroDefense>();
         if (!defense) defense = gameObject.AddComponent<Cinderport.HeroDefense>();
+        if (!GetComponent<Cinderport.HeroTargetLock>()) gameObject.AddComponent<Cinderport.HeroTargetLock>();
         if (!GetComponent<Cinderport.TravelerSkin>()) gameObject.AddComponent<Cinderport.TravelerSkin>();
     }
 
@@ -175,7 +176,7 @@ public class PlayerController : Singleton<PlayerController>
         if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead) return;
         // Roll toward the move input or else the aim.
         // The old dash covered moveSpeed * dashSpeed for 0.2 s; the roll scales from that.
-        if (defense) defense.TryRoll(playerControls.Movement.Move.ReadValue<Vector2>(), startingMoveSpeed * dashSpeed * .2f, myTrailRenderer);
+        if (defense) defense.RequestRoll(playerControls.Movement.Move.ReadValue<Vector2>(), startingMoveSpeed * dashSpeed * .2f, myTrailRenderer);
     }
 
     internal float SkillDuration(int index) =>

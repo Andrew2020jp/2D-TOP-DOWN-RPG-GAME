@@ -34,7 +34,16 @@ namespace Cinderport
             if (Sheets.TryGetValue(name, out var cached) && cached) return cached;
             var path = Path.Combine(Application.streamingAssetsPath, "Cinderport", name + ".png");
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            if (!tex.LoadImage(File.ReadAllBytes(path), true)) throw new InvalidDataException(path);
+            bool building=name=="Houses" || name=="Districts";
+            if (!tex.LoadImage(File.ReadAllBytes(path), !building)) throw new InvalidDataException(path);
+            if(building)
+            {
+                var pixels=tex.GetPixels32();
+                var cells=name=="Houses" ? Houses : DistrictArt;
+                for(int i=0;i<cells.Length;i++)
+                    Profiles[name=="Houses" ? -1-i : i]=TraceBuilding(pixels,tex.width,tex.height,cells[i]);
+                tex.Apply(false,true);
+            }
             tex.name = name;
             tex.wrapMode = TextureWrapMode.Clamp;
             tex.filterMode = FilterMode.Point;
@@ -175,6 +184,48 @@ namespace Cinderport
             int w=sheet.width/2,h=sheet.height/2;
             return Slice("Rooms",id,new RectInt(id%2*w+2,id/2*h+2,w-4,h-4),1,.5f);
         }
+        // Trace the same PNG cells used for rendering. Keep deep gaps between a
+        // chimney and a roof, but ignore shading, isolated flecks and window holes.
+        static readonly Dictionary<int,List<Rect>> Profiles=new Dictionary<int,List<Rect>>();
+        static List<Rect> TraceBuilding(Color32[] pixels,int stride,int height,RectInt cell)
+        {
+            const int rows=24;
+            var bands=new List<Rect>();
+            for(int row=0;row<rows;row++)
+            {
+                int y=height-cell.yMax+(2*row+1)*cell.height/(2*rows);
+                int start=-1,last=-1;
+                for(int x=0;x<=cell.width;x++)
+                {
+                    if(x<cell.width && pixels[y*stride+cell.x+x].a>=160)
+                    {
+                        if(start<0) start=x;
+                        last=x;
+                    }
+                    if(start<0 || (x<cell.width && x-last<cell.width/10)) continue;
+                    if(last-start>=cell.width/30)
+                        bands.Add(new Rect((float)start/cell.width,(float)row/rows,
+                            (float)(last+1-start)/cell.width,1f/rows));
+                    start=-1;
+                }
+            }
+            return bands;
+        }
+
+        internal static IEnumerable<Rect> BuildingBlocks(int id, SpriteRenderer art)
+        {
+            if(!Profiles.ContainsKey(id)) Sheet(id<0 ? "Houses" : "Districts");
+            var bounds=art.sprite.bounds;
+            foreach(var band in Profiles[id])
+            {
+                float x=art.flipX ? 1-band.xMax : band.xMin;
+                var lo=art.transform.TransformPoint(bounds.min+Vector3.Scale(bounds.size,new Vector3(x,band.yMin)));
+                var hi=art.transform.TransformPoint(bounds.min+Vector3.Scale(bounds.size,new Vector3(x+band.width,band.yMax)));
+                yield return Rect.MinMaxRect(Mathf.Min(lo.x,hi.x),Mathf.Min(lo.y,hi.y),
+                    Mathf.Max(lo.x,hi.x),Mathf.Max(lo.y,hi.y));
+            }
+        }
+
         public static Sprite Building(int id) => id<0 ? House(-1-id) : Slice("Districts",id,DistrictArt[id],1);
         public static Sprite Market(int id) => Slice("Market",id,MarketArt[id],1);
 

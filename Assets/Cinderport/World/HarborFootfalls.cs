@@ -102,7 +102,7 @@ namespace Cinderport
             echo.enabled=reflection && !inside;
             if(echo.enabled)
             {
-                echo.sprite=guard && guard.Drinking ? TravelerSkin.CampFrame(false,0) : hero.sprite;
+                echo.sprite=TravelerDrink.IsTorso(hero.sprite) ? TravelerSkin.CampFrame(false,0) : hero.sprite;
                 echo.flipX=hero.flipX;
                 echo.sortingOrder=hero.sortingOrder-2;
                 echo.transform.localPosition=new Vector3(.023f*Mathf.Sin(Time.time*5),-.91f,0);

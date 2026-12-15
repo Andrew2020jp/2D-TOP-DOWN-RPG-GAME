@@ -9,8 +9,8 @@ namespace Cinderport
     {
         const string Prefix = "Cinderport.settings.";
         public static readonly string[] Labels =
-            { "Move up", "Move down", "Move left", "Move right", "Roll", "Spell 1", "Spell 2", "Spell 3", "Interact", "Quick swap", "Armory", "Guard", "Map", "Drink potion" };
-        static readonly Key[] Defaults = { Key.W, Key.S, Key.A, Key.D, Key.Space, Key.Q, Key.E, Key.R, Key.F, Key.X, Key.I, Key.V, Key.M, Key.H };
+            { "Move up", "Move down", "Move left", "Move right", "Roll", "Spell 1", "Spell 2", "Spell 3", "Interact", "Switch weapon", "Armory", "Guard", "Map", "Drink potion", "Lock target" };
+        static readonly Key[] Defaults = { Key.W, Key.S, Key.A, Key.D, Key.Space, Key.Q, Key.E, Key.R, Key.F, Key.X, Key.I, Key.V, Key.M, Key.H, Key.Z };
         static readonly List<PlayerControls> Actors = new List<PlayerControls>();
         static readonly Key[] Keys = (Key[])Defaults.Clone();
         public static float Volume { get; private set; } = 1;
@@ -79,8 +79,16 @@ namespace Cinderport
         public static string HeavyHint => PlayStation ? "R2" : "RT";
         public static string PadTabs => PlayStation ? "L1 / R1" : "LB / RB";
         public static string PadSkill(int i) => PlayStation ? (i==0?"Triangle":i==1?"Square":"L1") : (i==0?"Y":i==1?"X":"LB");
-        public static string SwapHint => !UsingPad ? KeyName(9) :
-            DirectSpells ? (PlayStation ? "R3" : "RS click") : PadSkill(0);
+        public static string PadSwapHint => !DirectSpells ? PadSkill(0) :
+            TriggerGuard && !PlayStation ? "LS click" : AlternateGuardHint;
+        public static string SwapHint => UsingPad ? PadSwapHint : KeyName(9);
+        public static string PadLockHint => PlayStation ? "R3" : "RS click";
+        public static Key LockKey => Keys[14];
+        public static string LockHint => UsingPad ? PadLockHint : KeyName(14);
+        public static bool LockPressed => (Keyboard.current != null && Keyboard.current[Keys[14]].wasPressedThisFrame)
+            || (Gamepad.current != null && Gamepad.current.rightStickButton.wasPressedThisFrame);
+        public static bool SwapPressed(Gamepad pad) => pad != null &&
+            (!DirectSpells ? pad.buttonNorth : TriggerGuard ? pad.leftStickButton : pad.leftTrigger).wasPressedThisFrame;
         public static string CastHint => PadSkill(2);
         public static string NextSpellHint => PadSkill(1);
         public static string ConfirmPad => PlayStation ? "×" : "A";

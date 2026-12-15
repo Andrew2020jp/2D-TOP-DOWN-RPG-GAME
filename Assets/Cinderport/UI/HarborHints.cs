@@ -78,8 +78,8 @@ namespace Cinderport
                 case 2:
                     basicsAction.text=pad ? "[ "+HarborSettings.AttackHint+" ]  Light     [ "+HarborSettings.HeavyHint+" ]  Heavy" :
                         "[ "+HarborSettings.AttackHint+" ]    Attack";
-                    basicsDetail.text=pad ? "Aim with the right stick. Heavy hits cost more stamina." :
-                        "Aim with the mouse. Tap again to chain sword slashes.";
+                    basicsDetail.text="[ "+HarborSettings.LockHint+" ] Lock target   /   "+
+                        (pad ? "Flick right stick to switch." : "Aim freely with the mouse.");
                     complete=ready && weapon.AttacksStarted!=initialAttacks;
                     break;
                 case 3:

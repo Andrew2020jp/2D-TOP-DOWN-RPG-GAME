@@ -855,6 +855,20 @@ class Checks
                 pending.Enqueue((x,y));
             }
             var sites=Frontier.Sites[zone];
+            if(zone==0)
+            {
+                int patrols=0;
+                foreach(var s in sites)
+                {
+                    if(s.kind!=Frontier.Kind.Patrol) continue;
+                    patrols++;
+                    Assert((uint)s.id<Frontier.SeaPatrolStart+3);
+                    foreach(var safe in sites)
+                        if(safe.kind==Frontier.Kind.Port || safe.kind==Frontier.Kind.Camp)
+                            Assert((s.x-safe.x)*(s.x-safe.x)+(s.y-safe.y)*(s.y-safe.y)>=25);
+                }
+                Assert(patrols==20 && sites.Length<40);
+            }
             Assert(!map.FishingBank(-map.halfX-1,0,out _) && !map.FishingBank(0,map.halfY+1,out _));
             Visit(sites[0].x+map.halfX,sites[0].y+map.halfY);
             while(pending.Count!=0)
@@ -879,6 +893,14 @@ class Checks
             }
         }
         var p=new HarborProgress();
+        var cargo=new HarborProgress();
+        Assert(cargo.ValidFrontier && !cargo.ReturnBells() && !cargo.SalvageBell(3));
+        Assert(cargo.SalvageBell(2) && !cargo.SalvageBell(2) && cargo.SalvageBell(0));
+        cargo=cargo.Copy();
+        Assert(cargo.FoundBell(2) && !cargo.ReturnBells() && cargo.SalvageBell(1));
+        int dust=cargo.skillDust;
+        Assert(cargo.ReturnBells() && !cargo.Copy().ReturnBells() && cargo.skillDust==dust+4);
+        Assert(cargo.ValidFrontier && !new HarborProgress{reedBells=8}.ValidFrontier);
         bool Goal(int zone,int index)=>Frontier.IsObjective(p,zone,Frontier.Sites[zone][index]);
         Assert(p.ValidFrontier && !p.AdvanceWild(1,0) && !p.WinWild(2));
         Assert(Goal(0,4) && Goal(0,6) && !Goal(0,2));

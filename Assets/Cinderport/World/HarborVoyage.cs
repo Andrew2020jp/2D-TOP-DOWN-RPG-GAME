@@ -18,7 +18,7 @@ namespace Cinderport
         int Cleared => HarborGame.Instance.Progress.CoastCount(Coast);
         readonly WayfarerEnemy[] shoreWatch=new WayfarerEnemy[6];
         internal static bool IsCoastAction(int id) => (uint)(id-CoastAction)<5;
-        internal void EnterCoast(int zone)
+        internal void EnterCoast(int zone,bool retry=false)
         {
             OpenStage(ExplorationStage.CoastStart+zone,map=>{
                 var game=HarborGame.Instance;
@@ -39,9 +39,16 @@ namespace Cinderport
                     foe.BeginShorePatrol(zone,post.position,player);
                 }
                 RefreshCoast();
-                game.Position(map.arrival.position);
+                // Retry south of the signal so the player gets room to react.
+                bool challenge=retry && Cleared==3 && !game.Progress.CoastWon(zone);
+                game.Position(challenge ? CoastTarget(3)+Vector2.down*2 : (Vector2)map.arrival.position);
                 SetCamera(player.position);
                 Nearby=-1;
+                if(challenge)
+                {
+                    CallCoastBoss(zone);
+                    return;
+                }
                 game.Save();
                 game.Interface.Play();
                 game.Notify(CoastNames[zone]+"    /    "+HarborSettings.MapHint+"   Chart");
@@ -99,6 +106,12 @@ namespace Cinderport
             }
             if(Cleared<3) {g.Notify(CoastGoal);return;}
             if(p.CoastWon(zone)) return;
+            CallCoastBoss(zone);
+        }
+
+        void CallCoastBoss(int zone)
+        {
+            var g=HarborGame.Instance;
             sentinel=new GameObject(CoastBosses[zone]).AddComponent<WayfarerEnemy>();
             sentinel.transform.SetParent(interior.transform,false);
             sentinel.BeginCoastBoss(zone,CoastTarget(3)+Vector2.up*1.8f,player,CoastVictory);

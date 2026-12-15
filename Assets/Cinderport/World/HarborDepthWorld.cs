@@ -32,7 +32,7 @@ namespace Cinderport
         internal Vector2 ChartSite(int i)=>(DepthPoint(i)-RoomCentre(DepthRoom))/Pitch;
         internal Vector2 ChartPosition=>((Vector2)player.position-RoomCentre(DepthRoom))/Pitch;
 
-        internal void EnterDepth(int floor,bool arena=false)
+        internal void EnterDepth(int floor,bool arena=false,bool retry=false)
         {
             var game=HarborGame.Instance;
             var p=game.Progress;
@@ -41,7 +41,7 @@ namespace Cinderport
             string name=TrialStage.SceneName(floor,arena);
             if(trialScene.isLoaded && trialScene.name==name)
             {
-                ActivateFloor(trialScene,floor,arena);
+                ActivateFloor(trialScene,floor,arena,retry);
                 return;
             }
             if(!Application.CanStreamedLevelBeLoaded(name))
@@ -50,10 +50,10 @@ namespace Cinderport
                 game.Notify("Trial scene unavailable: "+name);
                 return;
             }
-            StartCoroutine(LoadTrial(name,floor,arena));
+            StartCoroutine(LoadTrial(name,floor,arena,retry));
         }
 
-        System.Collections.IEnumerator LoadTrial(string name,int floor,bool arena)
+        System.Collections.IEnumerator LoadTrial(string name,int floor,bool arena,bool retry)
         {
             changingFloor=true;
             var game=HarborGame.Instance;
@@ -62,10 +62,10 @@ namespace Cinderport
             var load=SceneManager.LoadSceneAsync(name,LoadSceneMode.Additive);
             if(load!=null) yield return load;
             changingFloor=false;
-            ActivateFloor(SceneManager.GetSceneByName(name),floor,arena);
+            ActivateFloor(SceneManager.GetSceneByName(name),floor,arena,retry);
         }
 
-        void ActivateFloor(Scene scene,int floor,bool arena)
+        void ActivateFloor(Scene scene,int floor,bool arena,bool retry)
         {
             var game=HarborGame.Instance;
             TrialStage layout=null;
@@ -118,7 +118,8 @@ namespace Cinderport
             }
             game.Position(layout.arrival.position);
             BeginSolo();
-            Nearby=-1;SetCamera(player.position);game.SuppressInput();game.Save();
+            Nearby=-1;SetCamera(player.position);game.SuppressInput();
+            if(!retry) game.Save();
             if(arena) game.Interface.TrialEntrance(SoloId,sentinel);
             else game.Interface.Play();
             if(!arena) game.Interface.Notify(HarborDepths.Floors[floor]+"    /    "+HarborSettings.MapHint+"   Chart");

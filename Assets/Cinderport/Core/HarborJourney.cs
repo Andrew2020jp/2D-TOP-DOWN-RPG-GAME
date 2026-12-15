@@ -249,7 +249,10 @@ namespace Cinderport
                 default:
                     return "";
             }
-            if (ui) ui.PlayChime();
+            if (finishingDrink && (kind == HarborMarket.Tonic || kind == HarborMarket.Elixir) &&
+                life.TryGetComponent<TravelerSkin>(out var traveler))
+                traveler.FinishDrink(kind);
+            else if (ui) ui.PlayChime();
             Save();
             return msg;
         }

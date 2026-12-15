@@ -208,7 +208,8 @@ namespace Cinderport
             for(int i=0;i<zoneCount;i++)
             {
                 var z=zones[i];
-                z.color=new Color(hue.r,hue.g,hue.b,.32f+.48f*(1-windup/duration));
+                float urgency=Mathf.Clamp01(1-windup/duration);
+                z.color=InlandCombat.A(Color.Lerp(hue,Color.white,urgency*urgency*.35f),.28f+.48f*urgency);
                 if(windup>0) continue;
                 bool InZone(Vector2 at)
                 {
@@ -225,7 +226,7 @@ namespace Cinderport
             if(hit) PlayerHealth.Instance.TakeDamage(phase==2?3:2,transform);
             voice.PlayOneShot(BossArt.Synth(trial==0?"splash":"thud"),.48f);
             OpenToCounter=phase!=2 || cast%2==0;
-            ready=OpenToCounter ? 1.35f : .32f;
+            ready=OpenToCounter ? Guard.Recovery(this,1.35f) : .32f;
             aiming=false;
         }
     }

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Central aim helper so weapons and the player work with both mouse and gamepad.
-// Priority: recently-used right stick > currently-held left stick > mouse.
+// Priority: explicit target > recently-used right stick > currently-held left stick > mouse.
 public static class AimInput
 {
     private const float STICK_DEADZONE_SQ = 0.04f;
@@ -12,11 +12,16 @@ public static class AimInput
     private static Vector2 lastStickAim = Vector2.right;
     private static float lastStickTime = float.NegativeInfinity;
 
-    // Acquire only when committing a strike. A held aim stick always wins. The
+    // Acquire only when committing a strike. A held aim stick wins in free aim. The
     // mouse can pick a particular enemy in a group or aim a shot into open space.
     internal static Vector2 AttackDirection(Vector2 from, float reach, bool melee, bool pad)
     {
         HarborParty.ResumeCombat();
+        if (HeroTargetLock.TryDirection(from, out var locked))
+        {
+            HarborParty.Assist(HeroTargetLock.Target, true);
+            return locked;
+        }
         Vector2 stick = pad && Gamepad.current != null ? Gamepad.current.rightStick.ReadValue() : Vector2.zero;
         bool manual = stick.sqrMagnitude > STICK_DEADZONE_SQ;
         Vector2 cursor = manual ? stick.normalized : Vector2.zero;
@@ -39,6 +44,7 @@ public static class AimInput
     // world-space direction from the given origin toward where the player is aiming
     public static Vector2 GetAimDirection(Vector3 origin)
     {
+        if (HeroTargetLock.TryDirection(origin, out var locked)) return locked;
         Gamepad gamepad = Gamepad.current;
         if (gamepad != null)
         {

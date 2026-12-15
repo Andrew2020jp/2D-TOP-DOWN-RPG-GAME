@@ -94,6 +94,7 @@ namespace Cinderport
     public sealed partial class HarborWorld
     {
         SpriteRenderer chronicler,roadGuest;
+        BoxCollider2D guestFeet;
         readonly SpriteRenderer[] residentsAfter=new SpriteRenderer[3];
         int incident=-1, region=-1, incidentWeek=-1, lastLead=-1;
         bool guestSafe;
@@ -112,7 +113,8 @@ namespace Cinderport
                     Physics2D.SyncTransforms();
                     Vector2 at=FindOpenSeasonSpot(spot.point+Vector2.right*1.7f,.48f,area<0);
                     roadGuest=HarborArt.Place(transform,"Passing traveler",HarborArt.Resident(17),at,1.13f,area<0?2:-5);
-                    roadGuest.enabled=false;
+                    guestFeet=ResidentFeet(roadGuest);
+                    guestFeet.enabled=roadGuest.enabled=false;
                     break;
                 }
             if(area!=0) return;
@@ -121,7 +123,8 @@ namespace Cinderport
             for(int i=0;i<3;i++)
             {
                 residentsAfter[i]=HarborArt.Place(transform,"New neighbor",HarborArt.Resident(i==0?12:i==1?41:33),RoomCentre(DepthRooms[i])+new Vector2(-2,1),1.12f,-5);
-                residentsAfter[i].enabled=false;
+                ResidentFeet(residentsAfter[i]);
+                residentsAfter[i].gameObject.SetActive(false);
             }
         }
         internal bool ChronicleTarget(out Vector2 at,out string label)
@@ -157,7 +160,7 @@ namespace Cinderport
                     nextGuestCheck=Time.time+.22f;
                 }
                 if(!near) nextGuestCheck=0f;
-                roadGuest.enabled=near && guestSafe;
+                guestFeet.enabled=roadGuest.enabled=near && guestSafe;
                 if(roadGuest.enabled) ConsiderGuest(roadGuest,RoadGuest,ref best,ref nearest);
             }
             if(area!=0) return;
@@ -175,7 +178,7 @@ namespace Cinderport
             {
                 if(p.ChapterStep(i)!=10) continue;
                 var actor=residentsAfter[i];
-                actor.enabled=true;
+                if(!actor.gameObject.activeSelf) actor.gameObject.SetActive(true);
                 ConsiderGuest(actor,AfterGuest+i,ref best,ref nearest);
             }
         }

@@ -167,8 +167,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
         {
             bool swap = HarborSettings.QuickSwap || Input.GetMouseButtonDown(2) ||
                 (mouse != null && mouse.middleButton.wasPressedThisFrame) ||
-                (pad != null && (pad.rightStickButton.wasPressedThisFrame ||
-                    (!HarborSettings.DirectSpells && pad.buttonNorth.wasPressedThisFrame)));
+                HarborSettings.SwapPressed(pad);
             float scroll = mouse != null ? mouse.scroll.ReadValue().y : 0;
             if (Mathf.Abs(scroll) < .01f) scroll = Input.mouseScrollDelta.y;
             if (swap) target = Step(SelectedSlot, 1);

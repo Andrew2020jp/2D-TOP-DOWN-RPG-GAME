@@ -73,7 +73,8 @@ namespace Cinderport
             Vector2 step = pos - lastSoloPosition;
             lastSoloPosition = pos;
             float distance = step.magnitude;
-            soloGait.Advance(step.x, step.y, distance, Time.time);
+            Vector2 facing = HeroTargetLock.TryDirection(pos, out var locked) ? locked : step;
+            soloGait.Advance(facing.x, facing.y, distance, Time.time);
             if (SoloLife<=0 || HarborGame.Blocked || distance>1 || (HeroDefense.Instance && HeroDefense.Instance.Rolling))
                 soloStride = 0;
             else if ((soloStride += distance) >= .92f)
@@ -113,6 +114,8 @@ namespace Cinderport
         }
 
         // slot -1 is the basic attack. Slot 2 is always passive.
+        internal bool CanSoloSwing => Time.time >= nextSwing;
+
         internal void SoloCast(int slot, bool heavy = false)
         {
             if (!InlandCombat.CanAct || slot < -1 || slot > 1 || Time.time < nextSwing ||
@@ -128,8 +131,10 @@ namespace Cinderport
             WayfarerEnemy nearest = null;
             float distance = range;
             var enemies = depthRoot.GetComponentsInChildren<WayfarerEnemy>();
+            var focus = HeroTargetLock.Target;
             foreach (var foe in enemies)
             {
+                if (focus && foe != focus) continue;
                 float d = Vector2.Distance(at,foe.transform.position);
                 if (d > distance || !ArmoryStrike.Visible(at,foe.GetComponent<Collider2D>(),foe)) continue;
                 nearest = foe;
@@ -183,6 +188,7 @@ namespace Cinderport
             {
                 Vector2 dir = ((Vector2)nearest.transform.position-at).normalized;
                 var bolt = CompanionStarBolt.Launch(at,dir,nearest,power,HarborCompanions.BoltSpeed(level),rank);
+                bolt.PlayerCast = true;
                 bolt.transform.SetParent(depthRoot.transform,true);
                 return;
             }
@@ -191,7 +197,7 @@ namespace Cinderport
             {
                 if (foe != nearest && (slot != 1 || Vector2.Distance(at,foe.transform.position)>range ||
                     !ArmoryStrike.Visible(at,foe.GetComponent<Collider2D>(),foe))) continue;
-                foe.ReceiveHit(power,kind);
+                ArmoryStrike.Apply(foe,power,kind,0);
                 if (HarborGame.Blocked) break;
             }
         }

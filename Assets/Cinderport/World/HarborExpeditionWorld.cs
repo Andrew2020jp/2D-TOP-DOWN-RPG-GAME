@@ -21,6 +21,7 @@ namespace Cinderport
         static Vector2 LastLetter => RoomCentre(7)+new Vector2(0,-2);
         readonly SpriteRenderer[] caches=new SpriteRenderer[HarborProgress.CacheCount];
         readonly SpriteRenderer[] guardianSeals=new SpriteRenderer[2];
+        BoxCollider2D evidenceFeet,minerFeet;
         SpriteRenderer evidence, miner, finalPage, moonStair;
         bool moonLit;
         HarborTales.Beat shownBeat;
@@ -43,6 +44,9 @@ namespace Cinderport
             evidence=HarborArt.Place(transform,"Tale",HarborArt.Trail(10),Vector2.zero,1,-5);
             miner=HarborArt.Place(transform,"Finn",HarborArt.Resident(20),Vector2.zero,1,-5);
             finalPage=HarborArt.Place(transform,"Northern letter",HarborArt.Trail(10),LastLetter,.95f,-5);
+            evidenceFeet=ResidentFeet(evidence);
+            minerFeet=ResidentFeet(miner,true);
+            evidenceFeet.enabled=minerFeet.enabled=false;
             evidence.enabled=miner.enabled=finalPage.enabled=false;
         }
 
@@ -96,6 +100,7 @@ namespace Cinderport
                 }
             }
             evidence.enabled=beat!=null && !FightingGuardian;
+            evidenceFeet.enabled=evidence.enabled && beat.person>=0;
             if(evidence.enabled) Check(Evidence,beat.point);
             finalPage.enabled=p.CanReadNorth && !FightingGuardian;
             if(finalPage.enabled) Check(Letter,LastLetter);
@@ -108,7 +113,7 @@ namespace Cinderport
                 else if(gap>1.25f) miner.transform.position=Vector2.MoveTowards(from,here,Mathf.Min(gap-1.25f,Time.deltaTime*4.5f));
                 miner.flipX=from.x>here.x;
             }
-            miner.enabled=escort;
+            minerFeet.enabled=miner.enabled=escort;
             best=distance;
             nearest=choice;
         }

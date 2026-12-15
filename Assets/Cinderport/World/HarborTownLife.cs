@@ -79,6 +79,7 @@ namespace Cinderport
         TownActor AddTownActor(string label, int art, Vector2 at, float scale, int room = -1)
         {
             var body = HarborArt.Place(transform,label,HarborArt.Resident(art),at,scale,-5);
+            ResidentFeet(body,true);
             var shade = Shadow(at,.7f*scale,.24f*scale);
             var pose = body.gameObject.AddComponent<HarborNpcAnimator>();
             pose.Bind(art,body,shade.transform,null);
@@ -131,14 +132,14 @@ namespace Cinderport
             return null;
         }
 
-        bool ClearTownLifeStep(Vector2 at)
+        bool ClearTownLifeStep(Vector2 at, Transform self=null)
         {
             if (!PortPlan.Land(at.x,at.y)) return false;
             int count = Physics2D.OverlapCircleNonAlloc(at+Vector2.up*.17f,.29f,TownLifeHits);
             for (int i = 0; i < count; i++)
             {
                 var hit = TownLifeHits[i];
-                if (hit && !hit.isTrigger && hit.transform.root != player.root) return false;
+                if (hit && hit.transform!=self && !hit.isTrigger && hit.transform.root != player.root) return false;
             }
             return true;
         }
@@ -208,7 +209,7 @@ namespace Cinderport
                 var away=actor.at-visitor;
                 int goal=Vector2.Dot(actor.path[previous]-actor.path[actor.leg],away)>0 ? previous : actor.leg;
                 var flee=Vector2.MoveTowards(actor.at,actor.path[goal],actor.pace*2.35f*Time.deltaTime);
-                if((flee-visitor).sqrMagnitude>away.sqrMagnitude && ClearTownLifeStep(flee))
+                if((flee-visitor).sqrMagnitude>away.sqrMagnitude && ClearTownLifeStep(flee,actor.body.transform))
                 {
                     actor.pause=0;
                     actor.left=flee.x<actor.at.x;
@@ -225,7 +226,7 @@ namespace Cinderport
             Vector2 step = Vector2.MoveTowards(actor.at,next,Time.deltaTime*actor.pace);
             // Yield to the traveler and real NPCs. The ambient bodies never block a quest.
             if ((step-visitor).sqrMagnitude<.76f && (step-visitor).sqrMagnitude<(actor.at-visitor).sqrMagnitude ||
-                !ClearTownLifeStep(step))
+                !ClearTownLifeStep(step,actor.body.transform))
             {
                 actor.pause = .24f;
                 return;

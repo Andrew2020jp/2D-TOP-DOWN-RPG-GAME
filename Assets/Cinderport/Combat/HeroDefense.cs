@@ -60,6 +60,12 @@ namespace Cinderport
         internal float MoveScale => Staggered ? 0 : Drinking ? .25f : guarding ? GuardMoveScale :
             Countering ? .3f : Time.time < heavyUntil ? .4f : 1f;
         internal bool HoldsAttacks => Staggered || rolling || guarding || Countering || Drinking;
+        internal bool BlocksBuffer => guarding || Staggered || Drinking || RollPending;
+        float rollQueuedUntil = -1;
+        Vector2 queuedDirection;
+        float queuedDistance;
+        TrailRenderer queuedTrail;
+        internal bool RollPending => Time.time <= rollQueuedUntil;
         internal bool HoldsSkills => Staggered || rolling || Countering || Drinking;
         internal void CommitHeavySwing() => heavyUntil = Time.time + .32f;
 
@@ -160,6 +166,7 @@ namespace Cinderport
         // Clears every action and effect; used on death, scene changes and when disabled.
         internal void Cancel()
         {
+            rollQueuedUntil = -1;
             if (rolling) EndRoll();
             releaseGuard = false;
             guarding = false;
@@ -177,6 +184,8 @@ namespace Cinderport
 
         void Update()
         {
+            if (HarborGame.Blocked || Staggered || (knockback && knockback.GettingKnockedBack))
+                rollQueuedUntil = -1;
             // A paused game keeps the roll, guard and windows exactly where they were.
             if (Time.timeScale == 0) return;
             if (!Alive)
@@ -194,6 +203,11 @@ namespace Cinderport
             }
             if (!HarborSettings.GuardHeld) releaseGuard = false;
             if (Staggered || releaseGuard) return;
+            if (RollPending && !rolling && !Countering && Time.time >= nextRollAt)
+            {
+                rollQueuedUntil = -1;
+                if (TryRoll(queuedDirection, queuedDistance, queuedTrail)) return;
+            }
             PollGuardPress();
             if (rolling && Time.time - rollStart > RollTime + .15f) EndRoll();
             guarding = HarborSettings.GuardHeld && !rolling && !Countering && Time.time >= guardBrokenUntil;
@@ -230,6 +244,19 @@ namespace Cinderport
         // roll
         // =====================================================================
 
+        // Remember one dodge through the end of a tumble or counter. Pay on launch only.
+        internal void RequestRoll(Vector2 input, float distance, TrailRenderer dashTrail)
+        {
+            if (TryRoll(input, distance, dashTrail)) return;
+            if (!Alive || HarborGame.Blocked || Staggered || (knockback && knockback.GettingKnockedBack)
+                || (!rolling && !Countering && Time.time >= nextRollAt)
+                || !Stamina.Instance || Stamina.Instance.CurrentStamina < Stamina.RollCost) return;
+            rollQueuedUntil = Time.time + .18f;
+            queuedDirection = input;
+            queuedDistance = distance;
+            queuedTrail = dashTrail;
+        }
+
         internal bool TryRoll(Vector2 input, float dashDistance, TrailRenderer dashTrail)
         {
             if (!Alive || HarborGame.Blocked || Staggered || rolling || Countering || Time.time < nextRollAt) return false;
@@ -244,6 +271,8 @@ namespace Cinderport
             if (dir.sqrMagnitude < .0001f) dir = controller && controller.FacingLeft ? Vector2.left : Vector2.right;
 
             InterruptDrink();
+            rollQueuedUntil = -1;
+            if (ActiveWeapon.Instance) ActiveWeapon.Instance.ClearPending();
             rolling = true;
             if (HarborGame.Instance && HarborGame.Instance.Party)
                 HarborGame.Instance.Party.SetRollPassThrough(true);

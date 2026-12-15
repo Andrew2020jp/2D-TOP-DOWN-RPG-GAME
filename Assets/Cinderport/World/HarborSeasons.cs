@@ -222,6 +222,7 @@ namespace Cinderport
             keeperShade.transform.localScale = new Vector3(.88f, .25f, 1f);
 
             stall.keeper = HarborArt.Place(openObj.transform, label + " Keeper", HarborArt.Resident(keeperArtId), keeperOffset, 1f, -4);
+            ResidentFeet(stall.keeper);
             stall.lanternGlow = HarborArt.Place(openObj.transform, "Stall Glow", BossArt.SoftDisc, new Vector2(0f, 1.05f), nightMarket ? 3.8f : 2.6f, -9);
             stall.lanternGlow.color = glowColor;
 

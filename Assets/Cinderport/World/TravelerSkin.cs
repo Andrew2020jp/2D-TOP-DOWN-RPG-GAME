@@ -167,6 +167,7 @@ namespace Cinderport
             Vector2 attack = controller ? controller.AttackFacing : Vector2.zero;
             if (rolling) input = defense.RollDirection;
             else if (attack != Vector2.zero) input = attack;
+            else if (HeroTargetLock.TryDirection(transform.position, out var facing)) input = facing;
             gait.Advance(input.x, input.y, rolling ? 0 : distance, Time.time);
 
             useVertical = false;
@@ -248,6 +249,12 @@ namespace Cinderport
             }
         }
 
+        internal void FinishDrink(int kind)
+        {
+            drink ??= new TravelerDrink(body);
+            drink.Restore(kind);
+        }
+
         void LateUpdate()
         {
             if (Time.timeScale > 0) UpdatePose();
@@ -257,13 +264,22 @@ namespace Cinderport
             bool combatPose = !useVertical && (pose == 3 || pose == 10 || pose == 11);
             body.flipX = counterPose >= 0 ? counterLeft :
                 breakPose>=0 ? defense.BreakFacingLeft : combatPose && controller ? controller.FacingLeft : gait.Left;
-            if (defense && defense.Drinking && health && !health.isDead && !HarborWorld.Solo)
+            bool canShowDrink = defense && health && !health.isDead && !HarborWorld.Solo &&
+                !(HarborGame.Instance && HarborGame.Instance.Busy);
+            drink?.DrawRecovery(body,canShowDrink);
+            if (canShowDrink && defense.Drinking)
             {
                 if (!sipping) sipLeft=gait.Vertical && controller ? controller.FacingLeft : gait.Left;
                 sipping=true;
                 body.flipX=sipLeft;
                 drink ??= new TravelerDrink(body);
                 drink.Draw(body,1-defense.DrinkRemaining,defense.DrinkKind);
+            }
+            else if (canShowDrink && sipping && drink.ReturnProgress < 1 && !defense.HoldsAttacks &&
+                (!controller || controller.AttackFacing == Vector2.zero))
+            {
+                body.flipX=sipLeft;
+                drink.Draw(body,1,defense.DrinkKind,returning:true);
             }
             else
             {

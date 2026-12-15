@@ -280,7 +280,7 @@ namespace Cinderport
                 i++;
             }
             Entry("Move","Left stick");
-            Entry("Aim","Right stick");
+            Entry("Aim / Change target","Right stick");
             Entry("Light / Heavy",ps?"R1 / R2":"RB / RT");
             Entry("Guard",HarborSettings.PadGuardHint);
             Entry("Interact / Confirm",HarborSettings.ConfirmPad);
@@ -297,16 +297,21 @@ namespace Cinderport
                 Entry("Next equipped spell",HarborSettings.PadSkill(1));
                 Entry("Cast selected spell",HarborSettings.PadSkill(2));
             }
+            Entry("Lock / Release target",HarborSettings.PadLockHint);
             if(!solo)
             {
-                Entry(direct?"Switch weapon":"Also switch weapon",ps?"R3":"RS click");
+                if(direct) Entry("Switch weapon",HarborSettings.PadSwapHint);
                 Entry("Drink potion","D-pad Up");
                 Entry("Use buff","D-pad Down");
                 Entry("Next potion","D-pad Left");
                 Entry("Next buff","D-pad Right");
             }
-            Entry("Map",ps?"Share":"View");
-            Entry("Pause",ps?"Options":"Menu");
+            if(direct && !solo) Entry("Map / Pause",ps?"Share / Options":"View / Menu");
+            else
+            {
+                Entry("Map",ps?"Share":"View");
+                Entry("Pause",ps?"Options":"Menu");
+            }
         }
 
         void Bindings(Transform body)
@@ -324,7 +329,7 @@ namespace Cinderport
             {
                 int id=i,index=buttons.Count;
                 bool mouse=id==HarborSettings.Labels.Length;
-                string caption=mouse?"Attack / Guard":id>=5 && id<=7?SpellBinding(id-5):HarborSettings.Labels[id];
+                string caption=mouse?"Attack / Guard":id==9?"Switch weapon   /   1, 2 or wheel":id>=5 && id<=7?SpellBinding(id-5):HarborSettings.Labels[id];
                 bool unavailable=HarborWorld.Solo && (id==7 || id==9 || id==10 || id==13);
                 var row=ActionButton(body,"",i%2==0?-270:270,60-i/2*35,526,()=>{
                     if(mouse) { HarborSettings.ToggleAttack(); Settings(2,index,true); return; }
@@ -344,8 +349,6 @@ namespace Cinderport
                 var text=Label(row.transform,key,174,0,136,30,17,unavailable?Grey:Mint,TextAnchor.MiddleRight,true);
                 if(!mouse) keyLabels[id]=text;
             }
-            if(!padLayout && !HarborWorld.Solo)
-                Label(body,"Switch weapon    1 / 2, wheel or middle click",270,-185,516,30,17,Mint);
             int swap=buttons.Count;
             ActionButton(body,"Guard   "+HarborSettings.PadGuardHint+"    /    Switch to "+HarborSettings.AlternateGuardHint,
                 -270,-219,526,()=>{HarborSettings.SwapPadGuard();Settings(2,swap,true);},false,35);

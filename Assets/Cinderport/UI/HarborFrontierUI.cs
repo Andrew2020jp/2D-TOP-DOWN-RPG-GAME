@@ -30,13 +30,13 @@ namespace Cinderport
             var station=Frontier.Sites[quest+3][Frontier.Order[quest][step-1]];
             return (coast?"Ring the ":"Turn the ")+station.name+"   /   "+(step-1)+" of 3";
         }
-        void FrontierLog(Action close)
+        internal void FrontierLog(Action close)
         {
             Begin(Page.People,close);
             var p=game.Progress;
             var f=Frame(root,0,0,944,590);
             Label(f,"Reedwater trails",0,230,820,48,32,Gold);
-            Label(f,"Read the chart in the southwest corner of the Chart Library.",0,173,852,41,21,Cream);
+            Label(f,"Board the ferry at South Pier and choose Reedwater Coast.",0,173,852,41,21,Cream);
             Label(f,ArchHint(p),0,118,845,64,20,Mint);
             for(int q=0;q<2;q++)
             {
@@ -86,7 +86,8 @@ namespace Cinderport
             {
                 var s=sites[i];
                 if(s.kind==Kind.Patrol) continue;
-                bool spent=s.kind==Kind.Elite && p.WildDefeated(s.id) ||
+                bool spent=s.kind==Kind.Salvage && p.FoundBell(s.id) ||
+                    s.kind==Kind.Elite && p.WildDefeated(s.id) ||
                     (s.kind==Kind.Fish || s.kind==Kind.Ore) && !p.CanHarvestWild(s.id) ||
                     s.kind==Kind.Cache && p.WildStep(zone-3)>=5;
                 bool target=Frontier.IsObjective(p,zone,s);
@@ -98,9 +99,9 @@ namespace Cinderport
                 var mark=Panel(chart,pos.x,pos.y,24,24,Ink).transform;
                 if(target) Panel(mark,0,0,20,20,Gold);
                 Label(mark,n,0,0,24,24,16,target?Ink:tint,TextAnchor.MiddleCenter,true);
-                float y=188-i*38;
-                if(target) Panel(f,320,y,334,34,Gold);
-                Label(f,n+"    "+s.name,330,y,320,36,20,target?Ink:tint,TextAnchor.MiddleLeft,true);
+                float y=188-i*(zone==0?25:38);
+                if(target) Panel(f,320,y,334,zone==0?24:34,Gold);
+                Label(f,n+"    "+s.name,330,y,320,zone==0?24:36,zone==0?18:20,target?Ink:tint,TextAnchor.MiddleLeft,true);
             }
             float diameter=nearSite?38:18;
             Panel(chart,you.x,you.y,diameter,diameter,Color.white,BossArt.Ring);

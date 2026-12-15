@@ -44,6 +44,7 @@ public class SkillCooldownUI : MonoBehaviour
 
     private readonly Cell[] cells = new Cell[Cells];
     private RectTransform bar;
+    private Image reserve, reserveIcon;
     private TMP_Text tooltip;
     private Image tipPlate;
     internal static bool TipShown => instance && instance.tipPlate && instance.tipPlate.gameObject.activeInHierarchy;
@@ -60,8 +61,10 @@ public class SkillCooldownUI : MonoBehaviour
     private AudioSource sound;
 
     public static bool PointerOverBar => Contains(Input.mousePosition);
+    private bool OverReserve(Vector2 point) => reserve && reserve.gameObject.activeInHierarchy &&
+        RectTransformUtility.RectangleContainsScreenPoint(reserve.rectTransform, point);
     public static bool Contains(Vector2 point) => instance && instance.bar && instance.bar.gameObject.activeInHierarchy &&
-        RectTransformUtility.RectangleContainsScreenPoint(instance.bar, point);
+        (RectTransformUtility.RectangleContainsScreenPoint(instance.bar, point) || instance.OverReserve(point));
 
 #if CINDERPORT_DESKTOP_PREVIEW
     // Only the archived player has scenes without the authored Loadout.
@@ -127,6 +130,12 @@ public class SkillCooldownUI : MonoBehaviour
         foreach (int sign in new[]{-1,1})
             Draw(bar,"Divider",sign*(sign<0?158:84),6,2,60,new Color(.78f,.58f,.32f,.65f));
         for (int i = 0; i < Cells; i++) cells[i] = BindCell(i);
+        // Keep the full-size cells, binding labels and combo pips in place.
+        reserve = Draw(cells[0].root, "Reserve weapon", -56, 10, 40, 40, Quiet);
+        Draw(reserve.transform, "Inset", 0, 0, 36, 36, Ink);
+        reserveIcon = Draw(reserve.transform, "Icon", 0, 0, 30, 30, Color.white);
+        reserveIcon.preserveAspect = true;
+        reserve.gameObject.SetActive(false);
         for (int i = 0; i < swordComboPips.Length; i++)
         {
             var pip = Draw(cells[0].root, "Combo " + (i + 1), (i - 1) * 12, 38, 7, 7, Mint);
@@ -223,6 +232,19 @@ public class SkillCooldownUI : MonoBehaviour
         DrawState(index, !drink && left > 0, hover == index, count == 0, left / duration, left, since);
     }
 
+    private void DrawReserve(Sprite sprite, bool hover, float since)
+    {
+        if (reserve.gameObject.activeSelf != (sprite != null)) reserve.gameObject.SetActive(sprite != null);
+        if (!sprite) return;
+        reserveIcon.sprite = sprite;
+        // The incoming icon pops in DrawState. Let the outgoing one settle
+        // into its smaller frame with a matching slide and a fading rim.
+        float settle = 1 - Mathf.SmoothStep(0, 1, since / .19f);
+        reserve.color = hover ? Gold : Color.Lerp(Quiet, Mint, settle);
+        reserveIcon.rectTransform.anchoredPosition = new Vector2(9 * settle, 0);
+        reserveIcon.rectTransform.localScale = Vector3.one * (1 + .25f * settle);
+    }
+
     private void Update()
     {
         var player = PlayerController.Instance;
@@ -249,8 +271,11 @@ public class SkillCooldownUI : MonoBehaviour
         }
         if (!inventory.Info(inventory.SelectedSlot)) return;
         int hover = -1;
+        bool hoverReserve = false;
         if (!HarborGame.Blocked && !HarborSettings.UsingPad && PointerOverBar)
         {
+            hoverReserve = OverReserve(Input.mousePosition);
+            if (hoverReserve) hover = 0;
             for (int i=0; i<Cells; i++)
             {
                 var cell = cells[i];
@@ -284,6 +309,7 @@ public class SkillCooldownUI : MonoBehaviour
         int spell = cycle ? player.SelectedSpellSlot : -1;
         int nextSpell = spell < 0 ? -1 : game.Progress.FindSpellSlot(spell+1, game.AllAccess);
         float since = Time.time - changeTime;
+        DrawReserve(canSwap ? inventory.Icon(previous) : null, hoverReserve, since);
         int gold = EconomyManager.Instance ? EconomyManager.Instance.CurrentGold : 0;
         var info = inventory.Info(selected);
         cells[0].icon.sprite = inventory.Icon(selected);
@@ -361,7 +387,7 @@ public class SkillCooldownUI : MonoBehaviour
             }
         }
 
-        int nextTip = hover >= 0 ? hover : spell >= 0 && Time.time < player.SpellHintUntil ?
+        int nextTip = hoverReserve && canSwap ? Cells : hover >= 0 ? hover : spell >= 0 && Time.time < player.SpellHintUntil ?
             Weapons + spell : since < 1.25f ? 0 : -1;
         if (tipIndex != nextTip)
         {
@@ -377,8 +403,7 @@ public class SkillCooldownUI : MonoBehaviour
             nextEncounterCheck = Time.time + .24f;
         }
         var cam = Camera.main;
-        bool obstructing = cam && RectTransformUtility.RectangleContainsScreenPoint(
-            bar, cam.WorldToScreenPoint(player.transform.position));
+        bool obstructing = cam && Contains(cam.WorldToScreenPoint(player.transform.position));
         float opacity = nearbyCombat || tipIndex >= 0 || Time.time < combatDisplayUntil ? 1f : .68f;
         if (game.Interface && game.Interface.PracticingCombat && tipIndex < 0) opacity = .40f;
         if (obstructing && hover < 0) opacity = Mathf.Min(opacity,.35f);
@@ -433,6 +458,11 @@ public class SkillCooldownUI : MonoBehaviour
 
     private string Describe(int index)
     {
+        if (index == Cells)
+        {
+            var backup = owner.Info(1 - selected);
+            return "Swap to " + backup.Title + " +" + backup.Rank + "   /   " + backup.Damage + " DMG   /   " + backup.Energy + " STA";
+        }
         if (index < Weapons)
         {
             var info = owner.Info(selected);

@@ -10,6 +10,7 @@ namespace Cinderport
     {
         const float BossWidth=460;
         RectTransform bossMeter, recentDamage, counterTimer;
+        readonly UnityEngine.UI.Image[] guardPips = new UnityEngine.UI.Image[BossGuard.Capacity];
         float bossTrailStart;
         int displayedHealth;
         string displayedBoss;
@@ -37,6 +38,8 @@ namespace Cinderport
             Panel(plate,0,-15,462,12,Ink);
             recentDamage=MeterStrip(plate,-15,BossWidth,10,Hex(0xffefdb));
             bossMeter=MeterStrip(plate,-15,BossWidth,10,game.Area==1?Hex(0xfd854a):game.Area==2?Mint:Gold);
+            for(int i=0;i<guardPips.Length;i++)
+                guardPips[i]=Panel(plate,(i-2.5f)*77,-30,73,4,Edge);
             hint=HudText(0,242,505,36,17,Cream);
         }
 
@@ -45,6 +48,7 @@ namespace Cinderport
             var port=world ? world.Boss : null;
             var room=world ? world.RoomBoss : null;
             var inland=game.ActiveInlandBoss;
+            BossGuard guard=port ? port.Guard : room ? room.Guard : (inland as InlandBoss)?.Guard;
             if(port && !port.IsDefeated)
                 BossReadout(port.Title,port.Health,port.MaxHealth,port.Phase,counter ? null : LastStand.Cue(port,port.Hint));
             else if(room)
@@ -61,6 +65,19 @@ namespace Cinderport
                 displayedBoss=null;
                 bossName.transform.parent.gameObject.SetActive(false);
                 hint.transform.parent.gameObject.SetActive(false);
+            }
+            if (displayedBoss==null || !bossName) return;
+            for (int i=0; i<guardPips.Length; i++)
+            {
+                var pip=guardPips[i];
+                pip.enabled=guard!=null;
+                if (guard!=null) pip.color=guard.Open ? (i < guard.Remaining*BossGuard.Capacity ? Mint : Edge)
+                    : i < guard.Pressure ? Gold : Edge;
+            }
+            if (guard!=null && guard.Open && HarborSettings.ShowHints && !counter)
+            {
+                hint.transform.parent.gameObject.SetActive(true);
+                hint.text="[ "+HarborSettings.AttackHint+" ]   Guard broken!   Finish now";
             }
         }
 

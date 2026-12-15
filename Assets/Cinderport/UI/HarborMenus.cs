@@ -45,20 +45,34 @@ namespace Cinderport
                 Panel(panel,side*12,89,7,7,Gold).rectTransform.localRotation=Quaternion.Euler(0,0,45);
             }
             Panel(panel,0,89,11,11,crimson).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-            Label(panel,solo ? "Return to the harbor with your seals." :
-                "Recover at "+game.RespawnScene+" with full health and your current progress.",0,48,795,47,20,Cream);
+            int encounter=game.ActiveEncounter;
+            bool retry=(uint)encounter<HarborAftermath.Count;
+            string detail=retry ? (solo ? "Restart the duel at full health. Your seals are safe." :
+                "Restart the fight at full health. Used items stay spent.") :
+                solo ? "Return to the harbor with your seals." :
+                "Recover at "+game.RespawnScene+" with full health and your current progress.";
+            Label(panel,detail,0,48,795,47,20,Cream);
 
-            ActionButton(panel,"Return to checkpoint",0,-14,447,
-                ()=>game.Recover(HarborGame.Recovery.Checkpoint),true,54);
+            float y=-14, gap=retry ? 63 : 70;
+            if(retry)
+            {
+                ActionButton(panel,"Retry    /    "+BossTitle(encounter),0,y,447,
+                    ()=>game.Recover(HarborGame.Recovery.Retry),true,54);
+                y-=gap;
+            }
+            ActionButton(panel,"Return to checkpoint",0,y,447,
+                ()=>game.Recover(HarborGame.Recovery.Checkpoint),!retry,54);
+            y-=gap;
             if(save!=null)
-                ActionButton(panel,"Load save    /    "+save.scene,0,-84,447,
+                ActionButton(panel,"Load save    /    "+save.scene,0,y,447,
                     ()=>Confirm("Load save?",save.scene+"    /    Lv. "+save.growth.Level+"    /    "+save.life+" HP\nUnsaved progress will be lost.",
                         "Load save",()=>game.Recover(HarborGame.Recovery.LoadSave),Defeat),false,54);
-            else Label(panel,"No save available",0,-84,447,54,20,Grey);
-            ActionButton(panel,"Leave to main menu",0,-154,447,
+            else Label(panel,"No save available",0,y,447,54,20,Grey);
+            y-=gap;
+            ActionButton(panel,"Leave to main menu",0,y,447,
                 ()=>Confirm("Leave to main menu?","Unsaved progress will be lost. Your last save will stay intact.",
                     "Leave",()=>game.Recover(HarborGame.Recovery.Leave),Defeat),false,54);
-            defeatKeys=Label(panel,"",0,-239,700,39,18,Grey);
+            defeatKeys=Label(panel,"",0,retry ? -269 : -239,700,39,18,Grey);
             DefeatHints();
             Select(0);
         }
@@ -312,9 +326,9 @@ namespace Cinderport
         {
             Begin(Page.Sailing,close);
             var p=game.Progress;
-            var frame=Frame(root,0,0,620,520);
-            Label(frame,"South pier",0,200,526,58,34,Gold,TextAnchor.MiddleCenter,true);
-            Label(frame,"Which shore shall we row to?",0,150,520,38,20,Cream);
+            var frame=Frame(root,0,0,620,584);
+            Label(frame,"South pier",0,242,526,58,34,Gold,TextAnchor.MiddleCenter,true);
+            Label(frame,"Which shore shall we row to?",0,193,520,38,20,Cream);
             string[] destinations={HarborGame.Home,HarborPeople.Crossing,HarborPeople.Ruins,HarborPlaces.OldCrossing};
             bool inland=p.stage>=HarborProgress.Complete;
             bool hunting=p.stage==HarborProgress.Inland && !p.AllInlandCleared;
@@ -326,10 +340,11 @@ namespace Cinderport
                 if(i==2 && p.NeedsLens) label+="    /    Fen's lens";
                 if(hunting && i==target) label+="    /    "+HarborPlaces.NextKeep(p);
                 else if(i==3 && inland) label+="    /    Spider Den";
-                ActionButton(frame,label,0,92-i*58,420,()=>game.Sail(scene),i==target);
+                ActionButton(frame,label,0,134-i*58,420,()=>game.Sail(scene),i==target);
             }
-            ActionButton(frame,"Harbor events",-127,-168,239,()=>EventLog(()=>Sailing(close)));
-            ActionButton(frame,"Stay in port",127,-168,239,close);
+            ActionButton(frame,Frontier.Names[0],0,-98,420,()=>game.World.EnterFrontier(0));
+            ActionButton(frame,"Harbor events",-127,-194,239,()=>EventLog(()=>Sailing(close)));
+            ActionButton(frame,"Stay in port",127,-194,239,close);
             Select(target);
         }
 

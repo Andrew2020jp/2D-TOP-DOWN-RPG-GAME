@@ -20,6 +20,7 @@ namespace Cinderport
         internal int EncounterPhase => trial >= 0 ? TrialPhase : health * 2 <= maximum ? 2 : 1;
         internal int MaxHealth => maximum;
         internal bool OpenToCounter { get; private set; }
+        internal BossGuard Guard { get; private set; }
         internal string AttackCue
         {
             get
@@ -36,6 +37,7 @@ namespace Cinderport
             guardian=foe;
             defeated=finish;
             Begin(foe==0?1:foe==1?2:foe,room,target,true);
+            if (ChapterBoss) Guard = new BossGuard();
             maximum=health=foe==0?280:foe==1?360:65;
             hue=foe==0 ? new Color(1,.55f,.23f) : new Color(.68f,.47f,1);
             if(foe<2)
@@ -125,6 +127,9 @@ namespace Cinderport
                 voice.PlayOneShot(BossArt.Synth("blip"),.35f);
             }
             windup-=dt;
+            float urgency=Mathf.Clamp01(1-windup/duration);
+            warning.color=InlandCombat.A(hue,.25f+.34f*urgency);
+            dial.color=InlandCombat.A(Color.Lerp(hue,Color.white,urgency*urgency),BossAccent.WarningOpacity(urgency));
             warning.transform.position=charge?(origin+impact)*.5f:impact;
             dial.transform.position=impact;
             dial.transform.localScale=Vector3.one*(radius*2*(sanctuary?1+windup/duration:Mathf.Max(0,windup/duration)));
@@ -149,7 +154,7 @@ namespace Cinderport
             if (InDanger(p)) PlayerHealth.Instance.TakeDamage(harm,transform);
             // Chain a second marked attack, then leave a longer opening.
             OpenToCounter=major && (!furious || cast%2==0);
-            ready=major ? (OpenToCounter ? 1.35f : .24f) : furious ? .82f : 1.34f;
+            ready=major ? (OpenToCounter ? Guard.Recovery(this,1.35f) : .24f) : furious ? .82f : 1.34f;
         }
     }
 }

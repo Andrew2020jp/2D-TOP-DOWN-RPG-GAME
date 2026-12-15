@@ -527,7 +527,7 @@ namespace Cinderport
             {
                 if (hold && t > warn) t = warn;
                 float k = Mathf.Clamp01(t / warn);
-                float pulse = 0.55f + 0.4f * Mathf.Sin(t * Mathf.Lerp(8f, 30f, k));
+                float pulse = BossAccent.WarningOpacity(k);
                 if (shape == Shape.Circle)
                 {
                     float d = radius * 2f * k;
@@ -543,7 +543,7 @@ namespace Cinderport
                 }
                 baseSr.color = A(color, 0.1f + 0.08f * k);
                 fill.color = A(color, 0.22f + 0.18f * k);
-                edgeA.color = A(Color.Lerp(color, Color.white, k * 0.5f), pulse);
+                edgeA.color = A(Color.Lerp(color, Color.white, k * k * .8f), pulse);
                 if (edgeB != null) edgeB.color = edgeA.color;
                 if (dropFx)
                 {

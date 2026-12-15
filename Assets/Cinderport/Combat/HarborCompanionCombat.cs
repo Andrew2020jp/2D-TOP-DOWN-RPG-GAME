@@ -250,6 +250,7 @@ namespace Cinderport
         Vector2 dir;
         Component lockTarget;
         int damage, rank;
+        internal bool PlayerCast;
         float speed, life, nextSpark;
 
         internal static CompanionStarBolt Launch(Vector2 start, Vector2 direction, Component target, int dmg, float speed, int rank)
@@ -324,7 +325,8 @@ namespace Cinderport
                 var target = ArmoryStrike.Target(col);
                 if (target && HarborCompanionCombat.IsValidHostile(target))
                 {
-                    ArmoryStrike.Resolve(target, damage, HitKind.Spark, 4f);
+                    if (PlayerCast) ArmoryStrike.Apply(target, damage, HitKind.Spark, 4f);
+                    else ArmoryStrike.Resolve(target, damage, HitKind.Spark, 4f);
                     Burst(next);
                     Destroy(gameObject);
                     return;

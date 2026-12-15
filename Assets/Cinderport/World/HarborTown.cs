@@ -23,7 +23,7 @@ namespace Cinderport
         bool hasTownMarkers;
         internal Vector2 PostPoint(int id) => hasTownMarkers && (uint)id < postPoints.Length ? postPoints[id] : Posts[id];
         internal static Vector2 ActivePost(int id) => Current && Current.area == 0 ? Current.PostPoint(id) : Posts[id];
-        Vector2 DoorPoint(int id) => id==CoastRoom ? EventSites[0] : id==WildRoom ? DoorPoint(1) : id==DepthRoom ? DoorPoint(DepthRooms[Floor/4]) : id>=5 ? Thresholds[id-5] : id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
+        Vector2 DoorPoint(int id) => id==CoastRoom ? EventSites[0] : id==WildRoom ? Spots[Ferry]+Vector2.up*2.07f : id==DepthRoom ? DoorPoint(DepthRooms[Floor/4]) : id>=5 ? Thresholds[id-5] : id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
         internal static Vector2 RoomCentre(int id) => new Vector2(128+id*54,0);
         readonly List<SpriteRenderer> sails=new List<SpriteRenderer>();
         readonly List<Vector2> moorings=new List<Vector2>();
@@ -63,7 +63,8 @@ namespace Cinderport
                     houseLamps.Add(warmth);
                 }
                 Shadow(at,house.width*1.15f,.66f);
-                TownBlock(at.x,at.y+house.Base.height*.5f,house.Base.width,house.Base.height);
+                foreach(var band in HarborArt.BuildingBlocks(house.art,art))
+                    TownBlock(band.center.x,band.center.y,band.width,band.height);
                 if(i==0) SetUpPost(at);
                 if(i==3) lighthouseTower=art;
                 if(i>=4 && i<=7) { doorPoints[i-4]=at+Vector2.down*1.15f; Welcome(at); }

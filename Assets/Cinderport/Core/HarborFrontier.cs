@@ -6,7 +6,24 @@ namespace Cinderport
     {
         public int chartPieces, wildElites, shoalQuest, ridgeQuest, silverFish, wildHarvests, harvestHour;
 
-        public bool ValidFrontier => (uint)chartPieces<=3 && (uint)wildElites<=15 &&
+        // Bits 0-2 remember the rescued bells, bit 3 is the hand-in.
+        public int reedBells;
+        public bool FoundBell(int id) => (uint)id<3 && (reedBells & (1<<id))!=0;
+        public bool SalvageBell(int id)
+        {
+            if ((uint)id>=3 || FoundBell(id)) return false;
+            reedBells |= 1<<id;
+            return true;
+        }
+        public bool ReturnBells()
+        {
+            if (reedBells!=7) return false;
+            reedBells=15;
+            AddDust(4);
+            return true;
+        }
+
+        public bool ValidFrontier => ((uint)reedBells<8 || reedBells==15) && (uint)chartPieces<=3 && (uint)wildElites<=15 &&
             (uint)shoalQuest<=6 && (uint)ridgeQuest<=6 && (uint)silverFish<=99 &&
             (uint)wildHarvests<=255 && (uint)harvestHour<=TotalMinutes/60 &&
             (chartPieces==3 || (shoalQuest==0 && ridgeQuest==0 && wildElites<4)) &&
@@ -60,7 +77,7 @@ namespace Cinderport
     public sealed class Frontier
     {
         public enum Ground { Grass, Road, Water, Rock, Bridge, Tree, House }
-        public enum Kind { Port, Route, Secret, Gate, Fish, Ore, Elder, Trader, Rest, Switch, Cache, Elite, Patrol, Camp }
+        public enum Kind { Port, Route, Secret, Gate, Fish, Ore, Elder, Trader, Rest, Switch, Cache, Elite, Patrol, Camp, NetKeeper, Cook, Salvage }
         public readonly struct Site
         {
             public readonly int x,y,id;
@@ -69,6 +86,7 @@ namespace Cinderport
             public Site(int x,int y,Kind kind,string name,int id=0)
             { this.x=x; this.y=y; this.kind=kind; this.name=name; this.id=id; }
         }
+        public const int SeaPatrolStart=4;
         public static readonly string[] Names={"Reedwater Coast","Copperpine Ridge","Hushwick","The Drowned Choir","Cinder Aqueduct"};
         public static readonly int[][] Order={new[]{2,1,3},new[]{3,2,1}};
 
@@ -103,8 +121,21 @@ namespace Cinderport
                 new Site(18,-10,Kind.Ore,"Rust seam",2),new Site(-17,0,Kind.Ore,"Salt seam",3),
                 new Site(8,9,Kind.Elite,"Crown jelly",0),
                 new Site(4,-11,Kind.Camp,"Campfire"),
+                new Site(2,-8,Kind.NetKeeper,"Ivo the net maker",24),
+                new Site(2,2,Kind.Cook,"Pella's kitchen",26),
+                new Site(-18,-10,Kind.Salvage,"Beached skiff",0),
+                new Site(-2,10,Kind.Salvage,"Old watch",1),
+                new Site(20,9,Kind.Salvage,"East store",2),
                 new Site(-14,-7,Kind.Patrol,"Sand crab",3),new Site(11,-5,Kind.Patrol,"Mote",0),
-                new Site(19,6,Kind.Patrol,"Jelly",2),new Site(-17,12,Kind.Patrol,"Mote",0)
+                new Site(19,6,Kind.Patrol,"Jelly",2),new Site(-17,12,Kind.Patrol,"Mote",0),
+                new Site(-11,-7,Kind.Patrol,"Shore turtle",1),new Site(-16,-4,Kind.Patrol,"Sand crab",3),
+                new Site(-12,1,Kind.Patrol,"Reef wisp",6),new Site(-15,3,Kind.Patrol,"Shore turtle",1),
+                new Site(-13,9,Kind.Patrol,"Jelly",2),new Site(-18,8,Kind.Patrol,"Mist gull",5),
+                new Site(1,-5,Kind.Patrol,"Shell runner",4),new Site(4,-3,Kind.Patrol,"Mist gull",5),
+                new Site(9,-1,Kind.Patrol,"Jelly",2),new Site(13,-7,Kind.Patrol,"Shell runner",4),
+                new Site(16,-6,Kind.Patrol,"Shore turtle",1),new Site(18,-3,Kind.Patrol,"Sand crab",3),
+                new Site(16,2,Kind.Patrol,"Reef wisp",6),new Site(15,7,Kind.Patrol,"Jelly",2),
+                new Site(13,10,Kind.Patrol,"Shore turtle",1),new Site(4,5,Kind.Patrol,"Mote",0)
             },
             new[]{
                 new Site(-23,0,Kind.Route,Names[0]),new Site(20,13,Kind.Gate,Names[4],4),
@@ -165,12 +196,51 @@ namespace Cinderport
             return side!=0;
         }
 
+        // Two river crossings link the quay to the western headland. Keep the
+        // banks shared by collision, the trail chart and the fishing floats.
+        static Ground Reedwater(int x,int y,int seed)
+        {
+            if (x>=23 && y==0) return Ground.Bridge;
+            if (x==0 && y<=-12 && y>=-16) return Ground.Bridge;
+            int shore=-13+(int)Math.Round(1.5*Math.Cos(x*.35)-1.25*Math.Sin(x*.52));
+            if (y<shore || x<=-24+(int)Math.Round(1.4*Math.Sin(y*.37)) ||
+                x>=25+(int)Math.Round(Math.Sin(y*.55)) || y>=16+(int)Math.Round(Math.Sin(x*.33)))
+                return Ground.Water;
+            int river=-6+(int)Math.Round(1.55*Math.Sin((y+1)*.43));
+            if (y<=-7 || Math.Abs(y)<=1) river=-6;
+            if (y>=5 && y<=7) river=-7;
+            if (Math.Abs(x-river)<=1) return y==0 || y==-7 ? Ground.Bridge : Ground.Water;
+
+            // Curved paths with short spurs to the village arch, choir and camps.
+            bool CoastPath(int X,int Y) =>
+                (X>=-17 && X<=23 && Math.Abs(Y-(Math.Abs(X+6)<=2 || X>=21?0:Math.Round(1.45*Math.Sin((X+6)*.33))))<.6) ||
+                (Y<=1 && Y>=-12 && X==(int)Math.Round(1.25*Math.Sin((Y+12)*.52))) ||
+                (X>=-17 && X<=0 && Y==-7) ||
+                (Y>=-9 && Y<=11 && X==(int)Math.Round(-16-1.6*Math.Sin(Y*.38))) ||
+                (Y==11 && X>=-21 && X<=-14) ||
+                (Y>=-10 && Y<=13 && X==(int)Math.Round(15+1.55*Math.Sin(Y*.37))) ||
+                (Y==-10 && X>=14 && X<=18) || (Y==13 && X>=13 && X<=16) ||
+                (Y>=0 && Y<=9 && X==(int)Math.Round(7+1.4*Math.Sin(Y*.7))) ||
+                (Y==-11 && X>=0 && X<=4);
+            if (CoastPath(x,y)) return Ground.Road;
+            foreach (var site in Sites[0])
+                if (Math.Abs(site.x-x)<=(site.kind==Kind.Patrol ? 1 : 2) &&
+                    Math.Abs(site.y-y)<=(site.kind==Kind.Patrol ? 1 : 2)) return Ground.Grass;
+            if (y<=shore+1 || CoastPath(x+1,y) || CoastPath(x-1,y) || CoastPath(x,y-1) || CoastPath(x,y+1))
+                return Ground.Grass;
+            // Groves, leaving open meadows around the encounters and along the beach.
+            double grove=Math.Sin(x*.68+y*.29)+Math.Cos(y*.81-x*.32);
+            if (grove>.84 && seed%5!=0) return Ground.Tree;
+            return seed%42==0 ? Ground.Rock : Ground.Grass;
+        }
+
         Ground Tile(int x,int y)
         {
             int a=Math.Abs(x), b=Math.Abs(y);
             int seed=(x+37)*7919+(y+21)*199+zone*881;
             seed=(seed*31 ^ seed>>3) & 65535;
             if(a==halfX || b==halfY) return zone==0 || zone==3?Ground.Water:Ground.Rock;
+            if(zone==0) return Reedwater(x,y,seed);
             if(zone>=3)
             {
                 bool wall=zone==3 ? (a==5 && y!=-6 && y!=3 || b==2 && a>=8 && a!=10) :
@@ -184,7 +254,7 @@ namespace Cinderport
                 if(a==10 || y==7) return Ground.Tree;
                 return a==0 || a==6 || y==2 || y==-3 ? Ground.Road : Ground.Grass;
             }
-            int u=zone==0?x:-x,v=zone==0?y:-y;
+            int u=-x,v=-y;
             int river=-6+(int)Math.Round(1.5*Math.Sin(v*.58));
             if(v>=-10 && v<=-8) river=-6;
             if(v>=5 && v<=7) river=-7;
@@ -192,7 +262,7 @@ namespace Cinderport
             if(a==0 || b==0 || b==12 || a==18 || Math.Abs(x-3*Math.Sin(y*.29))<.75) return Ground.Road;
             foreach(var site in Sites[zone])
                 if(Math.Abs(site.x-x)<=2 && Math.Abs(site.y-y)<=2) return Ground.Grass;
-            if(a==25 || b==17 || seed%13<2) return seed%5<(zone==0?1:3)?Ground.Rock:Ground.Tree;
+            if(a==25 || b==17 || seed%13<2) return seed%5<3?Ground.Rock:Ground.Tree;
             return Ground.Grass;
         }
     }

@@ -11,6 +11,22 @@ namespace Cinderport
         readonly SpriteRenderer[] folk = new SpriteRenderer[HarborProgress.FolkCount];
         readonly HarborPatrol[] patrols = new HarborPatrol[HarborProgress.FolkCount];
         readonly HarborNpcAnimator[] poses = new HarborNpcAnimator[HarborProgress.FolkCount];
+        // Temporary residents own their feet so closing a stall or leaving a room
+        // disables the collider together with the actor. Offsets scale with the sprite.
+        static BoxCollider2D ResidentFeet(SpriteRenderer actor, bool moving=false)
+        {
+            var box=actor.gameObject.AddComponent<BoxCollider2D>();
+            box.offset=FolkBlockOffset;
+            box.size=FolkBlockSize;
+            if(moving)
+            {
+                var body=actor.gameObject.AddComponent<Rigidbody2D>();
+                body.bodyType=RigidbodyType2D.Kinematic;
+                body.freezeRotation=true;
+            }
+            return box;
+        }
+
         static readonly Vector2 FolkBlockOffset = new Vector2(0, .26f);
         static readonly Vector2 FolkBlockSize = new Vector2(.56f, .49f);
         readonly Dictionary<string,Vector2> exits = new Dictionary<string,Vector2>();

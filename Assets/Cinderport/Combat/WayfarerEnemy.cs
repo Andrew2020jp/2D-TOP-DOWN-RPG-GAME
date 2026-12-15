@@ -127,7 +127,7 @@ namespace Cinderport
                 {
                     aiming = warning.enabled = dial.enabled = false;
                     body.transform.localScale = restingScale;
-                    ready = .62f;
+                    ready = OpenToCounter ? Mathf.Max(ready,.62f) : .62f;
                     if(safeRing) safeRing.enabled=false;
                 }
                 if (trial<0 && hero && !resisted && (kind == HitKind.Thrust || kind == HitKind.Slam))

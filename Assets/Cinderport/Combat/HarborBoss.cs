@@ -21,6 +21,7 @@ namespace Cinderport
 
         public int Health => health;
         public int MaxHealth => maxHealth;
+        internal BossGuard Guard { get; } = new BossGuard();
         public string Title => title;
         private enum Cue { None, Attack, Roll, Move }
         private Cue cue;
@@ -346,7 +347,7 @@ namespace Cinderport
 
         private IEnumerator Recovery()
         {
-            float window = phase == 1 ? 1.55f : phase == 2 ? 1.4f : 1.25f;
+            float window = Guard.Recovery(this, phase == 1 ? 1.55f : phase == 2 ? 1.4f : 1.25f);
             bodyHurts = false;
             SetHint(index == 0 ? "Furnace cooling! Strike now." : "Tide receding! Strike now.",window,Cue.Attack);
             yield return new WaitForSeconds(window);
@@ -514,6 +515,7 @@ namespace Cinderport
 
         private IEnumerator PhaseShift()
         {
+            Guard.Close();
             phase = Mathf.Clamp(pendingPhase, 1, 3);
             ClearHazards();
             ResetPose();

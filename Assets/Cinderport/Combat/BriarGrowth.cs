@@ -56,6 +56,8 @@ namespace Cinderport
         {
             if (spent || !sovereign) return;
             spent = true;
+            if (exposed) BossAccent.Finish(transform.position);
+            else if (sovereign.VolleysLeft > 1) BossAccent.Break(transform.position);
             sovereign.BreakBriarGrowth(this, exposed);
         }
     }

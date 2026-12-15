@@ -479,6 +479,8 @@ namespace Cinderport
 
         void FinishArrival(int zone)
         {
+            int retry = retryEncounter;
+            retryEncounter = -1;
 #if CINDERPORT_DESKTOP_PREVIEW
             SkillCooldownUI.Bootstrap();
 #endif
@@ -511,6 +513,9 @@ namespace Cinderport
                 Apply(restore);
                 restore = null;
             }
+            // AreaEntrance has run by now. A retry has no incoming gate, so remember
+            // the safe arrival point instead of spawning on the killing blow.
+            if (HarborPlaces.IsBoss(SceneName)) arenaEntry = PlayerController.Instance.transform.position;
             Party = new GameObject("Harbor Party").AddComponent<HarborParty>();
             Party.Bind(PlayerController.Instance.transform);
             if (World) World.RefreshCompanions();
@@ -532,6 +537,13 @@ namespace Cinderport
             busy = false;
             SuppressInput();
             ui.Play();
+            if (zone == 0 && retry >= HarborAftermath.SecretOffset)
+            {
+                // The port is only the host for these additive arenas. Don't save
+                // the intermediate spawn or display its arrival card.
+                World.RetryRoomBoss(retry);
+                return;
+            }
             if (!InArena && !HarborPlaces.IsBoss(SceneName)) Save();
             ui.Arrived();
             ui.ArenaEntrance();
@@ -808,13 +820,22 @@ namespace Cinderport
         internal string RespawnScene => Area >= 0 || Progress.NeedsLens ? HarborWorld.Names[0] :
             Checkpoint(PlayerHealth.Instance.TOWN_TEXT);
 
-        internal enum Recovery { Checkpoint, LoadSave, Leave }
+        // Session-only. A save must always resume outside a live encounter.
+        int retryEncounter = -1;
+        Vector2 arenaEntry;
+        internal enum Recovery { Checkpoint, LoadSave, Leave, Retry }
 
         internal void Recover(Recovery choice)
         {
             var hero = PlayerHealth.Instance;
             var solo = HarborWorld.Solo;
             if (busy || inMenu || !hero || !(hero.isDead || (solo && solo.SoloLife == 0))) return;
+            int retry = choice == Recovery.Retry ? ActiveEncounter : -1;
+            if (choice == Recovery.Retry && (uint)retry >= HarborAftermath.Count)
+            {
+                ui.Defeat();
+                return;
+            }
             if (choice == Recovery.Leave)
             {
                 // Never overwrite a healthy save with a failed run.
@@ -825,7 +846,7 @@ namespace Cinderport
                 if (LastSave == null) return;
                 Continue();
             }
-            else if (solo && !hero.isDead)
+            else if (solo && !hero.isDead && retry < 0)
             {
                 solo.CancelTrial();
                 ui.Play();
@@ -835,14 +856,25 @@ namespace Cinderport
             else
             {
                 var data = Capture();
-                data.quest.RestParty();
-                data.life = data.maxLife;
-                data.energy = data.stamina;
-                data.mana = Growth.MaxMana;
-                data.scene = RespawnScene;
+                // Retry uses the live bag, XP and loot flags. A solo fall only
+                // resets the trial fighter, never the resting party's vitals.
+                if (hero.isDead)
+                {
+                    data.life = data.maxLife;
+                    data.energy = data.stamina;
+                    data.mana = Growth.MaxMana;
+                }
+                data.scene = retry >= 0 ? SceneName : RespawnScene;
                 data.useSpawn = true;
+                if (retry >= 0 && HarborPlaces.IsBoss(SceneName)) fieldLanding = arenaEntry;
                 restore = data;
                 Travel(data.scene);
+                if (busy)
+                {
+                    retryEncounter = retry;
+                    Progress.EndGuest();
+                    if (hero.isDead) Progress.RestParty();
+                }
             }
             // A dead persistent player would replace the destination's fresh player.
             if (busy) Destroy(hero.gameObject);

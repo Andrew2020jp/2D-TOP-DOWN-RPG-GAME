@@ -22,7 +22,7 @@
 | Reedwater | Reedwater Coast、Copperpine Ridge、Hushwick、The Drowned Choir、Cinder Aqueduct |
 | Activities | Trail Camp、The Sounding Sea、The Fourth Place、The Bell at Low Tide、Where the Lantern Fell、Lowglass、Lantern Revel、Saltglass Cay、The Riven Gull、Beacon Reef、Amber Shoals、The Sunken Hold、Starlit Breakwater、Lantern Ford、Echo Pines |
 
-每张地图用 `ExplorationStage` 保存布局。直接 Play 会用独立的 `.sceneTest` 存档载入港城提供的相机、角色和界面，再进入选中的场景。正常游玩从原入口叠加载入，退出时卸载。营地和活动暂停外层地图，离开后继续原位置。Reedwater 存档从图书馆门外继续，乘船探索的存档从船厂入口继续。
+每张地图用 `ExplorationStage` 保存布局。直接 Play 会用独立的 `.sceneTest` 存档载入港城提供的相机、角色和界面，再进入选中的场景。正常游玩从原入口叠加载入，退出时卸载。营地和活动暂停外层地图，离开后继续原位置。Reedwater 在南码头 South Pier 选船前往，存档从南码头继续，乘船探索的存档从船厂入口继续。
 
 - **船厂出海**　首次在 Saltglass Cay、The Riven Gull、Beacon Reef 完成靠岸活动后，再按交互键进入对应的战斗地图。每张图有三组守卫，清理后逐处调查，在北侧召唤 Boss。挑战开始后，南侧登船点和暂停菜单的离场入口会关闭，胜利后恢复。已调查的点和首胜会保存。
 - **伙伴寻灯**　在 High Lanterns 选择一位已入队的伙伴，依次穿过 Where the Lantern Fell、Lantern Ford、Echo Pines，找齐九条线索后护送旅人返回。每位伙伴首次成功时会获得一次奖励。
@@ -40,12 +40,13 @@
 | 轻攻、完美格挡后反击 | R1 | RB |
 | 强攻 | R2 | RT |
 | 切换武器 | △ | Y |
+| 锁定或解除目标 | R3 | 按下右摇杆 |
 | 选下一个已装备法术 | □ | X |
 | 施放当前法术 | L1 | LB |
 | 喝药 / 使用增益道具 | 十字键 ↑ / ↓ | 十字键 ↑ / ↓ |
 | 切换药水 / 切换增益道具 | 十字键 ← / → | 十字键 ← / → |
 
-键盘按 **1 / 2** 直选武器，按 **X** 切换。**Q、E、R** 直接施放对应栏的法术。手柄默认跳过空栏，仅装备一个法术时直接施放即可。要给三个法术各用一个键，可在 **Settings → Controls → 手柄 → Spell controls** 选 **Direct cast**。两种模式均可按下右摇杆换武器。十字键左右只切换有库存的物品，不会消耗它们。
+键盘按 **1 / 2** 直选武器，按 **X** 切换。**Q、E、R** 直接施放对应栏的法术。手柄默认跳过空栏，仅装备一个法术时直接施放即可。要给三个法术各用一个键，可在 **Settings → Controls → 手柄 → Spell controls** 选 **Direct cast**。两种布局都用 **Z** 或按下右摇杆锁定，再按解除，锁定时拨右摇杆切换目标。直放模式按下左摇杆换武器，若左摇杆已设为格挡则用 LT / L2 换武器。十字键左右只切换有库存的物品，不会消耗它们。
 
 存档 v9 将旧五格配装迁移到两个随身槽。保留原武器目录和强化等级。预制体的五份旧武器资源仍用于构建收藏，不能按随身槽数量删除。更多信息见 [战斗和配装](Docs/Chapter1-Combat.md)。
 

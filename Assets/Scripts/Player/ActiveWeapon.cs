@@ -24,7 +24,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     private Vector2 strike;
     private float strikeUntil;
     private float lastAttackAt = float.NegativeInfinity;
-    private float swordBufferedUntil = float.NegativeInfinity;
+    private float lightBufferedUntil = float.NegativeInfinity;
     private float heavyBufferedUntil = float.NegativeInfinity;
     // Keep the committed attack for delayed animation events, even after trigger release.
     internal bool HeavyStrike { get; private set; }
@@ -47,7 +47,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         if (blade && meleeContact) meleeContact.rotation = rotation;
     }
 
-    private int equipFrame, tapThrough = -1;
+    private int equipFrame, lightFrame = -1;
     private bool hidden;
     private float drawUntil;
     private Transform meleeContact, restingBlade;
@@ -62,11 +62,13 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         shownScale = transform.localScale;
         controls = new PlayerControls();
         controls.Combat.Attack.started += BeginAttack;
-        controls.Combat.HeavyAttack.performed += _ =>
+        controls.Combat.HeavyAttack.performed += context =>
         {
             var defense = HeroDefense.Instance;
-            if (!HarborGame.Blocked && !(defense && defense.HoldsAttacks))
-                heavyBufferedUntil = Time.time + .2f;
+            if (HarborGame.Blocked || (defense && defense.BlocksBuffer)) return;
+            padAttack = context.control.device is Gamepad;
+            lightBufferedUntil = float.NegativeInfinity;
+            heavyBufferedUntil = Time.time + .2f;
         };
         controls.Combat.Attack.canceled += _ => held = false;
     }
@@ -103,23 +105,27 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             CancelAttack();
             return;
         }
-        // Keep a very short click even when it begins and ends on the swap frame.
-        tapThrough = held ? Time.frameCount + 1 : -1;
-        if (held && active?.actor is Sword && !(defense && defense.HoldsAttacks))
-            swordBufferedUntil = Time.time + .16f;
+        if (!held || (defense && defense.BlocksBuffer)) return;
+        lightFrame = Time.frameCount;
+        heavyBufferedUntil = float.NegativeInfinity;
+        lightBufferedUntil = Time.time + .18f;
+    }
+
+    internal void ClearPending()
+    {
+        lightBufferedUntil = heavyBufferedUntil = float.NegativeInfinity;
+        lightFrame = -1;
     }
 
     private void CancelAttack()
     {
         held = false;
-        heavyBufferedUntil = float.NegativeInfinity;
-        tapThrough = -1;
+        ClearPending();
         ClearSwordChain();
     }
 
     private void ClearSwordChain()
     {
-        swordBufferedUntil = float.NegativeInfinity;
         swordComboUntil = 0;
         swordStep = 0;
     }
@@ -164,7 +170,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         }
         strikeUntil = 0;
         HeavyStrike = false;
-        heavyBufferedUntil = float.NegativeInfinity;
+        if (lightFrame != Time.frameCount) ClearPending();
         ClearSwordChain();
         active = next;
         active.actor.gameObject.SetActive(true);
@@ -255,15 +261,16 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             CancelAttack();
             return;
         }
-        bool heldBack = defense && defense.HoldsAttacks;
-        if (heldBack) heavyBufferedUntil = float.NegativeInfinity;
+        bool heldBack = defense && (defense.HoldsAttacks || defense.RollPending);
+        if (defense && defense.BlocksBuffer) ClearPending();
         bool heavy = Time.time <= heavyBufferedUntil;
         if (HarborWorld.Solo)
         {
-            if ((heavy || held || Time.frameCount <= tapThrough) && !heldBack)
+            if ((heavy || held || Time.time <= lightBufferedUntil) && !heldBack && HarborWorld.Solo.CanSoloSwing)
+            {
+                ClearPending();
                 HarborWorld.Solo.SoloCast(-1, heavy);
-            heavyBufferedUntil = float.NegativeInfinity;
-            tapThrough = -1;
+            }
             ClearSwordChain();
             drawUntil = 0;
             if (active != null && !active.stowed)
@@ -274,7 +281,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             return;
         }
         if (heldBack) ClearSwordChain();
-        bool newPress = heavy || Time.frameCount <= tapThrough || Time.time <= swordBufferedUntil;
+        bool newPress = heavy || Time.time <= lightBufferedUntil;
         bool attack = !heldBack && (held || newPress) &&
             CurrentActiveWeapon && Time.frameCount != equipFrame && Time.time >= active.readyAt;
         if (!attack)
@@ -282,8 +289,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             Present(defense);
             return;
         }
-        tapThrough = -1;
-        heavyBufferedUntil = float.NegativeInfinity;
+        ClearPending();
         if (CurrentActiveWeapon is GoldGun gold && !gold.CanAfford)
         {
             held = false;
@@ -303,7 +309,6 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         bool tired = energy > 0 && (!stamina || stamina.CurrentStamina < reserve);
         int mana = info.Mana;
         // A held swing can resume after a breather. Never queue a released tap.
-        swordBufferedUntil = float.NegativeInfinity;
         if (tired || (recovering && stamina && stamina.CurrentStamina < resumeAt))
         {
             if (!recovering && HarborGame.Instance)

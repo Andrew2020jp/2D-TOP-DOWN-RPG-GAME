@@ -22,8 +22,15 @@ namespace Cinderport
 
         internal static int Apply(Component target, int damage, HitKind kind, float thrust)
         {
-            int dealt = Resolve(target, damage, kind, thrust);
-            if (dealt > 0) HarborParty.Assist(target);
+            if (!target || damage <= 0) return 0;
+            var guard = BossGuard.For(target);
+            bool finisher = guard != null && guard.Open && InlandCombat.CanAct;
+            int dealt = finisher ? guard.Finish(target, damage, thrust) : Resolve(target, damage, kind, thrust);
+            if (dealt > 0)
+            {
+                if (!finisher) guard?.Connect(kind);
+                HarborParty.Assist(target);
+            }
             return dealt;
         }
 

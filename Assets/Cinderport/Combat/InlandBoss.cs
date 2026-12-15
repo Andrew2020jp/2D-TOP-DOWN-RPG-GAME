@@ -19,7 +19,8 @@ namespace Cinderport
         float impactAt, recoveryUntil;
         Vector2 watchedPoint;
         float stationaryTime, nextPunish;
-        bool secondLanding;
+        bool secondLanding, wasRecovering;
+        internal BossGuard Guard { get; private set; }
         internal bool Committed => king && Time.time < recoveryUntil;
         internal bool Recovering => !secondLanding && Time.time >= impactAt && Time.time < recoveryUntil;
         internal bool PausedAfterLeap => spider && Time.time < recoveryUntil;
@@ -51,6 +52,7 @@ namespace Cinderport
             // Briar uses a survival timer measured in volleys rather than HP.
             if (health && !grape)
             {
+                Guard = new BossGuard();
                 int solo = id switch { 0 => 96, 1 => 108, 2 => 156, 4 => 136, _ => health.StartingHealth };
                 health.ScaleHealth(HarborGame.Instance ? HarborGame.Instance.Progress.BossHealth(solo) : solo);
             }
@@ -103,6 +105,14 @@ namespace Cinderport
                 LastStand.TryBegin(this,Health,MaxHealth,bossId,ThemeMain(bossId));
             if (defeated || grape || !health || Health<=0 || !InlandCombat.CanAct ||
                 !InlandCombat.TryGetPlayerPoint(out Vector2 point)) return;
+            bool resting = knight ? knight.IsResting : Recovering;
+            if (resting && !wasRecovering && Guard != null)
+            {
+                float window = Guard.Recovery(this, Mathf.Max(0, recoveryUntil - Time.time));
+                if (!knight) recoveryUntil = Time.time + window;
+            }
+            if (!resting && wasRecovering) Guard?.Close();
+            wasRecovering = resting;
             if (king)
             {
                 // Give the first ring time to resolve, then lock the second on a fresh position.
@@ -173,7 +183,7 @@ namespace Cinderport
                 if (grape)
                 {
                     if (grape.IsChanneling) return "[ "+HarborSettings.AttackHint+" ]   Break the glowing bud to stop the spell.";
-                    if (grape.IsExposed) return "[ "+HarborSettings.AttackHint+" ]   Strike the exposed core!";
+                    if (grape.IsExposed) return "[ "+HarborSettings.AttackHint+" ]   Finish the exposed core!";
                     return "[ "+HarborSettings.MoveHint+" ]   Move out of the fruit shadows.";
                 }
                 if (knight && knight.enabled && knight.IsResting) return "[ "+HarborSettings.AttackHint+" ]   Knight resting! Attack now.";
@@ -221,6 +231,8 @@ namespace Cinderport
                 Destroy(mark.gameObject);
             }
             recoveryUntil = impactAt = 0;
+            Guard?.Close();
+            wasRecovering=false;
             secondLanding=false;
             stationaryTime=0;
             var game = HarborGame.Instance;

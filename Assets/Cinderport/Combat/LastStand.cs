@@ -9,6 +9,9 @@ namespace Cinderport
         GameObject warnings;
         string advice;
 
+        internal static bool Casting(Component owner) =>
+            owner.TryGetComponent<LastStand>(out var stand) && stand.warnings;
+
         internal static string Cue(Component owner,string fallback)
         {
             if(!owner || !owner.TryGetComponent<LastStand>(out var stand) || !stand.warnings) return fallback;

@@ -207,6 +207,10 @@ namespace Cinderport
         {
             if(showId<0 || phase<=lastPhase || hp<=0) return;
             lastPhase=phase;
+            var world=game.World;
+            Component owner=world && world.Boss ? (Component)world.Boss :
+                world && world.RoomBoss ? world.RoomBoss : game.ActiveInlandBoss as Component;
+            if (owner) BossAccent.Phase(owner.transform.position,Themes[showId].tint);
             Flourish(showId,false);
             if(sound) sound.PlayOneShot(BossArt.Synth(Themes[showId].cue),.24f);
         }

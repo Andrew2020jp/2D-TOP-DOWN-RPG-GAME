@@ -7,7 +7,20 @@ namespace Cinderport
         Vector2 HiddenShelf => RoomIndex==1 && interior ? (Vector2)interior.sites[1].position : RoomCentre(1)+new Vector2(5.5f,1.7f);
         Vector2 RoomExit => interior && interior.exit ? (Vector2)interior.exit.position : RoomCentre(RoomIndex)+Vector2.down*4.35f;
 
-        void EnterRoom(int id,bool fromArchive=false)
+        // Rebuild the original, already unlocked arena through its normal loader.
+        // Use the same spawn and victory callbacks as the first challenge.
+        internal void RetryRoomBoss(int encounter)
+        {
+            if(HarborAftermath.Unlocked(HarborGame.Instance.Progress,encounter)) return;
+            if(encounter>=HarborAftermath.CoastOffset)
+                EnterCoast(encounter-HarborAftermath.CoastOffset,retry:true);
+            else if(encounter>=HarborAftermath.TrialOffset)
+                EnterDepth((encounter-HarborAftermath.TrialOffset)*4+3,arena:true,retry:true);
+            else
+                EnterRoom(encounter==HarborAftermath.SecretOffset ? 5 : 7,retry:true);
+        }
+
+        void EnterRoom(int id,bool fromArchive=false,bool retry=false)
         {
             OpenStage(id,map=>{
                 var game=HarborGame.Instance;
@@ -31,6 +44,11 @@ namespace Cinderport
                 Nearby=-1;
                 SetCamera(player.position);
                 game.Interface.Play();
+                if(retry)
+                {
+                    Challenge(id==5 ? 0 : 1);
+                    return;
+                }
                 game.Save();
                 game.Interface.Arrived();
             });
