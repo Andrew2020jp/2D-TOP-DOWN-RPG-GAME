@@ -13,7 +13,7 @@ namespace Cinderport
         private static Material spriteMat;
         private static Material softParticleMat;
         private static Material pixelParticleMat;
-        private static Sprite disc, softDisc, ring, square, ellipse;
+        private static Sprite disc, softDisc, ring, square, ellipse, counterWave;
         private static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         private static readonly Dictionary<string, AudioClip> loaded = new Dictionary<string, AudioClip>();
 
@@ -74,6 +74,14 @@ namespace Cinderport
         }));
 
         public static Sprite Square => square != null ? square : (square = MakeSprite("square", 4, (x, y, n) => 1f));
+
+        public static Sprite CounterWave => counterWave ? counterWave : (counterWave = MakeSprite("counter wave", 32, (x, y, n) =>
+        {
+            float height = (y + .5f) * 2f / n - 1f;
+            float edge = 1f - height * height;
+            float depth = edge - (x + .5f) / n;
+            return depth >= 0 && depth < .28f * edge ? 1f : 0f;
+        }));
 
         public static Sprite Ellipse => ellipse != null ? ellipse : (ellipse = MakeSprite("ellipse", 24, (x, y, n) =>
         {

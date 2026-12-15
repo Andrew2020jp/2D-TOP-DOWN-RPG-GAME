@@ -12,6 +12,7 @@ namespace Cinderport
         static Sprite[] sideFrames;
         static Sprite[] verticalFrames;
         static Sprite[] breakFrames;
+        static Sprite[] counterFrames;
         SpriteRenderer body, footprint;
         PlayerController controller;
         HeroDefense defense;
@@ -21,6 +22,8 @@ namespace Cinderport
         float blinkAt;
         int pose;
         int breakPose = -1;
+        int counterPose = -1;
+        bool counterLeft;
         SpriteRenderer[] stars;
         bool useVertical;
 
@@ -85,6 +88,32 @@ namespace Cinderport
             return 11;
         }
 
+        // Side, front and back. Anchor the rear boot through the lunge.
+        // Each row has a brace, extension, follow-through and return to guard.
+        static Sprite[] CounterFrames()
+        {
+            Sprite At(int id, int centre, int sole) => HarborArt.TravelerCounterFrame(id,
+                new RectInt(id % 4 * 362, id / 4 * 362, 362, 362), centre, sole);
+            return new[] {
+                At(0,183,337), At(1,522,337), At(2,893,337), At(3,1265,337),
+                At(4,183,692), At(5,560,681), At(6,910,688), At(7,1270,692),
+                At(8,182,1055), At(9,533,1063), At(10,906,1057), At(11,1270,1055)
+            };
+        }
+
+        void CounterPose()
+        {
+            if (counterFrames == null || !counterFrames[0]) counterFrames = CounterFrames();
+            var dir = defense.CounterDirection;
+            int row = dir == Vector2.zero ? (gait.Vertical ? (gait.Up ? 8 : 4) : 0)
+                : Mathf.Abs(dir.y) >= Mathf.Abs(dir.x) ? (dir.y > 0 ? 8 : 4) : 0;
+            counterLeft = row == 0 && (dir == Vector2.zero ? gait.Left : dir.x < 0);
+            // Damage lands on press. Anticipation belongs to the perfect guard,
+            // so even a same-frame counter goes straight to full extension.
+            float t = defense.CounterProgress;
+            counterPose = row + (!defense.Countering ? 0 : t < .4f ? 1 : t < .72f ? 2 : 3);
+        }
+
         internal static Sprite CampFrame(bool vertical,int index)
         {
             if(vertical) return (verticalFrames ??= VerticalFrames())[index];
@@ -127,6 +156,7 @@ namespace Cinderport
 
             useVertical = false;
             breakPose = -1;
+            counterPose = -1;
             if (health && health.isDead) { pose = 11; return; }
             if (defense && defense.Staggered)
             {
@@ -134,7 +164,12 @@ namespace Cinderport
                 return;
             }
             if (rolling) { pose = 10; return; }
-            if (defense && (defense.Countering || defense.Guarding) && !gait.Vertical)
+            if (defense && (defense.Countering || (defense.CounterReady && defense.Guarding)) && !HarborWorld.Solo)
+            {
+                CounterPose();
+                return;
+            }
+            if (defense && defense.Guarding && !gait.Vertical)
             {
                 pose = 3;
                 return;
@@ -200,13 +235,16 @@ namespace Cinderport
         void LateUpdate()
         {
             if (Time.timeScale > 0) UpdatePose();
-            body.sprite = breakPose>=0 ? breakFrames[breakPose] : useVertical ? verticalFrames[pose] : sideFrames[pose];
+            body.sprite = counterPose >= 0 ? counterFrames[counterPose] :
+                breakPose>=0 ? breakFrames[breakPose] : useVertical ? verticalFrames[pose] : sideFrames[pose];
             bool combatPose = !useVertical && (pose == 3 || pose == 10 || pose == 11);
-            body.flipX = breakPose>=0 ? defense.BreakFacingLeft : combatPose && controller ? controller.FacingLeft : gait.Left;
+            body.flipX = counterPose >= 0 ? counterLeft :
+                breakPose>=0 ? defense.BreakFacingLeft : combatPose && controller ? controller.FacingLeft : gait.Left;
             StaggerStars();
             footprint.sortingLayerID = body.sortingLayerID;
             footprint.sortingOrder = body.sortingOrder - 1;
             float shadowW = !useVertical && pose == 11 ? 1.2f : !useVertical && pose == 10 ? .68f : .84f;
+            if (counterPose >= 0) shadowW = counterPose % 4 == 1 ? 1.04f : .9f;
             if (breakPose>=0)
             {
                 // Keep the shadow planted through the breathing and tremor frames.

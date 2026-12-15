@@ -55,6 +55,8 @@ namespace Cinderport
         public bool CounterReady => counterUntil > Time.time && Alive;
         internal float CounterFraction => Mathf.Clamp01((counterUntil - Time.time) / CounterWindow);
         public bool Countering => counteringUntil > Time.time;
+        internal float CounterProgress => Mathf.Clamp01(1 - (counteringUntil - Time.time) / CounterTime);
+        internal Vector2 CounterDirection { get; private set; }
         public int Rolls => rolls;
         public int PerfectGuards => perfectGuards;
         public int Counters => counters;
@@ -401,6 +403,7 @@ namespace Cinderport
             EnsureFx();
             Vector2 centre = Centre;
             Vector2 contact = Contact(source, centre);
+            CounterDirection = (contact - centre).normalized;
             Spawn(BossArt.Ring, centre, 1.1f, 2.6f, PerfectColor, Bright ? .95f : .45f, .32f, 6);
             if (Bright) Spawn(BossArt.SoftDisc, contact, .3f, 1.3f, Color.white, .7f, .16f, 6);
             BossArt.Burst(fxRoot.transform, contact, PerfectColor, Bright ? Color.white : PerfectColor,
@@ -518,6 +521,7 @@ namespace Cinderport
             guarding = false;
             counters++;
             Vector2 dir = AimInput.AttackDirection(Centre, CounterReach, true, pad);
+            CounterDirection = dir;
             if (controller) controller.FaceAttack(dir, CounterTime);
             Strike(dir);
             return true;
@@ -557,15 +561,17 @@ namespace Cinderport
                     Bright ? 12 : 6, 1.6f, 4.2f, .05f, .11f, .32f, 0, .2f, false, SortOrder + 6);
             }
 
-            Spawn(BossArt.Ring, origin, .5f, CounterRadius * 2, CounterColor, Bright ? .95f : .5f, .32f, 5);
-            if (Bright) Spawn(BossArt.SoftDisc, origin, .6f, 2.8f, new Color(1, .9f, .7f), .55f, .2f, 4);
+            Spawn(BossArt.Ring, origin, .5f, CounterRadius * 2, CounterColor, Bright ? .95f : .5f, .32f, -1);
+            if (Bright) Spawn(BossArt.SoftDisc, origin, .6f, 2.8f, new Color(1, .9f, .7f), .55f, .2f, -1);
             var rotation = Quaternion.Euler(0, 0, angle);
-            Spawn(BossArt.Ellipse, origin + dir * .8f, origin + dir * (CounterReach * .55f),
-                new Vector3(1.2f, CounterWidth * .5f, 1), new Vector3(CounterReach * .9f, CounterWidth * .6f, 1),
-                rotation, PerfectColor, Bright ? .85f : .45f, .26f, 5);
+            // The outward edge starts just beyond the fist and follows the actual
+            // strike, including diagonals. Keep the player's silhouette clear.
+            Spawn(BossArt.CounterWave, origin + dir * .72f, origin + dir * (CounterReach - .62f),
+                new Vector3(.55f, .8f, 1), new Vector3(1.24f, CounterWidth * 1.15f, 1),
+                rotation, PerfectColor, Bright ? 1f : .64f, .23f, 5).fadeSlow = true;
             if (Bright)
-                Spawn(BossArt.Square, origin + dir * .6f, origin + dir * (CounterReach * .5f),
-                    new Vector3(.4f, .06f, 1), new Vector3(CounterReach * .85f, .1f, 1), rotation, Color.white, .85f, .18f, 6);
+                Spawn(BossArt.Square, origin + dir * .8f, origin + dir * (CounterReach * .55f),
+                    new Vector3(.4f, .09f, 1), new Vector3(CounterReach * .8f, .04f, 1), rotation, Color.white, .85f, .18f, 6);
             Popup("COUNTER!", CounterColor);
             Play("boom", .55f, 1.2f);
             Play("whoosh", .45f, 1.5f);
