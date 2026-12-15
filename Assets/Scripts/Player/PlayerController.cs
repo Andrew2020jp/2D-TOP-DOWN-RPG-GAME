@@ -162,7 +162,7 @@ public class PlayerController : Singleton<PlayerController>
     private void Dash()
     {
         if (Cinderport.HarborGame.Blocked || PlayerHealth.Instance == null || PlayerHealth.Instance.isDead) return;
-        // The Dash key now rolls: 24 stamina, toward the move input or else the aim.
+        // Roll toward the move input or else the aim.
         // The old dash covered moveSpeed * dashSpeed for 0.2 s; the roll scales from that.
         if (defense) defense.TryRoll(playerControls.Movement.Move.ReadValue<Vector2>(), startingMoveSpeed * dashSpeed * .2f, myTrailRenderer);
     }

@@ -191,17 +191,32 @@ namespace Cinderport
             return result;
         }
 
-        internal string UseConsumable(int kind)
+        internal string UseConsumable(int kind, bool finishingDrink=false)
         {
             var life = PlayerHealth.Instance;
             if (!life || life.isDead || busy || inMenu) return "Cannot use items now.";
             if (Bag.Count(kind) < 1) return "You do not have any " + HarborMarket.Items[kind].name + ".";
+            if (kind == HarborMarket.Tonic || kind == HarborMarket.Elixir)
+            {
+                if (HarborWorld.Solo) return "Potions are unavailable in a solo trial.";
+                if (DrinkCooldownLeft > 0f) return "Wait " + Mathf.CeilToInt(DrinkCooldownLeft) + "s before drinking again.";
+                if (life.IsAtFullHealth && Mana >= Growth.MaxMana)
+                {
+                    if (kind == HarborMarket.Tonic) return "Your HP and MP are already full.";
+                    if (!Stamina.Instance || Stamina.Instance.CurrentStamina >= Stamina.Instance.MaxStamina)
+                        return "HP, MP and Stamina are already full.";
+                }
+                if (!finishingDrink && FightingBoss)
+                {
+                    var defense = HeroDefense.Instance;
+                    if (!defense || !defense.BeginDrink(kind)) return "Finish your action before drinking.";
+                    return "Drinking...   /   Roll or guard to cancel.";
+                }
+            }
             string msg;
             switch (kind)
             {
                 case HarborMarket.Tonic:
-                    if (DrinkCooldownLeft > 0f) return "Wait " + Mathf.CeilToInt(DrinkCooldownLeft) + "s before drinking again.";
-                    if (life.IsAtFullHealth && Mana >= Growth.MaxMana) return "Your HP and MP are already full.";
                     Bag.Take(kind);
                     life.RestoreLife(life.MaxLife, life.Life + 5, life.DefenseMultiplier);
                     Mana = Mathf.Min(Growth.MaxMana, Mana + 18);
@@ -209,9 +224,6 @@ namespace Cinderport
                     msg = "Drank River Tonic   /   +5 HP, +18 MP";
                     break;
                 case HarborMarket.Elixir:
-                    if (DrinkCooldownLeft > 0f) return "Wait " + Mathf.CeilToInt(DrinkCooldownLeft) + "s before drinking again.";
-                    bool staFull = !Stamina.Instance || Stamina.Instance.CurrentStamina >= Stamina.Instance.MaxStamina;
-                    if (life.IsAtFullHealth && Mana >= Growth.MaxMana && staFull) return "HP, MP and Stamina are already full.";
                     Bag.Take(kind);
                     RestoreStatus(false);
                     drinkCooldownUntil = Time.time + HarborMarket.DrinkCooldown;
@@ -272,7 +284,7 @@ namespace Cinderport
                 return false;
             }
             string msg = UseConsumable(pick);
-            Notify(msg);
+            if (!HeroDefense.Instance || !HeroDefense.Instance.Drinking) Notify(msg);
             return true;
         }
 

@@ -178,7 +178,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     {
         if (!CurrentActiveWeapon || !PlayerController.Instance) return;
         var game = HarborGame.Instance;
-        bool locked = defense && (defense.Rolling || defense.Guarding || defense.Countering);
+        bool locked = defense && defense.HoldsAttacks;
         bool striking = meleeContact && meleeContact.gameObject.activeSelf;
         bool stow = locked || (!held && !striking && Time.time >= drawUntil && !(game && game.InArena));
         if (active.stowed != stow)
@@ -302,6 +302,8 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             swordComboUntil = Time.time + active.cooldown + .4f;
         }
         active.readyAt = Time.time + active.cooldown;
+        if (defense && ((sword && swordStep == 3) || info.Id == HarborArmory.BroadSword || info.Id == HarborArmory.KilnHammer))
+            defense.CommitHeavySwing();
         ReleasePose();
         bool melee = CurrentActiveWeapon is Sword || CurrentActiveWeapon is BroadSword ||
             info.Id == HarborArmory.Spear || info.Id == HarborArmory.TwinDaggers || info.Id == HarborArmory.KilnHammer;

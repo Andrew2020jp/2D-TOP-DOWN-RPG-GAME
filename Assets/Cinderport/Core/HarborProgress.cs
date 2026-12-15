@@ -113,6 +113,8 @@ namespace Cinderport
         public int BossHealth(int solo) => solo + (solo * (PartySize - 1) + 2) / 5;
         // Use the same single-hit ceiling for health-based encounters, rounded up to whole HP.
         public static int BossHitLimit(int maximum) => (maximum * 12 + 99) / 100;
+        // Keep incidental contact light. Committed attacks threaten a starting hero in 2–4 hits.
+        public static int BossImpact(int damage) => damage <= 1 ? damage : damage == 2 ? 3 : damage + 2;
         public static int HarborPhaseFloor(int maximum,int phase) =>
             phase==1 ? maximum*66/100 : phase==2 ? maximum*33/100 : 0;
         public int CompanionXp(int id) => id == 0 ? kaelXp : id == 1 ? lunaXp : id == 2 ? ariaXp : 0;

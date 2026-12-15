@@ -90,7 +90,7 @@ namespace Cinderport
                     break;
                 case 4:
                     basicsAction.text="[ "+HarborSettings.RollHint+" ]    Roll";
-                    basicsDetail.text="Release guard. Move with "+HarborSettings.MoveHint+" and roll to dodge.";
+                    basicsDetail.text="Move with "+HarborSettings.MoveHint+". Roll just before impact ("+Stamina.RollCost+" stamina).";
                     complete=ready && defense.Rolls!=initialRolls;
                     break;
             }
@@ -319,7 +319,7 @@ namespace Cinderport
                     left=2.3f;
                 }
                 fill=1-left/2.3f;
-                beat.color=left<=.2f ? Gold : Mint;
+                beat.color=left<=HeroDefense.PerfectWindow ? Gold : Mint;
                 exercise.text=hero.CounterReady ? "3 / 3     Perfect! Press "+HarborSettings.AttackHint+" now to counter." :
                     "3 / 3     Release, then tap "+HarborSettings.GuardHint+" when the bar turns gold.";
                 if (hero.CounterReady) { fill=1; beat.color=Gold; }

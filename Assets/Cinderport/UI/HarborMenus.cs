@@ -309,11 +309,18 @@ namespace Cinderport
                 Label(frame,info.name,x,158,170,26,17,Gold,TextAnchor.MiddleCenter,true);
                 Label(frame,info.effect,x,124,166,40,14,Cream);
                 Label(frame,"x "+have+BuffLeft(kind),x,84,170,26,17,have>0?Mint:Grey,TextAnchor.MiddleCenter,true);
-                ActionButton(frame,"Use",x,28,170,()=>Pack(close,Array.IndexOf(Consumables,kind),game.UseConsumable(kind)),
+                ActionButton(frame,"Use",x,28,170,()=>
+                {
+                    bool sipping = HeroDefense.Instance && HeroDefense.Instance.Drinking;
+                    string result = game.UseConsumable(kind);
+                    if (!sipping && HeroDefense.Instance && HeroDefense.Instance.Drinking) Play();
+                    else Pack(close,Array.IndexOf(Consumables,kind),result);
+                },
                     false,42);
             }
 
-            string note=p.NeedsSupplies ? "Set aside for Orin     /     2 wood and 1 herb" :
+            string note=game.FightingBoss ? "Drinking resumes battle. Allow 0.8s without a hit, roll or guard." :
+                p.NeedsSupplies ? "Set aside for Orin     /     2 wood and 1 herb" :
                 p.NeedsChart ? "Set aside for Nessa     /     2 ore" :
                 "Shops in Cinderport sell tonics, elixirs and battle supplies.";
             Label(frame,message??note,0,-16,940,32,19,message==null?Gold:Mint,TextAnchor.MiddleCenter,true);

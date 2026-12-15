@@ -191,6 +191,11 @@ public class SkillCooldownUI : MonoBehaviour
             (HarborSettings.HasBuffKey ? "G" : "Use");
         SetLabel(cell, HarborSettings.UsingPad ? (drink ? "Up" : "Down") : key,
             !drink && HarborSettings.HasCycleKey && !HarborSettings.UsingPad ? "T" : null);
+        if (drink && HeroDefense.Instance && HeroDefense.Instance.Drinking)
+        {
+            DrawState(index, true, hover == index, false, HeroDefense.Instance.DrinkRemaining, 0, since);
+            return;
+        }
         float left = drink ? game.DrinkCooldownLeft : kind == HarborMarket.Whetstone ? game.AttackBuffLeft :
             kind == HarborMarket.Ward ? game.GuardBuffLeft : game.SpeedBuffLeft;
         float duration = drink ? HarborMarket.DrinkCooldown : kind == HarborMarket.Draught ?
@@ -264,7 +269,7 @@ public class SkillCooldownUI : MonoBehaviour
         var life = PlayerHealth.Instance;
         var defense = HeroDefense.Instance;
         bool abilityBusy = remaining > 0 || game.DrinkCooldownLeft > 0 ||
-            defense && (defense.Rolling || defense.Guarding);
+            defense && (defense.Rolling || defense.Guarding || defense.Drinking);
         SetLabel(cells[0], HarborSettings.UsingPad ? "L/R" : Numbers[selected], swap);
         bool tired = !Stamina.Instance || Stamina.Instance.CurrentStamina < info.Energy;
         DrawState(0, true, hover == 0, tired || gold < info.Cost || game.Mana < info.Mana,
@@ -276,7 +281,7 @@ public class SkillCooldownUI : MonoBehaviour
             pip.gameObject.SetActive(swordStep > 0);
             pip.color = i >= swordStep ? Quiet : swordStep == 3 ? Gold : Mint;
         }
-        Item(game, 4, game.QuickDrink, hover, since);
+        Item(game, 4, defense && defense.Drinking ? defense.DrinkKind : game.QuickDrink, hover, since);
         Item(game, 5, game.QuickBuff, hover, since);
         for (int i=0; i<3; i++)
         {

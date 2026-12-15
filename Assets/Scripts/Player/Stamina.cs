@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class Stamina : Singleton<Stamina>
 {
-    public const int RollCost = 24, GuardCost = 12, HealCost = 24;
+    public const int RollCost = 28, GuardCost = 12, HealCost = 24;
     int capacity = HeroGrowth.StartStamina;
     float energy, recoverAt;
     int Bonus => HarborGame.Instance ? HarborGame.Instance.Growth.StaminaBonus : 0;
@@ -31,7 +31,7 @@ public class Stamina : Singleton<Stamina>
     {
         if (cost <= 0 || energy < cost) return false;
         energy -= cost;
-        recoverAt = Time.time + (CurrentStamina == 0 ? .6f : .32f);
+        recoverAt = Time.time + (CurrentStamina == 0 ? .85f : .55f);
         return true;
     }
 

@@ -108,6 +108,9 @@ public class PlayerHealth : Singleton<PlayerHealth>
     {
         if (isDead || Cinderport.HarborGame.Blocked || Cinderport.ArenaView.Missing || !canTakeDamage || IsShieldActive) { return; }
 
+        if (Cinderport.HarborGame.Instance && Cinderport.HarborGame.Instance.FightingBoss)
+            damageAmount = Cinderport.HarborProgress.BossImpact(damageAmount);
+
         // Rolls, perfect guards and counters ignore the hit; a held guard reduces it.
         bool blocked = false;
         var defense = Cinderport.HeroDefense.Instance;
@@ -139,6 +142,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
             else Cinderport.HarborGame.Guarded();
             return;
         }
+        if (defense) defense.InterruptDrink();
         ScreenShakeManager.Instance.ShakeScreen();
         knockback.GetKnockedBack(hitTransform, thrust);
         StartCoroutine(flash.FlashRoutine());

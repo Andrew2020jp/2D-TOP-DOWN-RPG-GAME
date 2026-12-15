@@ -18,13 +18,13 @@ namespace Cinderport
 
         // ---- tuning ----
         const float RollTime = .3f;            // full tumble
-        const float RollSafe = .24f;           // invulnerable part of the roll
+        const float RollSafe = .20f;           // invulnerable part of the roll
         const float RollRecover = .12f;        // gap before the next roll
         const float RollDistanceScale = .85f;  // of the original dash distance
         const float RollMinDistance = 1.6f;
         const float Skin = .02f;
 
-        const float PerfectWindow = .2f;       // guard pressed this close before a hit
+        internal const float PerfectWindow = .16f;
         const float MashLockout = .7f;         // a press this soon after the last one cannot be perfect
         const float GuardShare = .6f;          // part of a hit a normal guard absorbs (rounded up)
         const float GuardMoveScale = .45f;
@@ -56,9 +56,17 @@ namespace Cinderport
         public int Counters => counters;
 
         internal Vector2 RollDirection => rollDir;
-        internal float MoveScale => guarding ? GuardMoveScale : Countering ? .3f : 1f;
-        internal bool HoldsAttacks => rolling || guarding || Countering;
-        internal bool HoldsSkills => rolling || Countering;
+        internal float MoveScale => Drinking ? .25f : guarding ? GuardMoveScale :
+            Countering ? .3f : Time.time < heavyUntil ? .4f : 1f;
+        internal bool HoldsAttacks => rolling || guarding || Countering || Drinking;
+        internal bool HoldsSkills => rolling || Countering || Drinking;
+        internal void CommitHeavySwing() => heavyUntil = Time.time + .32f;
+
+        const float DrinkTime = .8f;
+        float drinkEnds, heavyUntil;
+        internal int DrinkKind { get; private set; } = -1;
+        internal bool Drinking => DrinkKind >= 0;
+        internal float DrinkRemaining => Mathf.Clamp01((drinkEnds - Time.time) / DrinkTime);
 
         // ---- parts ----
         Rigidbody2D rb;
@@ -152,6 +160,8 @@ namespace Cinderport
         {
             if (rolling) EndRoll();
             guarding = false;
+            DrinkKind = -1;
+            heavyUntil = 0;
             counterUntil = counteringUntil = safeUntil = guardBrokenUntil = 0;
             guardPressedAt = previousPressAt = -10;
             if (main) main.enabled = true;
@@ -182,11 +192,31 @@ namespace Cinderport
             PollGuardPress();
             if (rolling && Time.time - rollStart > RollTime + .15f) EndRoll();
             guarding = HarborSettings.GuardHeld && !rolling && !Countering && Time.time >= guardBrokenUntil;
+            if (guarding) InterruptDrink();
+        }
+
+        internal bool BeginDrink(int kind)
+        {
+            if (!Alive || HoldsAttacks || Time.time < heavyUntil || (knockback && knockback.GettingKnockedBack))
+                return false;
+            DrinkKind = kind;
+            drinkEnds = Time.time + DrinkTime;
+            counterUntil = 0;
+            Popup("DRINKING", GuardColor);
+            return true;
+        }
+
+        internal void InterruptDrink()
+        {
+            if (!Drinking) return;
+            DrinkKind = -1;
+            Popup("INTERRUPTED", EmptyColor);
         }
 
         void PollGuardPress()
         {
             if (pressFrame == Time.frameCount || !HarborSettings.GuardPressed || HarborGame.Blocked) return;
+            InterruptDrink();
             pressFrame = Time.frameCount;
             previousPressAt = guardPressedAt;
             guardPressedAt = Time.time;
@@ -209,6 +239,7 @@ namespace Cinderport
             Vector2 dir = input.sqrMagnitude > .04f ? input.normalized : AimInput.GetAimDirection(transform.position);
             if (dir.sqrMagnitude < .0001f) dir = controller && controller.FacingLeft ? Vector2.left : Vector2.right;
 
+            InterruptDrink();
             rolling = true;
             if (HarborGame.Instance && HarborGame.Instance.Party)
                 HarborGame.Instance.Party.SetRollPassThrough(true);
@@ -543,6 +574,14 @@ namespace Cinderport
 
         void LateUpdate()
         {
+            // Resolve after incoming hits. A pause freezes the sip and a scene change cancels it.
+            if (Drinking && Alive && !HarborGame.Blocked && Time.time >= drinkEnds)
+            {
+                var game = HarborGame.Instance;
+                int kind = DrinkKind;
+                DrinkKind = -1;
+                if (game) game.Notify(game.UseConsumable(kind, finishingDrink:true));
+            }
             if (!fxRoot) return;
             float now = Time.time;
             if (rolling) UpdateRollSprite();

@@ -55,6 +55,11 @@ class Checks
         }
         var build=new HeroGrowth();
         Assert(build.Valid && build.Level==1 && !build.Ready && build.Price==40);
+        Assert(HarborProgress.BossImpact(0)==0 && HarborProgress.BossImpact(1)==1);
+        Assert(HarborProgress.BossImpact(2)==3 && HarborProgress.BossImpact(3)==5);
+        int defenseCredit=0;
+        Assert(build.Mitigate(HarborProgress.BossImpact(3),ref defenseCredit)==5);
+        Assert(build.Mitigate(HarborProgress.BossImpact(2),ref defenseCredit)==3);
         Assert(!build.Train(Stat.Attack) && !build.Train((Stat)99) && !build.Train((Stat)(-1)));
         Assert(build.Earn(-4)==0 && build.experience==0);
         for(int tier=0;tier<HeroGrowth.RankLimit;tier++)
@@ -80,6 +85,10 @@ class Checks
         }
         Assert(build.Maxed && build.Level==37 && build.HealthBonus==12 && build.StaminaBonus==90 && build.AttackBonus==6);
         Assert(build.MaxMana==90 && build.Regen==6f && build.CooldownScale==.64f && build.GuardPercent==36);
+        defenseCredit=0;
+        int heavyHits=0;
+        for (int i=0;i<5;i++) heavyHits+=build.Mitigate(HarborProgress.BossImpact(3),ref defenseCredit);
+        Assert(heavyHits==16);
         Assert(build.Earn(200)==0 && !build.Train(Stat.Attack));
         var bad=build.Copy();
         bad.ranks[0]=-1;Assert(!bad.Valid);

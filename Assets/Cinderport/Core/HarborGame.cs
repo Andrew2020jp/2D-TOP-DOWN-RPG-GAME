@@ -73,6 +73,9 @@ namespace Cinderport
         internal int Area => World ? World.area : -1;
         internal bool Busy => busy;
         internal bool InArena => Area == 1 || Area == 2;
+        internal bool FightingBoss =>
+            (ActiveInlandBoss is InlandBoss inland && inland && !inland.IsDefeated) ||
+            (World && ((World.Boss && !World.Boss.IsDefeated) || World.RoomBoss));
         internal string Objective => HarborPlaces.Goal(SceneName, Area, Progress, Bag);
         internal HarborScore Score { get; private set; }
         internal string SceneName => Area >= 0 ? HarborWorld.Names[Area] : HarborPlaces.Name(SceneManager.GetActiveScene().name);
