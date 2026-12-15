@@ -31,10 +31,11 @@ namespace Cinderport
         }
 
         internal static bool FindTarget(Vector2 from, Vector2 heroFeet, float maxFromSelf, float maxFromHero,
-            bool requireLos, out Component bestTarget, out Vector2 bestPoint)
+            bool requireLos, out Component bestTarget, out Vector2 bestPoint, Vector2 preferred = default)
         {
             bestTarget = null;
             bestPoint = Vector2.zero;
+            bool bestAligned = false;
             float bestDistSq = float.MaxValue;
             int n = Physics2D.OverlapCircleNonAlloc(heroFeet, maxFromHero, ScanHits);
             Seen.Clear();
@@ -50,8 +51,10 @@ namespace Cinderport
                 float dSelfSq = (pt - from).sqrMagnitude;
                 if (dSelfSq > maxFromSelf * maxFromSelf) continue;
                 if (requireLos && !ArmoryStrike.Visible(from, col, target)) continue;
-                if (dSelfSq < bestDistSq)
+                bool aligned = preferred != Vector2.zero && Vector2.Dot(preferred, (pt-from).normalized) > .985f;
+                if (aligned && !bestAligned || aligned == bestAligned && dSelfSq < bestDistSq)
                 {
+                    bestAligned = aligned;
                     bestDistSq = dSelfSq;
                     bestTarget = target;
                     bestPoint = pt;

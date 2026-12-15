@@ -1,3 +1,4 @@
+using Cinderport;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,6 +11,30 @@ public static class AimInput
 
     private static Vector2 lastStickAim = Vector2.right;
     private static float lastStickTime = float.NegativeInfinity;
+
+    // Acquire only when committing a strike. A held aim stick always wins. The
+    // mouse can pick a particular enemy in a group or aim a shot into open space.
+    internal static Vector2 AttackDirection(Vector2 from, float reach, bool melee, bool pad)
+    {
+        if (pad && Gamepad.current != null)
+        {
+            Vector2 stick = Gamepad.current.rightStick.ReadValue();
+            if (stick.sqrMagnitude > STICK_DEADZONE_SQ) return stick.normalized;
+        }
+
+        Vector2 cursor = Vector2.zero;
+        if (!pad && Mouse.current != null && Camera.main)
+            cursor = ((Vector2)Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue()) - from).normalized;
+
+        float radius = Mathf.Min(8f, reach + (melee ? .55f : 0f));
+        if (HarborCompanionCombat.FindTarget(from, from, radius, radius, true, out _, out var point, cursor))
+        {
+            Vector2 toFoe = (point - from).normalized;
+            if (toFoe != Vector2.zero && (melee || cursor == Vector2.zero || Vector2.Dot(cursor,toFoe) > .985f))
+                return toFoe;
+        }
+        return cursor != Vector2.zero ? cursor : GetAimDirection(from);
+    }
 
     // world-space direction from the given origin toward where the player is aiming
     public static Vector2 GetAimDirection(Vector3 origin)

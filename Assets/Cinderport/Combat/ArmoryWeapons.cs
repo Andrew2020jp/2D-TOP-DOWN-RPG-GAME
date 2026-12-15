@@ -67,7 +67,8 @@ namespace Cinderport
 
         public WeaponInfo GetWeaponInfo() => weaponInfo;
         protected Vector2 Center => (Vector2)PlayerController.Instance.transform.position + InlandCombat.PlayerCenterOffset;
-        protected Vector2 Aim => AimInput.GetAimDirection(Center);
+        protected Vector2 Aim => ActiveWeapon.Instance && ActiveWeapon.Instance.Striking
+            ? ActiveWeapon.Instance.Direction : AimInput.GetAimDirection(Center);
         protected static float Angle(Vector2 d) => Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
         protected static Vector2 Turn(Vector2 d, float angle) => Quaternion.Euler(0, 0, angle) * d;
 

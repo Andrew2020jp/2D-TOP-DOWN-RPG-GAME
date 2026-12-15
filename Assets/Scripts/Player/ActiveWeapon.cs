@@ -3,6 +3,7 @@ using Cinderport;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[DefaultExecutionOrder(-60)] // Commit attack direction before TravelerSkin renders the pose.
 public class ActiveWeapon : Singleton<ActiveWeapon>
 {
     private sealed class EquippedItem
@@ -18,7 +19,24 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     internal int AttacksStarted { get; private set; }
     public MonoBehaviour CurrentActiveWeapon => active?.actor;
     private PlayerControls controls;
-    private bool held;
+    private bool held, padAttack;
+    private Vector2 strike;
+    private float strikeUntil;
+    internal bool Striking => Time.time < strikeUntil || (meleeContact && meleeContact.gameObject.activeSelf);
+    internal Vector2 Direction => Striking ? strike : AimInput.GetAimDirection(transform.position);
+
+    // The classic blades and staff mirror their art about the grip. The contact
+    // polygon always points along local +X, including diagonal and vertical cuts.
+    internal void PointWeapon(Vector2 dir)
+    {
+        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        bool blade = CurrentActiveWeapon is Sword || CurrentActiveWeapon is BroadSword;
+        var rotation = Quaternion.Euler(0, 0, angle);
+        transform.rotation = (blade || CurrentActiveWeapon is Staff) && dir.x < 0
+            ? Quaternion.Euler(0, 180, 180-angle) : rotation;
+        if (blade && meleeContact) meleeContact.rotation = rotation;
+    }
+
     private int equipFrame, tapThrough = -1;
     private bool hidden;
     private float drawUntil;
@@ -59,11 +77,12 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     private void BeginAttack(InputAction.CallbackContext context)
     {
         recovering = false;
+        padAttack = context.control.device is Gamepad;
         held = !HarborGame.Blocked && !(context.control.device is Mouse mouse &&
             (SkillCooldownUI.PointerOverBar || SkillCooldownUI.Contains(mouse.position.ReadValue())));
         // Right after a perfect guard the press becomes the counter instead of a swing.
         var defense = HeroDefense.Instance;
-        if (held && defense && defense.TryCounter())
+        if (held && defense && defense.TryCounter(padAttack))
         {
             CancelAttack();
             return;
@@ -103,6 +122,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         // animation's closing event will not run after an interrupted swing.
         meleeContact = PlayerController.Instance.GetWeaponCollider();
         if (meleeContact) meleeContact.gameObject.SetActive(false);
+        strikeUntil = 0;
         active = next;
         active.actor.gameObject.SetActive(true);
         equipFrame = Time.frameCount;
@@ -235,6 +255,13 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         active.cooldown = info.Cooldown;
         active.readyAt = Time.time + active.cooldown;
         ReleasePose();
+        bool melee = CurrentActiveWeapon is Sword || CurrentActiveWeapon is BroadSword ||
+            info.Id == HarborArmory.Spear || info.Id == HarborArmory.TwinDaggers || info.Id == HarborArmory.KilnHammer;
+        float reach = info.Reach > 0 ? info.Reach : HarborArmory.Catalog[HarborArmory.Sword].range;
+        strike = AimInput.AttackDirection(transform.position, reach, melee, padAttack);
+        strikeUntil = Time.time + Mathf.Min(.32f, active.cooldown);
+        PointWeapon(strike);
+        PlayerController.Instance.FaceAttack(strike);
         weapon.Attack();
         AttacksStarted++;
         Present(defense);

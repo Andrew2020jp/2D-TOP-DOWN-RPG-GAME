@@ -63,7 +63,7 @@ namespace Cinderport
         IEnumerator Run(int id, Transform hero)
         {
             Vector2 start = (Vector2)hero.position + InlandCombat.PlayerCenterOffset;
-            Vector2 dir = AimInput.GetAimDirection(start).normalized;
+
             int power = HarborGame.HarborBonus;
             var fire = new Color(1,.42f,.14f);
             var ice = new Color(.32f,.86f,1);
@@ -95,6 +95,8 @@ namespace Cinderport
             {
                 bool meteor = id == 7, wind = id == 5;
                 float range = meteor ? 4 : 7;
+                Vector2 dir = AimInput.AttackDirection(start,range,false,HarborSettings.UsingPad);
+                PlayerController.Instance.FaceAttack(dir,.3f);
                 Vector2 end = InlandCombat.Sweep(start, start + dir * range, .17f, hero);
                 Vector2 pos = meteor ? end + Vector2.up * 5 : start;
                 var art = BossArt.NewSprite(transform, "Spell", HarborArt.SkillIcon(id), Color.white, 14);

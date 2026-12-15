@@ -84,13 +84,17 @@ namespace Cinderport
 
             var input = controller ? controller.MoveIntent : Vector2.zero;
             bool rolling = defense && defense.Rolling;
+            // Feed the committed direction through the normal pose selection so
+            // standing still after a swing keeps the traveler facing the target.
+            Vector2 attack = controller ? controller.AttackFacing : Vector2.zero;
             if (rolling) input = defense.RollDirection;
+            else if (attack != Vector2.zero) input = attack;
             gait.Advance(input.x, input.y, rolling ? 0 : distance, Time.time);
 
             useVertical = false;
             if (health && health.isDead) { pose = 11; return; }
             if (rolling) { pose = 10; return; }
-            if (defense && (defense.Countering || (defense.Guarding && !gait.Vertical)))
+            if (defense && (defense.Countering || defense.Guarding) && !gait.Vertical)
             {
                 pose = 3;
                 return;

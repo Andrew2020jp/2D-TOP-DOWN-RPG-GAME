@@ -18,11 +18,6 @@ public class MagicLaser : MonoBehaviour
         capsuleCollider2D = GetComponent<CapsuleCollider2D>();
     }
 
-    private void Start()
-    {
-        LaserFaceMouse();
-    }
-
     private void OnTriggerEnter2D(Collider2D other)
     {
         if(other.gameObject.GetComponent<Indestructible>() && !other.isTrigger)
@@ -58,11 +53,5 @@ public class MagicLaser : MonoBehaviour
         }
     // Coroutine for fading, moved inside a method
     StartCoroutine(GetComponent<SpriteFade>().SlowFadeRoutine());
-    }
-
-    private void LaserFaceMouse()
-    {
-        // aims with mouse or gamepad right stick
-        transform.right = AimInput.GetAimDirection(transform.position);
     }
 }

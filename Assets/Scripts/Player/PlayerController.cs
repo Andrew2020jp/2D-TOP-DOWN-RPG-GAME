@@ -5,7 +5,17 @@ using Cinderport;
 
 public class PlayerController : Singleton<PlayerController>
 {
-    // Weapons use the aim direction independently of the walking animation.
+    Vector2 actionFacing;
+    float actionUntil;
+    internal Vector2 AttackFacing => Time.time < actionUntil ? actionFacing :
+        ActiveWeapon.Instance && ActiveWeapon.Instance.Striking ? ActiveWeapon.Instance.Direction : Vector2.zero;
+
+    internal void FaceAttack(Vector2 dir, float duration = 0)
+    {
+        actionFacing = dir;
+        actionUntil = Time.time + duration;
+        FacingLeft = dir.x < 0;
+    }
     public bool FacingLeft { get; private set; }
     internal Vector2 MoveIntent => isActiveAndEnabled && !Cinderport.HarborGame.Blocked &&
         !knockback.GettingKnockedBack ? movement : Vector2.zero;
@@ -141,7 +151,8 @@ public class PlayerController : Singleton<PlayerController>
 
     private void AdjustPlayerFacingDirection()
     {
-        Vector2 aimDirection = AimInput.GetAimDirection(transform.position);
+        Vector2 aimDirection = AttackFacing;
+        if (aimDirection == Vector2.zero) aimDirection = AimInput.GetAimDirection(transform.position);
         if (defense && defense.Rolling && Mathf.Abs(defense.RollDirection.x) > .05f)
             aimDirection = defense.RollDirection;
 

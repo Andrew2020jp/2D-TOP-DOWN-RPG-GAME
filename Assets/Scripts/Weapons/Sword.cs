@@ -31,11 +31,6 @@ public class Sword : MonoBehaviour, IWeapon
         if (slashAnim) Destroy(slashAnim);
     }
 
-    private void Update()
-    {
-        MouseFollowWithOffset();
-    }
-
     public WeaponInfo GetWeaponInfo()
     {
         return weaponInfo;
@@ -45,8 +40,7 @@ public class Sword : MonoBehaviour, IWeapon
     {
         myAnimator.SetTrigger("Attack");
         weaponCollider.gameObject.SetActive(true);
-        slashAnim = Instantiate(slashAnimPrefab, slashAnimSpawnPoint.position, Quaternion.identity);
-        slashAnim.transform.parent = this.transform.parent;
+        slashAnim = Instantiate(slashAnimPrefab, slashAnimSpawnPoint.position, transform.parent.rotation, transform.parent);
         if (audioController != null)
         {
             audioController.PlayAttackSound();
@@ -61,41 +55,11 @@ public class Sword : MonoBehaviour, IWeapon
 
     public void SwingUpFlipAnimEvent()
     {
-        if (!slashAnim) return;
-        slashAnim.transform.rotation = Quaternion.Euler(-180, 0, 0);
-
-        if (PlayerController.Instance.FacingLeft)
-        {
-            slashAnim.GetComponent<SpriteRenderer>().flipX = true;
-        }
+        if (slashAnim) slashAnim.transform.localRotation = Quaternion.Euler(180, 0, 0);
     }
 
     public void SwingDownFlipAnimEvent()
     {
-        if (!slashAnim) return;
-        slashAnim.transform.rotation = Quaternion.identity;
-
-        if (PlayerController.Instance.FacingLeft)
-        {
-            slashAnim.GetComponent<SpriteRenderer>().flipX = true;
-        }
-    }
-
-    private void MouseFollowWithOffset()
-    {
-        // aims with mouse or gamepad right stick
-        Vector2 direction = AimInput.GetAimDirection(PlayerController.Instance.transform.position);
-        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-
-        if (direction.x < 0f)
-        {
-            ActiveWeapon.Instance.transform.rotation = Quaternion.Euler(0, -180, 180 - angle);
-            weaponCollider.transform.rotation = Quaternion.Euler(0, -180, 0);
-        }
-        else
-        {
-            ActiveWeapon.Instance.transform.rotation = Quaternion.Euler(0, 0, angle);
-            weaponCollider.transform.rotation = Quaternion.Euler(0, 0, 0);
-        }
+        if (slashAnim) slashAnim.transform.localRotation = Quaternion.identity;
     }
 }

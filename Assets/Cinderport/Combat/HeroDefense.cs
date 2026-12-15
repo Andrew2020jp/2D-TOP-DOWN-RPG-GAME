@@ -404,7 +404,7 @@ namespace Cinderport
         // =====================================================================
 
         // Offered every attack press first. True when the press became a counter.
-        internal bool TryCounter()
+        internal bool TryCounter(bool pad)
         {
             if (!CounterReady || HarborGame.Blocked || rolling) return false;
             float now = Time.time;
@@ -413,9 +413,9 @@ namespace Cinderport
             safeUntil = Mathf.Max(safeUntil, now + CounterTime);
             guarding = false;
             counters++;
-            Vector2 dir = AimInput.GetAimDirection(transform.position);
-            if (dir.sqrMagnitude < .0001f) dir = controller && controller.FacingLeft ? Vector2.left : Vector2.right;
-            Strike(dir.normalized);
+            Vector2 dir = AimInput.AttackDirection(Centre, CounterReach, true, pad);
+            if (controller) controller.FaceAttack(dir, CounterTime);
+            Strike(dir);
             return true;
         }
 
