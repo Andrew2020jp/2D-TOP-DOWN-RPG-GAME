@@ -170,7 +170,12 @@ public class PlayerController : Singleton<PlayerController>
     {
         if ((uint)index >= 3 || !InlandCombat.CanAct || Acting) return;
         int id = SkillAt(index);
-        if (!HarborGame.Instance || !HarborGame.Instance.CanUseSkill(id)) return;
+        if (!HarborGame.Instance) return;
+        if (!HarborGame.Instance.CanUseSkill(id))
+        {
+            HarborGame.Instance.Notify("Empty slot   /   Learn from side stories, then equip in Skills.");
+            return;
+        }
         switch (id)
         {
             case 0: Heal(); break;

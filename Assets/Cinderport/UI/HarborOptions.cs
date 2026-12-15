@@ -146,7 +146,7 @@ namespace Cinderport
                 Toggle(body,"Camera shake","Camera movement on heavy impacts",132,HarborSettings.Shake,()=>{HarborSettings.ToggleShake();Settings(3,CategoryCount,true);});
                 Toggle(body,"Lightning flashes","Bright flashes during combat",31,HarborSettings.Flashes,()=>{HarborSettings.ToggleFlashes();Settings(3,CategoryCount+1,true);});
                 Toggle(body,"Quest hints","Show objectives and guidance while exploring",-70,HarborSettings.ShowHints,()=>{HarborSettings.ToggleHints();Settings(3,CategoryCount+2,true);});
-                Toggle(body,"Unlock gear & skills","Temporary access to all gear and skills. Turn off to forge.",-171,game.AllAccess,()=>{game.ToggleAccess();Settings(3,CategoryCount+3,true);});
+                Toggle(body,"Try all gear & skills","Temporary access to all gear and skills. Turn off to forge.",-171,game.AllAccess,()=>{game.ToggleAccess();Settings(3,CategoryCount+3,true);});
             }
             Panel(frame,0,-243,1130,2,Edge);
             ActionButton(frame,"Back",-440,-280,236,CloseSettings,false,44);
@@ -165,7 +165,7 @@ namespace Cinderport
                 bool mouse=id==HarborSettings.Labels.Length;
                 string caption=mouse?"Attack / Guard":HarborSettings.Labels[id];
                 if(id>=5 && id<=7 && !game.InMenu)
-                    caption+="   /   "+HarborSkills.All[game.Progress.Skill(id-5)].name;
+                    caption+="   /   "+(game.Progress.Skill(id-5)==HarborProgress.EmptySkill ? "Empty" : HarborSkills.All[game.Progress.Skill(id-5)].name);
                 Label(body,caption,x-67,y,235,35,17,Cream,TextAnchor.MiddleLeft,true);
                 string key=mouse?(HarborSettings.RightAttack?"RMB / LMB":"LMB / RMB"):HarborSettings.KeyName(id);
                 var b=ActionButton(body,key,x+122,y,148,()=>{

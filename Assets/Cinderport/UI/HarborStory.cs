@@ -458,7 +458,9 @@ namespace Cinderport
                 if (!job.Ready(p,game.Bag)) { Play(); Notify(job.title+"   /   Bring "+job.cost+" to "+HarborPeople.Name(visitor)); return; }
                 Confirm(job.title,"Give "+job.cost+" to "+HarborPeople.Name(visitor)+" for 5 gold"+
                     (game.Growth.Maxed ? "" : " and 15 XP")+"?","Give supplies",()=>{
+                    bool learning=job.citizen==4 && !p.KnowsSkill(0);
                     message=game.Deliver(job);
+                    if(learning && p.KnowsSkill(0)) { LearnedSkill(0); return; }
                     Resume();
                 },Resume);
                 return;

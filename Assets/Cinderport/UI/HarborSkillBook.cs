@@ -13,7 +13,14 @@ namespace Cinderport
         {
             Begin(Page.Skills, close);
             var p = game.Progress;
-            if (preview < 0) preview = p.Skill(0);
+            int learned=0, first=0;
+            for(int i=0;i<HarborSkills.All.Length;i++)
+                if(game.CanUseSkill(i))
+                {
+                    if(learned==0) first=i;
+                    learned++;
+                }
+            if (preview < 0) preview = p.Skill(0)==HarborProgress.EmptySkill ? first : p.Skill(0);
             var player = PlayerController.Instance;
             var frame = Frame(root, 0, 0, 1010, 626);
             Label(frame,"Skill book",-270,254,380,54,36,Gold,TextAnchor.MiddleLeft,true);
@@ -26,42 +33,62 @@ namespace Cinderport
                 float x=-380+i%3*162, y=129-i/3*131;
                 var card=ActionButton(frame,"",x,y,150,()=>SkillBook(close,id,id),preview==i,120).transform;
                 Panel(card,0,0,142,112,preview==i?Hex(0x324362):Blue);
-                Panel(card,0,13,70,70,known?Color.white:Hex(0x66738c),HarborArt.SkillIcon(i));
-                Label(card,HarborSkills.All[i].name,0,-37,138,26,17,known?Cream:Grey,TextAnchor.MiddleCenter,true);
+                if(!known)
+                {
+                    Label(card,"?",0,11,80,66,38,Grey,TextAnchor.MiddleCenter,true);
+                    Label(card,"Unlearned",0,-34,138,26,15,Grey);
+                    continue;
+                }
+                Panel(card,0,13,70,70,Color.white,HarborArt.SkillIcon(i));
+                Label(card,HarborSkills.All[i].name,0,-37,138,26,17,Cream,TextAnchor.MiddleCenter,true);
                 for(int s=0;s<3;s++)
                     if(p.Skill(s)==i) Label(card,SkillKey(s),-49,38,38,22,14,Mint,TextAnchor.MiddleCenter,true);
-                if(!known) Label(card,"LOCKED",0,10,120,27,16,Gold,TextAnchor.MiddleCenter,true);
             }
             var panel=Panel(frame,252,-2,414,382,Blue).rectTransform;
             var skill=HarborSkills.All[preview];
             bool open=game.CanUseSkill(preview);
-            Panel(panel,-130,126,90,90,Color.white,HarborArt.SkillIcon(preview));
-            Label(panel,preview>=7?"ULTIMATE":"ACTIVE SKILL",54,151,232,20,15,Gold,TextAnchor.MiddleLeft,true);
-            Label(panel,skill.name,54,119,232,42,29,Cream,TextAnchor.MiddleLeft,true);
-            Label(panel,skill.Cost+"    /    "+player.SkillDuration(preview).ToString("0.##")+" s cooldown",54,87,232,26,16,Mint,TextAnchor.MiddleLeft,true);
-            Panel(panel,0,56,356,2,Edge);
-            Label(panel,skill.description,0,17,354,62,19,Cream,TextAnchor.MiddleLeft);
-            Label(panel,open ? "EQUIP TO SLOT" : "LOCKED",0,-46,354,24,15,Gold,TextAnchor.MiddleLeft,true);
             if(open)
             {
+                Panel(panel,-130,126,90,90,Color.white,HarborArt.SkillIcon(preview));
+                Label(panel,preview>=7?"ULTIMATE":"ACTIVE SKILL",54,151,232,20,15,Gold,TextAnchor.MiddleLeft,true);
+                Label(panel,skill.name,54,119,232,42,29,Cream,TextAnchor.MiddleLeft,true);
+                Label(panel,skill.Cost+"    /    "+player.SkillDuration(preview).ToString("0.##")+" s cooldown",54,87,232,26,16,Mint,TextAnchor.MiddleLeft,true);
+                Panel(panel,0,56,356,2,Edge);
+                Label(panel,skill.description,0,17,354,62,19,Cream,TextAnchor.MiddleLeft);
+                Label(panel,"EQUIP TO SLOT",0,-46,354,24,15,Gold,TextAnchor.MiddleLeft,true);
                 for(int i=0;i<3;i++)
                 {
                     int slot=i;
                     int current=p.Skill(slot);
-                    bool allowed=(preview<7 || slot==2) && !(slot==2 && current>=7 && (p.Skill(0)==preview || p.Skill(1)==preview));
+                    bool allowed=(preview<7 || slot==2) && !(slot==2 && current!=HarborProgress.EmptySkill && current>=7 && (p.Skill(0)==preview || p.Skill(1)==preview));
                     var cell=ActionButton(panel,"",(i-1)*122,-120,110,()=>{
-                        if(!p.EquipSkill(slot,preview,game.Growth.Level,game.AllAccess)) return;
+                        if(!p.EquipSkill(slot,current==preview ? HarborProgress.EmptySkill : preview,game.AllAccess)) return;
                         game.Save();
                         PlayChime();
-                        SkillBook(close,preview,9+slot,skill.name+" equipped in slot "+(slot+1)+".");
+                        SkillBook(close,preview,9+slot,current==preview ? "Slot cleared." : skill.name+" equipped in slot "+(slot+1)+".");
                     },current==preview,100);
                     cell.interactable=allowed;
                     Panel(cell.transform,0,0,102,92,Ink);
-                    Panel(cell.transform,0,11,52,52,allowed?Color.white:Grey*.55f,HarborArt.SkillIcon(current));
+                    if(current==HarborProgress.EmptySkill) Label(cell.transform,"Empty",0,11,96,32,16,Grey);
+                    else Panel(cell.transform,0,11,52,52,allowed?Color.white:Grey*.55f,HarborArt.SkillIcon(current));
                     Label(cell.transform,SkillKey(slot),0,-28,95,22,16,allowed?Mint:Grey,TextAnchor.MiddleCenter,true);
                 }
             }
-            Label(frame,note??(preview>=7?"Use slot 3. Hits and perfect guards build Fury.":"Choose a skill, then select a slot. Equipped skills swap places."),
+            else
+            {
+                Label(panel,learned+" / "+HarborSkills.All.Length+" learned",0,138,360,48,26,Gold);
+                Label(panel,"Help people on your travels. Some will teach you a skill in return.",0,68,348,80,19,Cream);
+                for(int i=0;i<3;i++)
+                {
+                    int current=p.Skill(i);
+                    var slot=Panel(panel,(i-1)*122,-27,110,92,Ink).transform;
+                    if(current==HarborProgress.EmptySkill) Label(slot,"Empty",0,11,96,32,16,Grey);
+                    else Panel(slot,0,11,50,50,Color.white,HarborArt.SkillIcon(current));
+                    Label(slot,SkillKey(i),0,-28,95,22,16,Mint,TextAnchor.MiddleCenter,true);
+                }
+                ActionButton(panel,"Browse side stories",0,-122,327,()=>Tales(4));
+            }
+            Label(frame,note??(!open?"After learning a skill, choose its icon and a slot to equip it.":preview>=7?"Use slot 3. Hits and perfect guards build Fury.":"Choose a slot to equip or swap. Select the same slot to clear it."),
                 -117,-249,680,54,17,note==null?Grey:Mint,TextAnchor.MiddleLeft);
             ActionButton(frame,"Back",354,-249,208,close,false,46);
             Select(selected<0?preview:selected);

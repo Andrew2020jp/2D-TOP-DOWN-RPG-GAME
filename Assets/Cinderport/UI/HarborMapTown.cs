@@ -208,6 +208,15 @@ namespace Cinderport
                 targetCode = 400 + mapPinLandmark;
                 return true;
             }
+            var lead=HarborTales.Current(game.Progress);
+            if(lead!=null)
+            {
+                targetPos=world.TaleDestination(lead);
+                hudLabel=lead.room<0 ? lead.label : HarborWorld.RoomNames[lead.room==HarborWorld.ArchiveRoom?1:lead.room];
+                isPin=false;
+                targetCode=1000+game.Progress.trackedTale*3+game.Progress.TaleStep(game.Progress.trackedTale-1);
+                return true;
+            }
             if (questSpot >= 0 && questSpot < 7)
             {
                 targetPos = SpotPos(world, 0, questSpot);
@@ -422,9 +431,10 @@ namespace Cinderport
             // Quest ring stays visible on both Key Spots and Landmarks tabs.
             if (mapQuestRing)
             {
-                bool showQ = questSpot >= 0 && questSpot < 7;
+                var lead=HarborTales.Current(game.Progress);
+                bool showQ = lead!=null || questSpot >= 0 && questSpot < 7;
                 mapQuestRing.gameObject.SetActive(showQ);
-                if (showQ) mapQuestRing.anchoredPosition = WorldToChart(SpotPos(world, 0, questSpot), 0, FullChartW, FullChartH);
+                if (showQ) mapQuestRing.anchoredPosition = WorldToChart(lead!=null ? world.TaleDestination(lead) : SpotPos(world, 0, questSpot), 0, FullChartW, FullChartH);
             }
 
             // Pin ring and optional cross-tab pin icon.

@@ -134,6 +134,8 @@ namespace Cinderport
             nearest=choice;
         }
 
+        internal Vector2 TaleDestination(HarborTales.Beat beat) => beat.room<0 ? beat.point : DoorPoint(beat.room);
+
         bool TaleTarget(HarborTales.Beat beat,out Vector2 at,out string label)
         {
             if(beat.room==RoomIndex) { at=beat.point; label=beat.label; }

@@ -7,11 +7,14 @@ namespace Cinderport
     {
         internal static readonly string[] Keepsakes={"Heart spring","Moon silk","Runner's clasp","Pilot glass"};
         static readonly string[] Effects={"+2 attack","+2 MP per second","+8 stamina per second","+20% combat XP"};
-        static readonly string[] StoryArcs={"The mine bell","The mail boat","Silver foxes","The eighth light"};
+        static readonly string[] StoryArcs={"Mine bell","Mail boat","Foxes","Eighth light","Hearth","Winds","Sky"};
 
-        static string BeatHint(HarborTales.Beat beat)
+        static string BeatHint(HarborTales.Beat beat,int room=-1)
         {
             if(beat==null) return "";
+            if(room==1 && beat.room==HarborWorld.ArchiveRoom) return "Loose page   /   Lost Archive";
+            if(room>=0 && room!=beat.room) return "Exit south   /   "+BeatHint(beat);
+            if(room<0 && beat.room==HarborWorld.ArchiveRoom) return "Chart Library   /   Lost Archive";
             string district=beat.room<0 ? PortPlan.District(beat.point) : HarborWorld.RoomNames[beat.room];
             return district+"   /   "+beat.label;
         }
@@ -22,15 +25,16 @@ namespace Cinderport
             var p=game.Progress;
             var f=Frame(root,0,0,1000,620);
             Label(f,"Letters in the fog",-220,252,466,54,32,Gold,TextAnchor.MiddleLeft,true);
-            Label(f,p.TalesFinished+" / 12 stories     "+p.CacheCountFound+" / 10 caches",221,250,458,42,20,Mint,TextAnchor.MiddleRight);
-            for(int i=0;i<4;i++)
+            Label(f,p.TalesFinished+" / "+HarborProgress.TaleCount+" stories     "+p.CacheCountFound+" / 10 caches",221,250,458,42,20,Mint,TextAnchor.MiddleRight);
+            for(int i=0;i<StoryArcs.Length;i++)
             {
                 int index=i;
-                ActionButton(f,StoryArcs[i],-345+230*i,181,222,()=>Tales(index),arc==i,44);
+                ActionButton(f,StoryArcs[i],-393+131*i,181,126,()=>Tales(index),arc==i,44);
             }
             for(int i=0;i<3;i++)
             {
                 int id=arc*3+i;
+                if(id>=HarborProgress.TaleCount) break;
                 int step=p.TaleStep(id);
                 bool active=p.trackedTale==id+1;
                 var tale=HarborTales.All[id];
@@ -41,11 +45,11 @@ namespace Cinderport
                     tale.hook+"\n"+BeatHint(tale.beats[step]),-122,-15,624,53,17,Cream,TextAnchor.MiddleLeft);
                 if(p.CanTrack(id))
                     ActionButton(row,active?"Stop tracking":"Track   "+step+"/3",323,0,218,()=>{
-                        if(active) p.trackedTale=0; else p.Track(id);
+                        if(active) p.trackedTale=0; else { p.Track(id); mapPinSpot=mapPinLandmark=-1; }
                         game.Save(); Play();
                         Notify(active?"Returned to the main story.":game.Area==0?BeatHint(HarborTales.Current(p)):"Take the ferry to Cinderport.");
                     },active);
-                else Label(row,step==3?"Delivered":"Sealed",323,0,218,40,18,step==3?Mint:Grey);
+                else Label(row,step==3?"Complete":"Sealed",323,0,218,40,18,step==3?Mint:Grey);
             }
             ActionButton(f,"Back",-369,-240,172,Pause);
             ActionButton(f,"Gear",-182,-240,176,()=>ShowKeepsakes(()=>Tales(arc)));
@@ -119,7 +123,7 @@ namespace Cinderport
 
         internal void ReadEvidence(HarborTales.Beat beat)
         {
-            Begin(Page.People,Play);
+            Begin(beat.answer==null ? Page.Dialog : Page.People,Play);
             var p=game.Progress;
             int id=p.trackedTale-1, step=p.TaleStep(id);
             var f=Frame(root,0,-146,872,338);
@@ -127,6 +131,8 @@ namespace Cinderport
             Label(f,beat.line,0,26,766,111,23,Cream,TextAnchor.MiddleLeft);
             void Accept()
             {
+                int skill=id-HarborProgress.LessonStart+1;
+                bool learning=step==2 && skill>0 && !p.KnowsSkill(skill);
                 if(!p.AdvanceTale(id,step)) return;
                 if(step==2)
                 {
@@ -135,17 +141,35 @@ namespace Cinderport
                     HarborGame.AwardExperience(35);
                 }
                 game.Save();
+                if(learning) { LearnedSkill(skill); return; }
                 Play();
-                Notify(step==2 ? "Story complete!   +20 gold   +3 skill dust   /   "+p.TalesFinished+" of 12" : BeatHint(HarborTales.Current(p)));
+                Notify(step==2 ? "Story complete!   +20 gold   +3 skill dust   /   "+p.TalesFinished+" of "+HarborProgress.TaleCount : BeatHint(HarborTales.Current(p)));
             }
-            if(beat.answer==null) ActionButton(f,step==2?"Complete":"Continue",243,-98,272,Accept,true);
+            if(beat.answer==null)
+            {
+                advance=Accept;
+                ActionButton(f,(step==2?"Complete":"Continue")+"   ["+HarborSettings.UseHint+"]",243,-98,272,Accept,true);
+            }
             else
             {
+                Label(f,HarborSettings.UsingPad?"A   Choose":"Enter   Choose",0,-56,400,25,15,Mint);
                 int side=id%2==0?-1:1;
                 ActionButton(f,beat.answer,side*172,-98,297,Accept);
                 ActionButton(f,beat.decoy,-side*172,-98,297,()=>{ Play(); Notify("That doesn't fit the evidence. Try again."); });
             }
             Select(beat.answer!=null && id%2!=0?1:0);
+        }
+
+        void LearnedSkill(int skill)
+        {
+            Begin(Page.People,Play);
+            var f=Frame(root,0,0,676,396);
+            Panel(f,0,101,92,92,Color.white,HarborArt.SkillIcon(skill));
+            Label(f,"Learned "+HarborSkills.All[skill].name,0,20,592,50,30,Gold);
+            Label(f,HarborSkills.All[skill].description,0,-41,554,68,19,Cream);
+            ActionButton(f,"Equip now",-139,-122,242,()=>SkillBook(Play,skill),true);
+            ActionButton(f,"Later",139,-122,242,Play);
+            Select(0);
         }
 
         internal void WaitForMoon()
@@ -160,7 +184,7 @@ namespace Cinderport
             ActionButton(f,"Wait   /   "+((minutes+59)/60)+" h",150,-97,264,()=>{
                 p.AdvanceMinutes(minutes); game.Save(); Play(); Notify("The stairs are lit. "+HarborSettings.UseHint+"   Enter Moonvault");
             },true);
-            Select(0);
+            Select(1);
         }
 
         internal void NorthPage(Action close)

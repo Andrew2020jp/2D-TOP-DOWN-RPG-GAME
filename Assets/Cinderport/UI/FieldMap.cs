@@ -97,6 +97,10 @@ namespace Cinderport
                             light.action == HarborWorld.Outpost ? "OUTPOST" : "PORTAL",
                             light.point,HarborWorld.Lantern,Color.white,
                             light.action == HarborWorld.Outpost ? "Outpost" : "Waylight"));
+            for(int i=0;i<HarborCompanions.Count;i++)
+                if(HarborCamp.HasWorldStep(game.Progress,i,out var step) && step.scene==game.SceneName)
+                    fieldPois.Add(new FieldPoi(PoiNpc,"story:"+i,step.markerName,step.promptLabel,"STORY",
+                        new Vector2(step.x,step.y),icoStar,Gold));
             if (world && world.Locals != null)
             {
                 for (int i = 0; i < world.Locals.Count; i++)

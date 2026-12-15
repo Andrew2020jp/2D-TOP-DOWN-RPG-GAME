@@ -123,7 +123,7 @@ namespace Cinderport
                     Panel(row,x,5,30,30,Color.white,HarborArt.CompanionSkillIcon(i*3+j));
                     Label(row,"Lv. "+p.CompanionRank(i,j),x+54,5,68,26,16,j==2?Gold:Mint,TextAnchor.MiddleLeft,true);
                 }
-                Label(row,met?profile.bio:profile.hint,-95,-28,420,46,16,met?Cream:Grey,TextAnchor.MiddleLeft);
+                Label(row,!met ? profile.hint : p.CompanionStory(i)>0 ? HarborCamp.StoryObjective(p,i) : profile.bio,-95,-28,420,46,16,met?Cream:Grey,TextAnchor.MiddleLeft);
                 if (met)
                 {
                     int id=i, toggleIndex=buttons.Count;

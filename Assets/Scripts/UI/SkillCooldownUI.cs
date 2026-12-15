@@ -253,6 +253,21 @@ public class SkillCooldownUI : MonoBehaviour
             int index = Weapons + i;
             SetLabel(cells[index], HarborSettings.UsingPad ? PadSkills[i] : HarborSettings.KeyName(i+5));
             int id = player.SkillAt(i);
+            bool blank = !game.CanUseSkill(id);
+            cells[index].icon.enabled = !blank;
+            if (blank)
+            {
+                if (cells[index].kind != -1) tipIndex = -1;
+                cells[index].kind = -1;
+                cells[index].icon.sprite = null;
+                DrawState(index, false, index==hover, false, 0, 0, since);
+                if(i==2)
+                {
+                    fury.gameObject.SetActive(false);
+                    cells[index].badge.transform.parent.gameObject.SetActive(false);
+                }
+                continue;
+            }
             var entry = HarborSkills.All[id];
             if (cells[index].kind != id)
             {
@@ -260,9 +275,7 @@ public class SkillCooldownUI : MonoBehaviour
                 cells[index].icon.sprite = HarborArt.SkillIcon(id);
                 tipIndex = -1;
             }
-            bool locked = !game.CanUseSkill(id);
-            if (locked) SetLabel(cells[index], "LOCK");
-            bool empty = locked || (id >= 7 ? player.Fury < 100 : entry.stamina ?
+            bool empty = (id >= 7 ? player.Fury < 100 : entry.stamina ?
                 !Stamina.Instance || Stamina.Instance.CurrentStamina < entry.cost : game.Mana < entry.cost);
             DrawState(index, id == 2 && PlayerHealth.Instance.IsShieldActive || id >= 7 && !empty, index == hover, empty,
                 player.SkillProgress(id), player.SkillRemaining(id), since);
@@ -344,8 +357,8 @@ public class SkillCooldownUI : MonoBehaviour
                 item.shortTag + (HarborSettings.HasCycleKey ? "   /   T or right-click to cycle" : "   /   Right-click to cycle"));
         }
         int id = PlayerController.Instance.SkillAt(index - Weapons);
+        if (!HarborGame.Instance.CanUseSkill(id)) return "Empty skill slot   /   Learn from side stories";
         var skill = HarborSkills.All[id];
-        if (!HarborGame.Instance.CanUseSkill(id)) return skill.name + "   /   Locked";
         return skill.name + "   /   " + skill.Cost + "   /   " + PlayerController.Instance.SkillDuration(id).ToString("0.##") + " s" +
             (HarborSettings.HasSkillKey ? "   /   K  Skills" : "");
     }

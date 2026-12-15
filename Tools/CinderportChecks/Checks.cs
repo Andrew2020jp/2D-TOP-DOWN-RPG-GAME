@@ -98,18 +98,16 @@ class Checks
 
     static void SkillLoadout()
     {
-        var p = new HarborProgress { journey = true };
         var novice = new HarborProgress { journey=true, apprentice=true };
-        for (int id=0; id<9; id++)
+        foreach(var fresh in new[]{novice, new HarborProgress()})
         {
-            Assert(!novice.KnowsSkill(id) && novice.KnowsSkill(id,1,true));
-            Assert(!novice.EquipSkill(2,id));
-            Assert(!novice.KnowsSkill(id,HarborProgress.SkillLevels[id]-1));
-            Assert(novice.KnowsSkill(id,HarborProgress.SkillLevels[id]) == (id>0 && id<7));
+            for(int slot=0;slot<3;slot++) Assert(fresh.Skill(slot)==HarborProgress.EmptySkill);
+            for(int id=0;id<9;id++)
+                Assert(!fresh.KnowsSkill(id) && fresh.KnowsSkill(id,true) && !fresh.EquipSkill(2,id));
         }
         Assert(novice.Valid && novice.WeaponReady(0,1));
         for(int id=1;id<5;id++) Assert(!novice.WeaponReady(id,1) && novice.WeaponReady(id,9)==(id!=2));
-        Assert(!novice.KnowsSkill(0,15) && !novice.WeaponReady(2,15));
+        Assert(!novice.KnowsSkill(0) && !novice.WeaponReady(2,15));
         var supplies=new SupplyPack { wood=4, herbs=3, ore=3 };
         foreach(var job in HarborErrand.Field)
         {
@@ -118,16 +116,37 @@ class Checks
         }
         Assert(novice.WeaponReady(2,1) && supplies.wood==2 && supplies.herbs==1 && supplies.ore==2);
         novice.stage=HarborProgress.Collect;
-        Assert(novice.KnowsSkill(7,7) && novice.KnowsSkill(8,11));
-        Assert(p.Skill(0)==0 && p.Skill(1)==1 && p.Skill(2)==2);
-        Assert(!p.EquipSkill(2,7) && !p.EquipSkill(2,8));
-        p.stage = HarborProgress.Shrine;
-        Assert(p.EquipSkill(2,7) && !p.EquipSkill(2,8));
+        Assert(!novice.KnowsSkill(7) && !novice.KnowsSkill(8));
+        for(int id=8;id>=1;id--)
+        {
+            int tale=HarborProgress.LessonStart+id-1;
+            Assert(novice.Track(tale));
+            for(int step=0;step<3;step++)
+            {
+                Assert(!novice.KnowsSkill(id) && novice.AdvanceTale(tale,step));
+                Assert(!novice.AdvanceTale(tale,step) && novice.Copy().ValidExpeditions);
+            }
+            Assert(!novice.Track(tale) && novice.Copy().KnowsSkill(id) && novice.skillLoadout==0);
+        }
+        var p=novice.Copy();
+        Assert(p.EquipSkill(0,0) && p.EquipSkill(1,1) && p.EquipSkill(2,7));
         Assert(!p.EquipSkill(0,7) && !p.EquipSkill(2,0) && p.Skill(2)==7);
-        p.stage = HarborProgress.Collect;
         Assert(p.EquipSkill(2,8) && p.EquipSkill(0,1) && p.Skill(1)==0);
         Assert(!p.EquipSkill(-1,0) && !p.EquipSkill(1,9));
-        var free = new HarborProgress();
+        for(int i=0;i<3;i++) Assert(p.EquipSkill(i,HarborProgress.EmptySkill));
+        Assert(p.skillLoadout==0);
+        var partial=new HarborProgress();
+        Assert(partial.Track(19) && partial.AdvanceTale(19,0));
+        Assert(partial.Track(12) && partial.AdvanceTale(12,0) && partial.Copy().TaleStep(19)==1);
+        Assert(!partial.AdvanceTale(19,1) && !partial.KnowsSkill(8) && !partial.KnowsSkill(1));
+        Assert(partial.Track(19) && partial.AdvanceTale(19,1) && partial.AdvanceTale(19,2));
+        Assert(partial.KnowsSkill(8) && !partial.KnowsSkill(1) && partial.TaleStep(12)==1);
+        var former=new HarborProgress { journey=true, apprentice=true };
+        Assert(former.ImportOldSkills(4) && former.Valid && former.Skill(1)==1 && former.KnowsSkill(5));
+        Assert(former.Skill(0)==HarborProgress.EmptySkill && !former.KnowsSkill(2));
+        Assert(!new HarborProgress{skillLoadout=0x211}.ImportOldSkills(4));
+        Assert(!new HarborProgress{lessonSteps=65536}.ValidExpeditions);
+        var free = new HarborProgress { lessonSteps=65535, favors=HarborProgress.HealingFavor };
         for (int i=0;i<9;i++)
         for (int j=0;j<3;j++)
         {
@@ -688,6 +707,13 @@ class Checks
             Assert(p.TalkToCaptain()==15 && p.TalkToCaptain()==60 && p.CanReadNorth);
             p.northernLetter=true;
             Assert(p.Valid);
+            for(int id=HarborProgress.LessonStart;id<HarborProgress.TaleCount;id++)
+            {
+                Assert(p.Track(id));
+                for(int step=0;step<3;step++)
+                    Assert(p.AdvanceTale(id,step) && p.CanReadNorth && p.Copy().Valid);
+            }
+            Assert(p.TalesFinished==20 && p.taleSteps==0xffffff);
         }
         {
             var p=new HarborProgress();

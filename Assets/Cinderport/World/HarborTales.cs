@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Cinderport
 {
-    // Four independent trails. Each chapter ends in a conversation, with evidence
+    // Four trails and eight independent lessons. Each chapter ends in a conversation, with evidence
     // retained if the player switches trails, takes the ferry or saves halfway.
     internal static class HarborTales
     {
@@ -75,7 +75,39 @@ namespace Cinderport
             new Tale("Return address","Find out who kept sending the same letter through the storm.",
                 new Beat(4,-4,-1,"Dead letters","A stack of waterlogged envelopes, all in the same hand. The first is dated tomorrow."),
                 new Beat(6,4,1,"Mailboat seal","The seal matches your compass. The needle spins until you cover the eighth light."),
-                new Beat(7,4,-1,"Frozen ink","The writing is yours. 'If you reach the port before me, leave the last lamp dark.' A second page waits under the moon dial."))
+                new Beat(7,4,-1,"Frozen ink","The writing is yours. 'If you reach the port before me, leave the last lamp dark.' A second page waits under the moon dial.")),
+            new Tale("The bell that rang twice","A second bell rings beneath the streets whenever it storms.",
+                new Beat(8,-3,-1,"Ivo","My sister used to tap twice on the pipe when her shift was over. We closed her tunnel years ago. Last night I heard it again.",12),
+                new Beat(5,4,-1,"Copper pipe","Two taps. A pause. Two taps. In the dust a small miner has drawn two ears and a tail. What do you tap back?",-1,"Twice","One long roll"),
+                new Beat(8,3,-1,"Ivo","A whole family of rabbits! She taught them to call for supper. Here, I'll show you how to carry a spark all the way down a wire.",12)),
+            new Tale("A sky too many","Swallows keep crashing into a second sky.",
+                new Beat(3,4,-1,"Rue","I found this little one under the greenhouse. See how she keeps trying to fly into the reflection?",33),
+                new Beat(9,-3,-1,"Sample panes","A clear pane mirrors the clouds. On the other, tiny dots break up the sky. Which goes above the nest?",-1,"Dotted glass","Clear glass"),
+                new Beat(3,4,-1,"Rue","Look at her go! A good shield tells a bird where the sky ends. Trace those dots in the air with me.",33)),
+            new Tale("One last loaf","The bakery oven has gone cold on the eve of a wedding.",
+                new Beat(0,3,-2,"Nell","My dad kept that starter alive for forty years. I promised him the first slice at my wedding. Now the oven won't catch.",22),
+                new Beat(8,-3,-1,"Ember tin","The baker's tin has a pinhole in its lid. Inside, a coal glows brighter with every breath. How do you wake it?",-1,"Blow gently","Seal the hole"),
+                new Beat(0,-5,-1,"Nell","That smell! Dad would have pinched the crust already. Cup your hands like this. You can carry a little fire anywhere.",22)),
+            new Tale("Tracks in summer","A trail of tiny wet footprints ends at a sleeping fox.",
+                new Beat(3,4,-1,"Rue","Our little fox keeps pacing in her sleep. Her paws are burning. Can you bring her a piece of winter?",33),
+                new Beat(6,-4,1,"Tide pools","In full sun one pool steams. Under a ledge another has a thin skin of ice. Where do you dip the jar?",-1,"Under the ledge","In the sun"),
+                new Beat(3,4,-1,"Rue","She's dreaming of running on snow now. Give the jar a turn. See the frost spread in a ring?",33)),
+            new Tale("A sail with a voice","A retired pilot wants to hear his boat sing again.",
+                new Beat(0,-5,-1,"Penn","I sold my boat to pay for the crossing. Funny thing is, I miss the whistle of that patched sail more than the sea.",18),
+                new Beat(6,4,1,"Canvas scraps","The wind hums through a narrow slit beside the patch. A broad tear only flaps. Which cut makes the note?",-1,"A fine slit","A broad tear"),
+                new Beat(0,-5,-1,"Penn","That's her! For half a breath I was nineteen again. Draw your hand along the note. Feel the wind follow?",18)),
+            new Tale("Three turns home","An old dance is missing its last step.",
+                new Beat(1,-4,-1,"Kit","Gran taught the whole quay to dance. I promised to lead this year, but her book ends halfway through a turn.",28),
+                new Beat(4,-4,-1,"Dance card","Three little spirals mark the chorus. Two are scuffed by heels. What comes after the second spin?",-1,"Spin once more","Take a bow"),
+                new Beat(0,3,-2,"Kit","You did it! Even the napkins are dancing. Keep your feet moving through all three turns and take the room with you.",28)),
+            new Tale("The weight of a wish","A child wants a wish returned to the sky.",
+                new Beat(2,4,-1,"Lumi","A star fell just as a boy wished his brother home. Now he's afraid he broke the sky. Could you find the star?",41),
+                new Beat(7,-4,1,"Silver crater","A stone sits in a hollow. Under it is a folded note in a sailor's hand. Which part can you read to the boy?",-1,"The note","The stone"),
+                new Beat(2,4,-1,"Lumi","'Save me a seat at breakfast.' His brother made it! Come to the window. I'll show you how to call a star down gently.",41)),
+            new Tale("Dawn in a bottle","A night nurse has missed a hundred sunrises.",
+                new Beat(3,4,-1,"Sia","Every morning I close the blinds so the ward can sleep. Just once I'd like to see sunrise without waking anyone.",36),
+                new Beat(9,3,-1,"Glass samples","A silver mirror floods the walls with light. A honey lens gathers it into a circle on your palm. Which keeps the ward dark?",-1,"The honey lens","The mirror"),
+                new Beat(3,4,-1,"Sia","A whole sunrise on my hand. Stay a minute, will you? Let the warmth spread to your fingertips. That's how I ease the pain.",36))
         };
         internal static Beat Current(HarborProgress p)
         {

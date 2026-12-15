@@ -31,7 +31,7 @@ namespace Cinderport
         ArmoryData earnedArmory = new ArmoryData(), trialArmory;
         public ArmoryData Armory => trialArmory ?? earnedArmory;
         public bool AllAccess => PlayerPrefs.GetInt("Cinderport.AllAccess",0)==1;
-        public bool CanUseSkill(int id) => Progress.KnowsSkill(id,Growth.Level,AllAccess);
+        public bool CanUseSkill(int id) => Progress.KnowsSkill(id,AllAccess);
         public bool CanWield(int id) => Armory.IsUnlocked(id) && (AllAccess || Progress.WeaponReady(id,Growth.Level));
         public int AvailableWeapons
         {
@@ -48,7 +48,11 @@ namespace Cinderport
         {
             earnedSkills = Progress.skillLoadout;
             trialArmory = AllAccess ? earnedArmory.Copy() : null;
-            if (trialArmory != null) trialArmory.unlocked = HarborArmory.AllMask;
+            if (trialArmory != null)
+            {
+                trialArmory.unlocked = HarborArmory.AllMask;
+                if(earnedSkills==0) Progress.skillLoadout=0x210;
+            }
         }
 
         internal void ToggleAccess()

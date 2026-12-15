@@ -25,7 +25,7 @@ namespace Cinderport
 
         public void Write(string slot)
         {
-            version = 6;
+            version = 7;
             string old = PlayerPrefs.GetString(slot);
             if (Decode(old) != null) PlayerPrefs.SetString(slot + ".previous", old);
             PlayerPrefs.SetString(slot, JsonUtility.ToJson(this));
@@ -84,7 +84,12 @@ namespace Cinderport
                     if (data.bag != null) data.bag.forgeStock = new int[HarborArmory.MaterialCount];
                     data.version = 6;
                 }
-                if (data.version == 6 && data.quest != null && data.quest.Valid &&
+                if (data.version == 6 && data.quest != null && data.growth != null && data.growth.Valid)
+                {
+                    if(!data.quest.ImportOldSkills(data.growth.Level)) return null;
+                    data.version=7;
+                }
+                if (data.version == 7 && data.quest != null && data.quest.Valid &&
                     data.growth != null && data.growth.Valid && data.bag != null && data.bag.Valid &&
                     data.armory != null && data.armory.Valid &&
                     data.mana >= 0 && data.mana <= data.growth.MaxMana &&

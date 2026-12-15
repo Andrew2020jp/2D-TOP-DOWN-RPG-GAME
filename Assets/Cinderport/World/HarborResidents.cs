@@ -251,13 +251,14 @@ namespace Cinderport
             if (area == 0)
             {
                 var beat=HarborTales.Current(p);
-                if(beat!=null && !FightingGuardian) return TaleTarget(beat,out position,out label);
+                if(Inside && beat!=null && !FightingGuardian) return TaleTarget(beat,out position,out label);
                 if (Inside) { position=RoomExit; label="Door"; return true; }
                 if(HarborGame.Instance.Interface.PinnedTownPoint(this,out Vector2 pin,out label))
                 {
                     position=PortPlan.Waypoint(TownPosition,pin);
                     return true;
                 }
+                if(beat!=null && !FightingGuardian) return TaleTarget(beat,out position,out label);
                 int goal = p.NeedsPip ? 3 : p.NeedsLens ? Ferry : p.stage==1 ? 4 : p.stage==2 ? 5 :
                     p.stage==HarborProgress.Inland && !p.AllInlandCleared ? Ferry : 0;
                 position=PortPlan.Waypoint(TownPosition,Spots[goal]); label=goal==0 ? "Mara" : goal==3 ? "Pip" : goal==Ferry ? "Ferry" : goal==4 ? "West gate" : "East gate";

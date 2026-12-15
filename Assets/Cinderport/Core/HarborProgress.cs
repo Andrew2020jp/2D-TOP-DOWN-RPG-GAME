@@ -17,39 +17,74 @@ namespace Cinderport
         public int StatCap => Chapter1StatCap;
         public int RefineCap => !journey || stage >= Legend ? Chapter1RefineCap :
             stage < Shrine ? 2 : stage < Collect ? 3 : InlandCount < 3 ? 4 : Chapter1RefineCap;
-        // A zero loadout preserves Heal / Lightning / Shield in existing saves.
         // Only new campaigns start as apprentices. Existing saves keep their collection.
         public bool apprentice;
         // Zero keeps completed tutorials and older saves quiet.
         public int basicsStep;
-        public static readonly int[] SkillLevels = { 0, 4, 5, 6, 8, 3, 10, 7, 11 };
+        static readonly int[] LegacySkillLevels = { 0, 4, 5, 6, 8, 3, 10, 7, 11 };
         public static readonly int[] WeaponLevels = { 1, 5, 0, 7, 9 };
         public const int HealingFavor = 1 << 4, ArcheryFavor = 1 << 5;
         public bool WeaponReady(int id, int level) => (uint)id < HarborArmory.WeaponCount &&
             (!apprentice || id >= WeaponLevels.Length || (id == 2 ? (favors & ArcheryFavor) != 0 : level >= WeaponLevels[id]));
-        public int skillLoadout;
-        public int Skill(int slot) => skillLoadout == 0 ? slot : (skillLoadout >> (slot * 4)) & 15;
-        public bool KnowsSkill(int id, int level=1, bool all=false) => (uint)id < 9 &&
-            (all || ((!apprentice || (id == 0 ? (favors & HealingFavor) != 0 : level >= SkillLevels[id])) &&
-            (!journey || id < 7 || stage >= (id == 7 ? Shrine : Collect))));
+        // Zero is a new, empty bar. Mixed bars use F for each unoccupied slot.
+        public const int EmptySkill = 15;
+        public int skillLoadout, legacySkills;
+        public int Skill(int slot) => skillLoadout == 0 || (uint)slot>=3 ? EmptySkill : (skillLoadout >> (slot * 4)) & 15;
+        public bool KnowsSkill(int id, bool all=false) => (uint)id < 9 &&
+            (all || (legacySkills & 1<<id)!=0 || (id==0 ? (favors & HealingFavor)!=0 : TaleStep(LessonStart+id-1)==3));
 
-        public bool EquipSkill(int slot, int id, int level=1, bool all=false)
+        // Capture only the skills the previous rules actually allowed at import.
+        // Level and story gates are never evaluated again after migration.
+        public bool ImportOldSkills(int level)
         {
-            if ((uint)slot >= 3 || !KnowsSkill(id,level,all) || id >= 7 && slot != 2) return false;
-            int old = Skill(slot);
-            int packed = 0;
-            for (int i = 0; i < 3; i++)
+            int old=skillLoadout==0 ? 0x210 : skillLoadout;
+            if((uint)old>=4096) return false;
+            int mask=0, slots=0xfff, seen=0;
+            for(int id=0;id<9;id++)
+                if((!apprentice || (id==0 ? (favors & HealingFavor)!=0 : level>=LegacySkillLevels[id])) &&
+                   (!journey || id<7 || stage>=(id==7?Shrine:Collect))) mask|=1<<id;
+            for(int i=0;i<3;i++)
             {
-                int next = i == slot ? id : Skill(i) == id ? old : Skill(i);
-                if (next >= 7 && i != 2) return false;
-                packed |= next << (4 * i);
+                int shift=i*4, id=(old>>shift)&15;
+                if(id>8 || (id>=7 && i!=2) || (seen & 1<<id)!=0) return false;
+                seen|=1<<id;
+                if((mask & 1<<id)!=0) slots=(slots & ~(15<<shift)) | id<<shift;
             }
-            skillLoadout = packed;
+            legacySkills=mask;
+            skillLoadout=slots==0xfff ? 0 : slots;
             return true;
         }
 
-        bool ValidSkills => (uint)skillLoadout < 4096 && Skill(0) < 7 && Skill(1) < 7 &&
-            Skill(2) < 9 && Skill(0) != Skill(1) && Skill(0) != Skill(2) && Skill(1) != Skill(2);
+        public bool EquipSkill(int slot, int id, bool all=false)
+        {
+            if ((uint)slot>=3 || (id!=EmptySkill && (!KnowsSkill(id,all) || id>=7 && slot!=2))) return false;
+            int old=Skill(slot), packed=0;
+            for(int i=0;i<3;i++)
+            {
+                int next=i==slot ? id : id!=EmptySkill && Skill(i)==id ? old : Skill(i);
+                if(next!=EmptySkill && next>=7 && i!=2) return false;
+                packed|=next<<(4*i);
+            }
+            skillLoadout=packed==0xfff ? 0 : packed;
+            return true;
+        }
+
+        bool ValidSkills
+        {
+            get
+            {
+                if((uint)skillLoadout>=4096 || (uint)legacySkills>=512) return false;
+                int seen=0;
+                for(int i=0;i<3;i++)
+                {
+                    int id=Skill(i);
+                    if(id==EmptySkill) continue;
+                    if(!KnowsSkill(id) || (id>=7 && i!=2) || (seen & 1<<id)!=0) return false;
+                    seen|=1<<id;
+                }
+                return true;
+            }
+        }
 
         public int stage;
         public int forgeRank;

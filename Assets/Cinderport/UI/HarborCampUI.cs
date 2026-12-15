@@ -384,7 +384,7 @@ namespace Cinderport
 
         void DrawIllustratedScene(string art, int compId, string header, string[] textLines, int index, Action finish)
         {
-            Begin(Page.People, finish);
+            Begin(Page.Dialog, Play);
             Backdrop(art);
             if (index == 0 && sound) sound.PlayOneShot(BossArt.Synth("chime"), .34f);
 
@@ -402,7 +402,8 @@ namespace Cinderport
             for (int i = 0; i < textLines.Length; i++)
                 Panel(card, -296 + i * 32, -66, 24, 3, i <= index ? Gold : Edge);
 
-            ActionButton(root, last ? "Continue" : "Next   (" + (index + 1) + "/" + textLines.Length + ")",
+            advance=next;
+            ActionButton(root, (last ? "Continue" : "Next   (" + (index + 1) + "/" + textLines.Length + ")")+"  ["+HarborSettings.UseHint+"]",
                 492, -288, 224, next, true, 50);
             Select(0);
         }
