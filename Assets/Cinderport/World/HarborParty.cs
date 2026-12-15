@@ -686,6 +686,9 @@ namespace Cinderport
             var spec = HarborCompanions.Combat[actor.id];
             if (actor.combatState != CombatState.None)
             {
+                if(actor.combatState==CombatState.Windup && actor.stateTimer==spec.windup)
+                    CompanionFlourish.Play(InlandCombat.FxRoot,actor.id,pos+Vector2.up*.48f,
+                        actor.id==HarborCompanions.Luna ? actor.combatDir*.6f : actor.combatDir);
                 actor.stateTimer -= dt;
                 if (actor.combatState == CombatState.Windup)
                 {

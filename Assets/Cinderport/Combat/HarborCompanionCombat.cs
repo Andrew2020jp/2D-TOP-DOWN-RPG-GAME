@@ -245,6 +245,15 @@ namespace Cinderport
             core.transform.localScale = Vector3.one * .18f;
             core.transform.localRotation = Quaternion.Euler(0, 0, 45);
 
+            var trail = go.AddComponent<TrailRenderer>();
+            trail.sharedMaterial = core.sharedMaterial;
+            trail.sortingOrder = 10;
+            trail.time = .16f;
+            trail.minVertexDistance = .045f;
+            trail.startWidth = .14f;
+            trail.endWidth = 0;
+            trail.startColor = new Color(.56f,.98f,1f,.92f);
+            trail.endColor = new Color(.55f,.27f,1f,0);
             var bolt = go.AddComponent<CompanionStarBolt>();
             bolt.dir = direction.normalized;
             bolt.lockTarget = target;
@@ -280,8 +289,8 @@ namespace Cinderport
             if (Time.time >= nextSpark)
             {
                 nextSpark = Time.time + .045f;
-                InlandFade.Create(InlandCombat.FxRoot, BossArt.Square, pos,
-                    Vector3.one * .11f, Vector3.zero, new Color(.55f, .95f, 1f), .8f, .16f, 11,
+                InlandFade.Create(transform.parent, CompanionFlourish.Art(1,1), pos,
+                    Vector3.one * .2f, Vector3.zero, new Color(.55f, .95f, 1f), .9f, .23f, 11,
                     rotation: Quaternion.Euler(0, 0, 45));
             }
 

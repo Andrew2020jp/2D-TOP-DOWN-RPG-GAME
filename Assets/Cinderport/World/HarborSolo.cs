@@ -17,6 +17,7 @@ namespace Cinderport
         Vector2 lastSoloPosition;
         float swingUntil, nextSwing, hurtUntil;
         bool facingLeft;
+        Vector2 bashDirection;
         HarborParty restingParty;
         AudioSource soloSound;
         int rescueWave;
@@ -70,6 +71,8 @@ namespace Cinderport
             soloBody.enabled = traveler.enabled;
             soloBody.sortingOrder = traveler.sortingOrder;
             bool striking = Time.time < swingUntil && soloStrike.Length >= 3;
+            if (striking && SoloId == HarborCompanions.Kael)
+                soloBody.transform.position += (Vector3)(bashDirection * CompanionFlourish.Dash(.3f - (swingUntil-Time.time)));
             soloBody.sprite = striking ? HarborParty.AttackPose(soloStrike, 1 - (swingUntil-Time.time)/.3f)
                 : soloWalk[soloGait.Frame % soloWalk.Length];
             soloBody.flipX = striking ? facingLeft : soloGait.FlipX;
@@ -154,6 +157,10 @@ namespace Cinderport
             Vector2 hit=target && !heal ? (Vector2)target.transform.position : at;
             if(!target && slot<0) hit+=Vector2.right*(facingLeft?-1:1)*(id==0?1:1.6f);
             Vector2 dir=(hit-at).normalized;
+            if(dir==Vector2.zero) dir=facingLeft?Vector2.left:Vector2.right;
+            bashDirection=dir;
+            Vector2 path=id==1 && slot==0 ? dir*.6f : hit-at;
+            CompanionFlourish.Play(root,id,at,path.sqrMagnitude>.001f?path:dir);
             var color=Lamps[id];
             float angle=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;
             string cue=id==0 ? "buckler" : id==1 ? "starlight" : "handbell";

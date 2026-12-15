@@ -37,6 +37,7 @@ namespace Cinderport
             public bool strikeLeft;
             public int strikeTarget=-1;
             public Vector2 strikePoint;
+            public readonly Image[] accents=new Image[CompanionFlourish.Count];
             public RectTransform shadow, target;
             public TMP_Text text, tally, prompt;
             public readonly int[] order={0,1,2,3,4};
@@ -196,6 +197,9 @@ namespace Cinderport
             {
                 r.wave=Panel(scene,0,0,0,0,lead==0?Gold:lead==1?Hex(0xc7acff):Mint,BossArt.Ring);
                 r.wave.enabled=false;
+                if(lead==2) r.wave.color=CompanionFlourish.Gold;
+                for(int i=0;i<r.accents.Length;i++)
+                    r.accents[i]=Panel(scene,0,0,0,0,Color.white,CompanionFlourish.Art(lead,i));
             }
             var header=Panel(scene,0,316,1156,58,Hex(0x0c1428,.95f)).transform;
             Label(header,r.Search?SearchTitle:RaidTitle,-302,0,497,49,24,Gold,TextAnchor.MiddleLeft,true);
@@ -300,6 +304,18 @@ namespace Cinderport
             }
             float age=r.clock-r.attackStart;
             r.wave.enabled=age<.38f;
+            Vector2 path=(r.strikePoint-r.feet)/68;
+            for(int i=0;i<r.accents.Length;i++)
+            {
+                Image part=r.accents[i];
+                part.enabled=age<CompanionFlourish.Duration;
+                if(!part.enabled) continue;
+                CompanionFlourish.Sample(r.lead,i,age,path,out var at,out var size,out float angle,out var tint);
+                part.rectTransform.anchoredPosition=r.feet+Vector2.up*37+at*68;
+                part.rectTransform.sizeDelta=size*68;
+                part.rectTransform.localRotation=Quaternion.Euler(0,0,angle);
+                part.color=tint;
+            }
             if(!r.wave.enabled) return;
             var frames=HarborParty.LoadAttackFrames(r.lead);
             if(age<.33f && frames.Length>=3)
@@ -311,6 +327,7 @@ namespace Cinderport
                 r.actor.rectTransform.sizeDelta=art.rect.size*scale;
                 Vector2 offset=(art.rect.size*.5f-art.pivot)*scale;
                 if(r.strikeLeft) offset.x=-offset.x;
+                if(r.lead==0) offset+=path.normalized*(68*CompanionFlourish.Dash(age));
                 r.actor.rectTransform.anchoredPosition=r.feet+offset;
                 r.actor.rectTransform.localScale=new Vector3(r.strikeLeft?-1:1,1,1);
             }
