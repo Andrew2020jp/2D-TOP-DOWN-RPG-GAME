@@ -56,7 +56,11 @@ namespace Cinderport
             return "Two lights on the water, two on the tower. This morning the Gull is tied up at the quay. Captain Mara says she has one more charter for me.";
         }
 
-        void Journal() => Book(page==Page.Pause?(Action)Pause:Play);
+        void Journal()
+        {
+            journalSelection=0;
+            Book(page==Page.Pause?(Action)Pause:Play);
+        }
         void Book(Action close)
         {
             Begin(Page.Journal,close);
@@ -96,7 +100,7 @@ namespace Cinderport
             if(p.journey)
                 ActionButton(frame,"Memories",392,-226,164,()=>Memories(resume));
             else ActionButton(frame,"Backpack",392,-226,164,()=>Pack(resume));
-            Select(0);
+            Select(journalSelection);
         }
 
         internal void CompanionsPage(Action close, int selected=0)

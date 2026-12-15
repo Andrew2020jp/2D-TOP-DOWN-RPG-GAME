@@ -19,9 +19,16 @@ namespace Cinderport
             return district+"   /   "+beat.label;
         }
 
-        void Tales(int arc)
+        Action leaveTales;
+        void OpenTales(int arc,Action close)
         {
-            Begin(Page.People,Pause);
+            leaveTales=close;
+            Tales(arc);
+        }
+
+        void Tales(int arc,int selected=-1)
+        {
+            Begin(Page.People,leaveTales);
             var p=game.Progress;
             var f=Frame(root,0,0,1000,620);
             Label(f,"Stories",-376,252,166,54,32,Gold,TextAnchor.MiddleLeft,true);
@@ -54,13 +61,14 @@ namespace Cinderport
                     },active);
                 else Label(row,done?"Complete":"Sealed",366,0,144,40,18,done?Mint:Grey);
             }
-            ActionButton(f,"Back",-369,-240,172,Pause);
+            ActionButton(f,"Back",-369,-240,172,leaveTales);
             ActionButton(f,"Gear",-182,-240,176,()=>ShowKeepsakes(()=>Tales(arc)));
             ActionButton(f,"Harbor news",20,-240,192,()=>News(arc));
-            ActionButton(f,"Bosses",192,-240,132,()=>VictoryGallery(()=>Tales(arc)));
+            int bosses=buttons.Count;
+            ActionButton(f,"Bosses",192,-240,132,()=>VictoryGallery(()=>Tales(arc,bosses)));
             if(p.northernLetter) ActionButton(f,"Last page",360,-240,174,()=>NorthPage(()=>Tales(arc)),true);
             else Label(f,p.CanReadNorth?"A page waits in Moonvault.":"",360,-240,174,57,17,Mint);
-            Select(arc+1);
+            Select(selected<0 ? arc+1 : selected);
         }
 
         void TaleNotes(int id,int index)

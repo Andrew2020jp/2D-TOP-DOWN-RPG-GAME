@@ -22,26 +22,19 @@ namespace Cinderport
                         buttons[i].onClick.Invoke();
                         return true;
                     }
-            bool Left() => pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame);
-            bool Right() => pad != null && (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame);
             if (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))
             {
                 int step = pad.leftShoulder.wasPressedThisFrame ? -1 : 1;
                 buttons[(armorySlot + step + LoadoutSize) % LoadoutSize].onClick.Invoke();
                 return true;
             }
-            Vector2 dir;
-            if (Input.GetKeyDown(KeyCode.LeftArrow) || Left()) dir = Vector2.left;
-            else if (Input.GetKeyDown(KeyCode.RightArrow) || Right()) dir = Vector2.right;
-            else if (Input.GetKeyDown(KeyCode.UpArrow) ||
-                (pad != null && (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame))) dir = Vector2.up;
-            else if (Input.GetKeyDown(KeyCode.DownArrow) ||
-                (pad != null && (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame))) dir = Vector2.down;
-            else return false;
+            Vector2 dir=MenuStep(pad,keys);
+            if(dir==Vector2.zero) return false;
             int next = focus;
             float best = float.MaxValue;
             for (int i = 0; i < buttons.Count; i++)
             {
+                if(!buttons[i].IsInteractable()) continue;
                 Vector2 delta = buttons[i].transform.position - buttons[focus].transform.position;
                 float forward = Vector2.Dot(delta, dir);
                 if (forward <= 1) continue;

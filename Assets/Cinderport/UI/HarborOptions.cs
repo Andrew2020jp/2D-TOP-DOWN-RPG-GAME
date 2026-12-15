@@ -26,12 +26,27 @@ namespace Cinderport
         const int CategoryCount=4;
         static readonly string[] Categories={"Sound","Display","Controls","Gameplay"};
         static readonly string[] Descriptions={
-            "Balance the music and sounds of the harbor.",
+            "Set the volume or listen to the soundtrack.",
             "Preview changes for 12 seconds before keeping them.",
-            "Select a key to rebind it. Matching keys swap places.",
+            "Choose a key to rebind. Matching keys swap places.",
             "Adjust feedback, exploration hints and equipment access."
         };
         int optionsTab;
+        bool padLayout;
+        readonly Slider[] volumes=new Slider[2];
+        readonly float[] audible={80,70};
+        static Sprite headerFade;
+
+        static Sprite HeaderFade()
+        {
+            if(headerFade) return headerFade;
+            var texture=new Texture2D(128,1,TextureFormat.RGBA32,false) { wrapMode=TextureWrapMode.Clamp };
+            for(int x=0;x<texture.width;x++)
+                texture.SetPixel(x,0,new Color(1,1,1,1-Mathf.SmoothStep(0,1,x/127f)));
+            texture.Apply(false,true);
+            headerFade=Sprite.Create(texture,new Rect(0,0,128,1),Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
+            return headerFade;
+        }
         TMP_Text optionKeys;
         readonly TMP_Text[] keyLabels=new TMP_Text[HarborSettings.Labels.Length];
 
@@ -61,19 +76,19 @@ namespace Cinderport
         void OptionsKeys()
         {
             if(!optionKeys) return;
-            if(optionsTab==2 && instructions) instructions.text=HarborSettings.UsingPad ?
-                "D-pad     Up   Drink     /     Down   Buff     /     Left & Right   Weapons      •      R3   Swap" :
-                "1 - 5   Equip      /      Scroll   Cycle      /      Middle click   Swap      /      "+
-                (HarborSettings.HasSkillKey?"K   Skills":"Pause   Skills");
-            optionKeys.text=HarborSettings.UsingPad ?
-                HarborSettings.PadTabs+"   Tabs       D-pad   Navigate       "+HarborSettings.ConfirmPad+"   Select       "+HarborSettings.CancelPad+"   Back" :
-                "Tab   Next tab       Arrows   Navigate       Enter   Select       Esc   Back";
+            bool pad=HarborSettings.UsingPad;
+            string move=pad?"D-pad / Stick":"WASD / Arrows";
+            string tabs=pad?HarborSettings.PadTabs:"Tab";
+            string ok=pad?HarborSettings.ConfirmPad:"Enter";
+            string exit=pad?HarborSettings.CancelPad:"Esc";
+            string action=optionsTab==0 && (focus==CategoryCount || focus==CategoryCount+1)
+                ? (volumes[focus-CategoryCount].value>0?"Mute":"Unmute") : "Select";
+            optionKeys.text=tabs+"   Tabs        "+move+"   Move / adjust        "+ok+"   "+action+"        "+exit+"   Back";
         }
 
-        void Settings(int tab, int selected=0, bool refresh=false)
+        void Settings(int tab,int selected=0,bool refresh=false)
         {
             Begin(Page.Settings,CloseSettings);
-            optionsTab=tab;
             binding=-1;
             revertAt=0;
             if(!refresh)
@@ -81,165 +96,214 @@ namespace Cinderport
                 resolution=HarborSettings.Resolution;
                 fullscreen=HarborSettings.Fullscreen;
             }
-            var frame=Frame(root,0,0,1184,654);
-            var rail=Panel(frame,-440,39,262,532,Ink).transform;
-            Panel(frame,-294,39,2,532,Edge);
-            Label(rail,"Settings",0,211,222,57,37,Gold,TextAnchor.MiddleLeft,true);
-            Panel(rail,0,169,218,2,Edge);
+            if(tab==2 && !refresh) padLayout=HarborSettings.UsingPad;
+            optionsTab=tab;
+            var frame=Frame(root,0,0,1116,660);
+            var header=Panel(frame,0,259,1080,106,Ink).rectTransform;
+            header.gameObject.AddComponent<RectMask2D>();
+            Panel(header,230,4,620,349,Color.white,HarborArt.Full("Harbor"));
+            Panel(header,80,0,322,106,Ink,HeaderFade());
+            Label(header,"Settings",-262,14,486,56,39,Gold,TextAnchor.MiddleLeft,true);
+            instructions=Label(header,tab==2 && padLayout?"Controller layout and shortcuts":Descriptions[tab],
+                -184,-24,640,35,18,Cream,TextAnchor.MiddleLeft);
+            Panel(frame,0,205,1080,2,Gold);
             for(int i=0;i<CategoryCount;i++)
             {
                 int id=i;
                 bool active=i==tab;
-                var b=ActionButton(rail,"",0,112-i*76,236,()=>Settings(id,CategoryCount),active,63);
+                var b=ActionButton(frame,"",(i-1.5f)*270,162,258,()=>OpenCategory(id,true),active,56);
                 b.name="Category "+Categories[i];
                 CategoryIcon(b.transform,i,active?Ink:Mint);
-                Label(b.transform,Categories[i],25,0,165,44,22,active?Ink:Cream,TextAnchor.MiddleLeft,true);
-                if(active) Panel(b.transform,-115,0,6,61,Cream);
+                Label(b.transform,Categories[i],28,0,156,44,22,active?Ink:Cream,TextAnchor.MiddleLeft,true);
             }
-            var art=Box(rail,"Harbor panorama",0,-205,234,99);
-            art.gameObject.AddComponent<RectMask2D>();
-            Panel(art,0,6,234,132,Color.white,HarborArt.Full("Harbor"));
-            Panel(rail,0,-155,234,2,Gold);
-            var body=Box(frame,"Options",143,0,830,600);
-            Label(body,Categories[tab],-120,264,580,54,32,Cream,TextAnchor.MiddleLeft,true);
-            Label(body,Descriptions[tab],-10,222,800,32,18,Grey,TextAnchor.MiddleLeft);
-            Label(body,"0"+(tab+1)+"   /   04",327,262,162,40,19,Mint,TextAnchor.MiddleRight,true);
-            Panel(body,0,192,820,2,Edge);
+
             if(tab==0)
             {
-                Volume(body,"Master volume","All game audio",119,false);
-                Volume(body,"Music volume","Background music",-4,true);
-                var song=Panel(body,0,-155,820,123,Hex(0x203557)).transform;
-                Panel(song,-408,0,4,123,Gold);
-                Panel(song,-348,0,78,80,Color.white,HarborArt.Trail(10)).preserveAspect=true;
-                Label(song,"NOW PLAYING",-106,23,380,26,15,Gold,TextAnchor.MiddleLeft,true);
-                Label(song,game.Score ? game.Score.Title : "Original soundtrack",-73,-15,446,42,24,Cream,TextAnchor.MiddleLeft,true);
-                ActionButton(song,"Music box",276,0,206,()=>MusicBox(),false,50);
+                Volume(frame,"Master volume","All game audio",65,false);
+                Volume(frame,"Music volume","Background music",-49,true);
+                var song=ActionButton(frame,"",0,-170,1068,()=>MusicBox(),false,107).transform;
+                // A small equalizer beside the current track.
+                int[] bars={18,32,52,24,44,34,14};
+                for(int i=0;i<bars.Length;i++) Panel(song,-490+i*10,0,6,bars[i],Gold);
+                Label(song,"NOW PLAYING",-118,19,566,26,16,Gold,TextAnchor.MiddleLeft,true);
+                Label(song,game.Score ? game.Score.Title : "Original soundtrack",-118,-14,566,42,24,Cream,TextAnchor.MiddleLeft,true);
+                Label(song,"Music box    >",384,0,210,44,22,Mint,TextAnchor.MiddleRight,true);
             }
-            if(tab==1)
-            {
-                var options=HarborSettings.Sizes;
-                var size=options[resolution];
-                Row(body,"Resolution","Screen width and height",128);
-                ActionButton(body,"<",113,128,46,()=>{
-                    resolution=(resolution+options.Length-1)%options.Length;
-                    Settings(1,CategoryCount,true);
-                },false,44);
-                Label(body,size.x+" x "+size.y,235,128,184,46,22,Mint,TextAnchor.MiddleCenter,true);
-                ActionButton(body,">",358,128,46,()=>{
-                    resolution=(resolution+1)%options.Length;
-                    Settings(1,CategoryCount+1,true);
-                },false,44);
-                Toggle(body,"Fullscreen","Use the whole display",23,fullscreen,()=>{fullscreen=!fullscreen; Settings(1,CategoryCount+2,true);});
-                bool pending=fullscreen!=HarborSettings.Fullscreen || resolution!=HarborSettings.Resolution;
-                var monitor=Panel(body,-293,-123,195,110,Edge).transform;
-                Panel(monitor,0,0,185,100,Color.white,HarborArt.Full("Harbor"));
-                Panel(monitor,0,-61,18,14,Edge);
-                Panel(monitor,0,-69,80,5,Edge);
-                Label(body,pending?"Pending changes":"Current display",12,-103,320,39,20,pending?Gold:Mint,TextAnchor.MiddleLeft,true);
-                Label(body,fullscreen?"Fullscreen":"Windowed",12,-140,320,34,17,Grey,TextAnchor.MiddleLeft);
-                ActionButton(body,"Apply display",267,-126,234,ApplyDisplay,pending,52);
-            }
-            if(tab==2) Bindings(body);
+            if(tab==1) DisplayRows(frame);
+            if(tab==2) Bindings(frame);
             if(tab==3)
             {
-                Toggle(body,"Camera shake","Camera movement on heavy impacts",132,HarborSettings.Shake,()=>{HarborSettings.ToggleShake();Settings(3,CategoryCount,true);});
-                Toggle(body,"Lightning flashes","Bright flashes during combat",31,HarborSettings.Flashes,()=>{HarborSettings.ToggleFlashes();Settings(3,CategoryCount+1,true);});
-                Toggle(body,"Quest hints","Show objectives and guidance while exploring",-70,HarborSettings.ShowHints,()=>{HarborSettings.ToggleHints();Settings(3,CategoryCount+2,true);});
-                Toggle(body,"Try all gear & skills","Temporary access to all gear and skills. Turn off to forge.",-171,game.AllAccess,()=>{game.ToggleAccess();Settings(3,CategoryCount+3,true);});
+                Toggle(frame,"Camera shake","Camera movement on heavy impacts",79,HarborSettings.Shake,HarborSettings.ToggleShake);
+                Toggle(frame,"Lightning flashes","Bright flashes during combat",-10,HarborSettings.Flashes,HarborSettings.ToggleFlashes);
+                Toggle(frame,"Quest hints","Show objectives and guidance while exploring",-99,HarborSettings.ShowHints,HarborSettings.ToggleHints);
+                Toggle(frame,"Try all gear & skills","Temporary access only. Turn off to forge equipment.",-188,game.AllAccess,game.ToggleAccess);
             }
-            Panel(frame,0,-243,1130,2,Edge);
-            ActionButton(frame,"Back",-440,-280,236,CloseSettings,false,44);
-            optionKeys=Label(frame,"",143,-280,832,40,17,Grey,TextAnchor.MiddleCenter,true);
+            Panel(frame,0,-245,1068,2,Edge);
+            ActionButton(frame,"Back",-443,-281,182,CloseSettings,false,46);
+            optionKeys=Label(frame,"",97,-281,864,44,18,Cream,TextAnchor.MiddleCenter,true);
             OptionsKeys();
             Select(selected);
         }
 
+        void OpenCategory(int tab,bool enter)
+        {
+            if(tab==2 && optionsTab!=2) padLayout=HarborSettings.UsingPad;
+            int target=enter?CategoryCount:tab;
+            if(optionsTab==tab) Select(target);
+            else Settings(tab,target,true);
+        }
+
+        Transform OptionRow(Transform parent,string name,string hint,float y,Action choose,float height=78)
+        {
+            var row=ActionButton(parent,"",0,y,1068,choose,false,height);
+            row.name=name;
+            Label(row.transform,name,-185,14,614,32,22,Cream,TextAnchor.MiddleLeft,true);
+            Label(row.transform,hint,-185,-15,614,26,17,Grey,TextAnchor.MiddleLeft);
+            return row.transform;
+        }
+
+        // Pointer shortcuts belong to a single focusable row.
+        void Arrow(Transform parent,string text,float x,Action click)
+        {
+            var image=Panel(parent,x,0,50,48,Ink);
+            image.raycastTarget=true;
+            var b=image.gameObject.AddComponent<Button>();
+            b.targetGraphic=image;
+            b.navigation=new Navigation{mode=Navigation.Mode.None};
+            b.onClick.AddListener(()=>click());
+            Label(image.transform,text,0,1,44,40,24,Mint,TextAnchor.MiddleCenter,true);
+        }
+
+        void Toggle(Transform parent,string name,string hint,float y,bool on,Action change)
+        {
+            int tab=optionsTab,index=buttons.Count;
+            var row=OptionRow(parent,name,hint,y,()=>{
+                change();
+                Settings(tab,index,true);
+            });
+            Panel(row,379,0,202,46,Ink);
+            Panel(row,on?429:329,0,96,40,on?Mint:Grey);
+            Label(row,"Off",329,0,88,34,19,on?Grey:Ink,TextAnchor.MiddleCenter,true);
+            Label(row,"On",429,0,88,34,19,on?Ink:Grey,TextAnchor.MiddleCenter,true);
+        }
+
+        void DisplayRows(Transform frame)
+        {
+            var size=HarborSettings.Sizes[resolution];
+            var row=OptionRow(frame,"Resolution","Screen width and height",65,()=>ResizeStep(1),96);
+            Arrow(row,"<",169,()=>ResizeStep(-1));
+            Label(row,size.x+" x "+size.y,314,0,214,46,24,Mint,TextAnchor.MiddleCenter,true);
+            Arrow(row,">",459,()=>ResizeStep(1));
+            Toggle(frame,"Fullscreen","Use the whole display",-48,fullscreen,()=>fullscreen=!fullscreen);
+            bool pending=fullscreen!=HarborSettings.Fullscreen || resolution!=HarborSettings.Resolution;
+            var apply=ActionButton(frame,"",0,-170,1068,ApplyDisplay,false,104).transform;
+            Label(apply,pending?"Pending changes":"Current display",-182,15,620,34,22,pending?Gold:Cream,TextAnchor.MiddleLeft,true);
+            Label(apply,size.x+" x "+size.y+(fullscreen?"    /    Fullscreen":"    /    Windowed"),-182,-16,620,34,18,Grey,TextAnchor.MiddleLeft);
+            Label(apply,"Apply display    >",333,0,300,44,22,pending?Gold:Mint,TextAnchor.MiddleRight,true);
+        }
+
+        void ResizeStep(int step)
+        {
+            int n=HarborSettings.Sizes.Length;
+            resolution=(resolution+step+n)%n;
+            Settings(1,CategoryCount,true);
+        }
+
+        void Volume(Transform p,string name,string hint,float y,bool music)
+        {
+            int index=buttons.Count;
+            int channel=music?1:0;
+            var row=OptionRow(p,name,hint,y,()=>{
+                var control=volumes[channel];
+                if(control.value>0)
+                {
+                    audible[channel]=control.value;
+                    control.value=0;
+                }
+                else control.value=audible[channel];
+            },96);
+            var percent=Label(row,"",460,0,90,48,22,Mint,TextAnchor.MiddleRight,true);
+            var track=Box(row,"Volume",125,0,406,54);
+            Panel(track,0,0,406,54,Color.clear).raycastTarget=true;
+            Panel(track,0,0,406,16,Ink);
+            var fill=Fill(Box(track,"Progress",0,0,406,14),Mint);
+            for(int i=1;i<20;i++) Panel(track,-203+i*20.3f,0,2,16,Blue);
+            var thumb=Panel(Box(track,"Thumb bounds",0,0,406,34),0,0,14,0,Gold);
+            thumb.raycastTarget=true;
+            var slider=track.gameObject.AddComponent<Slider>();
+            volumes[channel]=slider;
+            slider.fillRect=fill.rectTransform;
+            slider.handleRect=thumb.rectTransform;
+            slider.targetGraphic=thumb;
+            slider.navigation=new Navigation{mode=Navigation.Mode.None};
+            slider.maxValue=100;
+            slider.wholeNumbers=true;
+            slider.value=Mathf.Round((music?HarborSettings.Music:HarborSettings.Volume)*100);
+            percent.text=slider.value+"%";
+            slider.onValueChanged.AddListener(v=>{
+                Select(index);
+                HarborSettings.SetVolume(v/100f,music);
+                percent.text=v+"%";
+            });
+            Arrow(row,"-",-135,()=>slider.value-=5);
+            Arrow(row,"+",385,()=>slider.value+=5);
+        }
+
         void Bindings(Transform body)
         {
-            for(int i=0;i<=HarborSettings.Labels.Length;i++)
+            bool ps=HarborSettings.PlayStation;
+            string scheme=padLayout?(ps?"PlayStation":"Xbox"):"Keyboard & mouse";
+            ActionButton(body,"<    "+scheme+"    >",-360,100,346,()=>{
+                padLayout=!padLayout;
+                Settings(2,CategoryCount,true);
+            },false,40);
+            Label(body,padLayout?"Select to view keyboard bindings":"Select to view controller buttons",
+                170,100,650,38,18,Mint,TextAnchor.MiddleLeft,true);
+            if(padLayout)
             {
-                int id=i;
-                float x=(id%2==0?-1:1)*208, y=161-(id/2)*43;
-                Panel(body,x,y,405,39,Blue);
+                string[] actions={"Move","Aim","Attack","Guard","Interact / Confirm","Roll / Back",
+                    "Skill 1","Skills 2 / 3","Drink potion","Use buff","Cycle weapons","Quick swap","Map","Pause"};
+                string[] keys={"Left stick","Right stick",ps?"R2 / Square":"RT / X",HarborSettings.PadGuardHint,
+                    HarborSettings.ConfirmPad,HarborSettings.CancelPad,ps?"Triangle":"Y",ps?"R1 / L1":"RB / LB",
+                    "D-pad Up","D-pad Down","D-pad Left / Right","R3",ps?"Share":"View",ps?"Options":"Menu"};
+                for(int i=0;i<actions.Length;i++)
+                {
+                    var row=Panel(body,i%2==0?-270:270,56-i/2*39,526,35,Blue).transform;
+                    Label(row,actions[i],-105,0,275,32,18,Cream,TextAnchor.MiddleLeft,true);
+                    Label(row,keys[i],125,0,229,32,18,Mint,TextAnchor.MiddleRight,true);
+                }
+            }
+            else for(int i=0;i<=HarborSettings.Labels.Length;i++)
+            {
+                int id=i,index=buttons.Count;
                 bool mouse=id==HarborSettings.Labels.Length;
                 string caption=mouse?"Attack / Guard":HarborSettings.Labels[id];
                 if(id>=5 && id<=7 && !game.InMenu)
                     caption+="   /   "+(game.Progress.Skill(id-5)==HarborProgress.EmptySkill ? "Empty" : HarborSkills.All[game.Progress.Skill(id-5)].name);
-                Label(body,caption,x-67,y,235,35,17,Cream,TextAnchor.MiddleLeft,true);
-                string key=mouse?(HarborSettings.RightAttack?"RMB / LMB":"LMB / RMB"):HarborSettings.KeyName(id);
-                var b=ActionButton(body,key,x+122,y,148,()=>{
-                    if(mouse) { HarborSettings.ToggleAttack(); Settings(2,CategoryCount+id); return; }
+                var row=ActionButton(body,"",i%2==0?-270:270,56-i/2*39,526,()=>{
+                    if(mouse) { HarborSettings.ToggleAttack(); Settings(2,index,true); return; }
                     if(binding>=0) keyLabels[binding].text=HarborSettings.KeyName(binding);
+                    Select(index);
                     binding=id;
                     changedAt=Time.frameCount;
                     instructions.text="Press a key for "+HarborSettings.Labels[id]+". Esc cancels.";
                     instructions.color=Gold;
                     keyLabels[id].text="Press key...";
-                },false,34);
-                var text=b.GetComponentInChildren<TMP_Text>();
-                text.color=Mint;
+                },false,32);
+                row.name=caption;
+                Label(row.transform,caption,-70,0,346,30,17,Cream,TextAnchor.MiddleLeft,true);
+                string key=mouse?(HarborSettings.RightAttack?"RMB / LMB":"LMB / RMB"):HarborSettings.KeyName(id);
+                var text=Label(row.transform,key,174,0,136,30,17,Mint,TextAnchor.MiddleRight,true);
                 if(!mouse) keyLabels[id]=text;
             }
             int swap=buttons.Count;
-            ActionButton(body,"Pad guard   "+HarborSettings.PadGuardHint+"    /    Slot 5   "+HarborSettings.FifthHint,
-                -211,-148,398,()=>{HarborSettings.SwapPadGuard();Settings(2,swap);},false,42);
+            ActionButton(body,"Swap guard ("+HarborSettings.PadGuardHint+") and slot 5 ("+HarborSettings.FifthHint+")",
+                -270,-219,526,()=>{HarborSettings.SwapPadGuard();Settings(2,swap,true);},false,35);
             int reset=buttons.Count;
-            ActionButton(body,"Reset controls",210,-148,398,()=>Confirm("Reset controls?",
+            ActionButton(body,"Reset controls",270,-219,526,()=>Confirm("Reset controls?",
                 "Restore the default keyboard, mouse and gamepad bindings.","Reset",()=>{
-                    HarborSettings.ResetKeys();Settings(2,reset);
-                },()=>Settings(2,reset)),false,42);
-            instructions=Label(body,"",0,-205,816,34,17,Grey);
-        }
-
-        void Row(Transform p,string name,string hint,float y)
-        {
-            Panel(p,0,y,820,88,Blue);
-            Panel(p,-408,y,4,88,Mint);
-            Label(p,name,-110,y+14,536,30,21,Cream,TextAnchor.MiddleLeft,true);
-            Label(p,hint,-110,y-15,536,24,16,Grey,TextAnchor.MiddleLeft);
-        }
-
-        void Toggle(Transform p,string name,string hint,float y,bool on,Action change)
-        {
-            Row(p,name,hint,y);
-            var toggle=ActionButton(p,"",292,y,172,change,false,42).transform;
-            Panel(toggle,on?42:-42,0,80,34,on?Mint:Edge);
-            Label(toggle,"Off",-42,0,77,30,17,on?Grey:Cream,TextAnchor.MiddleCenter,true);
-            Label(toggle,"On",42,0,77,30,17,on?Ink:Grey,TextAnchor.MiddleCenter,true);
-        }
-
-        void Volume(Transform p,string name,string hint,float y,bool music)
-        {
-            float current=music?HarborSettings.Music:HarborSettings.Volume;
-            Panel(p,0,y,820,104,Blue);
-            Panel(p,-408,y,4,104,Mint);
-            Label(p,name,-266,y+14,230,36,22,Cream,TextAnchor.MiddleLeft,true);
-            Label(p,hint,-266,y-17,230,28,16,Grey,TextAnchor.MiddleLeft);
-            var percent=Label(p,"",349,y,80,48,22,Mint,TextAnchor.MiddleRight,true);
-            var track=Box(p,"Volume",75,y,310,44);
-            Panel(track,0,0,310,44,Color.clear).raycastTarget=true;
-            Panel(track,0,0,310,12,Ink);
-            var fill=Fill(Box(track,"Progress",0,0,310,10),Mint);
-            for(int i=1;i<20;i++) Panel(track,-155+i*15.5f,0,2,12,Blue);
-            var thumb=Panel(Box(track,"Thumb bounds",0,0,310,30),0,0,14,0,Gold);
-            thumb.raycastTarget=true;
-            var slider=track.gameObject.AddComponent<Slider>();
-            slider.fillRect=fill.rectTransform;
-            slider.handleRect=thumb.rectTransform;
-            slider.targetGraphic=thumb;
-            slider.navigation=new Navigation{mode=Navigation.Mode.None};
-            slider.minValue=0;
-            slider.maxValue=100;
-            slider.wholeNumbers=true;
-            slider.value=Mathf.Round(current*100);
-            percent.text=slider.value+"%";
-            slider.onValueChanged.AddListener(v=>{
-                HarborSettings.SetVolume(v/100f,music);
-                percent.text=v+"%";
-            });
-            ActionButton(p,"-", -120,y,44,()=>slider.value-=5,false,42);
-            ActionButton(p,"+",270,y,44,()=>slider.value+=5,false,42);
+                    HarborSettings.ResetKeys();Settings(2,reset,true);
+                },()=>Settings(2,reset,true)),false,35);
         }
 
         void ApplyDisplay()
@@ -263,46 +327,47 @@ namespace Cinderport
             Settings(1,1);
         }
 
-        bool SettingsNavigation(Gamepad pad)
+        bool SettingsNavigation(Gamepad pad,Vector2 dir)
         {
-            if(binding>=0 || revertAt>0) return false;
+            if(revertAt>0) return false;
             int step=0;
-            if(Input.GetKeyDown(KeyCode.Tab))
-                step=Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)?-1:1;
+            var keys=Keyboard.current;
+            if(keys!=null && keys.tabKey.wasPressedThisFrame) step=keys.shiftKey.isPressed?-1:1;
             if(pad!=null && pad.leftShoulder.wasPressedThisFrame) step=-1;
             if(pad!=null && pad.rightShoulder.wasPressedThisFrame) step=1;
             if(step!=0)
             {
-                int tab=(optionsTab+step+CategoryCount)%CategoryCount;
-                Settings(tab,tab);
+                OpenCategory((optionsTab+step+CategoryCount)%CategoryCount,focus>=CategoryCount);
                 return true;
             }
-            Vector2 dir;
-            if(Input.GetKeyDown(KeyCode.UpArrow) || (pad!=null && (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame))) dir=Vector2.up;
-            else if(Input.GetKeyDown(KeyCode.DownArrow) || (pad!=null && (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame))) dir=Vector2.down;
-            else if(Input.GetKeyDown(KeyCode.LeftArrow) || (pad!=null && (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame))) dir=Vector2.left;
-            else if(Input.GetKeyDown(KeyCode.RightArrow) || (pad!=null && (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame))) dir=Vector2.right;
-            else return false;
-
-            int last=buttons.Count-1;
-            if(focus<CategoryCount || focus==last)
+            if(dir==Vector2.zero) return false;
+            if(focus<CategoryCount)
             {
-                if(dir==Vector2.right) Select(CategoryCount);
-                if(dir==Vector2.up) Select(focus==last?CategoryCount-1:Mathf.Max(0,focus-1));
-                if(dir==Vector2.down && focus!=last) Select(focus==CategoryCount-1?last:focus+1);
+                if(dir.x!=0) OpenCategory((focus+(int)dir.x+CategoryCount)%CategoryCount,false);
+                if(dir.y<0) Select(CategoryCount);
                 return true;
             }
-            int target=dir==Vector2.left?optionsTab:dir==Vector2.down?last:focus;
-            float best=float.PositiveInfinity;
-            for(int i=CategoryCount;i<last;i++)
+            if(dir.y!=0)
             {
-                Vector2 delta=buttons[i].transform.position-buttons[focus].transform.position;
-                float along=Vector2.Dot(delta,dir);
-                if(along<1 || (dir.x!=0 && Mathf.Abs(delta.y)>1)) continue;
-                float score=along+Mathf.Abs(Vector2.Dot(delta,Vector2.Perpendicular(dir)))*2;
-                if(score<best) { best=score; target=i; }
+                int next=AdjacentButton(dir,CategoryCount,buttons.Count);
+                Select(dir.y>0 && next==focus?optionsTab:next);
+                return true;
             }
-            Select(target);
+            int row=focus-CategoryCount;
+            if(focus==buttons.Count-1) return true;
+            if(optionsTab==0 && row<2) volumes[row].value+=dir.x*5;
+            else if(optionsTab==1 && row==0) ResizeStep((int)dir.x);
+            else if((optionsTab==1 && row==1) || optionsTab==3)
+            {
+                bool on=optionsTab==1 ? fullscreen : row==0 ? HarborSettings.Shake :
+                    row==1 ? HarborSettings.Flashes : row==2 ? HarborSettings.ShowHints : game.AllAccess;
+                if(on!=(dir.x>0)) buttons[focus].onClick.Invoke();
+            }
+            else if(optionsTab==2 && row==0)
+            {
+                if(padLayout!=(dir.x>0)) buttons[focus].onClick.Invoke();
+            }
+            else Select(AdjacentButton(dir,CategoryCount,buttons.Count));
             return true;
         }
 
@@ -314,15 +379,15 @@ namespace Cinderport
                 count.text="Reverting in "+Mathf.CeilToInt(left)+" seconds";
                 if(left<=0) { Revert(); return true; }
             }
-            if(binding<0) { OptionsKeys(); return false; }
-            if(cancel) { Settings(2,CategoryCount+binding); return true; }
+            if(binding<0) { if(revertAt<=0) OptionsKeys(); return false; }
+            if(cancel) { Settings(2,CategoryCount+1+binding,true); return true; }
             var keyboard=Keyboard.current;
             if(keyboard==null) return true;
             foreach(var key in keyboard.allKeys)
             {
                 if(!key.wasPressedThisFrame || !HarborSettings.Allowed(key.keyCode)) continue;
                 HarborSettings.Assign(binding,key.keyCode);
-                Settings(2,CategoryCount+binding);
+                Settings(2,CategoryCount+1+binding,true);
                 break;
             }
             return true;

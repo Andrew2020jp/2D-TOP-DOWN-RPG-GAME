@@ -84,7 +84,8 @@ namespace Cinderport
                     if(current!=HarborProgress.EmptySkill) Panel(slot,0,11,50,50,Color.white,HarborArt.SkillIcon(current));
                     Label(slot,SkillKey(i),0,-28,95,22,16,Mint,TextAnchor.MiddleCenter,true);
                 }
-                ActionButton(panel,"Browse side stories",0,-122,327,()=>Tales(4));
+                int stories=buttons.Count;
+                ActionButton(panel,"Browse side stories",0,-122,327,()=>OpenTales(4,()=>SkillBook(close,preview,stories)));
             }
             Label(frame,note??(!open?"After learning a skill, choose its icon and a slot to equip it.":preview>=7?"Use slot 3. Hits and perfect guards build Fury.":"Choose a slot to equip or swap. Select the same slot to clear it."),
                 -117,-249,680,54,17,note==null?Grey:Mint,TextAnchor.MiddleLeft);

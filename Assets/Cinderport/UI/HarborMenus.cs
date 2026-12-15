@@ -13,6 +13,7 @@ namespace Cinderport
             else Map(close);
         }
 
+        int pauseSelection, journalSelection;
         void Pause()
         {
             Begin(Page.Pause,Play);
@@ -20,8 +21,8 @@ namespace Cinderport
             var p=game.Progress;
             var growth=game.Growth;
             bool pad=HarborSettings.UsingPad;
-            Label(frame,"Paused    "+(p.playedSeconds/3600)+"h "+(p.playedSeconds/60%60)+"m",-203,237,359,63,31,Gold,TextAnchor.MiddleLeft,true);
-            Label(frame,HarborPlaces.Name(game.SceneName),159,233,417,56,25,Cream,TextAnchor.MiddleRight,true);
+            Label(frame,"Paused    "+(p.playedSeconds/3600)+"h "+(p.playedSeconds/60%60)+"m",-249,237,264,63,26,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,HarborPlaces.Name(game.SceneName),244,237,265,56,24,Cream,TextAnchor.MiddleRight,true);
             Panel(frame,0,192,749,2,Edge);
             float x=-193,y=145;
             const int w=350, h=50;
@@ -31,7 +32,7 @@ namespace Cinderport
             ActionButton(frame,game.CanLevelHere && !game.AtLevelCap ? "Level up   /   Lv. "+growth.Level : "Character   /   Lv. "+growth.Level,
                 x,y,w,()=>LevelUp(Pause),game.LevelReady && game.CanLevelHere,h);
             ActionButton(frame,pad?"Journal":"Journal   Tab",-x-90,y,170,Journal,false,h);
-            ActionButton(frame,"Stories",-x+90,y,170,()=>Tales(Math.Max(0,p.trackedTale-1)/3),false,h);
+            ActionButton(frame,"Stories",-x+90,y,170,()=>OpenTales(Math.Max(0,p.trackedTale-1)/3,Pause),false,h);
             y-=61;
             ActionButton(frame,pad || !HarborSettings.HasBagKey ? "Backpack" : "Backpack     /     B",x,y,w,()=>Pack(Pause),false,h);
             ActionButton(frame,pad?"Armory":"Armory     /     "+HarborSettings.KeyName(10),-x,y,w,()=>Equipment(Pause),false,h);
@@ -63,13 +64,13 @@ namespace Cinderport
             if(game.World && !game.InArena)
             {
                 bool active=p.basicsStep!=0;
-                ActionButton(frame,active?"Skip tutorial":"Replay tutorial",-56,237,192,()=>{
+                ActionButton(frame,active?"Skip tutorial":"Replay tutorial",0,237,192,()=>{
                     p.basicsStep=active ? 0 : 1;
                     game.Save();
                     Play();
                 },false,42);
             }
-            Select(0);
+            Select(Mathf.Min(pauseSelection,buttons.Count-1));
         }
 
         internal void Sailing() => Sailing(Play);
@@ -186,7 +187,7 @@ namespace Cinderport
 
         void MusicBox(int chosen=-1)
         {
-            void Leave() { game.Score.FollowScene(); Settings(0,CategoryCount+4); }
+            void Leave() { game.Score.FollowScene(); Settings(0,CategoryCount+2,true); }
             Begin(Page.Music,Leave);
             var frame=Frame(root,0,0,790,598);
             Label(frame,"Music box",0,211,600,57,35,Gold,TextAnchor.MiddleCenter,true);

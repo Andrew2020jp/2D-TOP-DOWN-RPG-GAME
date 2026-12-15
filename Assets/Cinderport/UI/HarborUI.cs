@@ -29,6 +29,7 @@ namespace Cinderport
             page=Page.None;
             buttons.Clear();
             focus=0;
+            focusFrame=null;
             back=advance=null;
             changedAt=Time.frameCount;
             foreach(Transform t in root) { t.gameObject.SetActive(false); Destroy(t.gameObject); }
@@ -60,7 +61,8 @@ namespace Cinderport
             HarborSettings.UpdateDevice();
             if (game.Busy || Time.frameCount<=changedAt || page==Page.None || page==Page.Loading) return;
             var pad=Gamepad.current;
-            bool escape=Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
+            var keyboard=Keyboard.current;
+            bool escape=(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
             if(page==Page.Campsite) { WalkCamp(escape,pad);return; }
             bool journal=Input.GetKeyDown(KeyCode.Tab);
             if(fishingNeedle) UpdateFishing();
@@ -111,21 +113,34 @@ namespace Cinderport
             if(evt && evt.currentSelectedGameObject)
             {
                 int selected=buttons.FindIndex(b=>b && b.gameObject==evt.currentSelectedGameObject);
-                if(selected>=0) focus=selected;
+                if(selected>=0 && selected!=focus) Select(selected);
             }
             if(page==Page.Equipment && ArmoryNavigation(pad)) return;
-            if(page==Page.Settings && SettingsNavigation(pad)) return;
-            bool previous = Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.LeftArrow);
-            bool next = Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.RightArrow);
-            if(pad!=null)
+            if(GridMenu)
             {
-                previous |= pad.dpad.up.wasPressedThisFrame || pad.dpad.left.wasPressedThisFrame ||
-                    pad.leftStick.up.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame;
-                next |= pad.dpad.down.wasPressedThisFrame || pad.dpad.right.wasPressedThisFrame ||
-                    pad.leftStick.down.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame;
+                Vector2 dir=MenuStep(pad,keyboard);
+                if(page==Page.Settings && SettingsNavigation(pad,dir)) return;
+                if(dir!=Vector2.zero)
+                {
+                    Select(AdjacentButton(dir,0,buttons.Count));
+                    return;
+                }
             }
-            if(previous != next) Select(focus+(next ? 1 : -1));
+            else if(page!=Page.Equipment)
+            {
+                bool previous = Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.LeftArrow);
+                bool next = Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.RightArrow);
+                if(pad!=null)
+                {
+                    previous |= pad.dpad.up.wasPressedThisFrame || pad.dpad.left.wasPressedThisFrame ||
+                        pad.leftStick.up.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame;
+                    next |= pad.dpad.down.wasPressedThisFrame || pad.dpad.right.wasPressedThisFrame ||
+                        pad.leftStick.down.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame;
+                }
+                if(previous != next) Select(focus+(next ? 1 : -1));
+            }
             if((page==Page.Waylight && !HarborSettings.UsingPad && HarborSettings.Interact) ||
+                (keyboard!=null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)) ||
                 Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) ||
                 (pad!=null && pad.buttonSouth.wasPressedThisFrame)) buttons[focus].onClick.Invoke();
         }
@@ -159,6 +174,8 @@ namespace Cinderport
 
         internal void Play()
         {
+            pauseSelection=0;
+            leaveTales=null;
             Begin(Page.Play);
             var world=game.World;
             BuildVitals();

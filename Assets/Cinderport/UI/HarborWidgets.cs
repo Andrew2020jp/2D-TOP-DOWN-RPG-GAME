@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Cinderport
@@ -134,16 +135,106 @@ namespace Cinderport
             b.navigation=new Navigation{mode=Navigation.Mode.None};
             buttons.Add(b);
             b.onClick.AddListener(()=>{
-                if(!b.isActiveAndEnabled || game.Busy) return;
+                if(!b.isActiveAndEnabled || !b.IsInteractable() || game.Busy) return;
                 if(tap) sound.PlayOneShot(tap,.22f);
+                if(page==Page.Pause || page==Page.Journal)
+                    Select(buttons.IndexOf(b));
                 action();
             });
+        }
+
+        bool GridMenu => page==Page.Pause || page==Page.Settings || page==Page.Music ||
+            page==Page.Pack || page==Page.Journal || page==Page.Skills || page==Page.People ||
+            page==Page.Sailing || page==Page.Level || page==Page.Shop || page==Page.Waylight || page==Page.Confirm;
+
+        Vector2 heldMenuDirection;
+        float nextMenuStep;
+        RectTransform focusFrame;
+
+        // Use unscaled time because the pause menu stops the game clock.
+        Vector2 MenuStep(Gamepad pad, Keyboard keys)
+        {
+            Vector2 input=Vector2.zero;
+            if(keys!=null)
+            {
+                if(keys.upArrowKey.isPressed || keys.wKey.isPressed) input.y++;
+                if(keys.downArrowKey.isPressed || keys.sKey.isPressed) input.y--;
+                if(keys.leftArrowKey.isPressed || keys.aKey.isPressed) input.x--;
+                if(keys.rightArrowKey.isPressed || keys.dKey.isPressed) input.x++;
+            }
+            if(input==Vector2.zero && pad!=null)
+            {
+                input=pad.dpad.ReadValue();
+                if(input==Vector2.zero) input=pad.leftStick.ReadValue();
+            }
+            if(input.sqrMagnitude < (heldMenuDirection==Vector2.zero ? .25f : .09f))
+            {
+                heldMenuDirection=Vector2.zero;
+                return Vector2.zero;
+            }
+
+            // Keep one axis through a diagonal until the other clearly wins.
+            Vector2 dir=Mathf.Abs(input.x)>Mathf.Abs(input.y)
+                ? Vector2.right*Mathf.Sign(input.x) : Vector2.up*Mathf.Sign(input.y);
+            if(Vector2.Dot(input,heldMenuDirection)>.6f*input.magnitude) dir=heldMenuDirection;
+            bool repeat=dir==heldMenuDirection;
+            if(repeat && Time.unscaledTime<nextMenuStep) return Vector2.zero;
+            nextMenuStep=Time.unscaledTime+(repeat ? .12f : .38f);
+            heldMenuDirection=dir;
+            return dir;
+        }
+
+        // Horizontal moves stay on the current row. Vertical moves choose the
+        // nearest row first, then the closest column on that row.
+        int AdjacentButton(Vector2 dir,int first,int end)
+        {
+            int next=focus;
+            float closest=float.PositiveInfinity, offset=float.PositiveInfinity;
+            Vector2 origin=root.InverseTransformPoint(buttons[focus].transform.position);
+            for(int i=first;i<end;i++)
+            {
+                if(!buttons[i].isActiveAndEnabled || !buttons[i].IsInteractable()) continue;
+                Vector2 delta=(Vector2)root.InverseTransformPoint(buttons[i].transform.position)-origin;
+                float along=Vector2.Dot(delta,dir);
+                float across=Mathf.Abs(Vector2.Dot(delta,Vector2.Perpendicular(dir)));
+                // The skill slots sit just above the bottom row of skill icons.
+                if(along<1 || (dir.x!=0 && across>16) || (dir.y!=0 && along<=16)) continue;
+                if(along<closest-16 || (Mathf.Abs(along-closest)<=16 && across<offset))
+                {
+                    closest=along;
+                    offset=across;
+                    next=i;
+                }
+            }
+            return next;
         }
 
         void Select(int index)
         {
             if(buttons.Count==0) return;
             focus=(index+buttons.Count)%buttons.Count;
+            if(GridMenu || page==Page.Equipment)
+            {
+                // The gold category is the open tab. A separate ring marks
+                // the button that will actually respond to Confirm.
+                if(!focusFrame)
+                {
+                    focusFrame=Box(root,"Selection",0,0,0,0);
+                    for(int i=0;i<4;i++)
+                    {
+                        var side=Panel(focusFrame,0,0,0,0,Mint).rectTransform;
+                        side.anchorMin=new Vector2(i==1?1:0,i==3?1:0);
+                        side.anchorMax=new Vector2(i==0?0:1,i==2?0:1);
+                        side.sizeDelta=Vector2.one*3;
+                    }
+                }
+                focusFrame.SetParent(buttons[focus].transform,false);
+                focusFrame.anchorMin=Vector2.zero;
+                focusFrame.anchorMax=Vector2.one;
+                focusFrame.sizeDelta=Vector2.one*4;
+            }
+            if(page==Page.Pause) pauseSelection=focus;
+            if(page==Page.Journal) journalSelection=focus;
             var system=EventSystem.current;
             if(system) system.SetSelectedGameObject(buttons[focus].gameObject);
         }
