@@ -1,0 +1,444 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace Cinderport
+{
+    public sealed partial class HarborUI
+    {
+        const string RaidTitle="The Bell at Low Tide", SearchTitle="Where the Lantern Fell";
+        static readonly string[] RescuePowers={"Shield   /   Ignore spirits for 4 seconds",
+            "Moonlight   /   Freeze all spirits for 5 seconds","Chime   /   Restore one heart"};
+        static readonly Vector2 Refuge=new Vector2(0,143), Trailhead=new Vector2(0,-192);
+        static readonly Vector2[] Stranded={new Vector2(-430,29),new Vector2(0,-162),new Vector2(430,29)};
+        static readonly Vector2[] Clues={new Vector2(-437,-131),new Vector2(-302,103),
+            new Vector2(0,130),new Vector2(302,103),new Vector2(437,-131)};
+        static readonly string[] Discoveries={"A torn letter. The ink is still wet.",
+            "A purple thread caught on a thorn. Someone came this way.",
+            "The compass is pointing at a tree. A voice calls from behind it!"};
+        static readonly string[] Powers={"Shield","Moonlight","Chime"};
+
+        // The event runs on the unscaled UI clock. None of its actors or damage
+        // enter the outside scene, including when the player leaves mid-rescue.
+        sealed class RescueRun
+        {
+            public Action close;
+            public int lead, count, escort=-1, hearts=3;
+            public float clock, patrol, cooldown, effect, immunity, messageUntil;
+            public bool Search => lead>=0;
+            public bool returning;
+            public Vector2 feet, destination;
+            public TravelerGait walker;
+            public CompanionGait companion;
+            public Image actor, pulse, aura, friend;
+            public RectTransform shadow, target;
+            public TMP_Text text, tally, prompt;
+            public readonly int[] order={0,1,2,3,4};
+            public readonly Image[] people=new Image[3], spirits=new Image[3], warnings=new Image[3];
+            public readonly RectTransform[] lamps=new RectTransform[3];
+            public readonly Vector2[] enemy=new Vector2[3];
+            public readonly float[] stunned=new float[3];
+            public bool pad, ps;
+            public int lastSecond=-1;
+        }
+        RescueRun rescue;
+
+        void Rescue(Action close,bool companion)
+        {
+            Begin(Page.People,close);
+            Backdrop(companion?"Woodland":"Harbor");
+            var frame=Frame(root,0,0,882,companion?530:380);
+            float top=companion?205:128;
+            Label(frame,companion?SearchTitle:RaidTitle,0,top,805,54,32,Gold,TextAnchor.MiddleCenter,true);
+            Label(frame,companion?
+                "A lamp is burning at the edge of the woods. The traveler is gone. Who will go after them?":
+                "The tide has drawn back past the pilings. Three people are still out on the quay. Something is moving in the mud.",
+                0,top-68,756,67,21,Cream);
+            string key="[ "+HarborSettings.UseHint+" ]";
+            Label(frame,companion?
+                "Walk through three golden lights. Avoid the spirits and bring the traveler back to the tent.":
+                "Walk up to a resident, then lead them to the northern shelter. Use "+key+" near a raider to drive it back.",
+                0,top-141,756,69,20,Mint);
+            if(companion)
+            {
+                for(int i=0;i<3;i++)
+                {
+                    int id=i;
+                    var profile=HarborCompanions.All[i];
+                    float y=0-65*i;
+                    var row=Box(frame,profile.name,0,y,768,58);
+                    Panel(row,-354,0,55,57,Color.white,HarborArt.CompanionPortrait(i)).preserveAspect=true;
+                    if(game.Progress.Recruited(i))
+                    {
+                        Label(row,RescuePowers[i],-73,0,485,53,18,Cream,TextAnchor.MiddleLeft);
+                        ActionButton(row,"Play as "+profile.name,263,0,216,()=>StartRescue(close,id));
+                    }
+                    else Label(row,profile.hint,20,0,674,56,18,Grey,TextAnchor.MiddleLeft);
+                }
+            }
+            else ActionButton(frame,"Defend the quay",-145,-117,260,()=>StartRescue(close,-1),true);
+            ActionButton(frame,"Back",companion?0:145,companion?-202:-117,215,close);
+            Select(0);
+        }
+
+        static Image RescueSprite(Transform parent,Sprite art,Vector2 position,float height,Color tint)
+        {
+            return Panel(parent,position.x,position.y+height*.5f,height*art.rect.width/art.rect.height,height,tint,art);
+        }
+
+        // Dressed paving, a timber lip and dark water along the south edge.
+        static Sprite quay;
+        static Sprite RescueQuay()
+        {
+            if(quay) return quay;
+            const int w=320,h=180;
+            var tex=new Texture2D(w,h,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+            var rng=new System.Random(75);
+            for(int y=0;y<h;y++)
+            for(int x=0;x<w;x++)
+            {
+                int c;
+                if(y<22) c=rng.Next(30)==0?0x428197:y<14?0x142d4d:0x1a4761;
+                else if(y<32) c=y%4==0?0x4b384b:y%4==3?0xac7452:0x774646;
+                else
+                {
+                    int row=y/6,col=(x+row%2*6)/12;
+                    bool path=Mathf.Abs(x-160)<19 || y>=84 && y<=107;
+                    int shade=(col*23+row*47)%5*0x030303;
+                    c=(x+row%2*6)%12==0 || y%6==0?0x373c54:
+                        (path?0x736066:0x4a5063)+shade+(y%6==5?0x0a0a0a:0);
+                }
+                tex.SetPixel(x,y,Hex(c));
+            }
+            tex.Apply(false,true);
+            quay=Sprite.Create(tex,new Rect(0,0,w,h),Vector2.one*.5f,1,0,SpriteMeshType.FullRect);
+            return quay;
+        }
+
+        void StartRescue(Action close,int lead)
+        {
+            Begin(Page.Rescue,close);
+            var r=rescue=new RescueRun{lead=lead,close=close,feet=lead<0?new Vector2(0,80):Trailhead};
+            Fill(root,Ink,true);
+            var scene=Box(root,"Rescue",0,0,1280,720);
+            scene.gameObject.AddComponent<RectMask2D>();
+            Panel(scene,0,0,1280,720,r.Search?Hex(0x7a8ace):Color.white,r.Search?CampArt.Clearing():RescueQuay());
+            var shade=r.Search?Hex(0x717fb5):Hex(0xafadd7);
+            for(int i=-4;i<=4;i++)
+                RescueSprite(scene,r.Search?HarborArt.Prop(3):HarborArt.House((i+4)%4),
+                    new Vector2(i*148,191+10*(i%2)),r.Search?196:172,shade);
+            for(int side=-1;side<=1;side+=2)
+            {
+                for(int i=-2;i<=1;i++)
+                    RescueSprite(scene,r.Search?HarborArt.Prop(3):HarborArt.Prop(7),
+                        new Vector2(side*590,i*118-12),r.Search?168:116,shade);
+                if(r.Search)
+                {
+                    for(int i=0;i<6;i++)
+                        RescueSprite(scene,HarborArt.Prop(5),new Vector2(side*(120+i*86),-322+i%2*25),75,shade);
+                }
+                else
+                {
+                    RescueSprite(scene,SeasonArt.NightAwning,new Vector2(side*349,175),102,Color.white);
+                    RescueSprite(scene,HarborArt.Prop(6),new Vector2(side*150,162),109,Color.white);
+                    Panel(scene,side*150,242,198,198,Hex(0xffbf63,.7f),BossArt.SoftDisc);
+                    RescueSprite(scene,HarborArt.Prop(2),new Vector2(side*318,-363),120,shade);
+                }
+            }
+            Vector2 safe=r.Search?Trailhead:Refuge;
+            RescueSprite(scene,r.Search?CampArt.Tent:HarborArt.Building(0),safe+Vector2.up*(r.Search?-69:12),132,Color.white);
+            Panel(scene,safe.x,safe.y,211,110,Hex(0x77ffdb,.83f),BossArt.SoftDisc);
+            Panel(scene,safe.x,safe.y,134,45,Mint,BossArt.Ring);
+            var sign=Panel(scene,0,safe.y+(r.Search?-55:62),149,31,Hex(0x10152d,.93f));
+            Label(sign.transform,r.Search?"Camp":"Shelter",0,0,143,28,18,Mint,TextAnchor.MiddleCenter,true);
+
+            if(r.Search)
+            {
+                var rng=new System.Random();
+                for(int i=0;i<4;i++)
+                {
+                    int j=rng.Next(i,5);
+                    (r.order[i],r.order[j])=(r.order[j],r.order[i]);
+                    if(i>0 && (Clues[r.order[i]]-Clues[r.order[i-1]]).sqrMagnitude<160000 && j<4)
+                        (r.order[i],r.order[4])=(r.order[4],r.order[i]);
+                }
+                r.destination=Clues[r.order[0]];
+                r.target=Box(scene,"Lantern trail",0,0,1,1);
+                r.target.anchoredPosition=r.destination;
+                Panel(r.target,0,25,138,138,Hex(0xffb340,.95f),BossArt.SoftDisc);
+                RescueSprite(r.target,HarborArt.Prop(6),Vector2.zero,79,Color.white);
+                r.friend=RescueSprite(scene,TravelerSkin.CampFrame(false,11),Clues[r.order[3]],57,Color.white);
+                r.friend.gameObject.SetActive(false);
+            }
+            for(int i=0;i<3;i++)
+            {
+                if(!r.Search)
+                {
+                    r.people[i]=RescueSprite(scene,HarborArt.Resident(24+2*i),Stranded[i],78,Color.white);
+                    r.lamps[i]=Panel(scene,Stranded[i].x,Stranded[i].y+97,15,15,Gold).rectTransform;
+                    r.lamps[i].localRotation=Quaternion.Euler(0,0,45);
+                    r.enemy[i]=new Vector2((i-1)*468,i==1?-404:-325);
+                }
+                r.warnings[i]=Panel(scene,0,0,98,57,Hex(0xf65366,.58f),BossArt.Ring);
+                r.spirits[i]=RescueSprite(scene,r.Search?SeasonArt.LunarFrames[0]:SeasonArt.StalkerFrames[0],Vector2.zero,73,Color.white);
+            }
+            r.aura=Panel(scene,0,0,200,200,Hex(0xffcc6c,.44f),BossArt.SoftDisc);
+            r.shadow=Panel(scene,0,0,62,16,Hex(0x161428,.53f),BossArt.Ellipse).rectTransform;
+            r.actor=RescueSprite(scene,lead<0?TravelerSkin.CampFrame(true,0):HarborParty.LoadFrames(lead)[0],r.feet,81,Color.white);
+            r.pulse=Panel(scene,0,0,0,0,Mint,BossArt.Ring);
+            var header=Panel(scene,0,316,1156,58,Hex(0x0c1428,.95f)).transform;
+            Label(header,r.Search?SearchTitle:RaidTitle,-302,0,497,49,24,Gold,TextAnchor.MiddleLeft,true);
+            r.tally=Label(header,"",227,0,636,46,21,Cream,TextAnchor.MiddleRight,true);
+            var footer=Panel(scene,0,-314,1156,82,Hex(0x0c1428,.95f)).transform;
+            r.text=Label(footer,"",0,17,1124,39,20,Mint,TextAnchor.MiddleCenter,true);
+            r.prompt=Label(footer,"",0,-18,1124,35,17,Cream);
+            RefreshRescue(r);
+        }
+
+        void RefreshRescue(RescueRun r)
+        {
+            r.tally.text=(r.Search?HarborCompanions.All[r.lead].name+"     /     Clues  ":"Residents safe  ")+
+                r.count+" / 3        "+(r.Search?"Hearts  ":"Shelter  ")+r.hearts+" / 3";
+            if(r.messageUntil<=r.clock)
+                r.text.text=r.Search ? (r.returning?"Bring the traveler to the tent in the south.":
+                    r.count==3?"Reach the fallen traveler.":"Follow the golden lantern. Stay outside the red circles.") :
+                    r.escort>=0?"Lead your passenger to the shelter in the north.":"Reach a gold diamond. Drive the raiders back before they reach the residents.";
+            int second=Mathf.CeilToInt(r.cooldown);
+            if(second==r.lastSecond && r.pad==HarborSettings.UsingPad && r.ps==HarborSettings.PlayStation) return;
+            r.pad=HarborSettings.UsingPad;
+            r.ps=HarborSettings.PlayStation;
+            r.lastSecond=second;
+            string name=r.Search?Powers[r.lead]:"Repel";
+            r.prompt.text=HarborSettings.MoveHint+"   Move          [ "+HarborSettings.UseHint+" ]   "+name+
+                (second>0?"  ("+second+"s)":"  ready")+"          [ "+(r.pad?HarborSettings.CancelPad:"Esc")+" ]   Leave";
+        }
+
+        void RescueNotice(RescueRun r,string message)
+        {
+            r.text.text=message;
+            r.messageUntil=r.clock+2.1f;
+            if(sound) sound.PlayOneShot(BossArt.Synth("chime"),.32f);
+        }
+
+        static void MoveRescuer(RescueRun r,float dt)
+        {
+            var move=HarborSettings.CampMove();
+            var old=r.feet;
+            r.feet+=move*(dt*(r.escort>=0||r.returning?236:296));
+            r.feet.x=Mathf.Clamp(r.feet.x,-513,513);
+            r.feet.y=Mathf.Clamp(r.feet.y,-217,165);
+            float distance=Vector2.Distance(old,r.feet)/58;
+            Sprite art;
+            bool flip;
+            if(r.Search)
+            {
+                r.companion.Advance(move.x,move.y,distance,r.clock);
+                var frames=HarborParty.LoadFrames(r.lead);
+                art=frames[r.companion.Frame%frames.Length];
+                flip=r.companion.FlipX;
+            }
+            else
+            {
+                r.walker.Advance(move.x,move.y,distance,r.clock);
+                bool vertical=r.walker.Vertical;
+                int frame=vertical?(r.walker.Up?4:0)+(r.walker.Walking && r.walker.Step%2==1?1+r.walker.Step/2%2:0):
+                    r.walker.Walking?4+r.walker.Step:0;
+                art=TravelerSkin.CampFrame(vertical,frame);
+                flip=r.walker.Left;
+            }
+            r.actor.sprite=art;
+            r.actor.rectTransform.localScale=new Vector3(flip?-1:1,1,1);
+            r.actor.rectTransform.sizeDelta=new Vector2(81*art.rect.width/art.rect.height,81);
+            r.actor.rectTransform.anchoredPosition=r.feet+Vector2.up*40;
+            r.shadow.anchoredPosition=r.feet;
+            r.aura.rectTransform.anchoredPosition=r.feet+Vector2.up*24;
+            r.actor.color=r.immunity>0?Mint:Color.white;
+            if(r.escort>=0 || r.returning)
+            {
+                var follower=(r.Search?r.friend:r.people[r.escort]).rectTransform;
+                Vector2 centre=r.feet+Vector2.up*39,from=centre-follower.anchoredPosition;
+                if(from.magnitude>68) follower.anchoredPosition=centre-from.normalized*68;
+            }
+        }
+
+        void RescuePower(RescueRun r)
+        {
+            if(r.cooldown>0) return;
+            if(r.lead==HarborCompanions.Aria && r.hearts==3) { RescueNotice(r,"Your party is already well.");return; }
+            r.cooldown=r.Search?9:1.35f;
+            r.effect=r.Search ? r.lead==HarborCompanions.Luna?5:4 : .36f;
+            if(!r.Search)
+            {
+                for(int i=0;i<3;i++)
+                {
+                    if(Vector2.Distance(r.feet,r.enemy[i])>217) continue;
+                    r.enemy[i].y=-319;
+                    r.stunned[i]=1.3f;
+                }
+            }
+            else if(r.lead==HarborCompanions.Kael) r.immunity=4;
+            else if(r.lead==HarborCompanions.Aria) r.hearts++;
+            r.pulse.rectTransform.anchoredPosition=r.feet;
+            if(sound) sound.PlayOneShot(BossArt.Synth("whoosh"),.48f);
+        }
+
+        bool SearchTrail(RescueRun r)
+        {
+            if(Vector2.Distance(r.feet,r.destination)>67) return false;
+            if(r.returning) return true;
+            if(r.count<3)
+            {
+                RescueNotice(r,Discoveries[r.count]);
+                r.destination=Clues[r.order[++r.count]];
+                r.target.anchoredPosition=r.destination;
+                if(r.count==3)
+                {
+                    r.friend.gameObject.SetActive(true);
+                    r.target.GetChild(1).gameObject.SetActive(false);
+                }
+            }
+            else
+            {
+                r.returning=true;
+                r.target.gameObject.SetActive(false);
+                r.friend.sprite=TravelerSkin.CampFrame(false,0);
+                r.friend.rectTransform.sizeDelta=new Vector2(56,78);
+                r.destination=Trailhead;
+                RescueNotice(r,"Traveler: I knew you would find me. Let's get back to camp.");
+            }
+            return false;
+        }
+
+        bool EscortResident(RescueRun r)
+        {
+            if(r.escort<0)
+            {
+                for(int i=0;i<3;i++)
+                {
+                    if(!r.people[i].gameObject.activeSelf || Vector2.Distance(r.feet,Stranded[i])>74) continue;
+                    r.escort=i;
+                    r.lamps[i].gameObject.SetActive(false);
+                    RescueNotice(r,"Follow me! We're going to the northern shelter.");
+                    break;
+                }
+            }
+            else if(Vector2.Distance(Refuge,r.feet)<81)
+            {
+                r.people[r.escort].gameObject.SetActive(false);
+                r.escort=-1;
+                r.count++;
+                RescueNotice(r,r.count==1?"The bell keeper is safe. Two more to go!":"One more out on the quay!");
+            }
+            return r.count==3;
+        }
+
+        void RescueThreats(RescueRun r,float dt)
+        {
+            bool frozen=r.lead==HarborCompanions.Luna && r.effect>0;
+            if(!frozen) r.patrol+=dt;
+            for(int i=0;i<3;i++)
+            {
+                if(r.Search)
+                {
+                    float phase=i*2.1f;
+                    r.enemy[i]=new Vector2((i-1)*274+128*Mathf.Sin(r.patrol*1.21f+phase),
+                        (i==1?8:-32)+(i==1?118:163)*Mathf.Cos(r.patrol*1.45f+phase));
+                }
+                else
+                {
+                    bool waiting=r.people[i].gameObject.activeSelf && r.escort!=i;
+                    if(waiting) r.lamps[i].anchoredPosition=Stranded[i]+Vector2.up*(97+6*Mathf.Sin(r.clock*5));
+                    if(r.stunned[i]>0) r.stunned[i]-=dt;
+                    else
+                    {
+                        // Each raider pursues one resident. Once that lane is
+                        // evacuated, it turns toward the shelter instead.
+                        Vector2 goal=waiting?Stranded[i]:Refuge;
+                        r.enemy[i]=Vector2.MoveTowards(r.enemy[i],goal,dt*(36+r.count*8));
+                        if(Vector2.Distance(r.enemy[i],goal)<24)
+                        {
+                            r.hearts--;
+                            r.enemy[i]=new Vector2((i-1)*468,-320);
+                            RescueNotice(r,"A raider got through! Move close and use Repel.");
+                        }
+                    }
+                }
+                var pos=r.enemy[i];
+                if(r.Search && !frozen && r.immunity<=0 && Vector2.Distance(r.feet,pos)<56)
+                {
+                    r.hearts--;
+                    r.immunity=1.9f;
+                    RescueNotice(r,"A spirit caught your shadow. Keep moving!");
+                }
+                r.warnings[i].rectTransform.anchoredPosition=pos;
+                r.warnings[i].color=frozen?Mint:Hex(0xff746c,.82f);
+                r.spirits[i].rectTransform.anchoredPosition=pos+Vector2.up*(42+6*Mathf.Sin(r.patrol*4+i));
+                r.spirits[i].sprite=(r.Search?SeasonArt.LunarFrames:SeasonArt.StalkerFrames)[(int)(r.patrol*5+i)%2];
+                r.spirits[i].color=frozen?Mint:Color.white;
+            }
+        }
+
+        void TickRescue(bool escape,Gamepad pad)
+        {
+            var r=rescue;
+            if(r==null) return;
+            if(escape || pad!=null && pad.buttonEast.wasPressedThisFrame)
+            {
+                rescue=null;
+                r.close();
+                return;
+            }
+            float dt=Mathf.Min(.08f,Time.unscaledDeltaTime);
+            r.clock+=dt;
+            r.cooldown=Mathf.Max(0,r.cooldown-dt);
+            r.effect=Mathf.Max(0,r.effect-dt);
+            r.immunity-=dt;
+            MoveRescuer(r,dt);
+            if(HarborSettings.Interact || Input.GetKeyDown(KeyCode.Return)) RescuePower(r);
+            r.pulse.enabled=r.effect>0;
+            if(r.effect>0)
+            {
+                if(r.Search) r.pulse.rectTransform.anchoredPosition=r.feet;
+                r.pulse.rectTransform.sizeDelta=Vector2.one*(r.Search?128:434*(1-r.effect/.36f));
+            }
+            bool won=r.Search?SearchTrail(r):EscortResident(r);
+            if(!won) RescueThreats(r,dt);
+            if(won || r.hearts<=0) FinishRescue(r,won);
+            else RefreshRescue(r);
+        }
+
+        void FinishRescue(RescueRun r,bool won)
+        {
+            rescue=null;
+            int flag=r.Search?2:1;
+            string prize="";
+            if(won && (game.Progress.rescueFlags&flag)==0)
+            {
+                game.Progress.rescueFlags|=flag;
+                game.Progress.AddDust(4);
+                prize="+4 skill dust";
+                if(r.Search)
+                {
+                    int bond=game.Progress.AddCompanionBond(r.lead,12);
+                    if(bond>0) prize+="     /     +"+bond+" bond with "+HarborCompanions.All[r.lead].name;
+                }
+                game.Save();
+            }
+            Begin(Page.People,r.close);
+            Backdrop(r.Search?"Woodland":"Harbor");
+            var frame=Frame(root,0,0,734,347);
+            Label(frame,won?(r.Search?"Two shadows by the fire":"Three voices at the bell"):"The fog closes in",0,110,682,53,30,Gold);
+            string ending=r.Search?(won?HarborCompanions.All[r.lead].name+" finds an extra mug by the fire. The traveler had been keeping it warm all night.":
+                "The spirits have covered the trail. Take a moment at camp and try another path."):
+                won?"The bell keeper pulls the rope. Two voices join the note. The tide turns, and the quay is quiet again.":
+                "The shelter doors have given way. A lantern pulse can push several raiders back at once.";
+            Label(frame,ending,0,36,638,88,20,Cream);
+            Label(frame,prize,0,-35,635,39,19,Mint);
+            ActionButton(frame,won?"Play again":"Retry",-144,-109,244,()=>Rescue(r.close,r.Search));
+            ActionButton(frame,"Back",144,-109,244,r.close,won);
+            Select(won?1:0);
+        }
+    }
+}

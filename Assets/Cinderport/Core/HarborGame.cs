@@ -548,7 +548,9 @@ namespace Cinderport
                 ui.Play();
             }
             else if(Blocked) return;
-            if (HarborWorld.WorkshopGuest(id) && SceneName==HarborPlaces.ClockHouse) ui.Talk(id);
+            if (World && World.Nearby==id && HarborWorld.IsHarborEvent(id))
+                ui.EnterHarborEvent(id-HarborWorld.EventBase,ui.Play);
+            else if (HarborWorld.WorkshopGuest(id) && SceneName==HarborPlaces.ClockHouse) ui.Talk(id);
             else if (World && HarborCampWorld.IsSite(id) && World.Nearby==id) HarborCampWorld.Visit(id);
             else if (World && World.IsRebirth(id)) World.RebirthAction(id);
             else if (World && World.IsCrossingAction(id)) World.CrossingAction(id);

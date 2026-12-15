@@ -367,7 +367,15 @@ namespace Cinderport
             (index == 0 || index == 1) && (stage == index + Kiln || stage >= Complete) &&
             !(index == 1 && NeedsLens);
 
-        public bool Valid => ValidFrontier && ValidCrossroads && ValidDepths && ValidExpeditions && RebirthValid && ValidCalendar && ValidCamp && (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
+        // Optional harbor encounters. Missing fields in earlier chapter saves start at zero.
+        public int oceanFinds, rescueFlags, revelFlags, revelTokens, supperFlags;
+        public bool SupperDue => InlandCount>=3;
+        public bool SupperSolved => (supperFlags&8)!=0;
+        public bool ValidHarborEvents => (uint)oceanFinds<256 && (uint)rescueFlags<256 &&
+            (uint)revelFlags<65536 && (uint)revelTokens<=9999 && (uint)supperFlags<16 &&
+            (!SupperSolved || (supperFlags&7)==7);
+
+        public bool Valid => ValidHarborEvents && ValidFrontier && ValidCrossroads && ValidDepths && ValidExpeditions && RebirthValid && ValidCalendar && ValidCamp && (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
                              forgeRank >= 0 && forgeRank <= MaxRank &&
                              vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
                              staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&

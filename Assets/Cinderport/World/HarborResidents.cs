@@ -151,7 +151,7 @@ namespace Cinderport
             BuildRebirth();
             BuildSeasons();
             BuildCrossings();
-            if(area==0) { BuildExpeditions(); BuildDepthDoors(); BuildFrontierDoor(); }
+            if(area==0) { BuildExpeditions(); BuildDepthDoors(); BuildFrontierDoor(); BuildHarborEvents(); }
             if (area<0) AddRoadScouts();
             guide = HarborArt.Place(transform,"Destination",BossArt.Square,Vector2.zero,.17f,15);
             guide.color = new Color(1,.82f,.35f);
@@ -225,7 +225,7 @@ namespace Cinderport
             UpdateSeasons(ref best,ref nearest);
             UpdateCrossings(ref best,ref nearest);
             HarborCampWorld.CheckSite(player.position,ref best,ref nearest);
-            if(area==0) { UpdateExpeditions(ref best,ref nearest); CheckDepth(ref best,ref nearest); UpdateFrontier(ref best,ref nearest); }
+            if(area==0) { UpdateExpeditions(ref best,ref nearest); CheckDepth(ref best,ref nearest); UpdateFrontier(ref best,ref nearest); CheckHarborEvents(ref best,ref nearest); }
             bool show = GuideTarget(out Vector2 goal,out _) && HarborSettings.ShowHints;
             if (ShowSpeaker(speaker,show,goal)) show=false;
             guide.enabled = sigil.enabled = show;

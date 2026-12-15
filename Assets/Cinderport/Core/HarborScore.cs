@@ -76,17 +76,18 @@ namespace Cinderport
                 else if (track[0]==target || track[1]==target) playing=target;
                 else if (!fetching) StartCoroutine(Fetch(target));
             }
+            bool quiet=g.World && g.World.MistAtPier || g.Interface && g.Interface.OnGhostShip;
             float step=Time.unscaledDeltaTime*1.12f;
             for(int i=0;i<2;i++)
             {
                 var deck=decks[i];
-                bool on=track[i]>=0 && track[i]==playing;
+                bool on=!quiet && track[i]>=0 && track[i]==playing;
                 if (on && !deck.isPlaying) deck.Play();
                 level[i]=Mathf.MoveTowards(level[i],on?1:0,step);
                 deck.volume=HarborSettings.Music*.48f*Mathf.Sqrt(level[i]);
                 if (level[i]<=0 && !on && deck.isPlaying) deck.Stop();
             }
-            float next=Mathf.MoveTowards(field, playing==Native ? 1 : 0,step);
+            float next=Mathf.MoveTowards(field, !quiet && playing==Native ? 1 : 0,step);
             if (MusicManager.Instance && (next!=field || manager!=MusicManager.Instance))
             {
                 manager=MusicManager.Instance;

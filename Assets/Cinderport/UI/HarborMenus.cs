@@ -110,7 +110,8 @@ namespace Cinderport
                 else if(i==3 && inland) label+="    /    Spider Den";
                 ActionButton(frame,label,0,92-i*58,420,()=>game.Sail(scene),i==target);
             }
-            ActionButton(frame,"Stay in port",0,-168,280,close);
+            ActionButton(frame,"Harbor events",-127,-168,239,()=>EventLog(()=>Sailing(close)));
+            ActionButton(frame,"Stay in port",127,-168,239,close);
             Select(target);
         }
 

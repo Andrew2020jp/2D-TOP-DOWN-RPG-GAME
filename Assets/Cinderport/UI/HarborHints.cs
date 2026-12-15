@@ -163,6 +163,9 @@ namespace Cinderport
                 tip=HarborSettings.RollHint+"   Roll     /     Follow the gold diamond";
             else if (p.NeedsPip && game.Area==0)
                 tip="East to Pip. Stop at a signpost for return trips.";
+            else if (game.Area==0 && p.SupperDue && !p.SupperSolved) tip="A ship with no crew is moored at South Pier.";
+            else if (game.Area==0 && p.stage>=HarborProgress.Shrine && (p.rescueFlags&1)==0) tip="An alarm is ringing at Tidewatch.";
+            else if (game.Area==0 && (p.revelFlags&2)==0) tip="Lanterns are gathering in Bell Square.";
             else if (game.Area>=3) tip=HarborSettings.GuardHint+"   Guard     /     "+HarborSettings.AttackHint+"   Attack";
             else if (p.NeedsLens && game.SceneName==HarborPeople.Ruins) tip="Through the west arch to Chapel Yard";
             else if (game.SceneName==HarborPlaces.OldCrossing)
@@ -239,6 +242,7 @@ namespace Cinderport
         string NearbyAction(int id)
         {
             var p=game.Progress;
+            if(HarborWorld.IsHarborEvent(id)) return HarborWorld.EventNames[id-HarborWorld.EventBase];
             if(HarborCampWorld.IsSite(id)) return HarborCampWorld.SiteLabel(id);
             if(game.World.IsRebirth(id)) return game.World.RebirthLabel(id);
             if(game.World.IsCrossingAction(id)) return game.World.CrossingLabel(id);

@@ -11,6 +11,22 @@ class Checks
     }
     static void Main()
     {
+        var events=new HarborProgress();
+        Assert(events.Valid && !events.SupperDue);
+        events.inlandBosses=11;
+        Assert(events.SupperDue);
+        events.supperFlags=8;
+        Assert(!events.Valid);
+        events.supperFlags=15;
+        events.oceanFinds=15;
+        events.rescueFlags=3;
+        events.revelFlags=3;
+        events.revelTokens=9999;
+        Assert(events.Valid && events.Copy().SupperSolved && events.Copy().revelTokens==9999);
+        events.revelTokens=-1;
+        Assert(!events.Valid);
+        events.revelTokens=10000;
+        Assert(!events.Valid);
         Depths();
         Trails();
         // Five first gathers give 20 XP plus 8 for the ferry. Waiting for

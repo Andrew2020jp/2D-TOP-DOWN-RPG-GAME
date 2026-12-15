@@ -9,7 +9,7 @@ namespace Cinderport
 {
     public sealed partial class HarborUI : MonoBehaviour
     {
-        enum Page { None, Main, Play, Pause, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Pack, Waylight, Shop, Campsite }
+        enum Page { None, Main, Play, Pause, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Pack, Waylight, Shop, Campsite, Ocean, Rescue, Revels, LanternShip }
         Page page;
         internal bool IsPlaying => page == Page.Play;
         HarborGame game => HarborGame.Instance;
@@ -63,6 +63,10 @@ namespace Cinderport
             var pad=Gamepad.current;
             var keyboard=Keyboard.current;
             bool escape=(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
+            if(page==Page.Ocean) { TickOcean(escape,pad); return; }
+            if(page==Page.Rescue) { TickRescue(escape,pad); return; }
+            if(page==Page.Revels) { TickRevels(escape,pad); return; }
+            if(page==Page.LanternShip) { TickShip(escape,pad); return; }
             if(page==Page.Campsite) { WalkCamp(escape,pad);return; }
             bool journal=Input.GetKeyDown(KeyCode.Tab);
             if(fishingNeedle) UpdateFishing();
