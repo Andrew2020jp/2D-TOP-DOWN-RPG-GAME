@@ -339,6 +339,13 @@ namespace Cinderport
             return at;
         }
 
+        internal static bool TryPin(Vector2 from,Vector2 at,out Vector2 result)
+        {
+            int cell=OpenCell(at);
+            result=cell<0 ? at : Point(cell);
+            return cell>=0 && (result-at).sqrMagnitude<=9f && Connected(from,result);
+        }
+
         internal static bool Connected(Vector2 from,Vector2 goal)
         {
             int a=OpenCell(from),b=OpenCell(goal);

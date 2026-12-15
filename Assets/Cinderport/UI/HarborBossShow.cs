@@ -89,8 +89,9 @@ namespace Cinderport
                 showOwner=game.Progress;
                 seenEntrances=0;
             }
-            bool retry=(seenEntrances & (1<<id))!=0 || HarborAftermath.Unlocked(showOwner,id);
+            bool retry=((seenEntrances | game.Progress.seenBossShows) & (1<<id))!=0 || HarborAftermath.Unlocked(showOwner,id);
             seenEntrances|=1<<id;
+            game.Progress.seenBossShows |= 1<<id;
             showId=id;
             lastPhase=1;
             Begin(Page.Entrance,null,0);

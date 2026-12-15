@@ -130,7 +130,10 @@ namespace Cinderport
                 bool open = game.CanWield(id);
                 float x = -174 + 132 * (i % 3), y = 129 - 95 * (i / 3);
                 var card = ArmoryTile(panel, "Preview " + HarborArmory.Catalog[id].key, x, y, 123, 87,
-                    id == preview, () => Equipment(close, smith, target, id));
+                    id == preview, () => {
+                        if(open && !game.AllAccess && (data.fresh & 1<<id)!=0) { data.fresh &= ~(1<<id); game.Save(); }
+                        Equipment(close, smith, target, id);
+                    });
                 var icon = inventory.CatalogIcon(id);
                 if (icon) Panel(card, 0, 13, 48, 48, open ? Color.white : Hex(0x8999b2), icon).preserveAspect = true;
                 if (open && slot >= 0) Label(card, (slot + 1).ToString(), -45, 27, 22, 20, 15, Mint, TextAnchor.MiddleCenter, true);
@@ -141,6 +144,7 @@ namespace Cinderport
                     Panel(card, 43, 32, 6, 4, Ink);
                     Panel(card, 43, 26, 3, 5, Ink);
                 }
+                else if (!game.AllAccess && (data.fresh & 1<<id)!=0) Label(card,"NEW",39,28,42,20,13,Gold,TextAnchor.MiddleCenter,true);
                 else if (data.RefineLevel(id) > 0) Label(card, "+" + data.RefineLevel(id), 42, 26, 30, 20, 15, Gold);
                 Label(card, HarborArmory.Catalog[i].title, 0, -25, 115, 30, 15, open ? Cream : Grey, TextAnchor.MiddleCenter, true);
             }
@@ -209,7 +213,8 @@ namespace Cinderport
                 {
                     void Again(string note) => Equipment(close, true, target, preview, note);
                     if (!enough) { Again("Short on supplies. Recipe   /   " + cost); return; }
-                    Confirm(verb + "   /   " + entry.title, cost + (owned ? "\n" + HarborArmory.Milestone(preview, rank+1) : ""),
+                    string comparison=owned && info ? $"DMG   {info.Damage} > {info.DamageAt(rank+1)}     STA   {info.Energy} > {HarborArmory.Energy(preview,rank+1)}\n" : "";
+                    Confirm(verb + "   /   " + entry.title, comparison + cost + (owned ? "\n" + HarborArmory.Milestone(preview, rank+1) : ""),
                         verb, () => {
                             bool done = game.CraftEquipment(preview, owned ? rank : -1);
                             if (done) PlayChime();

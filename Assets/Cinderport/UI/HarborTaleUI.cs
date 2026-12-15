@@ -55,7 +55,7 @@ namespace Cinderport
                 if(step>0) ActionButton(row,"Notes",240,0,88,()=>TaleNotes(id,step-1),false,44);
                 if(p.CanTrack(id))
                     ActionButton(row,active?"Stop "+step+"/"+tale.beats.Length:"Track "+step+"/"+tale.beats.Length,366,0,144,()=>{
-                        if(active) p.trackedTale=0; else { p.trackedChronicle=0; p.Track(id); mapPinSpot=mapPinLandmark=-1; }
+                        if(active) p.trackedTale=0; else { p.trackedChronicle=0; p.Track(id); ClearMapPin(); }
                         game.Save(); Play();
                         Notify(active?"Returned to the main story.":game.Area==0?BeatHint(HarborTales.Current(p)):"Take the ferry to Cinderport.");
                     },active);
@@ -173,8 +173,9 @@ namespace Cinderport
                     EconomyManager.Instance.AddGold(20);
                     HarborGame.AwardExperience(35);
                 }
-                game.Save();
                 int mail=last ? PendingLetters() & ~before : 0;
+                p.unreadLetters |= mail;
+                game.Save();
                 string letter=mail!=0 ? "New letter    /    Companions" : null;
                 if(learning) { LearnedSkill(skill,letter); return; }
                 Play();

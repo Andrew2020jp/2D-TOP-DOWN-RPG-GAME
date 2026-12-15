@@ -15,6 +15,10 @@ namespace Cinderport
         {
             resume.gameObject.SetActive(hasSave);
             choices.anchoredPosition = hasSave ? Vector2.zero : new Vector2(0, 32);
+            status.enableAutoSizing=true;
+            status.fontSizeMin=12;
+            status.fontSizeMax=18;
+            status.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,hasSave?48:32);
             status.text = caption;
         }
     }

@@ -144,6 +144,8 @@ namespace Cinderport
             int floor = HarborProgress.HarborPhaseFloor(maxHealth, phase);
             damage = Mathf.Min(health - floor, Mathf.Min(damage, HarborProgress.BossHitLimit(maxHealth)));
             health -= damage;
+            if(health<=0) LastStand.Cancel(this);
+            else LastStand.TryBegin(this,health,maxHealth,index,themeHot);
             CombatJuice.HitEnemy(transform.position, damage, kind);
             flashTimer = 0.12f;
             punch += new Vector2(0.1f, -0.08f);
@@ -284,6 +286,7 @@ namespace Cinderport
 
         private void OnDisable()
         {
+            LastStand.Cancel(this);
             if (!begun) { return; }
             StopAllCoroutines();
             attackRunning = false;

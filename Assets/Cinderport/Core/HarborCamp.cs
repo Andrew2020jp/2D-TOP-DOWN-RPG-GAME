@@ -373,8 +373,8 @@ namespace Cinderport
                     null, 0f, 0f, null, null,
                     "Talk to Kael at camp to begin his personal story.", "RecruitKael", 6, 10,
                     new[] {
-                        "Kael turns a frayed leather oar-strap over in his palms beside the fire. \"Before the storm broke, Captain Halvor ran the Eastwatch crossing. Taught me how to row—and how to hold a round shield.\"",
-                        "\"The night the lighthouse failed, Halvor pushed off with two travelers and never made port. Only this strap washed back up by the Eastwatch planks.\"",
+                        "Kael turns a frayed leather oar-strap over in his palms beside the fire. \"The captain in Keelgrave taught me to count. His brother Halvor took the next watch at Eastwatch. Taught me how to row—and how to hold a round shield.\"",
+                        "\"Years later, the night the lighthouse failed, Halvor pushed off with two travelers and never made port. Only this strap washed back up by the Eastwatch planks.\"",
                         "\"If we stop by Eastwatch Ferry, I want to check his old mooring post. Halvor always carved his bearings into the timber before a rough run.\""
                     }),
                 new StoryStep(

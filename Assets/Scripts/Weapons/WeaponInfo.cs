@@ -14,15 +14,12 @@ public class WeaponInfo : ScriptableObject
     public int Rank => HarborGame.Instance ? HarborGame.Instance.Armory.RefineLevel(Id) : 0;
     public int Energy => HarborArmory.Energy(Id, Rank);
     public int Mana => HarborArmory.Mana(Id);
-    public int Damage
+    public int Damage => DamageAt(Rank);
+    internal int DamageAt(int rank)
     {
-        get
-        {
-            int rank = Rank;
-            int value = weaponDamage + rank + (rank >= 5 && Id == HarborArmory.GoldGun ? 2 : 0);
-            return PlayerStatManager.Instance ? Mathf.RoundToInt(PlayerStatManager.Instance.GetAdjustedDamage(value))
-                : value + HarborGame.HarborBonus;
-        }
+        int value = weaponDamage + rank + (rank >= 5 && Id == HarborArmory.GoldGun ? 2 : 0);
+        return PlayerStatManager.Instance ? Mathf.RoundToInt(PlayerStatManager.Instance.GetAdjustedDamage(value))
+            : value + HarborGame.HarborBonus;
     }
     public float Reach => weaponRange * (Rank >= 5 && (Id == HarborArmory.Spear || Id == HarborArmory.KilnHammer) ? 1.25f : 1f);
     public float Cooldown => Mathf.Max(.1f, (Rank >= 5 && Id >= 0 && Id < HarborArmory.GoldGun ? .85f : 1f) * (PlayerStatManager.Instance

@@ -54,7 +54,17 @@ namespace Cinderport
             var color = critical ? new Color(1f, .82f, .19f) :
                 kind == HitKind.Frost ? new Color(.58f, .93f, 1f) : new Color(1f, .97f, .88f);
             Current.Show(pos, critical ? damage + "!" : damage.ToString(), color, critical ? 31 : 22);
-            // Existing enemies supply their own impact effects on regular hits.
+            if(PlayerController.Instance && !HarborWorld.Solo && kind==HitKind.Normal)
+            {
+                Vector2 away=(pos-(Vector2)PlayerController.Instance.transform.position).normalized;
+                float heading=Mathf.Atan2(away.y,away.x)*Mathf.Rad2Deg;
+                for(int side=-1;side<=1;side+=2)
+                {
+                    var axis=Quaternion.Euler(0,0,heading+side*21);
+                    InlandFade.Create(InlandCombat.FxRoot,BossArt.Square,pos+(Vector2)(axis*Vector3.right)*.32f,
+                        new Vector3(.08f,.05f,1),new Vector3(.42f,.025f,1),color,.9f,.13f,10,rotation:axis);
+                }
+            }
             if (kind != HitKind.Normal)
             {
                 Color spark = kind switch {

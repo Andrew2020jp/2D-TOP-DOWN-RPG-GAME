@@ -45,8 +45,53 @@ namespace Cinderport
             party.settleAt = float.NegativeInfinity;
         }
 
+        Actor patient;
+        float aidTime, victoryAt = float.NegativeInfinity;
+        bool warned;
+        internal void Celebrate() => victoryAt=Time.time;
+        internal void CancelAid() { aidTime=0; patient=null; }
+
+        internal string AidPrompt()
+        {
+            Actor next=null;
+            float best=1.65f*1.65f;
+            var p=HarborGame.Instance.Progress;
+            foreach(var a in actors)
+            {
+                if(p.CompanionHp(a.id)>0 || !a.rb) continue;
+                float d=(HeroFeet-a.rb.position).sqrMagnitude;
+                if(d<best && InlandCombat.LineOfSight(HeroFeet,a.rb.position,a.root))
+                {
+                    best=d;
+                    next=a;
+                    if(a==patient) break;
+                }
+            }
+            if(patient!=next) CancelAid();
+            patient=next;
+            if(next==null) return null;
+            var defense=HeroDefense.Instance;
+            if(!HarborSettings.UseHeld || (defense && defense.HoldsAttacks) ||
+                (ActiveWeapon.Instance && ActiveWeapon.Instance.Striking) ||
+                (playerController && playerController.MoveIntent.sqrMagnitude>.01f)) aidTime=0;
+            else aidTime+=Time.deltaTime;
+            int id=next.id;
+            if(aidTime>=1.6f)
+            {
+                CombatJuice.Heal(next.rb.position+Vector2.up,p.HealCompanion(id,p.CompanionMaxHp(id)/3));
+                InlandCombat.Play("chime",.34f);
+                CancelAid();
+                return null;
+            }
+            return "Hold [ "+HarborSettings.UseHint+" ]   Help "+HarborCompanions.All[id].name+
+                " up   "+Mathf.FloorToInt(aidTime*100/1.6f)+"%";
+        }
+
         void ResetMood()
         {
+            CancelAid();
+            warned=false;
+            victoryAt=float.NegativeInfinity;
             danger = engaged = false;
             threat = null;
             System.Array.Clear(castingUntil,0,castingUntil.Length);
@@ -59,6 +104,12 @@ namespace Cinderport
             if (Time.time < quietCheck) return;
             quietCheck = Time.time + .25f;
             danger = canFight && (game.FightingBoss || HarborEncounterSafety.EnemiesNearby(feet, 7.8f));
+            if(!Critical(PlayerHealth.Instance)) warned=false;
+            else if(!warned && danger && game.Progress.FightingFit(1) && HarborSettings.ShowHints)
+            {
+                warned=true;
+                game.Interface.Notify("Luna   /   Get clear! You're hurt.");
+            }
             if (!engaged || danger || Time.time-lastClash < 1.4f) return;
             engaged = false;
             if (!canFight || regrouping || Time.time-lastClash > 12f) return;
@@ -131,6 +182,35 @@ namespace Cinderport
         void RestPose(Actor actor, bool busy)
         {
             float now = Time.time;
+            var game=HarborGame.Instance;
+            var life=PlayerHealth.Instance;
+            if(!busy && game.Progress.FightingFit(actor.id))
+            {
+                float t=now-victoryAt-.14f*actor.id;
+                if(life && life.isDead && !actor.gait.Walking)
+                {
+                    actor.body.flipX=HeroFeet.x<actor.rb.position.x;
+                    actor.body.sprite=actor.id==2 ? CompanionMotion.Frame(2,1) : CompanionMotion.Rest(actor.id,3);
+                    return;
+                }
+                if(!actor.gait.Walking && t>=0 && t<1.85f)
+                {
+                    actor.body.sprite=CompanionMotion.Rest(actor.id,actor.id==0 ? 2 : actor.id==1 ? 3 : 1);
+                    if(actor.id==2) actor.body.flipX=t>.9f;
+                    return;
+                }
+                if(!actor.gait.Walking && actor.id==2 && Critical(life))
+                {
+                    actor.body.sprite=CompanionMotion.Rest(2,2);
+                    return;
+                }
+                if(!actor.gait.Walking && !danger && !engaged && game.World && game.Progress.Raining &&
+                    !game.World.Inside && !game.World.IsSheltered && Mathf.Repeat(now+actor.id,7)<2.6f)
+                {
+                    actor.body.sprite=CompanionMotion.Rest(actor.id,actor.id==0 ? 2 : actor.id==1 ? 1 : 0);
+                    return;
+                }
+            }
             if (busy || danger || engaged || actor.gait.Walking || actor.covering ||
                 !HarborGame.Instance.Progress.FightingFit(actor.id))
             {

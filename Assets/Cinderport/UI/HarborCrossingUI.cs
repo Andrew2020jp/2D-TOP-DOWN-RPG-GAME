@@ -28,7 +28,7 @@ namespace Cinderport
                 }
                 ActionButton(row,active?"Stop":"Track",269,0,217,()=>{
                     p.trackedChronicle=active?0:id+1;
-                    if(!active){p.trackedTale=0;mapPinSpot=mapPinLandmark=-1;}
+                    if(!active){p.trackedFriend=0;p.trackedTale=0;ClearMapPin();}
                     game.Save();Play();
                     Notify(active?"Tracking stopped":game.Area==0?location:"Take the ferry to Cinderport.");
                 },active);

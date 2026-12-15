@@ -82,6 +82,9 @@ namespace Cinderport
         public static string RollHint => UsingPad ? CancelPad : KeyName(4);
         public static string UseHint => UsingPad ? ConfirmPad : KeyName(8);
         public static string MapHint => UsingPad ? (PlayStation?"Share":"View") : KeyName(12);
+        internal static bool UseHeld =>
+            (Keyboard.current != null && Keyboard.current[Keys[8]].isPressed) ||
+            (Gamepad.current != null && Gamepad.current.buttonSouth.isPressed);
         public static bool Interact =>
             (Keyboard.current != null && Keyboard.current[Keys[8]].wasPressedThisFrame) ||
             (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame);

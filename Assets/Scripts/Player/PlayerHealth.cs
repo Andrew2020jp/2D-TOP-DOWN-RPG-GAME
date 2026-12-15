@@ -146,6 +146,8 @@ public class PlayerHealth : Singleton<PlayerHealth>
             return;
         }
         if (defense) defense.InterruptDrink();
+        var party=Cinderport.HarborGame.Instance ? Cinderport.HarborGame.Instance.Party : null;
+        if(party) party.CancelAid();
         ScreenShakeManager.Instance.ShakeScreen();
         knockback.GetKnockedBack(hitTransform, thrust);
         StartCoroutine(flash.FlashRoutine());

@@ -81,6 +81,8 @@ namespace Cinderport
             fill.transform.localPosition=new Vector3((amount-1)*.465f,0,0);
         }
 
+        void OnDisable() => LastStand.Cancel(this);
+
         public void TakeDamage(int amount) => ReceiveHit(amount, HitKind.Normal);
 
         float resistSlamUntil;
@@ -91,6 +93,11 @@ namespace Cinderport
             if (ChapterBoss) amount=Mathf.Min(amount,HarborProgress.BossHitLimit(maximum));
             amount = Mathf.Min(health, amount);
             health -= amount;
+            if(ChapterBoss)
+            {
+                if(health<=0) LastStand.Cancel(this);
+                else LastStand.TryBegin(this,health,maximum,coast>=0 ? coast+1 : trial>=0 ? trial : guardian+1,hue);
+            }
             CombatJuice.HitEnemy(transform.position, amount, kind);
             SetLife();
             blink=.092f;

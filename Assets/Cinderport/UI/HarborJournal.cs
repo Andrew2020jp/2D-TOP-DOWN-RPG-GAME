@@ -103,6 +103,13 @@ namespace Cinderport
             Select(journalSelection);
         }
 
+        void LetterBadge(Transform parent,float x)
+        {
+            var envelope=Panel(parent,x,0,26,17,Gold).transform;
+            for(int side=-1;side<=1;side+=2)
+                Panel(envelope,side*6,3,15,2,Blue).rectTransform.localRotation=Quaternion.Euler(0,0,side*34);
+        }
+
         internal void CompanionsPage(Action close, int selected=0)
         {
             Begin(Page.People,close);
@@ -148,7 +155,11 @@ namespace Cinderport
                     if (p.Introduced(i))
                     {
                         int id=i, noteIndex=buttons.Count;
-                        ActionButton(row,"Read letter",261,0,216,()=>CandidateLetter(id,()=>CompanionsPage(close,noteIndex)),p.ReadyToJoin(i),43);
+                        if((p.unreadLetters & 1<<id)!=0)
+                        {
+                            LetterBadge(row,122);
+                        }
+                        ActionButton(row,(p.unreadLetters & 1<<id)!=0?"New letter":"Read letter",261,0,216,()=>CandidateLetter(id,()=>CompanionsPage(close,noteIndex)),p.ReadyToJoin(i),43);
                     }
                     else Label(row,"Not yet met",280,0,220,36,18,Grey,TextAnchor.MiddleCenter);
                 }
@@ -160,21 +171,21 @@ namespace Cinderport
 
         string CompanionEffect(int key, int rank)
         {
-            int lv=game.Progress.CompanionLevel(key/3);
-            int damage=HarborCompanions.AttackDamage(key/3,lv)+rank-1;
-            float mana=HarborCompanions.AriaManaRestore(lv);
-            switch(key)
+            var p=game.Progress;
+            int power=p.SkillPower(key,rank);
+            bool relic=p.HasCompanionRelic(key/3);
+            return key switch
             {
-                case 0: return $"Charge and knock foes back for {damage} damage.";
-                case 1: return $"Stun nearby foes and deal {rank} damage.";
-                case 2: return $"Recover {rank*2} extra stamina per second during regen.";
-                case 3: return $"Fire a homing star for {damage} damage.";
-                case 4: return $"Slow foes around a target and deal {rank} damage.";
-                case 5: return $"Recover {rank*.5f:0.0} extra MP per second during regen.";
-                case 6: return $"Heal {HarborCompanions.AriaHealAmount(lv)+rank-1} HP. Hero also gains {mana} MP when healed.";
-                case 7: return $"Restore {mana+2*(rank-1)} MP and repel nearby foes for {damage} damage.";
-                default: return $"Your Heal skill restores {rank} extra HP.";
-            }
+                0 => $"Bash for {power} damage and push enemies back.",
+                1 => $"Stun nearby enemies for {power} damage.",
+                2 => $"+{rank*2+(relic?3:0)} stamina per second during recovery.",
+                3 => relic ? $"Twin stars deal {power} and {power-1} damage." : $"Homing star deals {power} damage.",
+                4 => $"Slow enemies for {power} damage.",
+                5 => $"+{rank*.5f+(relic?.8f:0):0.0} MP per second during recovery.",
+                6 => $"Heal {power} HP. Hero gains {p.BellMana(key,rank)} MP"+(relic?" and 15 stamina.":"."),
+                7 => $"Restore {p.BellMana(key,rank)} MP. Repel for {power} damage.",
+                _ => $"Hero's Heal restores {rank+(relic?1:0)} extra HP."
+            };
         }
 
         System.Collections.IEnumerator CelebrateSkill(RectTransform icon, int key, int rank)
@@ -221,10 +232,8 @@ namespace Cinderport
             Panel(frame,98,242,248,5,Blue);
             float width=lv==p.LevelCap?248:248f*xp/goal;
             if(width>0) Panel(frame,-26+width/2,242,width,5,Mint);
-            int power=HarborCompanions.AttackDamage(id,lv);
-            string stats=id==HarborCompanions.Kael ? $"ATK  {power}     Knockback  {HarborCompanions.BashForce(lv):0.#}" :
-                id==HarborCompanions.Luna ? $"Magic  {power}     Bolt speed  {HarborCompanions.BoltSpeed(lv):0.#}" :
-                $"Healing  {HarborCompanions.AriaHealAmount(lv)}     Mana  {HarborCompanions.AriaManaRestore(lv)}";
+            string stats=(p.WonDepth(id)?"Trial +1   ":"")+(p.HasCompanionRelic(id)?"Relic   ":"")+
+                (p.CampMealAttackBonus>0 ? $"Meal +{p.CampMealAttackBonus}" : "");
             Label(frame,$"HP {p.CompanionHp(id)}/{p.CompanionMaxHp(id)}     DEF {p.CompanionDefense(id)}%     "+stats,
                 -62,218,566,30,17,Mint,TextAnchor.MiddleLeft);
             Label(frame,GoldNow+" G",330,266,200,38,22,Gold,TextAnchor.MiddleRight,true);
@@ -256,7 +265,7 @@ namespace Cinderport
                 int focusIndex=buttons.Count;
                 Action refresh=()=>CompanionSkills(id,back,focusIndex);
                 ActionButton(row,price,317,0,202,()=>{
-                    Confirm(title+"   Lv. "+(rank+1),CompanionEffect(key,rank+1)+"\nCost: "+price,"Upgrade",()=>{
+                    Confirm(title+"   Lv. "+(rank+1),"Now   "+CompanionEffect(key,rank)+"\nNext   "+CompanionEffect(key,rank+1)+"\n"+price,"Upgrade",()=>{
                         var bank=EconomyManager.Instance;
                         if (bank && p==game.Progress && p.Train(id,slot,rank,bank.SpendGold))
                         {
@@ -267,7 +276,7 @@ namespace Cinderport
                     },refresh);
                 },true).name="Train "+slot;
             }
-            Label(frame,!p.Following(id)?"At home   /   Skills inactive":p.FightingFit(id)?HarborCompanions.All[id].role+"   /   Skills active":"Down   /   Rest to recover",-220,-253,420,34,17,Grey,TextAnchor.MiddleLeft);
+            Label(frame,!p.Following(id)?"At home   /   Skills inactive":p.FightingFit(id)?HarborCompanions.All[id].role+"   /   Skills active":"Down   /   Hold "+HarborSettings.UseHint+" nearby to help",-220,-253,420,34,17,Grey,TextAnchor.MiddleLeft);
             int guideIndex=buttons.Count;
             ActionButton(frame,"Monster drops",110,-253,218,()=>DropGuide(()=>CompanionSkills(id,back,guideIndex)));
             ActionButton(frame,"Back",335,-253,190,back);

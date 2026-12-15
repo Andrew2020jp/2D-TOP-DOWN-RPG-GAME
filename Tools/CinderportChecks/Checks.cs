@@ -611,6 +611,8 @@ class Checks
         clone=a.Copy();clone.unlocked=-1;Assert(!clone.Valid);
         p.stage=HarborProgress.Shrine;
         Assert(a.SyncProgress(p)==1<<HarborArmory.KilnHammer);
+        Assert(a.Copy().fresh==(1<<HarborArmory.KilnHammer));
+        clone=a.Copy();clone.fresh=1<<HarborArmory.TwinDaggers;Assert(!clone.Valid);
         p.stage=HarborProgress.Collect;
         Assert(a.SyncProgress(p)==1<<HarborArmory.TideBoomerang);
         p.inlandBosses=1<<4;
@@ -899,12 +901,22 @@ class Checks
                 Complete(p,p.NextLead(id));
             }
             Assert(p.TalesFinished==3+2*id && p.TrustEarned(id));
+            Assert(!p.RoadOpen(id) && !p.AcceptTrial(id,bag));
+            p.mended=p.letter=p.chart=p.sawStorm=p.lens=true;
+            p.stage=new[]{HarborProgress.Shrine,HarborProgress.Collect,HarborProgress.Inland}[id];
+            if(id==2){Assert(!p.RoadOpen(id));p.RecordInlandBoss(0);p.RecordInlandBoss(1);}
+            Assert(p.RoadOpen(id));
             if(id==2)
             {
-                Assert(!p.AcceptTrial(id,bag) && bag.herbs==2);
+                bag.herbs=1;
+                Assert(!p.AcceptTrial(id,bag) && bag.herbs==1);
                 bag.herbs++;
             }
             Assert(p.AcceptTrial(id,bag) && !p.AcceptTrial(id,bag));
+            Assert(p.trackedFriend==id+1 && p.Copy().trackedFriend==id+1);
+            var existing=p.Copy();
+            existing.stage=HarborProgress.Commission;
+            Assert(existing.RoadOpen(id) && existing.DepthOpen(id*4));
             Assert(p.DepthOpen(id*4) && !p.Recruit(id) && p.TrialLevel(id)==1);
             Assert(p.MakePromise(id,1) && p.Copy().Valid);
             for(int floor=id*4;floor<id*4+4;floor++)
@@ -918,10 +930,29 @@ class Checks
             Assert(p.Valid && p.CompanionBond(id)==0 && !p.Following(id));
             int level=p.TrialLevel(id);
             Assert(p.ReadyToJoin(id) && p.Recruit(id) && !p.Recruit(id));
-            Assert(p.Following(id) && p.CompanionLevel(id)==level && p.CompanionXp(id)==390);
+            Assert(p.Following(id) && p.CompanionLevel(id)==level && p.CompanionXp(id)==90+45*id && level==4+id);
             Assert(p.CompanionBond(id)==20 && p.AdvanceCompanionStory(id,0) && p.Valid);
+            Assert(p.trackedFriend==0 && !p.ReadyToJoin(id));
+            for(int slot=0;slot<2;slot++)
+            {
+                int key=3*id+slot;
+                int basis=key==6 ? HarborCompanions.AriaHealAmount(level) :
+                    key==1 || key==4 ? 1 : HarborCompanions.AttackDamage(id,level);
+                var boosted=p.Copy();
+                boosted.campRelics|=1<<id;
+                for(int rank=1;rank<=3;rank++)
+                {
+                    Assert(p.SkillPower(key,rank)==basis+rank);
+                    Assert(boosted.SkillPower(key,rank)==basis+rank+1);
+                    if(id==2) Assert(boosted.BellMana(key,rank)==HarborCompanions.AriaManaRestore(level)+4+2*slot*rank);
+                }
+            }
         }
-        Assert(bag.herbs==1 && p.RecruitedCount==3);
+        Assert(bag.herbs==0 && p.RecruitedCount==3);
+        var corrupt=p.Copy(); corrupt.trackedFriend=4; Assert(!corrupt.Valid);
+        corrupt=p.Copy(); corrupt.unreadLetters=8; Assert(!corrupt.Valid);
+        corrupt=p.Copy(); corrupt.seenBossShows=1<<HarborAftermath.Count; Assert(!corrupt.Valid);
+        var archive=p.Copy(); archive.kaelXp=390; Assert(archive.Valid && archive.CompanionLevel(0)==9);
         foreach(int id in new[]{1,2})
         {
             var separate=new HarborProgress();

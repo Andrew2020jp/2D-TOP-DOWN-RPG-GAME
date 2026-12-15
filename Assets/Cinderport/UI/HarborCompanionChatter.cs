@@ -35,6 +35,7 @@ namespace Cinderport
 
         internal void RememberVictory(int id)
         {
+            if(game.Party) game.Party.Celebrate();
             witnesses = game.Progress.following;
             lastVictory = witnesses == 0 ? -1 : id;
             if (lastVictory >= 0) nextChat = Time.time + 5f;

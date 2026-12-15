@@ -572,7 +572,16 @@ namespace Cinderport
                     StepCombat(actor, pos, feet, game.Progress.CompanionLevel(actor.id), dt, ref target, ref overrideVelocity, ref combatVel);
                     if (protect) GuardHero(actor,feet,ref target);
                 }
-                else CancelCombat(actor);
+                else
+                {
+                    CancelCombat(actor);
+                    if(life && life.isDead && game.Progress.FightingFit(actor.id))
+                    {
+                        var beside=feet+new Vector2(actor.id==0 ? -1 : actor.id==1 ? 0 : 1,actor.id==1 ? 1.1f : .14f);
+                        if(InlandCombat.LineOfSight(pos,beside,actor.root)) target=beside;
+                    }
+                    else if(game && !game.Progress.FightingFit(actor.id) && distToHero<3.3f) target=pos;
+                }
 
                 // Proportional arrival has no minimum speed: a slow stick
                 // produces steady small steps instead of alternating catch-up and idle.
@@ -698,6 +707,9 @@ namespace Cinderport
                 var progress = HarborGame.Instance.Progress;
                 offset += actor.motion.React(actor.body, actor.id, progress.CompanionHp(actor.id),
                     progress.CompanionMaxHp(actor.id), actor.gait.Walking, guarding || actor.combatState != CombatState.None, Time.time);
+                float cheer=Time.time-victoryAt;
+                if(actor.id==0 && cheer>=0 && cheer<.86f && !actor.gait.Walking && progress.FightingFit(0))
+                    offset.y+=.16f*Mathf.Abs(Mathf.Sin(cheer*2*Mathf.PI/.86f));
                 poseTransform.localPosition = offset;
                 float height = Mathf.MoveTowards(poseTransform.localScale.y, 1 + motion, .38f * Time.deltaTime);
                 poseTransform.localScale = new Vector3(1, height, 1);
@@ -744,9 +756,8 @@ namespace Cinderport
                         actor.stateTimer = spec.active;
                         int slot = actor.secondary ? 1 : 0;
                         var progress = HarborGame.Instance.Progress;
-                        int skillRank = progress.CompanionRank(actor.id, slot);
-                        CompanionCast.Sound(actor.id * 3 + slot, skillRank);
-                        int rank = skillRank + (progress.WonDepth(actor.id) ? 1 : 0);
+                        int rank = progress.CompanionRank(actor.id, slot);
+                        CompanionCast.Sound(actor.id * 3 + slot, rank);
                         readyAt[actor.id, slot] = Time.time + spec.active + spec.recover +
                             (actor.secondary ? HarborCompanions.SecondaryCooldown : HarborCompanions.ActionCooldown(actor.id, companionLevel));
                         if (actor.secondary && actor.id != HarborCompanions.Aria)

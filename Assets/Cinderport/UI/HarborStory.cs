@@ -94,7 +94,8 @@ namespace Cinderport
             Fireflies(false);
             var save=game.LastSave;
             string info=save==null ? "A morning in Lantern Wood" :
-                "Lv. "+save.growth.Level+"     /     "+HarborPlaces.Name(save.scene);
+                HarborPlaces.Name(save.scene)+"   /   Lv. "+save.growth.Level+
+                "\n"+save.quest.playedSeconds/3600+"h "+save.quest.playedSeconds/60%60+"m   /   Party "+save.quest.PartySize;
             if (titleScreen)
             {
                 titleScreen.gameObject.SetActive(true);
@@ -123,7 +124,7 @@ namespace Cinderport
             ActionButton(column,"Free roam",0,y-64,324,FreeRoam,false,54);
             ActionButton(column,"Settings",0,y-128,324,()=>Settings(0),false,54);
             ActionButton(column,"Quit",0,y-192,324,Application.Quit,false,54);
-            Label(column,info,0,y-252,449,35,18,Cream,TextAnchor.MiddleCenter,true);
+            Label(column,info,0,y-252,449,49,16,Cream,TextAnchor.MiddleCenter,true);
             Select(0);
         }
 

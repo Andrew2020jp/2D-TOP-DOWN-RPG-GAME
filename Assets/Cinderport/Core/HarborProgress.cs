@@ -212,6 +212,17 @@ namespace Cinderport
         public int companionTraining;
         public int CompanionRank(int id, int skill) => (Recruited(id) || Guest(id)) && (uint)skill < 3
             ? 1 + ((companionTraining >> (2 * (id * 3 + skill))) & 3) : 0;
+        internal int SkillPower(int key, int rank)
+        {
+            int id=key/3, level=CompanionLevel(id);
+            int bonus=(WonDepth(id)?1:0)+(HasCompanionRelic(id)?1:0);
+            if(key==6) return HarborCompanions.AriaHealAmount(level)+rank-1+bonus;
+            int basis=key==1 || key==4 ? 1 : HarborCompanions.AttackDamage(id,level);
+            return basis+rank-1+bonus+CampMealAttackBonus;
+        }
+        internal float BellMana(int key,int rank) => HarborCompanions.AriaManaRestore(CompanionLevel(2))
+            + (HasCompanionRelic(2)?4:0) + (key==7 ? 2*(rank-1+(WonDepth(2)?1:0)) : 0);
+
         public int PassiveRank(int id) => !Guest(id) && FightingFit(id) ? CompanionRank(id, 2) : 0;
         public bool ActiveRelic(int id) => FightingFit(id) && HasCompanionRelic(id);
         public float ExtraManaRegen => .5f * PassiveRank(HarborCompanions.Luna) + CampMealManaRegen +
@@ -402,7 +413,9 @@ namespace Cinderport
         public bool RecordInlandBoss(int id)
         {
             if ((uint)id >= InlandBossCount || InlandCleared(id)) return false;
+            int before=LetterReadyMask;
             inlandBosses |= 1 << id;
+            unreadLetters |= LetterReadyMask & ~before;
             return true;
         }
         public int VitalityPrice => 35 + vitalityRelics * 15;
@@ -486,7 +499,7 @@ namespace Cinderport
         {
             if (stage == Commission && !NeedsChart && !NeedsPip) { stage = Kiln; return 10; }
             if (stage == Collect) { stage = Complete; return 30; }
-            if (stage == Complete) { stage = Inland; return 15; }
+            if (stage == Complete) { int before=LetterReadyMask; stage = Inland; unreadLetters |= LetterReadyMask & ~before; return 15; }
             if (stage == Inland && AllInlandCleared) { stage = Legend; return 60; }
             return 0;
         }
@@ -494,7 +507,9 @@ namespace Cinderport
         public int Defeat(int index)
         {
             if (!CanEnter(index) || stage >= Complete) return 0;
+            int before=LetterReadyMask;
             stage++;
+            unreadLetters |= LetterReadyMask & ~before;
             return index == 0 ? 20 : 30;
         }
 

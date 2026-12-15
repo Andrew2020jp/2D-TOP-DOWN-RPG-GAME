@@ -191,7 +191,7 @@ namespace Cinderport
             return result;
         }
 
-        internal string UseConsumable(int kind, bool finishingDrink=false)
+        internal string UseConsumable(int kind, bool finishingDrink=false,bool animate=false)
         {
             var life = PlayerHealth.Instance;
             if (!life || life.isDead || busy || inMenu) return "Cannot use items now.";
@@ -207,7 +207,7 @@ namespace Cinderport
                     if (!Stamina.Instance || Stamina.Instance.CurrentStamina >= Stamina.Instance.MaxStamina)
                         return "HP, MP and Stamina are already full.";
                 }
-                if (!finishingDrink && FightingBoss)
+                if (!finishingDrink && (FightingBoss || animate))
                 {
                     var defense = HeroDefense.Instance;
                     if (!defense || !defense.BeginDrink(kind)) return "Finish your action before drinking.";
@@ -284,7 +284,7 @@ namespace Cinderport
                 Notify("No tonics or elixirs in pack. Visit a shop or brew with 2 herbs.");
                 return false;
             }
-            string msg = UseConsumable(pick);
+            string msg = UseConsumable(pick,animate:true);
             if (!HeroDefense.Instance || !HeroDefense.Instance.Drinking) Notify(msg);
             return true;
         }

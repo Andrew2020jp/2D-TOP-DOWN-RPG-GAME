@@ -266,14 +266,16 @@ namespace Cinderport
             if(!InDepth || !g.Progress.ClaimSeal(Floor,site-1)) return;
             RefreshStairs();
             g.Interface.RefreshNearby();
-            g.Progress.SoloXp(SoloId,20);g.Save();
-            g.Interface.Notify(g.Progress.Seals(Floor)==7?"Stairs open!    /    +20 XP":"Seal lit    /    +20 XP");
+            int xp=g.Progress.SealXp(SoloId);
+            g.Progress.SoloXp(SoloId,xp);g.Save();
+            g.Interface.Notify((g.Progress.Seals(Floor)==7?"Stairs open!":"Seal lit")+"    /    +"+xp+" XP");
         }
         void TrialWon(int id)
         {
             var g=HarborGame.Instance;
             if(!g.Progress.FinishDepth(id)) return;
             g.Interface.RememberVictory(HarborAftermath.TrialOffset+id);
+            if(!g.Progress.Recruited(id)) { g.Progress.trackedFriend=id+1; g.Progress.unreadLetters|=1<<id; }
             g.Progress.SoloXp(id,150);g.Progress.AddDust(12);
             g.CollectForgeLoot(HarborArmory.Spark,true);g.Save();
             g.Interface.VictoryScene(HarborAftermath.TrialOffset+id,()=>{

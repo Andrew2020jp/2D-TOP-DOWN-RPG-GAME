@@ -400,6 +400,35 @@ namespace Cinderport
         HarborWorld world;
         Camera cam;
         Transform outdoorRoot, veilT, heroGlowT;
+        readonly SpriteRenderer[] leaves=new SpriteRenderer[12];
+
+        readonly int[] leafTurns=new int[12];
+        void DriftLeaves()
+        {
+            for(int i=0;i<leaves.Length;i++)
+            {
+                var leaf=leaves[i];
+                if(!leaf)
+                {
+                    leaf=leaves[i]=BossArt.NewSprite(outdoorRoot,"Windblown leaf",BossArt.Square,
+                        world.area==0 ? new Color(1,.59f,.17f) : new Color(.71f,.86f,.29f),3);
+                }
+                float phase=clock*(.17f+.01f*(i%4))+i*.71f;
+                float t=Mathf.Repeat(phase,1);
+                if(leafTurns[i]!=(int)phase+1)
+                {
+                    leafTurns[i]=(int)phase+1;
+                    leaf.transform.position=(Vector2)cam.transform.position+new Vector2(RandRange(-10,7),RandRange(-3,7));
+                }
+                float sway=t*Mathf.PI*4+i;
+                leaf.transform.position+=new Vector3(.68f+.69f*Mathf.Cos(sway),-.68f-.25f*Mathf.Sin(sway),0)*Time.deltaTime;
+                leaf.transform.localScale=new Vector3(.095f,.05f*Mathf.Sin(sway),1);
+                leaf.transform.localRotation=Quaternion.Euler(0,0,32*Mathf.Cos(sway));
+                var tint=leaf.color;
+                tint.a=Mathf.Clamp01(Mathf.Min(t,.93f-t)*5)*.82f;
+                leaf.color=tint;
+            }
+        }
         SpriteRenderer veil, heroGlow;
         readonly List<LightState> globals = new List<LightState>();
         readonly Drop[] drops = new Drop[DropCount];
@@ -532,6 +561,7 @@ namespace Cinderport
             UpdateHeroGlow(p.FullMoon);
             if (dt > 0f)
             {
+                if(world.area<=0) DriftLeaves();
                 UpdateRain(dt, p.IsNight);
                 UpdateSplashes(dt);
                 UpdateMotes(dt, p.FullMoon);

@@ -81,6 +81,7 @@ namespace Cinderport
             if(world.InDepth) return world.DepthTitle;
             if(world.RoomBoss) return world.RoomBoss.EncounterName+"    /    Retreat south";
             if(game.Area==0 && !world.Inside && PinnedTownPoint(world,out _,out string pin)) return "Pin   /   "+pin;
+            if(world.FriendTarget(out _,out string friend)) return "Companion   /   "+friend;
             if(world.ChronicleTarget(out _,out string chapter)) return chapter;
             var lead=game.Area==0 ? HarborTales.Current(game.Progress) : null;
             if(lead!=null && !world.FightingGuardian) return BeatHint(lead,world.RoomIndex);
@@ -196,6 +197,7 @@ namespace Cinderport
             Item(6,"Armory",()=>Equipment(Pause),HarborSettings.KeyName(10));
             Item(7,"Skills",()=>SkillBook(Pause),!HarborSettings.HasSkillKey?"":"K");
             Item(8,"Companions",()=>CompanionsPage(Pause));
+            if(p.unreadLetters!=0) LetterBadge(buttons[8].transform,93);
             Item(9,"Settings",()=>Settings(0));
             Panel(frame,180,-96,504,1,Edge);
             Item(10,"Save game",()=>{
@@ -375,7 +377,7 @@ namespace Cinderport
                 ActionButton(frame,"Use",x,28,170,()=>
                 {
                     bool sipping = HeroDefense.Instance && HeroDefense.Instance.Drinking;
-                    string result = game.UseConsumable(kind);
+                    string result = game.UseConsumable(kind,animate:true);
                     if (!sipping && HeroDefense.Instance && HeroDefense.Instance.Drinking) Play();
                     else Pack(close,Array.IndexOf(Consumables,kind),result);
                 },

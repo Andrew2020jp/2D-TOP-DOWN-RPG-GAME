@@ -306,6 +306,7 @@ namespace Cinderport
                 "boom" => 0.6f,
                 "sizzle" => 0.5f,
                 "splash" => 0.55f,
+                "rain bed" => 2.4f, "pulse" => .45f, "breath" => .64f,
                 "thud" => 0.16f,
                 _ => 0.2f
             };
@@ -321,6 +322,23 @@ namespace Cinderport
                 float s;
                 switch (kind)
                 {
+                    case "rain bed":
+                    case "breath":
+                        lp += .25f*(noise-lp);
+                        lp2 += .055f*(lp-lp2);
+                        s=(lp-lp2)*(kind=="breath" ? Mathf.Sin(Mathf.PI*u) : .8f+.1f*Mathf.Cos(2*Mathf.PI*u));
+                        break;
+                    case "pulse":
+                        float beat=t<.19f ? t : t-.19f;
+                        s=Mathf.Sin(beat*380)*Mathf.Exp(-24*beat)*(t<.19f ? 1f : .62f);
+                        break;
+                    case "planks":
+                    case "gravel":
+                    case "leaves":
+                        lp+=.42f*(noise-lp);
+                        float tone=kind=="planks"?850:kind=="gravel"?1350:0;
+                        s=(lp+(tone==0?0:Mathf.Sin(t*tone)*.6f))*Mathf.Exp(-(tone==0?14:33)*t);
+                        break;
                     case "shield strike":
                     case "earth fall":
                         bool slam = kind == "earth fall";

@@ -284,7 +284,19 @@ namespace Cinderport
             var person = All[id];
             bool changed = p.stage >= HarborProgress.Complete || id == 20 && p.stage >= 2 ||
                 id == 21 && p.stage >= 2 || (id == 22 || id == 23) && p.stage >= 3;
-            return new[] { changed ? person.after : person.before };
+            // Keep quest hand-ins and mail above local victory reactions.
+            string thanks=person.name switch
+            {
+                "Yva" when p.InlandCleared(0) => "A tiny slime brought me my missing seal this morning. Thank you for giving the ruins back to us.",
+                "Niko" when p.InlandCleared(1) => "I rang the dawn bell and the whole yard sang back. You should have heard them.",
+                "Iona" when p.InlandCleared(2) => "The bridge is open. My sister walked across with the morning bread. Thank you.",
+                "Morel" when p.InlandCleared(3) => "Look at the buds under those thorns. I thought we'd lost a whole spring.",
+                "Bryn" when p.InlandCleared(4) => "The silk wagons rolled in before breakfast. First time in months I could send the night watch home.",
+                "Ruby" when p.stage>=HarborProgress.Shrine => "My kiln's warm again. I kept the first piece of glass for you.",
+                "Teo" when p.stage>=HarborProgress.Collect => "I can hear the boats answering my song again. You gave the channel its voice back.",
+                _ => null
+            };
+            return new[] { thanks ?? (changed ? person.after : person.before) };
         }
     }
 }

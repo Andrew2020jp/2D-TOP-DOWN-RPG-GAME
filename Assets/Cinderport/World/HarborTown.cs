@@ -54,6 +54,14 @@ namespace Cinderport
                 string label=i<LandmarkNames.Length ? LandmarkNames[i] : "Residence "+i;
                 Vector2 at=Mark(label,house.foot.x,house.foot.y);
                 var art=SceneArt(label) ?? HarborArt.Place(transform,label,HarborArt.Building(house.art),at,house.height,-17);
+                if(i!=3)
+                {
+                    var warmth=BossArt.NewSprite(transform,"Lamplight",BossArt.SoftDisc,new Color(1,.58f,.13f,.47f),-16);
+                    warmth.transform.position=at+Vector2.up*house.height*.24f;
+                    warmth.transform.localScale=new Vector3(1.45f,1.17f,1);
+                    warmth.enabled=false;
+                    houseLamps.Add(warmth);
+                }
                 Shadow(at,house.width*1.15f,.66f);
                 TownBlock(at.x,at.y+house.Base.height*.5f,house.Base.width,house.Base.height);
                 if(i==0) SetUpPost(at);

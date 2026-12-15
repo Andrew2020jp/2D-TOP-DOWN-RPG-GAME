@@ -254,12 +254,41 @@ namespace Cinderport
             return false;
         }
 
+        // Outside, route to the building. Once inside, use the actual authored stone.
+        internal bool FriendTarget(out Vector2 point,out string label)
+        {
+            point=default; label=null;
+            var p=HarborGame.Instance.Progress;
+            int id=p.trackedFriend-1;
+            if(!p.Introduced(id) || p.Recruited(id) || InDepth || AtSea || InFrontier) return false;
+            var who=HarborCompanions.All[id];
+            bool trial=p.InvitedToTrial(id) && !p.WonDepth(id);
+            bool across=!trial && id==HarborCompanions.Kael;
+            label=trial ? HarborDepths.Names[id] : who.name;
+            if(area<0)
+            {
+                if(field!=HarborPeople.Crossing) return false;
+                point=across ? CompanionPoint(id) : Spots[Ferry];
+                if(!across) label="Ferry to Cinderport";
+                return true;
+            }
+            if(area!=0) return false;
+            int room=trial ? DepthRooms[id] : who.indoorRoom;
+            if(Inside && RoomIndex!=room) { point=RoomExit; label="Exit south"; }
+            else if(across) { point=Spots[Ferry]; label="Ferry to Eastwatch"; }
+            else if(room>=0 && !Inside) { point=DoorPoint(room); label=RoomNames[room]; }
+            else if(trial && interior) point=interior.sites[0].position;
+            else point=CompanionPoint(id);
+            return true;
+        }
+
         public bool GuideTarget(out Vector2 position, out string label)
         {
             var p = HarborGame.Instance.Progress;
             if (area == 0)
             {
                 if(AtSea || InDepth || InFrontier) { position=default;label=null;return false; }
+                if(Inside && FriendTarget(out position,out label)) return true;
                 if(Inside && ChronicleTarget(out position,out label)) return true;
                 var beat=HarborTales.Current(p);
                 if(Inside && beat!=null && !FightingGuardian) return TaleTarget(beat,out position,out label);
@@ -269,6 +298,7 @@ namespace Cinderport
                     position=PortPlan.Waypoint(TownPosition,pin);
                     return true;
                 }
+                if(FriendTarget(out position,out label)) { position=PortPlan.Waypoint(TownPosition,position);return true; }
                 if(beat!=null && !FightingGuardian) return TaleTarget(beat,out position,out label);
                 if(ChronicleTarget(out position,out label)) {position=PortPlan.Waypoint(TownPosition,position);return true;}
                 int goal = p.NeedsPip ? 3 : p.NeedsLens ? Ferry : p.stage==1 ? 4 : p.stage==2 ? 5 :
@@ -302,6 +332,7 @@ namespace Cinderport
                 return GuideExit(HarborPeople.Crossing,out position,out label);
             if (p.NeedsLens && field == HarborPeople.Ruins)
                 return GuideExit(HarborPeople.Yard,out position,out label);
+            if(FriendTarget(out position,out label)) return true;
             if(p.stage==HarborProgress.Inland)
             {
                 string next=HarborPlaces.RelicExit(field,p);

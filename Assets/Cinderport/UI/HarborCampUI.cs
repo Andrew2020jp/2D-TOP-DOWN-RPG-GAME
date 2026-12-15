@@ -355,12 +355,24 @@ namespace Cinderport
             });
         }
 
+        string[] CampMemory(int id,int stage)
+        {
+            var lines=HarborCamp.Stories[id][stage].lines;
+            int vow=game.Progress.Promise(0);
+            if(id!=0 || stage!=0 || vow==0) return lines;
+            var copy=(string[])lines.Clone();
+            copy[0]=(vow==1 ? "Kael cups the ferry bell. \"We counted everyone aboard that night." :
+                "Kael taps his shield. \"He knew that sound, even under the keel.")+
+                " But his brother Halvor, the man who taught me to row? I've never found him.\"";
+            return copy;
+        }
+
         void ShowCampStoryScene(int compId, int stage, Action afterAdvance)
         {
             var step = HarborCamp.Stories[compId][stage];
             string title = HarborCompanions.All[compId].name + "   /   " + HarborCamp.StoryTitles[compId] +
                 (stage == 4 ? "   /   FINALE" : "");
-            DrawIllustratedScene(step.art, compId, title.ToUpperInvariant(), step.lines, 0, () =>
+            DrawIllustratedScene(step.art, compId, title.ToUpperInvariant(), CampMemory(compId,stage), 0, () =>
             {
                 var p = game.Progress;
                 if (p.AdvanceCompanionStory(compId, stage))
@@ -379,7 +391,7 @@ namespace Cinderport
         {
             var step = HarborCamp.Stories[compId][stage];
             string title = HarborCompanions.All[compId].name + "   /   " + HarborCamp.StoryTitles[compId];
-            DrawIllustratedScene(step.art, compId, title.ToUpperInvariant(), step.lines, 0, done);
+            DrawIllustratedScene(step.art, compId, title.ToUpperInvariant(), CampMemory(compId,stage), 0, done);
         }
 
         void DrawIllustratedScene(string art, int compId, string header, string[] textLines, int index, Action finish)

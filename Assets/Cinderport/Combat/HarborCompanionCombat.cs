@@ -77,7 +77,7 @@ namespace Cinderport
             float radius = relic ? 2.95f : 2.2f;
             CompanionSkillFx.Play(InlandCombat.FxRoot, compId * 3 + 1,
                 progress?.CompanionRank(compId, 1) ?? 1, at, radius);
-            int dmg = rank + (relic ? 1 : 0) + (progress != null ? progress.CampMealAttackBonus : 0);
+            int dmg = progress.SkillPower(frost?4:1,rank);
             float force = (relic ? (frost ? 4.5f : 5.5f) : 3f) + (progress != null ? progress.CampMealKnockbackBonus : 0f);
             var color = frost ? new Color(.5f, .84f, 1f) : new Color(1f, .63f, .21f);
             if (!frost) CompanionCast.Impact(InlandCombat.FxRoot,at-Vector2.up*.25f,true);
@@ -107,8 +107,7 @@ namespace Cinderport
             dir.Normalize();
             var progress = HarborGame.Instance ? HarborGame.Instance.Progress : null;
             bool relic = progress != null && progress.HasCompanionRelic(HarborCompanions.Kael);
-            int dmg = HarborCompanions.AttackDamage(HarborCompanions.Kael, companionLevel) + rank - 1
-                + (relic ? 1 : 0) + (progress != null ? progress.CampMealAttackBonus : 0);
+            int dmg = progress.SkillPower(0,rank);
             float force = HarborCompanions.BashForce(companionLevel)
                 + (relic ? 2.5f : 0f) + (progress != null ? progress.CampMealKnockbackBonus : 0f);
             float radius = relic ? 1.6f : 1.25f;
@@ -155,8 +154,7 @@ namespace Cinderport
             dir.Normalize();
             var progress = HarborGame.Instance ? HarborGame.Instance.Progress : null;
             bool relic = progress != null && progress.HasCompanionRelic(HarborCompanions.Luna);
-            int dmg = HarborCompanions.AttackDamage(HarborCompanions.Luna, companionLevel) + rank - 1
-                + (relic ? 1 : 0) + (progress != null ? progress.CampMealAttackBonus : 0);
+            int dmg = progress.SkillPower(3,rank);
             int visualRank = progress?.CompanionRank(HarborCompanions.Luna, 0) ?? 1;
             float speed = HarborCompanions.BoltSpeed(companionLevel) + (relic ? 2.2f : 0f);
             Vector2 muzzle = origin + dir * .46f + Vector2.up * .36f;
@@ -199,9 +197,9 @@ namespace Cinderport
             bool helped = false;
             if (healHero && life && !life.isDead && life.Life < life.MaxLife)
             {
-                int heal = HarborCompanions.AriaHealAmount(companionLevel) + rank - 1 + (relic ? 1 : 0);
+                int heal = progress.SkillPower(6,rank);
                 for (int i = 0; i < heal; i++) life.HealPlayer();
-                if (game) game.RestoreMana(HarborCompanions.AriaManaRestore(companionLevel) + (relic ? 4f : 0f));
+                if (game) game.RestoreMana(progress.BellMana(6,rank));
                 if (relic && Stamina.Instance) Stamina.Instance.RefreshStamina(15);
                 Vector2 heroPos = heroFeet + Vector2.up * .40f;
                 int level = progress?.CompanionRank(2, 0) ?? 1;
@@ -215,18 +213,17 @@ namespace Cinderport
             }
             else if (healHero && game && game.Party)
             {
-                helped = game.Party.HealAlly(bellPos, HarborCompanions.AriaHealAmount(companionLevel) + rank - 1 + (relic ? 1 : 0));
+                helped = game.Party.HealAlly(bellPos, progress.SkillPower(6,rank));
             }
             else if (!healHero)
             {
                 if (game && game.Mana < game.Growth.MaxMana)
                 {
-                    game.RestoreMana(HarborCompanions.AriaManaRestore(companionLevel) + 2 * (rank - 1) + (relic ? 4f : 0f));
+                    game.RestoreMana(progress.BellMana(7,rank));
                     helped = true;
                 }
                 // Gentle ward pulse repels enemies crowding close to Aria or the Hero.
-                int dmg = HarborCompanions.AttackDamage(HarborCompanions.Aria, companionLevel) + rank - 1
-                    + (relic ? 1 : 0) + (progress != null ? progress.CampMealAttackBonus : 0);
+                int dmg = progress.SkillPower(7,rank);
                 float radius = relic ? 3.05f : 2.25f;
                 CompanionSkillFx.Play(InlandCombat.FxRoot, 7, progress?.CompanionRank(2, 1) ?? 1, bellPos, radius);
                 float force = (relic ? 8.5f : 6.5f) + (progress != null ? progress.CampMealKnockbackBonus : 0f);

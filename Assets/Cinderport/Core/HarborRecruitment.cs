@@ -39,14 +39,36 @@ namespace Cinderport
             return -1;
         }
 
+        // A previously issued invitation always remains valid.
+        internal bool RoadOpen(int id) => !journey || InvitedToTrial(id) || Recruited(id) || (id switch
+        {
+            HarborCompanions.Kael => stage >= Shrine,
+            HarborCompanions.Luna => stage >= Collect,
+            HarborCompanions.Aria => stage >= Inland && InlandCount >= 2,
+            _ => false
+        });
+
+        public int trackedFriend, unreadLetters, seenBossShows;
+        internal int LetterReadyMask
+        {
+            get
+            {
+                int mask=0;
+                for(int i=0;i<CompanionCount;i++)
+                    if(Introduced(i) && !Recruited(i) && !InvitedToTrial(i) && TrustEarned(i) && RoadOpen(i)) mask|=1<<i;
+                return mask;
+            }
+        }
         internal bool CanStartTrial(int id, SupplyPack bag) =>
-            Introduced(id) && !Recruited(id) && !InvitedToTrial(id) && TrustEarned(id) &&
+            Introduced(id) && !Recruited(id) && !InvitedToTrial(id) && TrustEarned(id) && RoadOpen(id) &&
             (id != HarborCompanions.Aria || bag != null && Spare(bag,1) >= ClinicHerbs);
 
         internal bool AcceptTrial(int id, SupplyPack bag)
         {
             if (!CanStartTrial(id,bag)) return false;
             if (id == HarborCompanions.Aria) bag.herbs -= ClinicHerbs;
+            trackedFriend=id+1;
+            trackedChronicle=trackedTale=0;
             trialInvites |= 1 << id;
             return true;
         }
@@ -54,19 +76,24 @@ namespace Cinderport
         internal bool ReadyToJoin(int id) => InvitedToTrial(id) && WonDepth(id) && !Recruited(id);
         public bool Recruit(int id)
         {
-            if (!ReadyToJoin(id) || !AddCompanion(id)) return false;
+            if (!ReadyToJoin(id)) return false;
+            int earned=TrialExperience(id);
+            if (!AddCompanion(id)) return false;
             // Solo rewards were held in the seal record until the invitation was accepted.
-            SoloXp(id, TrialExperience(id));
+            if (trackedFriend==id+1) trackedFriend=0;
+            unreadLetters &= ~(1<<id);
+            SoloXp(id, earned);
             AddCompanionBond(id,20);
             return true;
         }
 
         // The story starts before the party slot exists. Reconstruct earned XP from
         // unique seals so reloading or replaying a floor never grants extra levels.
+        internal int SealXp(int id) => Recruited(id) ? 20 : 5+id*2;
         int TrialExperience(int id)
         {
-            int xp = WonDepth(id) ? 150 : 0;
-            for (int i = 0; i < 4; i++) xp += 20 * Count(Seals(4*id+i));
+            int xp = WonDepth(id) ? 30+id*21 : 0;
+            for (int i = 0; i < 4; i++) xp += SealXp(id) * Count(Seals(4*id+i));
             return xp;
         }
         internal int TrialLevel(int id) => Recruited(id) ? CompanionLevel(id) : LevelFromXp(TrialExperience(id));
@@ -74,6 +101,9 @@ namespace Cinderport
         {
             get
             {
+                if ((uint)trackedFriend>CompanionCount || (unreadLetters & ~introductions)!=0 ||
+                    (uint)seenBossShows>=1<<HarborAftermath.Count) return false;
+                if (trackedFriend!=0 && (!Introduced(trackedFriend-1) || Recruited(trackedFriend-1))) return false;
                 if ((uint)introductions >= 1 << CompanionCount || (trialInvites & ~introductions) != 0) return false;
                 for (int i = 0; i < CompanionCount; i++)
                     if (InvitedToTrial(i) && !TrustEarned(i)) return false;

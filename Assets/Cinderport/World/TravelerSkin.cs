@@ -145,6 +145,7 @@ namespace Cinderport
             footprint = BossArt.NewSprite(transform, "Traveler shadow", BossArt.Ellipse,
                 new Color(.07f,.04f,.16f,.48f), body.sortingOrder - 1);
             footprint.transform.localPosition = new Vector3(0,-.42f,0);
+            if(!GetComponent<HarborFootfalls>()) gameObject.AddComponent<HarborFootfalls>();
             previous = transform.position;
             blinkAt = Time.time + 3.4f;
         }
@@ -176,6 +177,7 @@ namespace Cinderport
                 return;
             }
             if (rolling) { pose = 10; return; }
+            if (defense && defense.Drinking) { pose=3; return; }
             if (defense && (defense.Countering || (defense.CounterReady && defense.Guarding)) && !HarborWorld.Solo)
             {
                 CounterPose();
@@ -195,7 +197,7 @@ namespace Cinderport
                     if (Time.time < blinkAt + .095f) { pose = 2; return; }
                     blinkAt = Time.time + 3.1f + Mathf.Repeat(Time.time, 1.6f);
                 }
-                pose = Mathf.Repeat(Time.time, 2.25f) < .62f ? 1 : 0;
+                pose = Mathf.Repeat(Time.time, health && health.Life*3<=health.MaxLife ? .84f : 2.25f) < .50f ? 1 : 0;
                 return;
             }
 
@@ -217,7 +219,7 @@ namespace Cinderport
             }
             else
             {
-                pose = Mathf.Repeat(Time.time, 2.25f) < .62f ? 7 : 4;
+                pose = Mathf.Repeat(Time.time, health && health.Life*3<=health.MaxLife ? .84f : 2.25f) < .50f ? 7 : 4;
             }
         }
 

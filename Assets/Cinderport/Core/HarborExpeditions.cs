@@ -43,6 +43,7 @@ namespace Cinderport
         public bool Track(int id)
         {
             if(!CanTrack(id)) return false;
+            trackedFriend=0;
             trackedTale=id+1;
             return true;
         }

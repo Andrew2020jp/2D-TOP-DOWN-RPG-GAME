@@ -195,6 +195,7 @@ namespace Cinderport
     [Serializable]
     public sealed class ArmoryData
     {
+        public int fresh;
         public int unlocked = HarborArmory.LegacyMask;
         public int[] loadout = { 0, 1, 2, 3, 4 };
         public int[] refine = new int[HarborArmory.WeaponCount];
@@ -216,7 +217,7 @@ namespace Cinderport
             get
             {
                 if ((unlocked & HarborArmory.LegacyMask) != HarborArmory.LegacyMask ||
-                    (unlocked & ~HarborArmory.AllMask) != 0 ||
+                    (unlocked & ~HarborArmory.AllMask) != 0 || (fresh & ~unlocked) != 0 ||
                     loadout == null || loadout.Length != HarborArmory.SlotCount ||
                     refine == null || refine.Length != HarborArmory.WeaponCount) return false;
                 int seen = 0;
@@ -271,7 +272,7 @@ namespace Cinderport
             bag.forgeStock[HarborArmory.Shard] -= price.shards;
             bag.forgeStock[HarborArmory.Core] -= price.cores;
             spent = price.gold;
-            if (expectedRank < 0) unlocked |= 1 << id;
+            if (expectedRank < 0) { unlocked |= 1 << id; fresh |= 1 << id; }
             else refine[id]++;
             return true;
         }
@@ -286,6 +287,7 @@ namespace Cinderport
             if (p.InlandCount >= 1) unlocked |= 1 << HarborArmory.TwinDaggers;
             if (p.InlandCount >= 3) unlocked |= 1 << HarborArmory.FrostGrimoire;
             if (HarborArmory.CountBits(p.chests) >= 3) unlocked |= 1 << HarborArmory.Scattergun;
+            if(p.journey) fresh |= unlocked & ~before;
             return unlocked & ~before;
         }
     }

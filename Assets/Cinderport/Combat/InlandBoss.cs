@@ -98,6 +98,8 @@ namespace Cinderport
 
         void Update()
         {
+            if(!defeated && bossId>=0 && Health>0 && Health*5<=MaxHealth && !mark)
+                LastStand.TryBegin(this,Health,MaxHealth,bossId,ThemeMain(bossId));
             if (defeated || grape || !health || Health<=0 || !InlandCombat.CanAct ||
                 !InlandCombat.TryGetPlayerPoint(out Vector2 point)) return;
             if (king)
@@ -189,6 +191,7 @@ namespace Cinderport
         {
             if (defeated || bossId < 0) return;
             defeated = true;
+            LastStand.Cancel(this);
             var game = HarborGame.Instance;
             if (game && InlandCombat.PlayerAlive) game.RecordInlandVictory(bossId);
             var fx = InlandCombat.FxRoot;
@@ -210,6 +213,7 @@ namespace Cinderport
 
         void Detach()
         {
+            LastStand.Cancel(this);
             if (mark)
             {
                 mark.gameObject.SetActive(false);

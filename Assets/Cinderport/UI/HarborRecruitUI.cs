@@ -35,6 +35,11 @@ namespace Cinderport
         };
 
         static string TrialRoom(int id) => HarborWorld.RoomNames[HarborWorld.DepthRooms[id]];
+        static readonly string[] RoadNotes = {
+            "The west furnace is still burning. I have to stay at the ferry until the Kiln Warden falls.",
+            "The tide has covered my charts. Come back when the Tide Shrine is quiet.",
+            "The inland road is full of wounded travelers. Bring back two inland relics so I can leave the clinic."
+        };
         string CandidateHint(int id)
         {
             var p=game.Progress;
@@ -44,6 +49,7 @@ namespace Cinderport
             if (p.InvitedToTrial(id)) return TrialRoom(id)+"   /   Find the glowing stone at the lower left.";
             int lead=p.NextLead(id);
             if (lead>=0) return HarborTales.All[lead].title+"   /   "+BeatHint(HarborTales.All[lead].beats[p.TaleStep(lead)]);
+            if (!p.RoadOpen(id)) return RoadNotes[id];
             if (id==HarborCompanions.Aria && !p.CanStartTrial(id,game.Bag)) return "Bring two spare river herbs to Aria at Mint Garden.";
             return "News from "+who.location+". Go back and talk to "+who.name+".";
         }
@@ -57,7 +63,7 @@ namespace Cinderport
             if (p.ReadyToJoin(id)) return profile.recruitLines;
             if (p.InvitedToTrial(id)) return new[] { "Meet me by the glowing stone in the lower left of "+TrialRoom(id)+". We can pick up where we left off." };
             int lead=p.NextLead(id);
-            if (lead<0) return Invitation[id];
+            if (lead<0) return p.RoadOpen(id) ? Invitation[id] : new[]{ RoadNotes[id] };
             var tale=HarborTales.All[lead];
             return new[] { tale.hook, "I've marked a lead in my letter. "+CandidateHint(id) };
         }
@@ -70,6 +76,7 @@ namespace Cinderport
             if (p.ReadyToJoin(id)) return "Invite to party";
             if (p.InvitedToTrial(id)) return "See you there";
             if (p.NextLead(id)>=0) return "Read letter";
+            if (!p.RoadOpen(id)) return "Understood";
             if (p.CanStartTrial(id,game.Bag)) return id==2 ? "Give 2 herbs" : "I'll help";
             return "I'll look";
         }
@@ -78,7 +85,7 @@ namespace Cinderport
         {
             var p=game.Progress;
             if (p.MeetCandidate(id)) game.Save();
-            else if (p.AcceptTrial(id,game.Bag)) game.Save();
+            else if (p.AcceptTrial(id,game.Bag)) { ClearMapPin(); game.Save(); }
             CandidateLetter(id,Play);
         }
 
@@ -101,19 +108,13 @@ namespace Cinderport
         }
 
         // Do not divert a tracked quest or interrupt a skill reward when a letter changes.
-        int PendingLetters()
-        {
-            var p=game.Progress;
-            int mask=0;
-            for(int i=0;i<HarborCompanions.Count;i++)
-                if(p.Introduced(i) && !p.InvitedToTrial(i) && p.TrustEarned(i)) mask |= 1 << i;
-            return mask;
-        }
+        int PendingLetters() => game.Progress.LetterReadyMask;
 
         void CandidateLetter(int id,Action close)
         {
             Begin(Page.People,close);
             var p=game.Progress;
+            if((p.unreadLetters & (1<<id))!=0) { p.unreadLetters &= ~(1<<id); game.Save(); }
             var who=HarborCompanions.All[id];
             int lead=p.NextLead(id);
             var f=Frame(root,0,0,800,446);
@@ -124,17 +125,24 @@ namespace Cinderport
                 lead>=0 ? LetterText(id,lead) : Invitation[id][0];
             Label(f,body,89,41,505,164,20,Cream,TextAnchor.MiddleLeft);
             Label(f,CandidateHint(id),0,-83,701,65,19,Mint);
-            bool track=lead>=0 && p.trackedTale!=lead+1;
+            bool visit=lead<0 && p.RoadOpen(id);
+            bool track=visit || lead>=0 && p.trackedTale!=lead+1;
             ActionButton(f,"Back",track?-153:0,-165,241,close);
-            if (track) ActionButton(f,"Follow lead",150,-165,264,()=>{
+            if(visit) ActionButton(f,p.trackedFriend==id+1?"Stop guiding":"Guide me",150,-165,264,()=>{
+                p.trackedFriend=p.trackedFriend==id+1 ? 0 : id+1;
+                if(p.trackedFriend!=0) { p.trackedTale=p.trackedChronicle=0; ClearMapPin(); }
+                game.Save(); Play();
+                Notify(p.trackedFriend==0?"Returned to the main story.":CandidateHint(id));
+            },true);
+            else if (track) ActionButton(f,"Follow lead",150,-165,264,()=>{
                 if (!p.Track(lead)) { close(); return; }
                 p.trackedChronicle=0;
-                mapPinSpot=mapPinLandmark=-1;
+                ClearMapPin();
                 game.Save();
                 Play();
                 Notify(game.Area==0 ? BeatHint(HarborTales.Current(p)) : "Take the ferry to Cinderport.");
             },true);
-            Select(track ? 1 : 0);
+            Select(track && !visit ? 1 : 0);
         }
     }
 }

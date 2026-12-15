@@ -46,7 +46,7 @@ namespace Cinderport
         TMP_Text townBridgeCalloutText;
         Image townExternalPinIcon;
 
-        bool HasTownPin => mapPinSpot >= 0 || mapPinLandmark >= 0;
+        bool HasTownPin => customPin.HasValue || mapPinSpot >= 0 || mapPinLandmark >= 0;
 
         static int TownLandmarkCount()
         {
@@ -191,6 +191,14 @@ namespace Cinderport
         bool ResolveTownTarget(HarborWorld world, out Vector2 targetPos, out string hudLabel, out bool isPin, out int targetCode)
         {
             int questSpot = TownQuestSpot();
+            if(customPin.HasValue)
+            {
+                targetPos=customPin.Value;
+                hudLabel="My mark";
+                isPin=true;
+                targetCode=700;
+                return true;
+            }
             if (mapPinSpot >= 0 && mapPinSpot < 7)
             {
                 targetPos = SpotPos(world, 0, mapPinSpot);
@@ -206,6 +214,11 @@ namespace Cinderport
                 hudLabel = TownLandmarkPinName(mapPinLandmark);
                 isPin = true;
                 targetCode = 400 + mapPinLandmark;
+                return true;
+            }
+            if(world.FriendTarget(out targetPos,out hudLabel))
+            {
+                isPin=false; targetCode=3000+game.Progress.trackedFriend;
                 return true;
             }
             if(world.ChronicleTarget(out targetPos,out hudLabel))
@@ -438,15 +451,15 @@ namespace Cinderport
             if (mapQuestRing)
             {
                 var lead=HarborTales.Current(game.Progress);
-                bool chronicle=world.ChronicleTarget(out var destination,out _);
+                bool chronicle=world.FriendTarget(out var destination,out _) || world.ChronicleTarget(out destination,out _);
                 bool showQ = chronicle || lead!=null || questSpot >= 0 && questSpot < 7;
                 mapQuestRing.gameObject.SetActive(showQ);
                 if (showQ) mapQuestRing.anchoredPosition = WorldToChart(chronicle?destination:lead!=null ? world.TaleDestination(lead) : SpotPos(world, 0, questSpot), 0, FullChartW, FullChartH);
             }
 
             // Pin ring and optional cross-tab pin icon.
-            bool hasPin = false;
-            Vector2 pinWorld = Vector2.zero;
+            bool hasPin = customPin.HasValue;
+            Vector2 pinWorld = customPin ?? Vector2.zero;
             bool pinOnCurrentList = false;
             if (mapPinSpot >= 0 && mapPinSpot < 7)
             {

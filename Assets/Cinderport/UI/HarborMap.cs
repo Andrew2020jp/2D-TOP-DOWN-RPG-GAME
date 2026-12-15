@@ -165,6 +165,7 @@ namespace Cinderport
             int area = game ? game.Area : -1;
             if (area != 0 || !w || w != mapPinWorld || p != mapPinProgress || mapPinArea != area)
             {
+                customPin=null;
                 mapPinSpot = -1;
                 mapPinLandmark = -1;
                 townTab = 0;
@@ -825,7 +826,7 @@ namespace Cinderport
                 area == 4 ? "EAST APPROACH   /   LIGHT SEALS IN ORDER" :
                 area == 1 || area == 2 ? "GUARDIAN ARENA   /   LIVE POSITIONS" :
                 "REGIONAL VOYAGE CHART   /   SCHEMATIC ONLY";
-            var subLbl = Label(frame, subtitle, -342f, 225f, 388f, 24f, 13, townInside ? Gold : Grey, TextAnchor.MiddleLeft, true);
+            var subLbl = Label(frame, subtitle, -425f, 225f, 222f, 24f, 13, townInside ? Gold : Grey, TextAnchor.MiddleLeft, true);
             subLbl.enableWordWrapping = false;
             subLbl.overflowMode = TextOverflowModes.Ellipsis;
             subLbl.fontSizeMin = 10f;
@@ -986,6 +987,7 @@ namespace Cinderport
             var foot = Panel(frame, -188f, -264f, FullChartW + 12f, 44f, Hex(0x0c122a, 0.95f)).rectTransform;
             Panel(foot, -(FullChartW + 12f) * 0.5f + 2f, 0f, 4f, 44f, Gold);
             string footText = game.Objective;
+            if(mapActiveArea==0 && game.World && game.World.FriendTarget(out _,out string friend)) footText=friend;
             if(mapActiveArea==0 && game.World && game.World.ChronicleTarget(out _,out string chronicle)) footText=chronicle;
             if(mapActiveArea==0 && HarborTales.Current(game.Progress) is HarborTales.Beat lead)
                 footText=BeatHint(lead);
@@ -1016,6 +1018,8 @@ namespace Cinderport
                 mapInspectHint.overflowMode = TextOverflowModes.Ellipsis;
                 mapInspectHint.fontSizeMin = 9f;
 
+                freeCursor=Panel(chartRt,heroChart.x,heroChart.y,19,19,Gold,icoRing).rectTransform;
+                markHelp=Label(frame,"",-185,225,244,24,13,Cream);
                 int totalLandmarks = TownLandmarkCount();
                 string dirTitle = townTab == 0 ? "TOWN DESTINATIONS" : "HARBOR DISTRICTS";
                 Label(frame, dirTitle, 282f, 36f, 192f, 18f, 12, Grey, TextAnchor.MiddleLeft, true).enableWordWrapping = false;
@@ -1567,6 +1571,7 @@ namespace Cinderport
         void TogglePin(int id, bool isLandmark)
         {
             if (mapActiveArea != 0) return;
+            customPin=null;
             if (isLandmark)
             {
                 mapPinLandmark = mapPinLandmark == id ? -1 : id;
@@ -1586,9 +1591,10 @@ namespace Cinderport
         void ClearMapPin()
         {
             if (!HasTownPin) return;
+            customPin=null;
             mapPinSpot = -1;
             mapPinLandmark = -1;
-            RefreshMapVisuals();
+            if(page==Page.Map) RefreshMapVisuals();
         }
 
         bool IsEntryPinned(MapEntry e)
@@ -1730,9 +1736,48 @@ namespace Cinderport
             }
         }
 
+        Vector2? customPin;
+        RectTransform freeCursor;
+        TMP_Text markHelp;
+        float pinErrorUntil;
+
+        void FreePinInput()
+        {
+            if(!freeCursor || mapActiveArea!=0 || !PlayerController.Instance) return;
+            var chart=(RectTransform)freeCursor.parent;
+            var pad=UnityEngine.InputSystem.Gamepad.current;
+            bool stick=pad!=null && HarborSettings.UsingPad;
+            freeCursor.gameObject.SetActive(stick);
+            Vector2 at;
+            if(stick)
+            {
+                at=freeCursor.anchoredPosition+pad.rightStick.ReadValue()*Time.unscaledDeltaTime*295;
+                at.x=Mathf.Clamp(at.x,-FullChartW/2,FullChartW/2);
+                at.y=Mathf.Clamp(at.y,-FullChartH/2,FullChartH/2);
+                freeCursor.anchoredPosition=at;
+            }
+            else if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(chart,Input.mousePosition,null,out at)) return;
+            markHelp.text=Time.unscaledTime<pinErrorUntil ? "Choose reachable ground" :
+                stick ? "Right stick   /   Press to mark" : "Right-click to mark";
+            if(!chart.rect.Contains(at) || !(stick ? pad.rightStickButton.wasPressedThisFrame : Input.GetMouseButtonDown(1))) return;
+            AreaBounds(0,out float x0,out float x1,out float y0,out float y1);
+            var point=new Vector2(Mathf.Lerp(x0,x1,.5f+at.x/FullChartW),Mathf.Lerp(y0,y1,.5f+at.y/FullChartH));
+            if(!PortPlan.TryPin(PlayerWorldPos(game.World),point,out var snapped))
+            {
+                pinErrorUntil=Time.unscaledTime+1.3f;
+                return;
+            }
+            pinErrorUntil=0;
+            customPin=snapped;
+            mapPinSpot=mapPinLandmark=-1;
+            RefreshMapVisuals();
+            PlayChime();
+        }
+
         void TickMapScreen()
         {
             if (page != Page.Map) return;
+            FreePinInput();
             TickTownMapShortcuts();
             if (Time.frameCount > changedAt && buttons.Count > 0)
             {

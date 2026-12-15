@@ -46,16 +46,16 @@ namespace Cinderport
             var room=world ? world.RoomBoss : null;
             var inland=game.ActiveInlandBoss;
             if(port && !port.IsDefeated)
-                BossReadout(port.Title,port.Health,port.MaxHealth,port.Phase,counter ? null : port.Hint);
+                BossReadout(port.Title,port.Health,port.MaxHealth,port.Phase,counter ? null : LastStand.Cue(port,port.Hint));
             else if(room)
             {
                 string cue=room.OpenToCounter ? "[ "+HarborSettings.AttackHint+" ]   Strike now!" :
                     room.AttackCue==null ? null : "[ "+HarborSettings.MoveHint+" ]   "+room.AttackCue;
                 BossReadout(room.EncounterName,room.TrialHealth,room.MaxHealth,room.EncounterPhase,
-                    counter ? null : cue);
+                    counter ? null : LastStand.Cue(room,cue));
             }
             else if(inland!=null && !inland.IsDefeated)
-                BossReadout(inland.Title,inland.Health,inland.MaxHealth,0,counter ? null : inland.Hint,inland.Status);
+                BossReadout(inland.Title,inland.Health,inland.MaxHealth,0,counter ? null : LastStand.Cue(inland as Component,inland.Hint),inland.Status);
             else if(displayedBoss!=null)
             {
                 displayedBoss=null;

@@ -224,7 +224,7 @@ namespace Cinderport
             Begin(Page.Confirm,cancel);
             var frame=Frame(root,0,0,560,285);
             Label(frame,title,0,79,490,50,29,Gold,TextAnchor.MiddleCenter,true);
-            Label(frame,message,0,8,450,80,20,Cream);
+            Label(frame,message,0,8,506,90,message.Split('\n').Length>2 ? 17 : 20,Cream);
             ActionButton(frame,"Cancel",-111,-82,204,cancel);
             ActionButton(frame,yes,111,-82,204,agree,true);
             Select(0);
@@ -239,13 +239,11 @@ namespace Cinderport
             var world=game.World;
             BuildVitals();
             bool hasBossHud = game.InArena || (game.ActiveInlandBoss != null && !game.ActiveInlandBoss.IsDefeated);
+            if(game.Party) game.Party.CancelAid();
+            prompt=BottomText(160,448,40,18,Cream);
+            prompt.transform.parent.gameObject.SetActive(false);
             if(!hasBossHud)
             {
-                if(world)
-                {
-                    prompt=BottomText(160,448,40,18,Cream);
-                    prompt.transform.parent.gameObject.SetActive(false);
-                }
                 objective=HudText(0,315,498,44,17,Cream);
                 objective.transform.parent.gameObject.SetActive(false);
             }
@@ -293,9 +291,22 @@ namespace Cinderport
             }
             var world=game.World;
             if(toast) toast.transform.parent.gameObject.SetActive(Time.unscaledTime<toastEnd);
-            if(prompt && world)
+            string aid=null;
+            if(game.Party)
             {
-                int near=world.Nearby;
+                if(!HarborWorld.Solo && (!world || world.Nearby<0) && !counter && drill==0 && !PracticingCombat)
+                    aid=game.Party.AidPrompt();
+                else game.Party.CancelAid();
+            }
+            if(aid!=null)
+            {
+                shownNearby=-1;
+                prompt.transform.parent.gameObject.SetActive(true);
+                prompt.text=aid;
+            }
+            else if(prompt)
+            {
+                int near=world ? world.Nearby : -1;
                 bool canInteract = near>=0 && drill==0 && !PracticingCombat;
                 prompt.transform.parent.gameObject.SetActive(canInteract);
                 if(canInteract && (near==640 || near!=shownNearby || HarborSettings.UsingPad!=shownPad ||

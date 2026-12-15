@@ -143,10 +143,17 @@ namespace Cinderport
             return true;
         }
 
+        readonly System.Collections.Generic.List<SpriteRenderer> houseLamps=new System.Collections.Generic.List<SpriteRenderer>();
+        bool lit;
         void TickTownLife()
         {
             if (HarborGame.Blocked || !InlandCombat.PlayerAlive) return;
             var progress = HarborGame.Instance.Progress;
+            if(lit!=progress.IsNight)
+            {
+                lit=progress.IsNight;
+                foreach(var lamp in houseLamps) if(lamp) lamp.enabled=lit;
+            }
             bool storm = progress.journey && progress.sawStorm && progress.stage <= HarborProgress.Kiln;
             Vector2 visitor = player.position;
             foreach (var actor in townActors)
@@ -194,6 +201,21 @@ namespace Cinderport
 
         void WalkTownActor(TownActor actor, Vector2 visitor, bool night)
         {
+            if(actor.frames!=null && (actor.at-visitor).sqrMagnitude<1.7f)
+            {
+                // Flee to an adjacent point on the pet's tested route.
+                int previous=(actor.leg+actor.path.Length-1)%actor.path.Length;
+                var away=actor.at-visitor;
+                int goal=Vector2.Dot(actor.path[previous]-actor.path[actor.leg],away)>0 ? previous : actor.leg;
+                var flee=Vector2.MoveTowards(actor.at,actor.path[goal],actor.pace*2.35f*Time.deltaTime);
+                if((flee-visitor).sqrMagnitude>away.sqrMagnitude && ClearTownLifeStep(flee))
+                {
+                    actor.pause=0;
+                    actor.left=flee.x<actor.at.x;
+                    actor.at=flee;
+                    return;
+                }
+            }
             if (actor.pause>0)
             {
                 actor.pause = Mathf.Max(0,actor.pause-Time.deltaTime);

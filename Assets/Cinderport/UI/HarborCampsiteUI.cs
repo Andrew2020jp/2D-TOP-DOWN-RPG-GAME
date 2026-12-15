@@ -39,7 +39,7 @@ namespace Cinderport
             internal CompanionGait gait;
             internal Sprite[] frames;
             internal RectTransform group, plate;
-            internal Image body;
+            internal Image body, task;
             internal TMP_Text text;
         }
         readonly Camper[] campers=new Camper[HarborCompanions.Count];
@@ -52,6 +52,9 @@ namespace Cinderport
             var guest=campers[id];
             var group=guest.group=Box(scene,CampLabels[index],guest.feet.x,guest.feet.y,0,0);
             Panel(group,0,0,64,16,Hex(0x0c1020,.45f),BossArt.Ellipse);
+            guest.task=Panel(group,0,0,22,22,Color.white,id==0 ? BossArt.FineRing :
+                id==1 ? HarborArt.CompanionSkillIcon(3) : HarborArt.Supply(3));
+            guest.task.preserveAspect=true;
             guest.body=Panel(group,0,39,78,78,Color.white,guest.frames[0]);
             guest.body.preserveAspect=true;
             guest.plate=Panel(group,0,96,90,29,Hex(0x10152d,.9f)).rectTransform;
@@ -82,6 +85,15 @@ namespace Cinderport
             guest.body.sprite=guest.frames.Length>=9 ? guest.frames[gait.Frame] : guest.frames[0];
             var rest = CompanionMotion.Idle(id,guest.idle-.3f);
             if (rest) guest.body.sprite=rest;
+            guest.task.gameObject.SetActive(rest && !gait.Walking);
+            if(rest)
+            {
+                guest.task.transform.SetAsLastSibling();
+                float swish=Mathf.Sin(guest.idle*7);
+                guest.task.color=id==0 ? Gold : Color.white;
+                guest.task.rectTransform.anchoredPosition=new Vector2((gait.FlipX ? -1:1)*(21+swish*4),25+4*swish);
+                guest.task.rectTransform.localRotation=Quaternion.Euler(0,0,swish*15);
+            }
             guest.body.rectTransform.localScale=new Vector3(gait.FlipX ? -1 : 1,1,1);
             float bob=gait.Walking ? (gait.Column==0 ? 0 : 2) : Mathf.Sin(Time.unscaledTime*2.4f+id*2)*1.15f;
             guest.body.rectTransform.anchoredPosition=Vector2.up*(39+Mathf.Round(bob));
