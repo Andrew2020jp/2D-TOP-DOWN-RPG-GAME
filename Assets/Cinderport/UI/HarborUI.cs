@@ -23,6 +23,7 @@ namespace Cinderport
         {
             if (titleScreen) titleScreen.gameObject.SetActive(false);
             eventPause=null;
+            activityWater=null;
             refreshPauseKeys=null;
             fishingNeedle=null;
             drill = 0;
@@ -92,6 +93,11 @@ namespace Cinderport
             bool escape=(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
             if((page==Page.Ocean || page==Page.Rescue || page==Page.Revels ||
                 page==Page.LanternShip || page==Page.Campsite) && PauseActivity(pad,keyboard,escape)) return;
+            if(activityWater)
+            {
+                activityClock+=Mathf.Min(Time.unscaledDeltaTime,.08f);
+                activityWater.SetFloat("_ActivityTime",activityClock);
+            }
             if(page==Page.Ocean) { TickOcean(escape,pad); return; }
             if(page==Page.Rescue) { TickRescue(escape,pad); return; }
             if(page==Page.Revels) { TickRevels(escape,pad); return; }

@@ -34,6 +34,17 @@ namespace Cinderport
         string seaToast;
         bool seaFound;
 
+        Material activityWater;
+        float activityClock;
+
+        // World time is stopped during activities. Their own pause menu stops this clock.
+        void WaterPanel(Transform parent, Color tint, Sprite sprite, HarborCurrent.Surface surface=HarborCurrent.Surface.Ocean)
+        {
+            Panel(parent,0,0,1280,720,tint,sprite);
+            activityWater=HarborCurrent.For(surface);
+            if(activityWater) Panel(parent,0,0,1280,720,Color.white,sprite).material=activityWater;
+        }
+
         void Ocean(Action close)
         {
             Begin(Page.Ocean,close);
@@ -45,7 +56,7 @@ namespace Cinderport
             seaPawn=null;
             seaBuried=SeaCaches[UnityEngine.Random.Range(0,SeaCaches.Length)];
             seaLit=seaHauls=0;
-            Panel(seaBoard,0,0,1280,720,game.Progress.IsNight?Hex(0x8396ce):Color.white,OceanArt.Water);
+            WaterPanel(seaBoard,game.Progress.IsNight?Hex(0x8396ce):Color.white,OceanArt.Water);
             for(int i=0;i<seaShimmer.Length;i++)
                 seaShimmer[i]=Panel(seaBoard,0,0,11+4*(i%3),3,Hex(0xbafbf7,.57f)).rectTransform;
 
@@ -236,7 +247,7 @@ namespace Cinderport
             seaBoatImage=seaPawn;
             seaChart.gameObject.SetActive(false);
             seaBoard=Box(root,SeaNames[id],0,0,1280,720);
-            Panel(seaBoard,0,0,1280,720,id==1?Hex(0x446488):Color.white,OceanArt.Water);
+            WaterPanel(seaBoard,id==1?Hex(0x446488):Color.white,OceanArt.Water);
             if(id==1)
             {
                 SeaPicture(HarborArt.Market(11),new Vector2(0,93),312,Hex(0xacb1b9)).rectTransform.localRotation=Quaternion.Euler(0,0,-28);

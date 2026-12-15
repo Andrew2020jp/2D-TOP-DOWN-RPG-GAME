@@ -175,6 +175,8 @@ namespace Cinderport
         {
             WildMap=FrontierArt.Surface(Wild);
             wildGround=WildPlace("Trail",WildMap,RoomCentre(WildRoom),1,-50);
+            if(Wild.zone==0 || Wild.zone==1 || Wild.zone==3)
+                HarborCurrent.Over(wildGround,Wild.zone==3 ? HarborCurrent.Surface.Canal : HarborCurrent.Surface.River);
             var rng=new System.Random(578+Wild.zone);
             for(int y=0;y<Wild.Height;y++)
             {
@@ -260,7 +262,7 @@ namespace Cinderport
                         wildLights.Add(WildPlace("Silk glow",BossArt.SoftDisc,lamp+Vector2.up*1.6f,4,37));
                     }
                 }
-                WildPlace("Well",HarborArt.Prop(8),WildAt(0,1),3);
+                HarborCurrent.Over(WildPlace("Well",HarborArt.Prop(8),WildAt(0,1),3),HarborCurrent.Surface.Fountain);
                 WildBlock(WildAt(0,1)+Vector2.up*.75f,2.7f,1.6f);
             }
         }

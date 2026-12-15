@@ -129,7 +129,8 @@ namespace Cinderport
             Fill(root,Ink,true);
             var scene=Box(root,"Rescue",0,0,1280,720);
             scene.gameObject.AddComponent<RectMask2D>();
-            Panel(scene,0,0,1280,720,r.Search?Hex(0x7a8ace):Color.white,r.Search?CampArt.Clearing():RescueQuay());
+            if(r.Search) Panel(scene,0,0,1280,720,Hex(0x7a8ace),CampArt.Clearing());
+            else WaterPanel(scene,Color.white,RescueQuay(),HarborCurrent.Surface.Quay);
             var shade=r.Search?Hex(0x717fb5):Hex(0xafadd7);
             for(int i=-4;i<=4;i++)
                 RescueSprite(scene,r.Search?HarborArt.Prop(3):HarborArt.House((i+4)%4),

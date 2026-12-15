@@ -88,7 +88,7 @@ namespace Cinderport
             shipTune=-1;shipGait=default;
             Fill(root,Hex(0x071931),true);
             var scene=Box(root,"The empty packet boat",0,0,1280,720);
-            Panel(scene,0,0,1280,720,Hex(0x476c91),OceanArt.Water);
+            WaterPanel(scene,Hex(0x476c91),OceanArt.Water);
             for(int i=0;i<23;i++)
             {
                 float w=950-Mathf.Pow(Mathf.Abs(i-11)/11f,3)*328;

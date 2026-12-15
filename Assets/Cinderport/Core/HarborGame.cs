@@ -454,7 +454,11 @@ namespace Cinderport
 #endif
             earnedArmory.SyncProgress(Progress);
             // Normalize legacy night-baked maps before the weather system samples them.
-            if (zone < 0) PrepareInlandView();
+            if (zone < 0)
+            {
+                PrepareInlandView();
+                HarborCurrent.Inland(SceneName);
+            }
             if (World) World.Build(zone);
             if (zone >= 0)
             {

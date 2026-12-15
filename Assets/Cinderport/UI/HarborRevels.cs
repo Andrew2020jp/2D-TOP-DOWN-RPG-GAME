@@ -105,7 +105,7 @@ namespace Cinderport
             Fill(root,Ink,true);
             var scene=Box(root,inLowglass?"Lowglass":"Lantern Revel",0,0,1280,720);
             scene.gameObject.AddComponent<RectMask2D>();
-            Panel(scene,0,0,1280,720,Color.white,RevelGround(inLowglass));
+            WaterPanel(scene,Color.white,RevelGround(inLowglass),HarborCurrent.Surface.Pier);
             var p=game.Progress;
             bool dawn=RevelHas(GlassDawn);
             Color light=inLowglass?Hex(dawn?0x81fff2:0x8ab7ff):Gold;

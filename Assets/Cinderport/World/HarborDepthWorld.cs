@@ -103,6 +103,8 @@ namespace Cinderport
             depthRoot.SetActive(true);
             if(arena)
             {
+                var sanctum=layout.transform.Find("Sanctum");
+                if(SoloId<2 && sanctum) HarborCurrent.IslandRoom(sanctum.GetComponent<SpriteRenderer>(),SoloId==1);
                 layout.guardian.enabled=false;
                 var enemy=new GameObject(HarborDepths.Bosses[SoloId]);
                 enemy.transform.SetParent(depthRoot.transform,false);

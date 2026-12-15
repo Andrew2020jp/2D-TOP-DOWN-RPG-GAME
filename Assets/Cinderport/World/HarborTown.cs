@@ -45,8 +45,9 @@ namespace Cinderport
             PortPlan.BeginTown();
             HasFerry=true;
             Spawn=Mark("Arrival",0,0);
-            if (!SceneArt("Cinderport Ground"))
-                HarborArt.Place(transform,"Cinderport",HarborPaving.Town(),Vector2.zero,1,-50);
+            var ground=SceneArt("Cinderport Ground");
+            if (!ground) ground=HarborArt.Place(transform,"Cinderport",HarborPaving.Town(),Vector2.zero,1,-50);
+            HarborCurrent.Over(ground,HarborCurrent.Surface.Port);
             BuildShore();
             for(int i=0;i<PortPlan.Homes.Length;i++)
             {
@@ -191,7 +192,7 @@ namespace Cinderport
         {
             // Bell Square and its two reading rooms.
             Shadow(new Vector2(0,-2.75f),2.55f,.72f);
-            Prop(8,new Vector2(0,-3.07f),2.45f);
+            HarborCurrent.Over(Prop(8,new Vector2(0,-3.07f),2.45f),HarborCurrent.Surface.Fountain);
             TownBlock(0,-2.42f,2.18f,1.06f);
             Bazaar(6,-4.9f,-5.34f,1.78f,1.53f);
             Bazaar(7,5.54f,-5.53f,1.2f,1.52f);

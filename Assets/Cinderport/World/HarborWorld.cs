@@ -136,8 +136,9 @@ namespace Cinderport
         void BuildArena()
         {
             Spawn = Mark("Arrival",-5,-1.2f);
-            if (!SceneArt("Arena Background"))
-                HarborArt.Place(transform,"Arena",HarborArt.Full(area == 1 ? "Kiln" : "Tide"),Vector2.zero,12,-50);
+            var ground=SceneArt("Arena Background");
+            if (!ground) ground=HarborArt.Place(transform,"Arena",HarborArt.Full(area == 1 ? "Kiln" : "Tide"),Vector2.zero,12,-50);
+            HarborCurrent.Over(ground,area==1 ? HarborCurrent.Surface.Kiln : HarborCurrent.Surface.Shrine);
             var floor = area == 1 ? new Rect(-8.78f,-3.94f,17.56f,7.85f) : new Rect(-8.13f,-4.21f,16.26f,8);
             Block(floor.xMin-.5f,0,1,13); Block(floor.xMax+.5f,0,1,13);
             Block(0,floor.yMin-.5f,22,1); Block(0,floor.yMax+.5f,22,1);

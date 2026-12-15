@@ -25,12 +25,14 @@ namespace Cinderport
             Spots[2] = Mark("Second Seal",6*s,-3.4f);
             Spots[3] = Mark("Sanctum",15*s,0);
             tint = west ? new Color(1,.48f,.14f) : new Color(.15f,.94f,1);
-            if (!SceneArt("Route Background"))
+            var floor=SceneArt("Route Background");
+            if (!floor)
             {
                 var road = HarborArt.Full(west ? "Causeway" : "Reach");
-                var floor = HarborArt.Place(transform,"Causeway",road,Vector2.zero,1,-50);
+                floor = HarborArt.Place(transform,"Causeway",road,Vector2.zero,1,-50);
                 floor.transform.localScale = new Vector3(26.7f,26.7f,1);
             }
+            HarborCurrent.Over(floor,west ? HarborCurrent.Surface.Causeway : HarborCurrent.Surface.Reach);
             Block(-17.5f,0,1,16); Block(17.5f,0,1,16);
             Block(0,-7,36,1); Block(0,7,36,1);
             var sign = SceneArt("Return") ?? HarborArt.Place(transform,"Return sign",HarborArt.Trail(10),Spots[0] - Vector2.up*.44f,1.34f,-11);
