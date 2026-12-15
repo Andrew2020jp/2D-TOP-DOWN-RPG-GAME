@@ -201,6 +201,10 @@ namespace Cinderport
 
         void SpawnFriendlySlime(Vector2 pos, bool crowned, Color tint, int actionId = -1)
         {
+            // The sprite hops in place. Keep its footprint fixed on the paving
+            // so a bounce never pushes the player or opens a gap in the path.
+            if (area == 0)
+                PlaceFootBlock(pos, crowned ? .76f : .60f, crowned ? .46f : .38f, crowned ? .23f : .19f);
             var shadow = PlaceRebirthShadow(pos, crowned ? .76f : .58f, .2f);
             var sr = PlaceRebirthSprite(crowned ? "Pebble-Crowned Slime" : "Friendly Slime",
                 crowned ? HarborRebirthArt.CrownSlimeIdle : HarborRebirthArt.SlimeIdle,

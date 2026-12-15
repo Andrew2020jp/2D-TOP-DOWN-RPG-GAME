@@ -235,6 +235,7 @@ namespace Cinderport
             if (show)
             {
                 float lift = area < 0 && exits.ContainsValue(goal) ? .55f : area >= 3 ? 1.92f : 1.6f;
+                if (area==0 && goal==Spots[0]) lift=1.85f;
                 guide.transform.position = sigil.transform.position = goal + Vector2.up*(lift + .1f*Mathf.Sin(Time.time*3.4f));
             }
         }

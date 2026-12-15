@@ -94,7 +94,8 @@ namespace Cinderport
             if (!speakerCue) speakerCue = BossArt.NewSprite(transform,"Speaker",sprite,Color.white,16);
             speakerCue.sprite=sprite;
             speakerCue.enabled=true;
-            speakerCue.transform.position=p+Vector2.up*(1.48f+.045f*Mathf.Sin(Time.time*3.4f));
+            float lift = local || companion ? 1.48f : Mathf.Max(1.48f, people[who].bounds.max.y-p.y+.22f);
+            speakerCue.transform.position=p+Vector2.up*(lift+.045f*Mathf.Sin(Time.time*3.4f));
             return atGoal;
         }
     }

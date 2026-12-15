@@ -72,11 +72,11 @@ namespace Cinderport
             string[] names={"Mara","Bram","Sera","Pip"};
             for(int i=0;i<4;i++)
             {
-                Shadow(Spots[i],.92f,.29f);
-                people[i]=SceneArt(names[i]) ?? HarborArt.Place(transform,HarborLore.Name(i),HarborArt.Citizen(i),Spots[i],1,-4);
+                Shadow(Spots[i],i==0 ? 1.05f : .92f,.29f);
+                people[i]=SceneArt(names[i]) ?? HarborArt.Place(transform,HarborLore.Name(i),HarborArt.Citizen(i),Spots[i],i==0 ? 1.25f : 1f,-4);
                 resting[i]=people[i].sprite;
                 HarborGaze.Wear(people[i],HarborGaze.Citizen(i));
-                TownBlock(Spots[i].x,Spots[i].y+.26f,.56f,.49f);
+                TownBlock(Spots[i].x,Spots[i].y+.26f,i==0 ? .68f : .56f,.49f);
             }
             for(int i=0;i<2;i++)
             {

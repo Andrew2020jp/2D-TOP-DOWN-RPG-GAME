@@ -12,7 +12,7 @@ namespace Cinderport
         Transform hero;
         Vector2 home, impact, origin;
         Vector3 restingScale;
-        SpriteRenderer body, warning, dial, life, fill;
+        SpriteRenderer body, warning, dial, life, fill, shade;
         Color hue;
         AudioSource voice;
         const float ImpactPadding = .16f;
@@ -32,7 +32,7 @@ namespace Cinderport
             var rb=gameObject.AddComponent<Rigidbody2D>();
             rb.bodyType=RigidbodyType2D.Kinematic;
             rb.gravityScale=0;
-            var shade=BossArt.NewSprite(transform,"Shade",BossArt.Ellipse,new Color(.04f,.02f,.13f,.44f),-18);
+            shade=BossArt.NewSprite(transform,"Shade",BossArt.Ellipse,new Color(.04f,.02f,.13f,.44f),-18);
             shade.transform.localPosition=Vector3.down*.51f;
             shade.transform.localScale=new Vector3(1.5f,.42f,1);
             body=BossArt.NewSprite(transform,"Spirit",HarborArt.Trail(id),Color.white,-5);

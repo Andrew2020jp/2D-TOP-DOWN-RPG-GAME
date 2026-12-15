@@ -7,6 +7,7 @@ namespace Cinderport
     public sealed partial class WayfarerEnemy
     {
         System.Action<int> defeated;
+        internal const float CopperSize = 3.6f;
         int guardian, cast;
         bool sanctuary, charge;
         SpriteRenderer safeRing;
@@ -22,12 +23,20 @@ namespace Cinderport
             if(foe<2)
             {
                 body.sprite=HarborArt.Full(foe==0?"CopperHeart":"MoonEater");
-                body.transform.localScale=Vector3.one*2.75f;
-                GetComponent<CircleCollider2D>().radius=.91f;
-                life.transform.localPosition=Vector3.up*1.53f;
-                life.transform.localScale=new Vector3(2.6f,.17f,1);
+                float size = foe==0 ? CopperSize : 2.75f;
+                body.transform.localScale=Vector3.one*size;
+                GetComponent<CircleCollider2D>().radius=size*.33f;
+                life.transform.localPosition=Vector3.up*(size*.5f+.16f);
+                life.transform.localScale=new Vector3(size*.94f,.17f,1);
+                if (foe==0)
+                {
+                    shade.transform.localPosition=Vector3.down*(size*.36f);
+                    shade.transform.localScale=new Vector3(size*.82f,.54f,1);
+                }
             }
             else body.transform.localScale=Vector3.one*1.6f;
+            // A slam restores this scale when it interrupts a charge.
+            restingScale=body.transform.localScale;
             safeRing=BossArt.NewSprite(transform,"Safe centre",BossArt.Ring,new Color(.25f,1,.84f),-26);
             safeRing.enabled=false;
             fill.color=dial.color=hue;
@@ -43,7 +52,7 @@ namespace Cinderport
             {
                 safeRing.enabled=false;
                 Vector2 delta=p-at;
-                if(delta.magnitude>(flowing?3.6f:1.6f))
+                if(delta.magnitude>(guardian==0 ? 2.05f : flowing ? 3.6f : 1.6f))
                     transform.position=Vector2.MoveTowards(at,p,dt*speed*(furious?2.9f:2));
                 ready-=dt;
                 if(ready>0) return;

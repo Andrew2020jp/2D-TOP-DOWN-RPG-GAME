@@ -62,7 +62,9 @@ namespace Cinderport
             }
             for(int i=0;i<2;i++)
             {
-                guardianSeals[i]=HarborArt.Place(transform,Guardians[i],HarborArt.Trail(i*2),Shrine(i),1.46f,-6);
+                guardianSeals[i]=i==0
+                    ? HarborArt.Place(transform,Guardians[i],HarborArt.Full("CopperHeart"),Shrine(i),WayfarerEnemy.CopperSize,-6)
+                    : HarborArt.Place(transform,Guardians[i],HarborArt.Trail(2),Shrine(i),1.46f,-6);
                 guardianSeals[i].enabled=!HarborGame.Instance.Progress.Fallen(i);
                 var shop=Dealer(i);
                 HarborArt.Place(transform,i==0?"Bronzesmith":"Glassmaker",HarborArt.Resident(10+i),shop,1,-6);
