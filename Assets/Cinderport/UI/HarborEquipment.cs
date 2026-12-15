@@ -180,11 +180,13 @@ namespace Cinderport
                     hint = HarborArmory.Sources[HarborArmory.Core];
                 else hint = HarborArmory.Milestone(preview, rank+1);
             }
-            Label(details, hint, 0, -77, 328, 52, 17, owned ? Mint : Gold);
+            if (owned) Label(details, "Counter  /  " + HarborArmory.Riposte(preview).name,
+                0, -68, 326, 22, 16, Gold, TextAnchor.MiddleCenter, true);
+            Label(details, hint, 0, owned ? -98 : -77, 328, owned ? 38 : 52, 16, owned ? Mint : Gold);
             if (owned && info)
             {
                 string verb = existing < 0 ? "Equip in slot " : existing == target ? "Wield slot " : "Swap into slot ";
-                ActionButton(details, verb + (target+1), 0, -141, 306, () =>
+                ActionButton(details, verb + (target+1), 0, -150, 306, () =>
                 {
                     if (inventory.Assign(target, preview))
                     {

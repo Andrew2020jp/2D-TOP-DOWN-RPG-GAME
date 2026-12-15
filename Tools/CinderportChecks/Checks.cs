@@ -501,6 +501,11 @@ class Checks
         for(int id=0;id<HarborArmory.Catalog.Length;id++)
         {
             var info=HarborArmory.Catalog[id];
+            var counter=HarborArmory.Riposte(id);
+            Assert(counter.damage>0 && counter.radius>0 && counter.name.Length>0);
+            Assert(counter.lanes==0 ? counter.reach==0 : counter.reach>0 && counter.width>0);
+            if(counter.lanes>1) Assert(counter.spread>0 && counter.Angle(0)==-counter.Angle(counter.lanes-1));
+            for(int other=0;other<id;other++) Assert(counter.name!=HarborArmory.Riposte(other).name);
             Assert(HarborArmory.IdByName(info.key)==id && HarborArmory.IdByName(info.title)==id);
             for(int slot=0;slot<HarborArmory.SlotCount;slot++)
             {

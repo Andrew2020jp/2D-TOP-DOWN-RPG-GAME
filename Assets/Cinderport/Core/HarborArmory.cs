@@ -8,6 +8,41 @@ namespace Cinderport
         public const int Sword = 0, Staff = 1, Bow = 2, BroadSword = 3, GoldGun = 4;
         public const int Spear = 5, Scattergun = 6, TwinDaggers = 7, KilnHammer = 8, TideBoomerang = 9, FrostGrimoire = 10;
         public const int SlotCount = 5, LegacyCount = 5, WeaponCount = 11, MaxRefine = 10, ChapterOneMax = 5;
+
+        // All lanes and the close-range pulse share a single hit per enemy.
+        // Spread is the angle between adjacent lanes. No lanes means a radial attack.
+        internal readonly struct Counter
+        {
+            internal readonly string name;
+            internal readonly float radius, reach, width, spread;
+            internal readonly int damage, lanes;
+            internal Counter(string name, int damage, float radius, float reach, float width, int lanes = 1, float spread = 0)
+            {
+                this.name = name;
+                this.damage = damage;
+                this.radius = radius;
+                this.reach = reach;
+                this.width = width;
+                this.lanes = lanes;
+                this.spread = spread;
+            }
+            internal float Angle(int lane) => (lane - (lanes - 1) * .5f) * spread;
+        }
+
+        internal static Counter Riposte(int id) => id switch {
+            Sword => new Counter("Rising edge", 4, 2.4f, 4.6f, 1.5f),
+            Staff => new Counter("Starburst", 4, 3.3f, 0, 0, 0),
+            Bow => new Counter("Snap shot", 5, .85f, 8, .78f),
+            BroadSword => new Counter("Grand cleave", 5, 1.6f, 3.7f, 1.35f, 5, 23),
+            GoldGun => new Counter("Gilded shot", 5, .8f, 9, .55f),
+            Spear => new Counter("Piercing thrust", 5, 1, 5.8f, 1.05f),
+            Scattergun => new Counter("Flare volley", 4, 1, 4.8f, .95f, 5, 13),
+            TwinDaggers => new Counter("Cross cut", 6, 1.5f, 2.6f, 1.7f),
+            KilnHammer => new Counter("Furnace quake", 5, 2.7f, 0, 0, 0),
+            TideBoomerang => new Counter("Undertow", 4, 2.7f, 5.4f, 1.8f),
+            FrostGrimoire => new Counter("Ice bloom", 4, 1.3f, 5.5f, 1, 3, 19),
+            _ => throw new ArgumentOutOfRangeException(nameof(id))
+        };
         public const int Gel = 0, Spirit = 1, Chitin = 2, Spark = 3, Shard = 4, Core = 5;
         // IDs 6–13 are reserved for four later pairs of regional materials.
         public const int MaterialCount = 14;

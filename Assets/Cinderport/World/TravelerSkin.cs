@@ -23,6 +23,8 @@ namespace Cinderport
         int pose;
         int breakPose = -1;
         int counterPose = -1;
+        CounterPoseArt counterArt;
+        int counterWeapon;
         bool counterLeft;
         SpriteRenderer[] stars;
         bool useVertical;
@@ -103,7 +105,9 @@ namespace Cinderport
 
         void CounterPose()
         {
-            if (counterFrames == null || !counterFrames[0]) counterFrames = CounterFrames();
+            counterWeapon = defense.CounterWeapon;
+            if (counterWeapon == HarborArmory.Sword && (counterFrames == null || !counterFrames[0]))
+                counterFrames = CounterFrames();
             var dir = defense.CounterDirection;
             int row = dir == Vector2.zero ? (gait.Vertical ? (gait.Up ? 8 : 4) : 0)
                 : Mathf.Abs(dir.y) >= Mathf.Abs(dir.x) ? (dir.y > 0 ? 8 : 4) : 0;
@@ -111,7 +115,15 @@ namespace Cinderport
             // Damage lands on press. Anticipation belongs to the perfect guard,
             // so even a same-frame counter goes straight to the forward cut.
             float t = defense.CounterProgress;
-            counterPose = row + (!defense.Countering ? 0 : t < .4f ? 1 : t < .72f ? 2 : 3);
+            float extend = counterWeapon switch {
+                HarborArmory.KilnHammer => .23f,
+                HarborArmory.TwinDaggers => .26f,
+                HarborArmory.Spear => .54f,
+                HarborArmory.Bow => .32f,
+                HarborArmory.GoldGun => .25f,
+                _ => .4f
+            };
+            counterPose = row + (!defense.Countering ? 0 : t < extend ? 1 : t < .72f ? 2 : 3);
         }
 
         internal static Sprite CampFrame(bool vertical,int index)
@@ -235,11 +247,18 @@ namespace Cinderport
         void LateUpdate()
         {
             if (Time.timeScale > 0) UpdatePose();
-            body.sprite = counterPose >= 0 ? counterFrames[counterPose] :
+            bool grip = counterPose >= 0 && counterWeapon != HarborArmory.Sword;
+            body.sprite = grip ? CounterPoseArt.Frame(counterPose,counterWeapon) : counterPose >= 0 ? counterFrames[counterPose] :
                 breakPose>=0 ? breakFrames[breakPose] : useVertical ? verticalFrames[pose] : sideFrames[pose];
             bool combatPose = !useVertical && (pose == 3 || pose == 10 || pose == 11);
             body.flipX = counterPose >= 0 ? counterLeft :
                 breakPose>=0 ? defense.BreakFacingLeft : combatPose && controller ? controller.FacingLeft : gait.Left;
+            if (grip)
+            {
+                counterArt ??= new CounterPoseArt(transform);
+                counterArt.Draw(body,counterWeapon,counterPose,defense.CounterProgress,defense.CounterDirection);
+            }
+            else counterArt?.Hide();
             StaggerStars();
             footprint.sortingLayerID = body.sortingLayerID;
             footprint.sortingOrder = body.sortingOrder - 1;

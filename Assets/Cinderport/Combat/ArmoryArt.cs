@@ -29,7 +29,7 @@ namespace Cinderport
             { 'p', new Color32(196, 246, 255, 255) },   // ice white-cyan
         };
 
-        static Sprite DrawGrid(string name, string[] rows, float ppu = 20f, float px = .5f, float py = .5f)
+        internal static Sprite DrawGrid(string name, string[] rows, float ppu = 20f, float px = .5f, float py = .5f)
         {
             int h = rows.Length, w = rows[0].Length;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)

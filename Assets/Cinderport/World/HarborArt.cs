@@ -64,7 +64,7 @@ namespace Cinderport
         internal static Sprite TravelerCounterFrame(int id, RectInt rect, int centre, int sole) =>
             TravelerSheetFrame("TravelerCounter", id, rect, centre, sole);
 
-        static Sprite TravelerSheetFrame(string sheet, int id, RectInt rect, int centre, int sole)
+        internal static Sprite TravelerSheetFrame(string sheet, int id, RectInt rect, int centre, int sole)
         {
             // A single pixel density across all poses keeps the head size steady.
             const float pixelsPerUnit = 224f;

@@ -12,7 +12,7 @@ namespace Cinderport
     // No serialized fields: the component is added at runtime, so the player prefab and
     // the older demo player keep their serialized layouts.
     [DisallowMultipleComponent]
-    public sealed class HeroDefense : MonoBehaviour
+    public sealed partial class HeroDefense : MonoBehaviour
     {
         public static HeroDefense Instance { get; private set; }
 
@@ -34,11 +34,6 @@ namespace Cinderport
         const float CounterWindow = 1f;        // time to press attack after a perfect guard
         const float CounterTime = .3f;         // Countering is true (and the hero untouchable)
         const float PerfectSafe = .45f;        // untouchable after a perfect guard
-        const float CounterRadius = 2.4f;
-        const float CounterReach = 4.6f;
-        const float CounterWidth = 1.5f;
-        const int CounterBase = 4;
-
         static readonly Color GuardColor = new Color(.55f, .9f, 1f);
         static readonly Color EmptyColor = new Color(1f, .45f, .4f);
         static readonly Color PerfectColor = new Color(1f, .84f, .34f);
@@ -510,94 +505,101 @@ namespace Cinderport
         // counter
         // =====================================================================
 
-        // Offered every attack press first. True when the press became a counter.
+        // During a window, show the current equipment. Commit it on the press
+        // so swapping during recovery cannot change the strike already in flight.
+        int committedWeapon;
+        internal int CounterWeapon
+        {
+            get
+            {
+                if (Countering) return committedWeapon;
+                var active = ActiveWeapon.Instance;
+                if (active && active.CurrentActiveWeapon is IWeapon weapon)
+                {
+                    var info = weapon.GetWeaponInfo();
+                    if (info && (uint)info.Id < HarborArmory.WeaponCount) return info.Id;
+                }
+                return HarborArmory.Sword;
+            }
+        }
+
         internal bool TryCounter(bool pad)
         {
             if (!CounterReady || HarborGame.Blocked || rolling) return false;
-            float now = Time.time;
+            committedWeapon = CounterWeapon;
+            var move = HarborArmory.Riposte(committedWeapon);
             counterUntil = 0;
-            counteringUntil = now + CounterTime;
-            safeUntil = Mathf.Max(safeUntil, now + CounterTime);
+            counteringUntil = Time.time + CounterTime;
+            safeUntil = Mathf.Max(safeUntil, counteringUntil);
             guarding = false;
             counters++;
-            Vector2 dir = AimInput.AttackDirection(Centre, CounterReach, true, pad);
-            CounterDirection = dir;
-            if (controller) controller.FaceAttack(dir, CounterTime);
-            Strike(dir);
+            CounterDirection = AimInput.AttackDirection(Centre, Mathf.Max(move.radius, move.reach), true, pad);
+            if (controller) controller.FaceAttack(CounterDirection, CounterTime);
+            Strike(move, CounterDirection);
             return true;
         }
 
-        void Strike(Vector2 dir)
+        void Strike(HarborArmory.Counter move, Vector2 dir)
         {
             EnsureFx();
             Vector2 origin = Centre;
             int damage = PlayerStatManager.Instance
-                ? Mathf.RoundToInt(PlayerStatManager.Instance.GetAdjustedDamage(CounterBase))
-                : CounterBase + HarborGame.HarborBonus;
+                ? Mathf.RoundToInt(PlayerStatManager.Instance.GetAdjustedDamage(move.damage))
+                : move.damage + HarborGame.HarborBonus;
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            Color color = CounterTint(committedWeapon);
+            var kind = committedWeapon switch {
+                HarborArmory.Spear => HitKind.Thrust,
+                HarborArmory.KilnHammer => HitKind.Slam,
+                HarborArmory.FrostGrimoire => HitKind.Frost,
+                HarborArmory.TideBoomerang => HitKind.Tide,
+                HarborArmory.TwinDaggers => HitKind.Critical,
+                HarborArmory.Scattergun => HitKind.Spark,
+                _ => HitKind.Normal
+            };
 
             struck.Clear();
             targets.Clear();
-            Gather(Physics2D.OverlapCircleAll(origin, CounterRadius));
-            Gather(Physics2D.OverlapBoxAll(origin + dir * (CounterReach * .5f), new Vector2(CounterReach, CounterWidth), angle));
+            Gather(Physics2D.OverlapCircleAll(origin, move.radius), origin);
+            for (int i = 0; i < move.lanes; i++)
+            {
+                float heading = angle + move.Angle(i);
+                var rotation = Quaternion.Euler(0, 0, heading);
+                Vector2 axis = rotation * Vector2.right;
+                Gather(Physics2D.OverlapBoxAll(origin + axis * (move.reach * .5f),
+                    new Vector2(move.reach, move.width), heading), origin);
+                CounterLane(origin, axis, rotation, move.reach, color);
+            }
             foreach (var target in targets)
             {
                 if (!target) continue;
                 Vector2 at = target.transform.position;
                 try
                 {
-                    switch (target)
-                    {
-                        case WayfarerEnemy wayfarer: wayfarer.TakeDamage(damage); break;
-                        case HarborBoss guardian: guardian.TakeDamage(damage); break;
-                        case EnemyHealth enemy: enemy.TakeDamage(damage); break;
-                        case SlimeKingAI king: king.TakeDamage(damage); break;
-                        case SalvageChest chest: chest.Open(true); break;
-                        case Destructible box: box.Break(); break;
-                    }
+                    ArmoryStrike.Apply(target, damage, kind, kind == HitKind.Thrust ? 18f : -1f);
                 }
                 catch (Exception e) { Debug.LogException(e, this); }
-                BossArt.Burst(fxRoot.transform, at, CounterColor, Bright ? Color.white : PerfectColor,
+                BossArt.Burst(fxRoot.transform, at, color, Bright ? Color.white : PerfectColor,
                     Bright ? 12 : 6, 1.6f, 4.2f, .05f, .11f, .32f, 0, .2f, false, SortOrder + 6);
             }
 
-            Spawn(BossArt.Ring, origin, .5f, CounterRadius * 2, CounterColor, Bright ? .95f : .5f, .32f, -1);
-            if (Bright) Spawn(BossArt.SoftDisc, origin, .6f, 2.8f, new Color(1, .9f, .7f), .55f, .2f, -1);
-            var rotation = Quaternion.Euler(0, 0, angle);
-            // A short silver edge sweeps along the sword, then the gold arc
-            // carries on along the aimed direction, including diagonals.
-            Vector2 cut = (Vector2)transform.position + dir * .8f;
-            Spawn(BossArt.CounterWave, cut, origin + dir * (CounterReach - .62f),
-                new Vector3(.65f, 1.2f, 1), new Vector3(1.24f, CounterWidth * 1.15f, 1),
-                rotation, PerfectColor, Bright ? 1f : .64f, .23f, 5).fadeSlow = true;
-            if (Bright)
-                Spawn(BossArt.CounterWave, cut - dir * .1f, cut + dir * .24f,
-                    new Vector3(.65f, 1f, 1), new Vector3(.86f, 1.8f, 1), rotation, Color.white, .9f, .14f, -1);
-            Popup("COUNTER!", CounterColor);
-            Play("whoosh", .65f, 1.65f);
-            Play("buckler", .3f, 1.65f);
+            CounterEffects(move, origin, dir, angle, color);
+            Popup("COUNTER!", color);
             if (ScreenShakeManager.Instance) ScreenShakeManager.Instance.ShakeScreen();
         }
 
-        void Gather(Collider2D[] found)
+        void Gather(Collider2D[] found, Vector2 origin)
         {
             foreach (var other in found)
             {
                 if (!other || other.transform.IsChildOf(transform)) continue;
-                Component target = other.GetComponentInParent<WayfarerEnemy>();
-                if (!target)
-                {
-                    var guardian = other.GetComponent<HarborBoss>();
-                    if (guardian) { if (guardian.IsDefeated) continue; target = guardian; }
-                    else
-                    {
-                        target = other.GetComponent<EnemyHealth>();
-                        if (!target) target = other.GetComponent<SlimeKingAI>();
-                        if (!target) target = other.GetComponent<SalvageChest>();
-                        if (!target && other.TryGetComponent<Destructible>(out var box) && box.IsChest) target = box;
-                    }
-                }
-                if (target && struck.Add(target)) targets.Add(target);
+                Component target = ArmoryStrike.Target(other);
+                if (target is HarborBoss guardian && guardian.IsDefeated) continue;
+                if (!target) target = other.GetComponent<SalvageChest>();
+                if (!target && other.TryGetComponent<Destructible>(out var box) && box.IsChest) target = box;
+                if (!target || struck.Contains(target) || !ArmoryStrike.Visible(origin, other, target)) continue;
+                struck.Add(target);
+                targets.Add(target);
             }
         }
 
