@@ -255,13 +255,26 @@ namespace Cinderport
         }
 
         internal int QuickDrink => Bag.DrinkItem;
-        internal int QuickBuff => HarborMarket.Whetstone + Bag.quickBuff;
+        internal int QuickBuff => Bag.BuffItem;
 
-        internal void CycleBuff()
+        // Changing a shortcut is not a use or a checkpoint. The next regular
+        // save captures it, and an in-flight drink keeps its own DrinkKind.
+        internal void CycleSupply(bool potion)
         {
-            if (Blocked) return;
-            Bag.quickBuff = (Bag.quickBuff + 1) % 3;
-            Notify("Quick item   /   " + HarborMarket.Items[QuickBuff].name);
+            if (HarborWorld.Solo || !InlandCombat.CanAct) return;
+            int current = potion ? QuickDrink : QuickBuff;
+            int next = potion ? Bag.NextDrink : Bag.NextBuff;
+            if (next == current)
+            {
+                if (Bag.Count(current) == 0)
+                    Notify(potion ? "No potions in your pack." : "No buffs in your pack.");
+                else
+                    Notify(HarborMarket.Items[current].name + (potion ? " is your only potion." : " is your only buff."));
+                return;
+            }
+            if (potion) Bag.quickDrink = next;
+            else Bag.quickBuff = next - HarborMarket.Whetstone;
+            Notify((potion ? "Potion" : "Buff") + "   /   " + HarborMarket.Items[next].name + "   x" + Bag.Count(next));
         }
 
         internal void UseQuickBuff()
@@ -282,7 +295,8 @@ namespace Cinderport
             int pick = QuickDrink;
             if (Bag.Count(pick) == 0)
             {
-                Notify(Bag.tonics + Bag.elixirs > 0 ? "Out of " + HarborMarket.Items[pick].name + ". Change potion in Armory." :
+                Notify(Bag.tonics + Bag.elixirs > 0 ? "Out of " + HarborMarket.Items[pick].name +
+                    (HarborSettings.UsingPad ? ". Press D-pad Left to switch." : ". Change potion in Armory.") :
                     "No tonics or elixirs in pack. Visit a shop or brew with 2 herbs.");
                 return false;
             }

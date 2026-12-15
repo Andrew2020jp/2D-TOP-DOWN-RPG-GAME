@@ -163,12 +163,6 @@ public class ActiveInventory : Singleton<ActiveInventory>
             }
         }
         if (target >= 0 && target == SelectedSlot) return;
-        if (pad != null)
-        {
-            if (pad.dpad.up.isPressed || pad.dpad.down.isPressed) return;
-            if (pad.dpad.right.wasPressedThisFrame) target = Step(SelectedSlot, 1);
-            else if (pad.dpad.left.wasPressedThisFrame) target = Step(SelectedSlot, -1);
-        }
         if (target < 0)
         {
             bool swap = HarborSettings.QuickSwap || Input.GetMouseButtonDown(2) ||

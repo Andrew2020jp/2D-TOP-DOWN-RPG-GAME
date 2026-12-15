@@ -230,7 +230,8 @@ namespace Cinderport
                 Label(card,!active?"Choose":empty?"Empty":"Selected",310,0,142,34,18,!active?Cream:empty?Gold:Mint,TextAnchor.MiddleCenter,true);
             }
             bool dry=game.Bag.Count(game.QuickDrink)==0;
-            string idle=!dry?"A fixed selection never uses your other potion. Both share a cooldown.":
+            string idle=!dry && HarborSettings.UsingPad?"In the field, D-pad Left selects the other potion. D-pad Up drinks it.":
+                !dry?"A fixed selection never uses your other potion. Both share a cooldown.":
                 carried>0?"Out of "+HarborMarket.Items[game.QuickDrink].name+". Choose Automatic or a potion you carry.":
                 "No tonics or elixirs in pack. Visit a shop or brew with 2 herbs.";
             FinishLoadout(panel,close,message??idle,selected<0?PotionSlot:selected,dry?Gold:message!=null?Mint:Grey);

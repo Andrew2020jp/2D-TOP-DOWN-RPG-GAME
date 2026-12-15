@@ -274,9 +274,9 @@ namespace Cinderport
             int i=0;
             void Entry(string action,string key)
             {
-                var row=Panel(body,i%2==0?-270:270,20-i/2*33,526,30,Blue).transform;
-                Label(row,action,-110,0,268,28,17,Cream,TextAnchor.MiddleLeft,true);
-                Label(row,key,140,0,208,28,17,Mint,TextAnchor.MiddleRight,true);
+                var row=Panel(body,i%2==0?-270:270,20-i/2*29,526,26,Blue).transform;
+                Label(row,action,-110,0,268,24,17,Cream,TextAnchor.MiddleLeft,true);
+                Label(row,key,140,0,208,24,17,Mint,TextAnchor.MiddleRight,true);
                 i++;
             }
             Entry("Move","Left stick");
@@ -299,9 +299,11 @@ namespace Cinderport
             }
             if(!solo)
             {
+                Entry(direct?"Switch weapon":"Also switch weapon",ps?"R3":"RS click");
                 Entry("Drink potion","D-pad Up");
                 Entry("Use buff","D-pad Down");
-                Entry(direct?"Switch weapon":"Also switch weapon",ps?"D-pad Left / Right or R3":"D-pad Left / Right or RS click");
+                Entry("Next potion","D-pad Left");
+                Entry("Next buff","D-pad Right");
             }
             Entry("Map",ps?"Share":"View");
             Entry("Pause",ps?"Options":"Menu");

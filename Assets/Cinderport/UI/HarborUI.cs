@@ -89,6 +89,27 @@ namespace Cinderport
 
         void OnDisable() => Cursor.visible=true;
 
+        bool SupplyInput(Gamepad pad)
+        {
+            if (HarborSettings.CycleShortcut) { game.CycleSupply(potion:false); return true; }
+            if (HarborSettings.BuffShortcut) { game.UseQuickBuff(); return true; }
+            if (HarborSettings.DrinkShortcut) { game.TryQuickDrink(); return true; }
+            if (pad == null) return false;
+
+            // A diagonal or a thumb rolling across two buttons must not spend an item.
+            var d = pad.dpad;
+            bool left = d.left.wasPressedThisFrame, right = d.right.wasPressedThisFrame;
+            bool up = d.up.wasPressedThisFrame, down = d.down.wasPressedThisFrame;
+            if (!left && !right && !up && !down) return false;
+            int directions = (left || d.left.isPressed ? 1 : 0) + (right || d.right.isPressed ? 1 : 0) +
+                (up || d.up.isPressed ? 1 : 0) + (down || d.down.isPressed ? 1 : 0);
+            if (directions != 1) return false;
+            if (left || right) game.CycleSupply(potion:left);
+            else if (up) game.TryQuickDrink();
+            else game.UseQuickBuff();
+            return true;
+        }
+
         void Update()
         {
             HarborSettings.UpdateDevice();
@@ -135,9 +156,7 @@ namespace Cinderport
                 if(HarborSettings.SkillShortcut) { SkillBook(Play); return; }
                 if(HarborSettings.Equipment) { Equipment(Play); return; }
                 if(HarborSettings.BagShortcut) { Pack(Play); return; }
-                if(HarborSettings.CycleShortcut) { game.CycleBuff(); return; }
-                if(HarborSettings.BuffShortcut || (pad!=null && pad.dpad.down.wasPressedThisFrame)) { game.UseQuickBuff(); return; }
-                if(HarborSettings.DrinkShortcut || (pad!=null && pad.dpad.up.wasPressedThisFrame)) { game.TryQuickDrink(); return; }
+                if(SupplyInput(pad)) return;
                 if(game.World && HarborSettings.Interact)
                 {
                     int action=game.World.Nearby;

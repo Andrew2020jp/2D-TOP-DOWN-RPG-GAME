@@ -20,7 +20,10 @@ public class SkillCooldownUI : MonoBehaviour
     private static readonly string[] Numbers = { "1", "2" };
     // The bundled font is missing the triangle. Draw the two face buttons on
     // the same pixel grid so neither depends on the platform's fallback font.
-    private static Sprite triangle, square;
+    private static Sprite triangle, square, arrow;
+    private static Sprite Arrow => arrow ? arrow : (arrow = CompanionFlourish.Glyph("D-pad direction",
+        ".....#.....","....###....","...#####...","..#######..",".#########.","###########",
+        "....###....","....###....","....###....","....###....","....###...."));
     private static Sprite Triangle => triangle ? triangle : (triangle = CompanionFlourish.Glyph("Triangle",
         ".....##.....",".....##.....","....####....","....####....","...##..##...","...##..##...",
         "..##....##..","..##....##..",".##......##.",".##......##.","############","############"));
@@ -33,7 +36,7 @@ public class SkillCooldownUI : MonoBehaviour
     private sealed class Cell
     {
         internal RectTransform root;
-        internal Image backing, icon, cover, outline, keycap, track, symbol;
+        internal Image backing, icon, cover, outline, keycap, track, symbol, cycle;
         internal TMP_Text label, timer, badge;
         internal int seconds, count = -1, kind = -1;
         internal string key, swap;
@@ -174,6 +177,13 @@ public class SkillCooldownUI : MonoBehaviour
             var plate = Draw(c.root, "Amount", 19, -9, 29, 18, Ink);
             c.badge = Text(plate.transform, "", 0, 0, 27, 18, 15);
         }
+        if (index >= 4)
+        {
+            int side = index == 4 ? -1 : 1;
+            c.cycle = Draw(c.root, "Next item", side*29, 10, 17, 17, Ink);
+            Draw(c.cycle.transform, "Direction", 0, 0, 11, 11, Gold, Arrow).rectTransform.localRotation =
+                Quaternion.Euler(0, 0, -side*90);
+        }
         return c;
     }
 
@@ -196,10 +206,11 @@ public class SkillCooldownUI : MonoBehaviour
         int count = game.Bag.Count(kind);
         CountBadge(cell, count, "x");
         bool drink = index == 4;
-        string key = drink ? HarborSettings.DrinkHint : HarborSettings.UsingPad ? "D-pad Down" :
-            HarborSettings.HasBuffKey ? "G" : "Use";
-        SetLabel(cell, key,
-            !drink && HarborSettings.HasCycleKey && !HarborSettings.UsingPad ? "T" : null);
+        bool pad = HarborSettings.UsingPad;
+        cell.cycle.gameObject.SetActive(pad && (drink ? game.Bag.NextDrink != game.QuickDrink : game.Bag.NextBuff != game.QuickBuff));
+        if (pad) SetLabel(cell, drink ? "Drink" : "Buff", symbol: Arrow, angle: drink ? 0 : 180);
+        else if (drink) SetLabel(cell, HarborSettings.DrinkHint);
+        else SetLabel(cell, HarborSettings.HasBuffKey ? "G" : "Use", HarborSettings.HasCycleKey ? "T" : null);
         if (drink && HeroDefense.Instance && HeroDefense.Instance.Drinking)
         {
             DrawState(index, true, hover == index, false, HeroDefense.Instance.DrinkRemaining, 0, since);
@@ -248,7 +259,7 @@ public class SkillCooldownUI : MonoBehaviour
                 hover = i;
                 break;
             }
-            if (hover == 5 && Input.GetMouseButtonDown(1)) game.CycleBuff();
+            if (hover == 5 && Input.GetMouseButtonDown(1)) game.CycleSupply(potion:false);
             if (hover >= 0 && Input.GetMouseButtonDown(0))
             {
                 if (hover == 0) inventory.Cycle();
@@ -374,7 +385,7 @@ public class SkillCooldownUI : MonoBehaviour
         group.alpha = Mathf.MoveTowards(group.alpha, opacity, Time.deltaTime * 5);
     }
 
-    private static void SetLabel(Cell cell, string key, string swap = null, Sprite symbol = null)
+    private static void SetLabel(Cell cell, string key, string swap = null, Sprite symbol = null, float angle = 0)
     {
         if (cell.key == key && cell.swap == swap) return;
         cell.key = key;
@@ -387,7 +398,10 @@ public class SkillCooldownUI : MonoBehaviour
         cell.label.rectTransform.sizeDelta = new Vector2(width-2-inset, 18);
         cell.label.rectTransform.anchoredPosition = new Vector2(inset*.5f, 0);
         if (symbol && !cell.symbol)
+        {
             cell.symbol = Draw(cell.keycap.transform, "Button", -width*.5f+10, 0, 12, 12, Cream, symbol);
+            cell.symbol.rectTransform.localRotation = Quaternion.Euler(0, 0, angle);
+        }
         if (cell.symbol) cell.symbol.enabled = symbol;
     }
 

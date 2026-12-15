@@ -34,6 +34,24 @@ namespace Cinderport
         public int AutoDrink => tonics > 0 || elixirs == 0 ? HarborMarket.Tonic : HarborMarket.Elixir;
         public int DrinkItem => quickDrink != 0 ? quickDrink : AutoDrink;
         public int quickBuff; // zero-based offset from Whetstone
+        public int BuffItem => HarborMarket.Whetstone + quickBuff;
+
+        // Start at the bottle currently shown, including when Armory is on Automatic.
+        // Returning the current kind leaves Automatic intact if no other bottle is carried.
+        public int NextDrink => NextCarried(DrinkItem, HarborMarket.Tonic, HarborMarket.Elixir);
+        public int NextBuff => NextCarried(BuffItem, HarborMarket.Whetstone, HarborMarket.Draught);
+
+        int NextCarried(int current, int first, int last)
+        {
+            int candidate = current;
+            for (int i = first; i < last; i++)
+            {
+                candidate = candidate == last ? first : candidate + 1;
+                if (Count(candidate) > 0) return candidate;
+            }
+            return current;
+        }
+
         public int AddMaterial(int id, int count)
         {
             if ((uint)id >= HarborArmory.Materials.Length || count <= 0) return 0;

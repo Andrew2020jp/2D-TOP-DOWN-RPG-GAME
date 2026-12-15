@@ -583,13 +583,32 @@ class Checks
             Assert(old.UnlockedCount==11);
         }
         var pack=new SupplyPack{tonics=1,elixirs=1};
-        Assert(pack.DrinkItem==HarborMarket.Tonic);
+        Assert(pack.DrinkItem==HarborMarket.Tonic && pack.NextDrink==HarborMarket.Elixir);
+        Assert(pack.quickDrink==0 && pack.tonics==1 && pack.elixirs==1);
         pack.tonics=0;
-        Assert(pack.DrinkItem==HarborMarket.Elixir);
+        Assert(pack.DrinkItem==HarborMarket.Elixir && pack.NextDrink==pack.DrinkItem && pack.quickDrink==0);
         pack.quickDrink=HarborMarket.Tonic;
         Assert(pack.Copy().DrinkItem==HarborMarket.Tonic && pack.Valid);
+        Assert(pack.NextDrink==HarborMarket.Elixir);
+        pack.quickDrink=pack.NextDrink;
+        pack.tonics=1;
+        Assert(pack.DrinkItem==HarborMarket.Elixir && pack.NextDrink==HarborMarket.Tonic);
+        pack.elixirs=pack.tonics=0;
+        Assert(pack.NextDrink==pack.DrinkItem && pack.Copy().Valid);
         pack.quickDrink=HarborMarket.Ward;
         Assert(!pack.Valid);
+        // All stock combinations, including an empty pinned item and wraparound.
+        for(int mask=0;mask<8;mask++)
+        for(int slot=0;slot<3;slot++)
+        {
+            var pouch=new SupplyPack { quickBuff=slot,whetstones=mask&1,wards=(mask>>1)&1,draughts=(mask>>2)&1 };
+            int first=(slot+1)%3, second=(slot+2)%3;
+            int expected=(mask & (1<<first))!=0 ? first : (mask & (1<<second))!=0 ? second : slot;
+            Assert(pouch.NextBuff==HarborMarket.Whetstone+expected && pouch.quickBuff==slot);
+            pouch.quickBuff=pouch.NextBuff-HarborMarket.Whetstone;
+            Assert(pouch.Copy().BuffItem==HarborMarket.Whetstone+expected && pouch.Valid);
+            Assert(pouch.whetstones+2*pouch.wards+4*pouch.draughts==mask);
+        }
         Assert(!a.EquipToSlot(1,HarborArmory.Spear) && !a.EquipToSlot(-1,0) && !a.EquipToSlot(5,0));
         Assert(!a.IsUnlocked(-1) && !a.IsUnlocked(HarborArmory.WeaponCount));
         var all=ArmoryData.Create(true);

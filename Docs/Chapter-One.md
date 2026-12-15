@@ -13,8 +13,12 @@
 | 施放 | Q、E、R 对应三个栏位 | LB | L1 |
 | 喝药 | H | 十字键上 | 十字键上 |
 | 使用增益道具 | G | 十字键下 | 十字键下 |
+| 切换药水 | 在 Armory 里选择 | 十字键左 | 十字键左 |
+| 切换增益道具 | T 或右击增益格 | 十字键右 | 十字键右 |
 
-手柄默认用 Cycle and cast。装备一个法术时直接按 LB / L1 即可。想要每个法术单独对应一个按键，在 Settings → Controls 的手柄页把 Spell controls 改成 Direct cast。此时 Xbox 用 Y、X、LB，PS 用 △、□、L1。两种模式都能用十字键左右或按下右摇杆换武器。
+手柄默认用 Cycle and cast。装备一个法术时直接按 LB / L1 即可。想要每个法术单独对应一个按键，在 Settings → Controls 的手柄页把 Spell controls 改成 Direct cast。此时 Xbox 用 Y、X、LB，PS 用 △、□、L1。两种模式都能按下右摇杆换武器。
+
+十字键左右切换时会跳过已用完的种类。切换成功后固定使用所选药水，可在 Armory 重新选 Automatic。喝药中途切换，只影响下一次喝药。
 
 按 I 打开 Armory。用当前法术键或喝药键直接选中对应栏位，菜单里不会施法或喝药。手柄用 LB / RB 或 L1 / R1 切换栏位。选 Automatic 会自动选药，固定药种用完后会显示 Empty。键盘可在 Settings → Controls 修改喝药和法术键，选到已占用的键会交换两个动作。
 
