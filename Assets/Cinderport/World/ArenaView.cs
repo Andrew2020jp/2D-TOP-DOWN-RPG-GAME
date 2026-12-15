@@ -9,24 +9,29 @@ namespace Cinderport
     internal sealed class ArenaView : MonoBehaviour
     {
         Camera view;
+        HarborWorld world;
         int rendered, retry;
         float lastFrame;
         bool recovering;
         static ArenaView current;
 
-        internal static void Watch()
+        internal static Camera Watch(HarborWorld world = null)
         {
-            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return Camera.main;
             current = new GameObject("Arena view check").AddComponent<ArenaView>();
+            current.world = world;
             current.view = Camera.main;
+            if (!current.view) current.RestoreCamera();
             current.MarkFrame();
+            return current.view;
         }
 
         internal static bool Missing => current && (current.recovering || !current.Visible ||
             Time.frameCount-current.rendered > 3 && Time.unscaledTime-current.lastFrame > .25f);
 
         bool Visible => view && view.isActiveAndEnabled && !view.targetTexture &&
-            view.targetDisplay == 0 && view.cullingMask != 0 && view.orthographicSize > 0;
+            view.targetDisplay == 0 && view.cullingMask != 0 && view.orthographicSize > 0 &&
+            view.rect.width > 0 && view.rect.height > 0;
 
         void OnEnable()
         {
@@ -64,31 +69,7 @@ namespace Cinderport
                     ", last render " + rendered + ", camera " + view);
                 recovering = true;
                 retry = Time.frameCount + 6;
-                if (!view) view = Camera.main;
-                if (!view)
-                {
-                    var go = new GameObject("Arena recovery camera");
-                    go.tag = "MainCamera";
-                    view = go.AddComponent<Camera>();
-                    view.orthographic = true;
-                    view.orthographicSize = 8;
-                    go.AddComponent<Cinemachine.CinemachineBrain>();
-                    go.AddComponent<AudioListener>();
-                }
-                view.enabled = false;
-                for (var t=view.transform; t; t=t.parent)
-                    if (!t.gameObject.activeSelf) t.gameObject.SetActive(true);
-                view.targetTexture = null;
-                view.targetDisplay = 0;
-                view.rect = new Rect(0,0,1,1);
-                view.clearFlags = CameraClearFlags.SolidColor;
-                if (view.cullingMask == 0) view.cullingMask = ~0;
-                if (!(view.orthographicSize > 0)) view.orthographicSize = 8;
-                view.ResetProjectionMatrix();
-                view.ResetWorldToCameraMatrix();
-                view.ResetCullingMatrix();
-                view.enabled = true;
-                if (CameraController.Instance) CameraController.Instance.SetPlayerCameraFollow();
+                RestoreCamera();
             }
             // If the renderer still cannot finish a frame, leave a usable menu
             // rather than allowing combat to continue behind a frozen image.
@@ -97,6 +78,37 @@ namespace Cinderport
                 game.Interface.Pause();
                 retry = Time.frameCount + 30;
             }
+        }
+
+        void RestoreCamera()
+        {
+            if (!view) view = Camera.main;
+            if (!view)
+            {
+                var go = new GameObject("Arena recovery camera");
+                go.tag = "MainCamera";
+                view = go.AddComponent<Camera>();
+                view.orthographic = true;
+                view.orthographicSize = 8;
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,gameObject.scene);
+                if (!world) go.AddComponent<Cinemachine.CinemachineBrain>();
+                if (!FindObjectOfType<AudioListener>()) go.AddComponent<AudioListener>();
+            }
+            view.enabled = false;
+            for (var t=view.transform; t; t=t.parent)
+                if (!t.gameObject.activeSelf) t.gameObject.SetActive(true);
+            view.targetTexture = null;
+            view.targetDisplay = 0;
+            view.rect = new Rect(0,0,1,1);
+            view.clearFlags = CameraClearFlags.SolidColor;
+            if (view.cullingMask == 0) view.cullingMask = ~0;
+            if (!(view.orthographicSize > 0)) view.orthographicSize = 8;
+            view.ResetProjectionMatrix();
+            view.ResetWorldToCameraMatrix();
+            view.ResetCullingMatrix();
+            view.enabled = true;
+            if (world) world.RestoreView(view);
+            else if (CameraController.Instance) CameraController.Instance.SetPlayerCameraFollow();
         }
     }
 }

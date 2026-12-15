@@ -13,10 +13,18 @@ namespace Cinderport
             return CrossGate(destination, entrance, portal, false);
         }
 
-        internal void LeaveCrystalKeep()
+        internal void LeaveInlandArena()
         {
-            if (busy || inMenu || SceneName != HarborPlaces.CrystalKeep) return;
-            CrossGate(HarborPlaces.LanternBridge, "BossBefore", null, true);
+            if (busy || inMenu) return;
+            // Retreat to the approach map, even when the fight seals its normal exit.
+            switch (SceneName)
+            {
+                case HarborPlaces.SlimeKingsHall: CrossGate(HarborPlaces.BellRuins, "tpRuins", null, true); break;
+                case HarborPlaces.GhostCourt: CrossGate(HarborPlaces.ChapelYard, "Basement before boss entry", null, true); break;
+                case HarborPlaces.CrystalKeep: CrossGate(HarborPlaces.LanternBridge, "BossBefore", null, true); break;
+                case HarborPlaces.BriarKeep: CrossGate(HarborPlaces.BriarHollow, "BossBefore2", null, true); break;
+                case HarborPlaces.SpiderDen: CrossGate(HarborPlaces.OldCrossing, "E1Entry", null, true); break;
+            }
         }
 
         bool CrossGate(string destination, string entrance, AreaExit portal, bool retreat)

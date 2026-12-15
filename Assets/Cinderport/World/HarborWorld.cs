@@ -41,7 +41,8 @@ namespace Cinderport
             PrepareSceneMarkers();
             built = true;
             player = PlayerController.Instance.transform;
-            view = Camera.main;
+            // The port camera also renders both secret rooms and all additive trials.
+            view = area >= 0 && area <= 2 ? ArenaView.Watch(this) : Camera.main;
             if (area < 0)
             {
                 BuildField();
@@ -223,6 +224,16 @@ namespace Cinderport
             if (soloBody && player) UpdateSolo();
             if(area>=0 && player && view && Time.timeScale>0) SetCamera(player.position);
         }
+        internal void RestoreView(Camera camera)
+        {
+            view = camera;
+            var brain = view.GetComponent<CinemachineBrain>();
+            if (brain) brain.enabled = false;
+            view.orthographic = true;
+            view.transform.rotation = Quaternion.identity;
+            SetCamera(player.position);
+        }
+
         void SetCamera(Vector2 p)
         {
             float aspect = view.aspect;

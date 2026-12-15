@@ -107,6 +107,8 @@ namespace Cinderport
             var stages=Find<TrialStage>();
             if(stages.Length>0)
             {
+                Require(!Find<Camera>().Any(c=>c.isActiveAndEnabled && c.CompareTag("MainCamera")),
+                    "trial overrides the shared port camera");
                 bool arena=stages[0].arena;
                 Require(stages.Length==(arena?1:4) && stages.Select(t=>t.floor).Distinct().Count()==stages.Length,"trial floors");
                 foreach(var stage in stages)
@@ -151,6 +153,12 @@ namespace Cinderport
                     title.settings && title.quit && title.choices && title.status, "title references");
                 return;
             }
+            var cameras = Find<Camera>().Where(c=>c.isActiveAndEnabled && c.CompareTag("MainCamera")).ToArray();
+            Require(cameras.Length==1, "expected one active main camera");
+            var camera = cameras[0];
+            Require(!camera.targetTexture && camera.targetDisplay==0 && camera.cullingMask!=0 &&
+                camera.rect.width>0 && camera.rect.height>0 && camera.orthographic && camera.orthographicSize>0,
+                "main camera cannot display the map");
             Require(Find<Light2D>().Any(light => light.isActiveAndEnabled &&
                 light.lightType == Light2D.LightType.Global && light.intensity > 0f), "missing global light");
             if (scene.name == "Cinderport" || scene.name == HarborPlaces.Eastwatch)
