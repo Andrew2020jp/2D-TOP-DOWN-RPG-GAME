@@ -39,6 +39,8 @@ URP 14 initializes the sorting layers of a runtime `AddComponent<Light2D>()` onl
 
 ### Companion trials / 伙伴试炼场景
 
+正常游戏中，初识伙伴后先接信。港城故事完成数按存档累计，Kael 需要完成邮船三篇，Luna 需要至少五篇且含星图前两篇，Aria 需要至少七篇且含幼狐前两篇，另需交付两份主线预留外的河草。再次交谈接受试炼，通过四层迷宫和守关战后才能邀请入队。玩家界面只通过信件与对话引路。直接在编辑器运行试炼场景时使用独立测试存档，跳过前置任务。旧存档中已经招募的伙伴依然可以照常出战和进入试炼。
+
 Open these scenes through **Cinderport → Open Scene** or double-click the files in `Assets/Scenes/`.
 
 | Companion | Four-floor maze | Boss arena |

@@ -229,7 +229,7 @@ namespace Cinderport
                 int comp = HarborCompanions.FromAction(id);
                 var profile = HarborCompanions.All[comp];
                 return p.Recruited(comp) ? "Talk to " + profile.name + "   /   Bring along" :
-                    "Talk to " + profile.name + "   /   Invite companion";
+                    p.ReadyToJoin(comp) ? "Invite "+profile.name+" to the party" : "Talk to "+profile.name;
             }
             if(HarborPeople.Local(id))
             {

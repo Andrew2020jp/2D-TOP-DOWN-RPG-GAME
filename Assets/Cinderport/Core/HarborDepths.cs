@@ -28,7 +28,7 @@ namespace Cinderport
         }
         public bool WonDepth(int id) => (uint)id<3 && (depthWins & 1<<id)!=0;
         public int Seals(int floor) => (uint)floor<12 ? (int)(depthSeals>>(3*floor))&7 : 0;
-        public bool DepthOpen(int floor) => (uint)floor<12 && Recruited(floor/4) &&
+        public bool DepthOpen(int floor) => (uint)floor<12 && (Recruited(floor/4) || InvitedToTrial(floor/4)) &&
             (floor%4==0 || Seals(floor-1)==7);
         public bool ClaimSeal(int floor,int seal)
         {
@@ -55,7 +55,7 @@ namespace Cinderport
             {
                 if ((uint)trialPromises>=64) return false;
                 for (int id=0;id<3;id++)
-                    if (Promise(id)==3 || (Promise(id)!=0 && !Recruited(id))) return false;
+                    if (Promise(id)==3 || (Promise(id)!=0 && !DepthOpen(id*4))) return false;
                 if(playedSeconds<0 || (ulong)depthSeals>=1UL<<36 || (uint)depthWins>=8 || (uint)depthCaches>=4096) return false;
                 for(int f=0;f<12;f++)
                 {

@@ -57,7 +57,7 @@ namespace Cinderport
                 "A cheerful shield-bearer who keeps the Eastwatch crossing clear and loves an open road.",
                 "Find Kael beside the northeast ferry in Eastwatch.",
                 new[] {
-                    "Whoa, steady on those planks! I'm Kael. I keep the Eastwatch landing clear of slimes and stray driftwood.",
+                    "Twelve. I heard him say it. For the first time in years I slept through the sound of the ferry bell.",
                     "Heading across the bay or down the inland roads? Bring me along. My round shield's built for rough trails."
                 },
                 new[] {
@@ -72,8 +72,8 @@ namespace Cinderport
                 "An astronomer who maps sea-lanes from Star House, tracing constellations over Cinderport.",
                 "Find Luna inside Star House in Cinderport.",
                 new[] {
-                    "Hold on, don't nudge the brass globe—there. That constellation lines up straight with Cinderport's lighthouse.",
-                    "I'm Luna. I've been charting the reefs from this loft long enough. Let me walk the real roads with you."
+                    "The first ship came home by our stars this morning. I wish my teacher could have heard that cheer.",
+                    "I've been charting the reefs from this loft long enough. Let me walk the real roads with you."
                 },
                 new[] {
                     "I finished copying the star tables. Say the word and I'll pack my staff."
@@ -87,7 +87,7 @@ namespace Cinderport
                 "A gentle herbalist who tends scraped travelers beside the Mint Garden apothecary.",
                 "Find Aria beside the apothecary in Mint Garden, Cinderport.",
                 new[] {
-                    "Oh! You've got rain on your cloak and dust on your boots. Sit a moment—I'm Aria, from the clinic.",
+                    "The hart came to the clinic window at dawn. I almost rang my bell to greet it, then just let it eat.",
                     "I keep spare bandages and my little brass bell wherever I go. If you'd like company on the road, just ask."
                 },
                 new[] {

@@ -239,7 +239,7 @@ namespace Cinderport
                 int id=solo.SoloId;
                 levelLabel.text=HarborCompanions.All[id].name;
                 experienceLabel.rectTransform.anchoredPosition=new Vector2(-33,39);
-                experienceLabel.text="Lv. "+game.Progress.CompanionLevel(id);
+                experienceLabel.text="Lv. "+game.Progress.TrialLevel(id);
                 goldLabel.text=HarborSettings.AttackHint+"  Attack";
                 hp.Show(solo.SoloLife,solo.SoloMax);
                 stamina.Show(Stamina.Instance.CurrentStamina,Stamina.Instance.MaxStamina);

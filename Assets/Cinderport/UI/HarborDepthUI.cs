@@ -12,7 +12,7 @@ namespace Cinderport
             var p=game.Progress;
             var f=Frame(root,0,0,962,636);
             Label(f,"Companion trials",0,256,820,48,31,Gold);
-            Label(f,"Recruit each companion, then touch the glowing stone in their house to play solo.",0,205,866,37,18,Cream);
+            Label(f,"Listen to their stories. When invited, touch the glowing stone to play as them.",0,205,866,37,18,Cream);
             for(int i=0;i<3;i++)
             {
                 var row=Panel(f,0,124-i*109,856,99,Ink).transform;
@@ -21,7 +21,7 @@ namespace Cinderport
                 Label(row,HarborWorld.RoomNames[HarborWorld.DepthRooms[i]]+"   /   "+HarborDepths.Bosses[i],-80,-19,458,36,17,Cream,TextAnchor.MiddleLeft);
                 int depth=0;
                 while(depth<4 && p.Seals(4*i+depth)==7) depth++;
-                Label(row,p.WonDepth(i)?HarborDepths.Gear[i]+"\nEquipped":!p.Recruited(i)?"Not recruited":depth==4?"Sanctum open":depth+" / 4 cleared",289,0,219,43,19,Mint);
+                Label(row,p.WonDepth(i)?HarborDepths.Gear[i]+"\nEquipped":!p.DepthOpen(i*4)?"No invitation":depth==4?"Sanctum open":depth+" / 4 cleared",289,0,219,43,19,Mint);
             }
             ActionButton(f,"Chronicles",-208,-195,380,()=>Chronicles(()=>Adventures(arc)),true);
             ActionButton(f,"Road encounters",208,-195,380,()=>IncidentLog(()=>Adventures(arc)));
@@ -34,7 +34,7 @@ namespace Cinderport
         {
             var p=game.Progress;
             var companion=HarborCompanions.All[id];
-            if(!p.Recruited(id)){Notify("Bring "+companion.name+" into your party first.");return;}
+            if(!p.DepthOpen(id*4)){Notify("Talk to "+companion.name+" at "+companion.location+".");return;}
             Begin(Page.People,Play);
             var f=Frame(root,0,0,770,570);
             Label(f,companion.name+"   /   "+HarborDepths.Names[id],0,218,680,48,30,Gold);

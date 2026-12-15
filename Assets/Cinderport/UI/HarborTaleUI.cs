@@ -165,6 +165,7 @@ namespace Cinderport
             {
                 int skill=id-HarborProgress.LessonStart+1;
                 bool learning=last && skill>0 && !p.KnowsSkill(skill);
+                int before=last ? PendingLetters() : 0;
                 if(!p.AdvanceTale(id,step,second)) return;
                 if(last)
                 {
@@ -173,9 +174,11 @@ namespace Cinderport
                     HarborGame.AwardExperience(35);
                 }
                 game.Save();
-                if(learning) { LearnedSkill(skill); return; }
+                int mail=last ? PendingLetters() & ~before : 0;
+                string letter=mail!=0 ? "New letter    /    Companions" : null;
+                if(learning) { LearnedSkill(skill,letter); return; }
                 Play();
-                Notify(last ? "Story complete!   +20 gold   +3 skill dust   /   "+p.TalesFinished+" of "+HarborProgress.TaleCount : BeatHint(HarborTales.Current(p)));
+                Notify(last ? "+20 gold   +3 skill dust    /    "+(letter ?? "Stories   "+p.TalesFinished+" of "+HarborProgress.TaleCount) : BeatHint(HarborTales.Current(p)));
             }
             if(beat.answer==null)
             {
@@ -196,13 +199,14 @@ namespace Cinderport
             Select(beat.answer!=null && !beat.choice && (id+step/2)%2!=0 ? 1 : 0);
         }
 
-        void LearnedSkill(int skill)
+        void LearnedSkill(int skill,string letter=null)
         {
             Begin(Page.People,Play);
             var f=Frame(root,0,0,676,396);
             Panel(f,0,101,92,92,Color.white,HarborArt.SkillIcon(skill));
             Label(f,"Learned "+HarborSkills.All[skill].name,0,20,592,50,30,Gold);
             Label(f,HarborSkills.All[skill].description,0,-41,554,68,19,Cream);
+            if(letter!=null) Label(f,letter,0,-161,550,23,15,Mint);
             ActionButton(f,"Equip now",-139,-122,242,()=>SkillBook(Play,skill),true);
             ActionButton(f,"Later",139,-122,242,Play);
             Select(0);

@@ -163,6 +163,7 @@ namespace Cinderport
 
         internal void Bind(Transform hero)
         {
+            HarborGame.Instance.Progress.EndGuest();
             safeSince = Time.time;
             player = hero;
             playerController = hero ? hero.GetComponent<PlayerController>() : null;
@@ -212,7 +213,7 @@ namespace Cinderport
                     if (progress.Following(kv.Key)) placed.Add(kv.Value);
             for (int id = 0; id < HarborCompanions.Count; id++)
             {
-                if (!progress.Following(id)) continue;
+                if (!progress.Following(id) && !progress.Guest(id)) continue;
                 var frames = LoadFrames(id);
                 if (frames == null || frames.Length == 0 || !frames[0]) continue;
                 var profile = HarborCompanions.All[id];

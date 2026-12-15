@@ -363,7 +363,7 @@ namespace Cinderport
             if(end)
             {
                 var p=game.Progress;
-                text=companion ? (p.Recruited(compId) ? "Bring along" : "Invite to party") :
+                text=companion ? CandidateAction(compId) :
                     guest ? "Goodbye" : extra ? LocalAction(person) :
                     talkId==3 && p.NeedsPip?"Watch the bay":
                     talkId==0 && p.stage==0 && !p.NeedsPip?"Accept charter":

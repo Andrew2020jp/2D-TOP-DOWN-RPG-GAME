@@ -8,7 +8,7 @@ namespace Cinderport
         internal static HarborWorld Solo => Current && Current.soloBody ? Current : null;
         internal int SoloId => Floor / 4;
         internal int SoloLife { get; private set; }
-        internal int SoloMax => 14 + HarborGame.Instance.Progress.CompanionLevel(SoloId) + (SoloId == 0 ? 5 : 0)
+        internal int SoloMax => 14 + HarborGame.Instance.Progress.TrialLevel(SoloId) + (SoloId == 0 ? 5 : 0)
             + (HarborGame.Instance.Progress.Promise(SoloId)==1 ? 4 : 0);
         internal readonly float[] SoloReady = new float[2];
         SpriteRenderer soloBody, traveler;
@@ -108,8 +108,8 @@ namespace Cinderport
                 (slot >= 0 && Time.time < SoloReady[slot])) return;
             var game = HarborGame.Instance;
             var p = game.Progress;
-            int id = SoloId, level = p.CompanionLevel(id), passive = p.CompanionRank(id,2);
-            int rank = slot < 0 ? 0 : p.CompanionRank(id,slot);
+            int id = SoloId, level = p.TrialLevel(id), passive = Mathf.Max(1,p.CompanionRank(id,2));
+            int rank = slot < 0 ? 0 : Mathf.Max(1,p.CompanionRank(id,slot));
             bool heal = id == 2 && slot == 0;
             bool aid = heal && Rescuing && Vector2.Distance(player.position,DepthPoint(2)) < 2.5f;
             float range = slot == 1 ? 4.4f : id == 0 ? (slot == 0 ? 3 : 2.1f) : id == 1 ? 7.8f : 5;

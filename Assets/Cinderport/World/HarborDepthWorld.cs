@@ -277,7 +277,10 @@ namespace Cinderport
             g.Progress.SoloXp(id,150);g.Progress.AddDust(12);
             g.CollectForgeLoot(HarborArmory.Spark,true);g.Save();
             g.Interface.VictoryScene(HarborAftermath.TrialOffset+id,()=>{
-                Outside();g.Interface.Play();g.Interface.Notify(HarborDepths.Gear[id]+" equipped    /    +20 bond    +12 skill dust");
+                Outside();g.Interface.Play();
+                g.Interface.Notify(g.Progress.ReadyToJoin(id)
+                    ? "Return to "+HarborCompanions.All[id].name+" at "+HarborCompanions.All[id].location+"."
+                    : HarborDepths.Gear[id]+" equipped    /    +20 bond    +12 skill dust");
             });
         }
     }

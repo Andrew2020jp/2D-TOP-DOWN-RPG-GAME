@@ -96,7 +96,11 @@
 
 ## 伙伴试炼和港城新故事
 
-暂停后打开 Stories → Adventures。招募伙伴后，到对应屋内左下角找发光的石头，按 F、Xbox A 或 PS × 选择楼层。
+初次在 Eastwatch 渡口、Star House 或 Mint Garden 见到伙伴时，聊完后选 Take letter 收下信件。打开 Companions → Read letter 可以重读，选 Follow lead 会追踪信中的线索。每完成一篇故事，信件会按当前进度更新。已经帮助过的居民也算数。
+
+还没正式入队时，认识的伙伴会在特定战斗里赶来帮忙。Kael 会在 Driftglass Isle 对付 Saltwing，Luna 会在 Moonvault 帮忙对付 Moon-Eater，Aria 会在 Prism Mine 帮忙对付 Shardling。临时参战者有独立血量，不分走经验，战斗结束或离开房间后告别。
+
+收到邀约后回去找本人，约好试炼再到对应屋内左下角找发光的石头，按 F、Xbox A 或 PS × 选择楼层。Stories → Adventures 记录试炼进度。通过守关战后，回去找本人，选择 Invite to party 才会播放招募插画并正式同行。老存档中已入队的伙伴保留等级、技能和试炼进度。
 
 | 伙伴 | 入口 | 迷宫 | 第四层之后 |
 |---|---|---|---|

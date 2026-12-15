@@ -42,6 +42,7 @@ class Checks
         Assert(!events.Valid);
         events.revelTokens=10000;
         Assert(!events.Valid);
+        Recruitment();
         Depths();
         Trails();
         // Five first gathers give 20 XP plus 8 for the ferry. Waiting for
@@ -278,7 +279,7 @@ class Checks
         Assert(!new HarborProgress { nextShare = 4 }.Valid);
         var trained = new HarborProgress();
         Assert(!new HarborProgress { skillDust = -1 }.Valid);
-        Assert(trained.Recruit(0));
+        Assert(trained.AddCompanion(0));
         Assert(!trained.Train(0, 0, 1, cost => throw new Exception("charged without dust")));
         trained = new HarborProgress();
         trained.AddDust(126);
@@ -286,7 +287,7 @@ class Checks
         for (int i = 0; i < 3; i++)
         {
             Assert(!trained.Train(i, 0, 1, cost => true));
-            Assert(trained.Recruit(i));
+            Assert(trained.AddCompanion(i));
             for (int j = 0; j < 3; j++)
             {
                 Assert(!trained.Train(i, j, 1, cost => false));
@@ -325,7 +326,8 @@ class Checks
                 progress.SetFollowing(id, true);
                 Assert(!progress.Following(id) && progress.Valid);
                 var before = progress.Copy();
-                Assert(progress.Recruit(id) && progress.Following(id) && progress.Valid);
+                Assert(!progress.Recruit(id));
+                Assert(progress.AddCompanion(id) && progress.Following(id) && progress.Valid);
                 Assert(progress.RecruitedCount == before.RecruitedCount + 1 && !before.Recruited(id));
                 progress.SetFollowing(id, false);
                 Assert(!progress.Recruit(id) && progress.Recruited(id) && !progress.Following(id));
@@ -859,6 +861,79 @@ class Checks
         Assert(!new HarborProgress{wildHarvests=256}.ValidFrontier);
     }
 
+    static void Recruitment()
+    {
+        void Complete(HarborProgress p, int tale)
+        {
+            Assert(p.Track(tale));
+            for(int step=0;step<HarborProgress.TaleLength(tale);step++)
+                Assert(p.AdvanceTale(tale,step));
+            Assert(p.TaleDone(tale) && p.Valid);
+        }
+        Assert(!new HarborProgress{introductions=8}.Valid);
+        Assert(!new HarborProgress{trialInvites=1}.Valid);
+        Assert(!new HarborProgress{trialInvites=1,introductions=1}.Valid);
+        var old=new HarborProgress {companions=7,following=5};
+        Assert(old.Valid && old.DepthOpen(4) && !old.MeetCandidate(1) && !old.Recruit(1));
+        var early=new HarborProgress();
+        foreach(int tale in new[]{0,1,2,12,13,14,15}) Complete(early,tale);
+        for(int id=0;id<3;id++) Assert(!early.TrustEarned(id) && !early.Recruit(id));
+
+        var p=new HarborProgress {journey=true, apprentice=true};
+        var bag=new SupplyPack{herbs=2};
+        for(int id=0;id<3;id++)
+        {
+            int foe=new[]{3,1,2}[id];
+            Assert(!p.BeginGuest(foe) && !p.AcceptTrial(id,bag) && !p.Recruit(id));
+            Assert(p.MeetCandidate(id) && !p.MeetCandidate(id));
+            Assert(p.NextLead(id)==new[]{3,9,6}[id] && !p.DepthOpen(id*4));
+            Assert(p.BeginGuest(foe) && !p.BeginGuest(foe) && p.Guest(id));
+            Assert(p.FightingFit(id) && !p.Recruited(id) && p.PartySize==id+1);
+            Assert(p.HurtCompanion(id,4)>0 && !p.Train(id,0,1,_=>true));
+            Assert(p.Valid && !p.Copy().Guest(id) && p.Copy().Valid && p.PassiveRank(id)==0);
+            Assert(p.EndGuest() && !p.EndGuest() && p.CompanionHp(id)==0);
+            Assert(!p.Recruit(id) && !p.InvitedToTrial(id));
+            while(p.NextLead(id)>=0)
+            {
+                Assert(!p.AcceptTrial(id,bag));
+                Complete(p,p.NextLead(id));
+            }
+            Assert(p.TalesFinished==3+2*id && p.TrustEarned(id));
+            if(id==2)
+            {
+                Assert(!p.AcceptTrial(id,bag) && bag.herbs==2);
+                bag.herbs++;
+            }
+            Assert(p.AcceptTrial(id,bag) && !p.AcceptTrial(id,bag));
+            Assert(p.DepthOpen(id*4) && !p.Recruit(id) && p.TrialLevel(id)==1);
+            Assert(p.MakePromise(id,1) && p.Copy().Valid);
+            for(int floor=id*4;floor<id*4+4;floor++)
+            for(int seal=0;seal<3;seal++)
+            {
+                Assert(p.ClaimSeal(floor,seal) && !p.Recruit(id));
+                p=p.Copy();
+                Assert(p.Valid && p.CompanionXp(id)==0);
+            }
+            Assert(p.TrialLevel(id)>1 && p.FinishDepth(id) && !p.FinishDepth(id));
+            Assert(p.Valid && p.CompanionBond(id)==0 && !p.Following(id));
+            int level=p.TrialLevel(id);
+            Assert(p.ReadyToJoin(id) && p.Recruit(id) && !p.Recruit(id));
+            Assert(p.Following(id) && p.CompanionLevel(id)==level && p.CompanionXp(id)==390);
+            Assert(p.CompanionBond(id)==20 && p.AdvanceCompanionStory(id,0) && p.Valid);
+        }
+        Assert(bag.herbs==1 && p.RecruitedCount==3);
+        foreach(int id in new[]{1,2})
+        {
+            var separate=new HarborProgress();
+            int start=id==1 ? 9 : 6;
+            Complete(separate,start);
+            Complete(separate,start+1);
+            Assert(separate.MeetCandidate(id) && !separate.TrustEarned(id));
+            while(separate.TalesFinished<3+2*id) Complete(separate,separate.NextLead(id));
+            Assert(separate.TrustEarned(id) && separate.NextLead(id)<0);
+        }
+    }
+
     static void Depths()
     {
         var p=new HarborProgress();
@@ -867,7 +942,7 @@ class Checks
         {
             p.SoloXp(id,20);
             Assert(p.CompanionXp(id)==0);
-            p.Recruit(id);
+            p.AddCompanion(id);
             p.SoloXp(id,20);
             Assert(p.CompanionXp(id)==20 && p.Valid);
             Assert(HarborDepths.Gear[id].Length>0);
@@ -1019,14 +1094,14 @@ class Checks
             Assert(p.Hour==4 && p.FullMoon && p.Valid);
             Assert(p.NightDay==4 && p.Hour==4);
             var lunar=p.Copy();
-            Assert(lunar.Recruit(1) && HarborCamp.SceneUnlocked(lunar,1) && lunar.MarkCampEvent(1));
+            Assert(lunar.AddCompanion(1) && HarborCamp.SceneUnlocked(lunar,1) && lunar.MarkCampEvent(1));
             lunar.AdvanceHours(6);
             Assert(!lunar.IsNight && HarborCamp.SceneUnlocked(lunar,1));
             p.AdvanceHours(1);
             Assert(!p.FullMoon && !p.IsNight);
             for(int id=0;id<3;id++)
             {
-                Assert(!p.AdvanceCompanionStory(id,0) && p.Recruit(id));
+                Assert(!p.AdvanceCompanionStory(id,0) && p.AddCompanion(id));
                 Assert(p.TryCampChat(id,out int first) && first>0 && p.TryCampChat(id,out int repeat) && repeat==0);
                 for(int k=0;k<HarborCamp.StoryComplete;k++)
                     Assert(p.AdvanceCompanionStory(id,k) && !p.AdvanceCompanionStory(id,k));

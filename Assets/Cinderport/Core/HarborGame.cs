@@ -348,7 +348,7 @@ namespace Cinderport
                         testExplore=map.id;
                         enteredScene=busy=true;
                         Progress.basicsStep=0;
-                        for(int i=0;i<3;i++) Progress.Recruit(i);
+                        for(int i=0;i<3;i++) Progress.AddCompanion(i);
                         SceneManager.LoadSceneAsync(HarborWorld.Names[0]);
                         return;
                     }
@@ -359,7 +359,7 @@ namespace Cinderport
                 if (testTrial>=0)
                 {
                     enteredScene=busy=true;
-                    Progress.Recruit(testTrial/4);
+                    Progress.AddCompanion(testTrial/4);
                     Progress.basicsStep=0;
                     for (int f=testTrial/4*4; f<testTrial+(testArena?1:0); f++)
                         for (int seal=0;seal<3;seal++) Progress.ClaimSeal(f,seal);

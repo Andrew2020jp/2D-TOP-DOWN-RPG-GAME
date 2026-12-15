@@ -117,7 +117,7 @@ namespace Cinderport
                 bool met=p.Recruited(i);
                 bool following=p.Following(i);
                 var row=Panel(frame,0,122-i*134,860,120,Blue).transform;
-                var portrait=Panel(row,-368,0,98,104,met?Color.white:Hex(0x090e24),HarborArt.CompanionPortrait(i));
+                var portrait=Panel(row,-368,0,98,104,met?Color.white:p.Introduced(i)?Hex(0xbfcdeb):Hex(0x090e24),HarborArt.CompanionPortrait(i));
                 portrait.preserveAspect=true;
                 Label(row,profile.name+(met?"   Lv. "+p.CompanionLevel(i)+"    HP "+p.CompanionHp(i)+"/"+p.CompanionMaxHp(i)+"    DEF "+p.CompanionDefense(i)+"%":"   /   "+profile.role),-95,36,420,32,21,met?Gold:Grey,TextAnchor.MiddleLeft,true);
                 if (!met) Label(row,profile.location,-95,8,420,25,15,Mint,TextAnchor.MiddleLeft);
@@ -127,7 +127,7 @@ namespace Cinderport
                     Panel(row,x,5,30,30,Color.white,HarborArt.CompanionSkillIcon(i*3+j));
                     Label(row,"Lv. "+p.CompanionRank(i,j),x+54,5,68,26,16,j==2?Gold:Mint,TextAnchor.MiddleLeft,true);
                 }
-                Label(row,!met ? profile.hint : p.CompanionHp(i)==0 ? "Rest at camp or a Waylight. Active allies also recover after 8 seconds out of danger." :
+                Label(row,!met ? CandidateHint(i) : p.CompanionHp(i)==0 ? "Rest at camp or a Waylight. Active allies also recover after 8 seconds out of danger." :
                     p.CompanionStory(i)>0 ? HarborCamp.StoryObjective(p,i) : profile.bio,-103,-28,404,46,16,met?Cream:Grey,TextAnchor.MiddleLeft);
                 if (met)
                 {
@@ -145,7 +145,12 @@ namespace Cinderport
                 }
                 else
                 {
-                    Label(row,"Not yet met",280,0,220,36,18,Grey,TextAnchor.MiddleCenter);
+                    if (p.Introduced(i))
+                    {
+                        int id=i, noteIndex=buttons.Count;
+                        ActionButton(row,"Read letter",261,0,216,()=>CandidateLetter(id,()=>CompanionsPage(close,noteIndex)),p.ReadyToJoin(i),43);
+                    }
+                    else Label(row,"Not yet met",280,0,220,36,18,Grey,TextAnchor.MiddleCenter);
                 }
             }
             Label(frame,"Combat XP split among "+p.PartySize+"   /   Includes hero",-125,-246,580,40,17,Mint,TextAnchor.MiddleLeft);

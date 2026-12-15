@@ -320,8 +320,7 @@ namespace Cinderport
             if(HarborCompanions.IsAction(npc))
             {
                 int comp = HarborCompanions.FromAction(npc);
-                var profile = HarborCompanions.All[comp];
-                return p.Recruited(comp) ? profile.chatLines : profile.recruitLines;
+                return CandidateLines(comp);
             }
             if(HarborPeople.Local(npc)) return HarborPeople.Lines(npc-HarborPeople.First,p,game.Bag);
             if(npc==0 && p.journey)
@@ -434,6 +433,7 @@ namespace Cinderport
                     ShowCompanionCG(comp, () => { Play(); Notify(profile.name + " joined your party!"); });
                     return;
                 }
+                if (!p.Recruited(comp)) { CandidateVisit(comp); return; }
                 p.SetFollowing(comp, true);
                 game.Save();
                 game.RefreshCompanions(comp);

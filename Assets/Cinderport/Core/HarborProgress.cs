@@ -123,25 +123,31 @@ namespace Cinderport
 
         public int CompanionLevel(int id)
         {
-            if (!Recruited(id)) return 0;
-            int xp = CompanionXp(id), level = 1;
+            if (Guest(id)) return 1;
+            return Recruited(id) ? LevelFromXp(CompanionXp(id)) : 0;
+        }
+
+        int LevelFromXp(int xp)
+        {
+            int level = 1;
             while (level < LevelCap && xp >= XpAtLevel(level + 1)) level++;
             return level;
         }
 
         // Missing HP keeps old saves at full health, including newly recruited allies.
         public int kaelWounds, lunaWounds, ariaWounds;
-        int Wounds(int id) => id == 0 ? kaelWounds : id == 1 ? lunaWounds : ariaWounds;
-        public int CompanionMaxHp(int id) => !Recruited(id) ? 0 :
+        int Wounds(int id) => Guest(id) ? guestWounds : id == 0 ? kaelWounds : id == 1 ? lunaWounds : ariaWounds;
+        public int CompanionMaxHp(int id) => !Recruited(id) && !Guest(id) ? 0 :
             (id == 0 ? 18 : id == 1 ? 12 : 14) + 2 * CompanionLevel(id);
-        public int CompanionHp(int id) => Recruited(id) ? CompanionMaxHp(id) - Wounds(id) : 0;
-        public int CompanionDefense(int id) => !Recruited(id) ? 0 :
+        public int CompanionHp(int id) => Recruited(id) || Guest(id) ? CompanionMaxHp(id) - Wounds(id) : 0;
+        public int CompanionDefense(int id) => !Recruited(id) && !Guest(id) ? 0 :
             (id == 0 ? 20 : id == 1 ? 5 : 10) + CompanionLevel(id) - 1;
-        public bool FightingFit(int id) => Following(id) && CompanionHp(id) > 0;
+        public bool FightingFit(int id) => (Following(id) || Guest(id)) && CompanionHp(id) > 0;
 
         void SetWounds(int id, int value)
         {
-            if (id == 0) kaelWounds = value;
+            if (Guest(id)) guestWounds = value;
+            else if (id == 0) kaelWounds = value;
             else if (id == 1) lunaWounds = value;
             else ariaWounds = value;
         }
@@ -156,7 +162,7 @@ namespace Cinderport
 
         public int HealCompanion(int id, int amount)
         {
-            if (!Recruited(id) || amount <= 0) return 0;
+            if ((!Recruited(id) && !Guest(id)) || amount <= 0) return 0;
             int restored = Math.Min(amount, Wounds(id));
             SetWounds(id, Wounds(id) - restored);
             return restored;
@@ -204,9 +210,9 @@ namespace Cinderport
 
         // Two bits per fixed skill, in roster order. Old saves start at rank one.
         public int companionTraining;
-        public int CompanionRank(int id, int skill) => Recruited(id) && (uint)skill < 3
+        public int CompanionRank(int id, int skill) => (Recruited(id) || Guest(id)) && (uint)skill < 3
             ? 1 + ((companionTraining >> (2 * (id * 3 + skill))) & 3) : 0;
-        public int PassiveRank(int id) => FightingFit(id) ? CompanionRank(id, 2) : 0;
+        public int PassiveRank(int id) => !Guest(id) && FightingFit(id) ? CompanionRank(id, 2) : 0;
         public bool ActiveRelic(int id) => FightingFit(id) && HasCompanionRelic(id);
         public float ExtraManaRegen => .5f * PassiveRank(HarborCompanions.Luna) + CampMealManaRegen +
             (ActiveRelic(HarborCompanions.Luna) ? .8f : 0) + (wornKeepsake==2 ? 2 : 0);
@@ -237,7 +243,7 @@ namespace Cinderport
         {
             int cost = TrainingCost(expectedRank);
             int dust = DustCost(expectedRank);
-            if (cost == 0 || skillDust < dust || CompanionRank(id, skill) != expectedRank || !spend(cost)) return false;
+            if (!Recruited(id) || cost == 0 || skillDust < dust || CompanionRank(id, skill) != expectedRank || !spend(cost)) return false;
             skillDust -= dust;
             companionTraining += 1 << (2 * (id * 3 + skill));
             return true;
@@ -246,7 +252,7 @@ namespace Cinderport
         public int RecruitedCount => Count(companions);
         public bool Recruited(int id) => (uint)id < CompanionCount && (companions & (1 << id)) != 0;
         public bool Following(int id) => Recruited(id) && (following & (1 << id)) != 0;
-        public bool Recruit(int id)
+        internal bool AddCompanion(int id)
         {
             if ((uint)id >= CompanionCount || Recruited(id)) return false;
             companions |= 1 << id;
@@ -325,7 +331,12 @@ namespace Cinderport
         const int OldRoster=24;
         const int Choir = (1 << 7) | (1 << 8) | (1 << 10) | (1 << 18);
 
-        public HarborProgress Copy() => (HarborProgress)MemberwiseClone();
+        public HarborProgress Copy()
+        {
+            var copy = (HarborProgress)MemberwiseClone();
+            copy.EndGuest();
+            return copy;
+        }
         public bool NeedsSupplies => journey && !mended;
         public bool NeedsLetter => journey && !letter;
         public bool NeedsChart => journey && !chart;
@@ -453,7 +464,7 @@ namespace Cinderport
             (uint)revelFlags<65536 && (uint)revelTokens<=9999 && (uint)supperFlags<16 &&
             (!SupperSolved || (supperFlags&7)==7);
 
-        public bool Valid => ValidHarborEvents && ValidFrontier && ValidCrossroads && ValidDepths && ValidExpeditions && RebirthValid && ValidCalendar && ValidCamp && (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
+        public bool Valid => ValidHarborEvents && ValidFrontier && ValidCrossroads && ValidDepths && ValidInvitations && ValidExpeditions && RebirthValid && ValidCalendar && ValidCamp && (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
                              forgeRank >= 0 && forgeRank <= MaxRank &&
                              vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
                              staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&

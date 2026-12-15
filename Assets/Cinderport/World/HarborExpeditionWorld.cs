@@ -183,6 +183,7 @@ namespace Cinderport
         {
             var g=HarborGame.Instance;
             if(g.Progress.Fallen(foe)) return;
+            if(g.Progress.BeginGuest(foe)) g.RefreshCompanions();
             var obj=new GameObject(Guardians[foe]);
             obj.transform.SetParent(transform,false);
             sentinel=obj.AddComponent<WayfarerEnemy>();
@@ -201,6 +202,9 @@ namespace Cinderport
         {
             var g=HarborGame.Instance;
             if(!g.Progress.Fell(foe)) return;
+            // A companion can land the final blow inside the party movement loop.
+            // Rebuild the follower list only once that loop has finished.
+            if(g.Progress.EndGuest()) StartCoroutine(RefreshAfterGuest());
             if(foe<2) g.Interface.RememberVictory(HarborAftermath.SecretOffset+foe);
             HarborGame.AwardExperience(foe<2?100:35);
             g.CollectForgeLoot(foe%2==0?HarborArmory.Spark:HarborArmory.Spirit,foe<2);
@@ -212,8 +216,22 @@ namespace Cinderport
             else g.Interface.Notify(Guardians[foe]+" defeated. Inspect the clue.");
         }
 
+        System.Collections.IEnumerator RefreshAfterGuest()
+        {
+            yield return null;
+            var game=HarborGame.Instance;
+            if(game && game.World==this) game.RefreshCompanions();
+        }
+
+        void EndGuestFight()
+        {
+            var game=HarborGame.Instance;
+            if(game && game.World==this && game.Progress.EndGuest()) game.RefreshCompanions();
+        }
+
         void LeaveEncounter()
         {
+            EndGuestFight();
             ReleaseStage(ref interior);
             System.Array.Clear(caches,0,caches.Length);
             ClearFrontier();
