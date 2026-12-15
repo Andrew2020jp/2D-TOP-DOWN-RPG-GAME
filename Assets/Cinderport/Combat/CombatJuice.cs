@@ -69,6 +69,11 @@ namespace Cinderport
             if (critical || kind == HitKind.Slam || damage >= 4) Current.Hitstop();
         }
 
+        internal static void HitCompanion(Vector2 pos, int lost, bool down)
+        {
+            Current.Show(pos, down ? "Down" : "-" + lost, new Color(1f, .56f, .4f), 18);
+        }
+
         internal static void HitPlayer(Vector2 pos, int damage)
         {
             if (damage <= 0) return;

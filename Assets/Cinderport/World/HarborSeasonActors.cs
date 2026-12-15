@@ -1017,6 +1017,7 @@ namespace Cinderport
             BossArt.Burst(transform.parent, impact, hue, Color.white, novaAttack ? 18 : 12,
                 1.4f, 3.8f, .06f, .12f, .42f, 0f, radius * .35f);
 
+            new HarborParty.Strike().Disc(impact, radius + .18f, fullMoon ? 2 : 1);
             if (Vector2.Distance(heroPos, impact) <= radius + .18f)
                 PlayerHealth.Instance.TakeDamage(fullMoon ? 2 : 1, transform);
 

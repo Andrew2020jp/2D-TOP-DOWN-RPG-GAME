@@ -188,13 +188,14 @@ namespace Cinderport
             if (Instance) Instance.Save();
         }
 
-        public static bool RestoreStatus(bool notify = true)
+        public static bool RestoreStatus(bool notify = true, bool includeParty = true)
         {
             var g = Instance;
             var life = PlayerHealth.Instance;
             if (!g || !life || life.isDead) return false;
             bool changed = !life.IsAtFullHealth || g.Mana < g.Growth.MaxMana - .05f ||
                 (Stamina.Instance && Stamina.Instance.CurrentStamina < Stamina.Instance.MaxStamina);
+            if (includeParty) changed |= g.Progress.RestParty();
             life.RestoreLife(life.MaxLife, life.MaxLife, life.DefenseMultiplier);
             g.Mana = g.Growth.MaxMana;
             g.regenDelay = 0;
@@ -756,6 +757,7 @@ namespace Cinderport
             if (npc == 2)
             {
                 var life = PlayerHealth.Instance;
+                Progress.RestParty();
                 life.RestoreLife(life.MaxLife,life.MaxLife,life.DefenseMultiplier);
                 Mana = Growth.MaxMana;
                 if (Stamina.Instance) Stamina.Instance.ResetStamina();
@@ -817,6 +819,7 @@ namespace Cinderport
             else
             {
                 var data = Capture();
+                data.quest.RestParty();
                 data.life = data.maxLife;
                 data.energy = data.stamina;
                 data.mana = Growth.MaxMana;

@@ -129,11 +129,52 @@ namespace Cinderport
             return level;
         }
 
+        // Missing HP keeps old saves at full health, including newly recruited allies.
+        public int kaelWounds, lunaWounds, ariaWounds;
+        int Wounds(int id) => id == 0 ? kaelWounds : id == 1 ? lunaWounds : ariaWounds;
+        public int CompanionMaxHp(int id) => !Recruited(id) ? 0 :
+            (id == 0 ? 18 : id == 1 ? 12 : 14) + 2 * CompanionLevel(id);
+        public int CompanionHp(int id) => Recruited(id) ? CompanionMaxHp(id) - Wounds(id) : 0;
+        public int CompanionDefense(int id) => !Recruited(id) ? 0 :
+            (id == 0 ? 20 : id == 1 ? 5 : 10) + CompanionLevel(id) - 1;
+        public bool FightingFit(int id) => Following(id) && CompanionHp(id) > 0;
+
+        void SetWounds(int id, int value)
+        {
+            if (id == 0) kaelWounds = value;
+            else if (id == 1) lunaWounds = value;
+            else ariaWounds = value;
+        }
+
+        public int HurtCompanion(int id, int raw)
+        {
+            if (raw <= 0 || !FightingFit(id)) return 0;
+            int lost = Math.Min(CompanionHp(id), Math.Max(1, (int)(((long)raw * (100 - CompanionDefense(id)) + 50) / 100)));
+            SetWounds(id, Wounds(id) + lost);
+            return lost;
+        }
+
+        public int HealCompanion(int id, int amount)
+        {
+            if (!Recruited(id) || amount <= 0) return 0;
+            int restored = Math.Min(amount, Wounds(id));
+            SetWounds(id, Wounds(id) - restored);
+            return restored;
+        }
+
+        public bool RestParty(bool full = true)
+        {
+            int healed = 0;
+            for (int i = 0; i < CompanionCount; i++)
+                healed += HealCompanion(i, CompanionMaxHp(i) / (full ? 1 : 2));
+            return healed > 0;
+        }
+
         bool ValidPartyXp()
         {
             if ((uint)nextShare > CompanionCount) return false;
             for (int id = 0; id < CompanionCount; id++)
-                if (CompanionXp(id) < 0 || (!Recruited(id) && CompanionXp(id) != 0)) return false;
+                if ((uint)Wounds(id) > CompanionMaxHp(id) || CompanionXp(id) < 0 || (!Recruited(id) && CompanionXp(id) != 0)) return false;
             return true;
         }
 
@@ -150,11 +191,13 @@ namespace Cinderport
             for (int id = 0; id < CompanionCount; id++)
             {
                 if (!Following(id)) continue;
+                bool down = CompanionHp(id) == 0;
                 int xp = CompanionXp(id);
                 xp += Math.Min(int.MaxValue - xp, Portion(++index));
                 if (id == 0) kaelXp = xp;
                 else if (id == 1) lunaXp = xp;
                 else ariaXp = xp;
+                if (down) SetWounds(id, CompanionMaxHp(id));
             }
             return earned;
         }
@@ -163,8 +206,8 @@ namespace Cinderport
         public int companionTraining;
         public int CompanionRank(int id, int skill) => Recruited(id) && (uint)skill < 3
             ? 1 + ((companionTraining >> (2 * (id * 3 + skill))) & 3) : 0;
-        public int PassiveRank(int id) => Following(id) ? CompanionRank(id, 2) : 0;
-        public bool ActiveRelic(int id) => Following(id) && HasCompanionRelic(id);
+        public int PassiveRank(int id) => FightingFit(id) ? CompanionRank(id, 2) : 0;
+        public bool ActiveRelic(int id) => FightingFit(id) && HasCompanionRelic(id);
         public float ExtraManaRegen => .5f * PassiveRank(HarborCompanions.Luna) + CampMealManaRegen +
             (ActiveRelic(HarborCompanions.Luna) ? .8f : 0) + (wornKeepsake==2 ? 2 : 0);
         public float ExtraEnergyRegen => 2 * PassiveRank(HarborCompanions.Kael) + CampMealStaminaRegen +

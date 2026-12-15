@@ -35,6 +35,7 @@ public class PoisonProjectile : MonoBehaviour
         // Physics messages still arrive on a disabled component.
         if (onEnemyBody) return;
         if (other.isTrigger) return;
+        Cinderport.HarborParty.Trigger(other, damage);
         PlayerHealth hero = other.GetComponentInParent<PlayerHealth>();
         if (hero != null || other.CompareTag("Player"))
         {

@@ -226,7 +226,7 @@ namespace Cinderport
                     break;
                 case HarborMarket.Elixir:
                     Bag.Take(kind);
-                    RestoreStatus(false);
+                    RestoreStatus(false, includeParty: false);
                     drinkCooldownUntil = Time.time + HarborMarket.DrinkCooldown;
                     msg = "Drank Sunburst Elixir   /   Full HP, MP & Stamina!";
                     break;

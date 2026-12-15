@@ -1221,6 +1221,7 @@ namespace Cinderport
             {
                 Vector2 centre = pos + col.offset;
                 float reach = contactRadius + BossHazard.PlayerRadius + (charging ? 0.45f : 0f);
+                new HarborParty.Strike().Disc(centre, reach, charging ? 2 : 1);
                 if (Vector2.Distance(pp, centre) <= reach)
                 {
                     HurtPlayer(charging ? 2 : 1, centre);

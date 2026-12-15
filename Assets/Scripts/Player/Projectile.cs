@@ -34,6 +34,7 @@ public class Projectile : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (isEnemyProjectile) Cinderport.HarborParty.Trigger(other, 1);
         EnemyHealth enemyHealth = other.gameObject.GetComponent<EnemyHealth>();
         SlimeKingAI slimeKing = other.gameObject.GetComponent<SlimeKingAI>();
         var guardian = other.GetComponent<Cinderport.HarborBoss>();

@@ -16,22 +16,22 @@ public static class AimInput
     // mouse can pick a particular enemy in a group or aim a shot into open space.
     internal static Vector2 AttackDirection(Vector2 from, float reach, bool melee, bool pad)
     {
-        if (pad && Gamepad.current != null)
-        {
-            Vector2 stick = Gamepad.current.rightStick.ReadValue();
-            if (stick.sqrMagnitude > STICK_DEADZONE_SQ) return stick.normalized;
-        }
-
-        Vector2 cursor = Vector2.zero;
+        HarborParty.ResumeCombat();
+        Vector2 stick = pad && Gamepad.current != null ? Gamepad.current.rightStick.ReadValue() : Vector2.zero;
+        bool manual = stick.sqrMagnitude > STICK_DEADZONE_SQ;
+        Vector2 cursor = manual ? stick.normalized : Vector2.zero;
         if (!pad && Mouse.current != null && Camera.main)
             cursor = ((Vector2)Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue()) - from).normalized;
 
         float radius = Mathf.Min(8f, reach + (melee ? .55f : 0f));
-        if (HarborCompanionCombat.FindTarget(from, from, radius, radius, true, out _, out var point, cursor, melee))
+        if (HarborCompanionCombat.FindTarget(from, from, radius, radius, true, out var target, out var point, cursor, melee))
         {
             Vector2 toFoe = (point - from).normalized;
-            if (toFoe != Vector2.zero && (melee || cursor == Vector2.zero || Vector2.Dot(cursor,toFoe) > .985f))
-                return toFoe;
+            if (toFoe != Vector2.zero && ((!manual && melee) || cursor == Vector2.zero || Vector2.Dot(cursor,toFoe) > .985f))
+            {
+                HarborParty.Assist(target, true);
+                if (!manual) return toFoe;
+            }
         }
         return cursor != Vector2.zero ? cursor : GetAimDirection(from);
     }

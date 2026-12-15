@@ -376,6 +376,7 @@ namespace Cinderport
     internal abstract class InlandHazard : MonoBehaviour
     {
         public const float PlayerRadius = 0.28f;
+        protected HarborParty.Strike partyHit;
         protected Transform knock;
         protected Transform self;
 
@@ -559,6 +560,7 @@ namespace Cinderport
                     t = 0f;
                     if (dial != null) dial.enabled = false;
                     if (dropFx) { dropper.enabled = false; dropGlow.enabled = false; }
+                    if (damage > 0) partyHit.Test(damage, Contains);
                     if (damage > 0 && InlandCombat.TryGetPlayerPoint(out Vector2 p) && Contains(p))
                     {
                         hit = true;
@@ -575,6 +577,7 @@ namespace Cinderport
             baseSr.color = A(color, (1f - fk) * 0.15f);
             edgeA.color = A(color, 1f - fk);
             if (edgeB != null) edgeB.color = edgeA.color;
+            if (damage > 0 && t <= .08f) partyHit.Test(damage, Contains);
             if (!hit && damage > 0 && t <= 0.08f && InlandCombat.TryGetPlayerPoint(out Vector2 q) && Contains(q))
             {
                 hit = true;
@@ -647,6 +650,7 @@ namespace Cinderport
             core.transform.localScale = Vector3.one * radius * 2.1f * pulse;
             glow.color = A(color, 0.45f * Mathf.Clamp01(age / 0.12f));
 
+            if (age > .06f) partyHit.Disc(transform.position, radius + PlayerRadius, damage);
             if (age > 0.06f && InlandCombat.TryGetPlayerPoint(out Vector2 p) &&
                 Vector2.Distance(p, transform.position) <= radius + PlayerRadius)
             {

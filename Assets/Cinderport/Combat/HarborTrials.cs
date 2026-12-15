@@ -204,13 +204,19 @@ namespace Cinderport
             }
             windup-=dt;
             bool hit=false;
+            var strike = new HarborParty.Strike();
             for(int i=0;i<zoneCount;i++)
             {
                 var z=zones[i];
                 z.color=new Color(hue.r,hue.g,hue.b,.32f+.48f*(1-windup/duration));
                 if(windup>0) continue;
-                Vector2 local=z.transform.InverseTransformPoint(p);
-                hit|=z.sprite==BossArt.Disc ? local.sqrMagnitude<.25f : Mathf.Abs(local.x)<.5f && Mathf.Abs(local.y)<.5f;
+                bool InZone(Vector2 at)
+                {
+                    Vector2 local=z.transform.InverseTransformPoint(at);
+                    return z.sprite==BossArt.Disc ? local.sqrMagnitude<.25f : Mathf.Abs(local.x)<.5f && Mathf.Abs(local.y)<.5f;
+                }
+                strike.Test(phase==2?3:2, InZone);
+                hit |= InZone(p);
                 z.enabled=false;
                 BossArt.Burst(transform.parent,z.transform.position,hue,Color.white,12,1,3,.06f,.13f,.35f);
             }

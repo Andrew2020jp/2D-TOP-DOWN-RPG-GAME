@@ -21,6 +21,7 @@ public class GrapeLandSplatter : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        Cinderport.HarborParty.Trigger(other, 1);
         PlayerHealth playerHealth = other.gameObject.GetComponent<PlayerHealth>();
         if (playerHealth) playerHealth.TakeDamage(1, transform);
     }

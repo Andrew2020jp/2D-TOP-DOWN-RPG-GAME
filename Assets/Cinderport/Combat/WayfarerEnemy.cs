@@ -229,6 +229,7 @@ namespace Cinderport
             body.transform.localScale=restingScale;
             voice.PlayOneShot(BossArt.Synth(scout?"thud":id<2?"boom":"splash"),.45f);
             BossArt.Burst(transform.parent,impact,hue,Color.white,14,1.8f,4.2f,.08f,.14f,.38f,0,radius*.4f);
+            new HarborParty.Strike().Disc(impact, radius + ImpactPadding, scout || flowing ? 1 : 2, transform);
             if (Vector2.Distance(p,impact)<radius+ImpactPadding && InlandCombat.LineOfSight(transform.position,p,transform))
                 PlayerHealth.Instance.TakeDamage(scout || flowing?1:2,transform);
             ready=enraged ? (elite ? .73f : 1.05f) : scout ? 2.1f : id==3 ? 1.35f : 1.67f;

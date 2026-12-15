@@ -126,19 +126,25 @@ namespace Cinderport
             warning.transform.position=charge?(origin+impact)*.5f:impact;
             dial.transform.position=impact;
             dial.transform.localScale=Vector3.one*(radius*2*(sanctuary?1+windup/duration:Mathf.Max(0,windup/duration)));
-            bool hit=Vector2.Distance(p,impact)<radius;
-            if(charge)
-            {
-                transform.position=Vector2.Lerp(origin,impact,1-windup/.25f);
-                Vector2 lane=impact-origin;
-                float u=Vector2.Dot(p-origin,lane)/Mathf.Max(.01f,lane.sqrMagnitude);
-                hit=Vector2.Distance(p,origin+Mathf.Clamp01(u)*lane)<.75f;
-            }
+            if (charge) transform.position=Vector2.Lerp(origin,impact,1-windup/.25f);
             if(windup>0) return;
             aiming=warning.enabled=dial.enabled=safeRing.enabled=false;
             voice.PlayOneShot(BossArt.Synth(flowing?"splash":"thud"),.5f);
             BossArt.Burst(transform.parent,impact,hue,Color.white,20,1,4,.08f,.14f,.4f,0,radius*.65f);
-            if(sanctuary?!hit:hit) PlayerHealth.Instance.TakeDamage(major?(furious?3:2):1,transform);
+            bool InDanger(Vector2 at)
+            {
+                bool hit = Vector2.Distance(at,impact)<radius;
+                if (charge)
+                {
+                    Vector2 lane=impact-origin;
+                    float u=Vector2.Dot(at-origin,lane)/Mathf.Max(.01f,lane.sqrMagnitude);
+                    hit=Vector2.Distance(at,origin+Mathf.Clamp01(u)*lane)<.75f;
+                }
+                return sanctuary ? !hit : hit;
+            }
+            int harm = major ? (furious ? 3 : 2) : 1;
+            new HarborParty.Strike().Test(harm, InDanger);
+            if (InDanger(p)) PlayerHealth.Instance.TakeDamage(harm,transform);
             // Chain a second marked attack, then leave a longer opening.
             OpenToCounter=major && (!furious || cast%2==0);
             ready=major ? (OpenToCounter ? 1.35f : .24f) : furious ? .82f : 1.34f;

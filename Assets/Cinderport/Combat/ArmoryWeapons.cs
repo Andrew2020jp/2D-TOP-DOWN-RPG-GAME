@@ -22,6 +22,14 @@ namespace Cinderport
 
         internal static int Apply(Component target, int damage, HitKind kind, float thrust)
         {
+            int dealt = Resolve(target, damage, kind, thrust);
+            if (dealt > 0) HarborParty.Assist(target);
+            return dealt;
+        }
+
+        // Ally hits must never overwrite the hero's selected opponent.
+        internal static int Resolve(Component target, int damage, HitKind kind, float thrust)
+        {
             if (!target) return 0;
             switch (target)
             {

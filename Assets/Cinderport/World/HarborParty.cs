@@ -17,7 +17,7 @@ namespace Cinderport
     // feet, 4-beat directional walk cycles, pairwise separation, and narrow-corridor yield.
     // Run after PlayerController.FixedUpdate so trail and velocity stay in exact lockstep with hero & camera.
     [DefaultExecutionOrder(20)]
-    public sealed class HarborParty : MonoBehaviour
+    public sealed partial class HarborParty : MonoBehaviour
     {
         static readonly Sprite[][] SheetCache = new Sprite[HarborCompanions.Count][];
         static readonly Sprite[][] AttackCache = new Sprite[HarborCompanions.Count][];
@@ -49,7 +49,9 @@ namespace Cinderport
             public float stateTimer;
             public bool secondary;
             public Vector2 combatDir = Vector2.right;
-            public Component combatTarget;
+            public Component combatTarget, focus;
+            public SpriteRenderer healthBar, healthFill;
+            public float hurtUntil;
             public Vector2 castPoint;
 
             public Actor(int id, Transform root, Rigidbody2D rb, CircleCollider2D collider,
@@ -159,6 +161,7 @@ namespace Cinderport
 
         internal void Bind(Transform hero)
         {
+            safeSince = Time.time;
             player = hero;
             playerController = hero ? hero.GetComponent<PlayerController>() : null;
             playerBody = hero ? hero.GetComponent<Rigidbody2D>() : null;
@@ -271,6 +274,7 @@ namespace Cinderport
                 var actor = new Actor(id, go.transform, rb, col, body, shadow, frames, attackFrames, spawnPos);
                 actor.gait.SetFacing(HeroFeet.x - spawnPos.x, HeroFeet.y - spawnPos.y);
                 slotOrder[actors.Count] = actors.Count;
+                AddHealthBar(actor);
                 actors.Add(actor);
             }
 
@@ -294,6 +298,7 @@ namespace Cinderport
         internal void SnapToPlayer()
         {
             if (!player) return;
+            ClearOrders();
             Vector2 feet = HeroFeet;
             lastPlayerFeet = feet;
             anchorFeet = feet;
@@ -314,6 +319,7 @@ namespace Cinderport
                 actor.travelVelocity = Vector2.zero;
                 actor.anchorSlot = slot;
                 actor.yieldTimer = 0;
+                actor.focus = null;
                 actor.combatState = CombatState.None;
                 actor.stateTimer = 0;
                 actor.combatTarget = null;
@@ -473,10 +479,21 @@ namespace Cinderport
             float dt = Time.fixedDeltaTime;
             var game = HarborGame.Instance;
             var life = PlayerHealth.Instance;
-            bool combatAllowed = game && !HarborGame.Blocked && !game.InMenu && game.Area != 0 &&
+            bool combatAllowed = game && !HarborGame.Blocked && !game.InMenu && (game.Area != 0 || game.World.FightingGuardian) &&
                 life && !life.isDead &&
                 !(game.Progress.NeedsChart && (game.SceneName == HarborGame.Home || game.SceneName == HarborPeople.Crossing));
 
+            if (game && !HarborGame.Blocked && life && !life.isDead)
+            {
+                UpdateOrders(feet, heroDelta, moveIntent, dt);
+                RecoverAllies(game, feet);
+            }
+            if (combatAllowed && Time.time >= nextContact)
+            {
+                nextContact = Time.time + .08f;
+                foreach (var member in actors)
+                    if (game.Progress.FightingFit(member.id)) CheckContact(member, member.rb.position);
+            }
             // Cache current physics positions and compute candidate slots once,
             // then assign via minimum-distance bijection so companions never cross paths on U-turns.
             int n = actors.Count;
@@ -517,6 +534,7 @@ namespace Cinderport
                     Vector2 rescue = FindClearSlot(feet, lastMoveDir, i, n, others);
                     actor.rb.velocity = Vector2.zero;
                     actor.rb.position = rescue;
+                    CancelCombat(actor);
                     actor.previousFeet = rescue;
                     actor.travelVelocity = Vector2.zero;
                     actor.gait = default;
@@ -536,16 +554,11 @@ namespace Cinderport
 
                 bool overrideVelocity = false;
                 Vector2 combatVel = Vector2.zero;
-                if (combatAllowed)
+                if (combatAllowed && !regrouping && game.Progress.FightingFit(actor.id))
                 {
                     StepCombat(actor, pos, feet, game.Progress.CompanionLevel(actor.id), dt, ref target, ref overrideVelocity, ref combatVel);
                 }
-                else if (actor.combatState != CombatState.None)
-                {
-                    actor.combatState = CombatState.None;
-                    actor.stateTimer = 0;
-                    actor.combatTarget = null;
-                }
+                else CancelCombat(actor);
 
                 // Proportional arrival has no minimum speed: a slow stick
                 // produces steady small steps instead of alternating catch-up and idle.
@@ -662,6 +675,7 @@ namespace Cinderport
                 actor.body.sortingOrder = order;
                 actor.shadow.sortingLayerID = layerId;
                 actor.shadow.sortingOrder = order - 1;
+                DisplayHealth(actor, layerId, order);
             }
         }
 
@@ -669,6 +683,10 @@ namespace Cinderport
             ref Vector2 moveTarget, ref bool overrideVelocity, ref Vector2 combatVel)
         {
             var spec = HarborCompanions.Combat[actor.id];
+            bool healing = actor.id == HarborCompanions.Aria && !actor.secondary;
+            if (actor.combatState == CombatState.Windup && !healing &&
+                !HarborCompanionCombat.IsValidHostile(actor.combatTarget))
+                CancelCombat(actor);
             if (actor.combatState != CombatState.None)
             {
                 if(actor.combatState==CombatState.Windup && actor.stateTimer==spec.windup)
@@ -739,8 +757,7 @@ namespace Cinderport
             {
                 Vector2 center = pos + Vector2.up * .25f;
                 float range = actor.id == HarborCompanions.Kael ? 2.2f : spec.detectRange;
-                if (HarborCompanionCombat.FindTarget(center, heroFeet, range, spec.detectRange + 1f,
-                    true, out var foe, out var point))
+                if (ChooseEnemy(actor, center, heroFeet, range, spec.detectRange + 1f, out var foe, out var point))
                 {
                     actor.secondary = true;
                     actor.combatTarget = foe;
@@ -756,8 +773,8 @@ namespace Cinderport
 
             if (actor.id == HarborCompanions.Kael)
             {
-                if (HarborCompanionCombat.FindTarget(pos + Vector2.up * .25f, heroFeet,
-                        spec.detectRange + 1.2f, spec.detectRange, true, out var target, out var targetPt))
+                if (ChooseEnemy(actor, pos + Vector2.up * .25f, heroFeet,
+                        spec.detectRange + 1.2f, spec.detectRange, out var target, out var targetPt))
                 {
                     Vector2 delta = targetPt - (pos + Vector2.up * .25f);
                     float d = delta.magnitude;
@@ -779,8 +796,8 @@ namespace Cinderport
             }
             else if (actor.id == HarborCompanions.Luna)
             {
-                if (HarborCompanionCombat.FindTarget(pos + Vector2.up * .30f, heroFeet,
-                        spec.detectRange, spec.detectRange + 1.0f, true, out var target, out var targetPt))
+                if (ChooseEnemy(actor, pos + Vector2.up * .30f, heroFeet,
+                        spec.detectRange, spec.detectRange + 1.0f, out var target, out var targetPt))
                 {
                     Vector2 delta = targetPt - (pos + Vector2.up * .30f);
                     actor.combatDir = delta.sqrMagnitude > .001f ? delta.normalized : lastMoveDir;
@@ -796,17 +813,18 @@ namespace Cinderport
                 var life = PlayerHealth.Instance;
                 var game = HarborGame.Instance;
                 bool needHeal = life && !life.isDead && life.Life < life.MaxLife;
-                if (primaryReady && needHeal)
+                Actor patient = primaryReady && !needHeal ? WoundedAlly() : null;
+                if (primaryReady && (needHeal || patient != null))
                 {
-                    Vector2 toHero = heroFeet - pos;
+                    Vector2 toHero = (patient != null ? patient.rb.position : heroFeet) - pos;
                     actor.combatDir = toHero.sqrMagnitude > .01f ? toHero.normalized : lastMoveDir;
                     actor.combatState = CombatState.Windup;
                     actor.stateTimer = spec.windup;
                     overrideVelocity = true;
                     combatVel = Vector2.zero;
                 }
-                else if (secondaryReady && HarborCompanionCombat.FindTarget(pos + Vector2.up * .25f, heroFeet,
-                             spec.detectRange, spec.detectRange, false, out var target, out var targetPt))
+                else if (secondaryReady && ChooseEnemy(actor, pos + Vector2.up * .25f, heroFeet,
+                             spec.detectRange, spec.detectRange, out var target, out var targetPt))
                 {
                     bool needMana = game && game.Mana < game.Growth.MaxMana - 1f;
                     bool foeClose = Vector2.Distance(targetPt, pos) < 2.25f;

@@ -9,6 +9,7 @@ namespace Cinderport
     {
         public const float PlayerRadius = 0.28f;
         protected HarborBoss owner;
+        protected HarborParty.Strike partyHit;
 
         protected static T Spawn<T>(HarborBoss owner, string name, Vector2 position) where T : BossHazard
         {
@@ -206,6 +207,7 @@ namespace Cinderport
             edgeA.color = A(color, 1f - fk);
             if (edgeB != null) { edgeB.color = edgeA.color; }
 
+            if (damage > 0 && t <= active) partyHit.Test(damage, Contains);
             if (!hit && damage > 0 && t <= active && PlayerPoint(out Vector2 p) && Contains(p))
             {
                 hit = true;
@@ -282,6 +284,7 @@ namespace Cinderport
             float fadeIn = Mathf.Clamp01(age / 0.12f);
             glow.color = A(color, 0.45f * fadeIn);
 
+            if (age > .08f) partyHit.Disc(transform.position, radius + PlayerRadius, damage);
             if (age > 0.08f && PlayerPoint(out Vector2 p) && Vector2.Distance(p, transform.position) <= radius + PlayerRadius)
             {
                 Hurt(damage, transform.position);
@@ -357,6 +360,13 @@ namespace Cinderport
             gapMarker.transform.localPosition = new Vector3(Mathf.Cos(g), Mathf.Sin(g), 0f) * (r + 0.4f);
         }
 
+        bool InWave(Vector2 point)
+        {
+            Vector2 d = point - (Vector2)transform.position;
+            return Mathf.Abs(d.magnitude - r) <= band * .5f + PlayerRadius &&
+                Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, gapCenter)) > gapHalf - 4f;
+        }
+
         private void Update()
         {
             if (OwnerGone) { Destroy(gameObject); return; }
@@ -371,19 +381,11 @@ namespace Cinderport
             line.startColor = line.endColor = c;
             gapMarker.color = A(Color.white, (live ? 0.35f : 0.8f) * fade);
 
-            if (live && !hit && PlayerPoint(out Vector2 p))
+            if (live) partyHit.Test(damage, InWave);
+            if (live && !hit && PlayerPoint(out Vector2 p) && InWave(p))
             {
-                Vector2 d = p - (Vector2)transform.position;
-                float dist = d.magnitude;
-                if (Mathf.Abs(dist - r) <= band * 0.5f + PlayerRadius)
-                {
-                    float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-                    if (Mathf.Abs(Mathf.DeltaAngle(ang, gapCenter)) > gapHalf - 4f)
-                    {
-                        hit = true;
-                        Hurt(damage, transform.position);
-                    }
-                }
+                hit = true;
+                Hurt(damage, transform.position);
             }
             if (r >= maxR) { Destroy(gameObject); }
         }
@@ -480,6 +482,14 @@ namespace Cinderport
             }
         }
 
+        bool InWall(Vector2 point)
+        {
+            float along = alongX ? point.x : point.y;
+            float across = alongX ? point.y : point.x;
+            return Mathf.Abs(along - pos) <= thickness * .5f + PlayerRadius &&
+                Mathf.Abs(across - gapCenter) > gapSize * .5f - .05f;
+        }
+
         private void Update()
         {
             if (OwnerGone) { Destroy(gameObject); return; }
@@ -513,17 +523,11 @@ namespace Cinderport
             LayoutWall();
             laneEdgeA.color = laneEdgeB.color = A(Color.white, 0.45f);
 
-            if (!hit && PlayerPoint(out Vector2 p))
+            partyHit.Test(damage, InWall);
+            if (!hit && PlayerPoint(out Vector2 p) && InWall(p))
             {
-                float along = alongX ? p.x : p.y;
-                float across = alongX ? p.y : p.x;
-                bool inBand = Mathf.Abs(along - pos) <= thickness * 0.5f + PlayerRadius;
-                bool inGap = Mathf.Abs(across - gapCenter) <= gapSize * 0.5f - 0.05f;
-                if (inBand && !inGap)
-                {
-                    hit = true;
-                    Hurt(damage, P(pos - dirSign * 0.5f, across));
-                }
+                hit = true;
+                Hurt(damage, P(pos - dirSign * .5f, alongX ? p.y : p.x));
             }
 
             bool done = dirSign > 0f ? pos >= end : pos <= end;
@@ -576,6 +580,8 @@ namespace Cinderport
                 ParticleSystem.EmissionModule em = flames.emission;
                 em.enabled = false;
             }
+            if (age >= arm && age < duration - .3f)
+                new HarborParty.Strike().Disc(transform.position, radius + PlayerRadius * .5f, damage);
             if (age >= arm && age < duration - 0.3f && PlayerPoint(out Vector2 p) &&
                 Vector2.Distance(p, transform.position) <= radius + PlayerRadius * 0.5f)
             {

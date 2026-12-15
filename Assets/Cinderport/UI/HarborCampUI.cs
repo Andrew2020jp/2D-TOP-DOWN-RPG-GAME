@@ -419,6 +419,7 @@ namespace Cinderport
             }
             else if (life && !life.isDead)
             {
+                p.RestParty(false);
                 int heal = Mathf.Max(1, life.MaxLife / 2);
                 life.RestoreLife(life.MaxLife, Mathf.Min(life.MaxLife, life.Life + heal), life.DefenseMultiplier);
                 game.RestoreMana(game.Growth.MaxMana * .5f);

@@ -32,11 +32,11 @@ namespace Cinderport
 
         internal static bool FindTarget(Vector2 from, Vector2 heroFeet, float maxFromSelf, float maxFromHero,
             bool requireLos, out Component bestTarget, out Vector2 bestPoint, Vector2 preferred = default,
-            bool melee = false)
+            bool melee = false, Component assist = null, Component locked = null)
         {
             bestTarget = null;
             bestPoint = Vector2.zero;
-            bool bestAligned = false;
+            int bestPriority = -1;
             float bestDistSq = float.MaxValue;
             int n = Physics2D.OverlapCircleNonAlloc(heroFeet, maxFromHero, ScanHits);
             Seen.Clear();
@@ -56,9 +56,10 @@ namespace Cinderport
                 if (dSelfSq > maxFromSelf * maxFromSelf) continue;
                 if (requireLos && !ArmoryStrike.Visible(from, col, target)) continue;
                 bool aligned = preferred != Vector2.zero && Vector2.Dot(preferred, (pt-from).normalized) > .985f;
-                if (aligned && !bestAligned || aligned == bestAligned && dSelfSq < bestDistSq)
+                int priority = target == assist ? 3 : target == locked ? 2 : aligned ? 1 : 0;
+                if (priority > bestPriority || priority == bestPriority && dSelfSq < bestDistSq)
                 {
-                    bestAligned = aligned;
+                    bestPriority = priority;
                     bestDistSq = dSelfSq;
                     bestTarget = target;
                     bestPoint = pt;
@@ -92,7 +93,7 @@ namespace Cinderport
                 if (!col || !col.enabled) continue;
                 var target = ArmoryStrike.Target(col);
                 if (IsValidHostile(target) && ArmoryStrike.Visible(at, col, target) && Seen.Add(target))
-                    ArmoryStrike.Apply(target, dmg, frost ? HitKind.Frost : HitKind.Slam, force);
+                    ArmoryStrike.Resolve(target, dmg, frost ? HitKind.Frost : HitKind.Slam, force);
             }
             Seen.Clear();
         }
@@ -119,7 +120,7 @@ namespace Cinderport
                 var target = ArmoryStrike.Target(col);
                 if (!target || !Seen.Add(target) || !IsValidHostile(target)) continue;
                 if (!ArmoryStrike.Visible(origin + Vector2.up * .25f, col, target)) continue;
-                totalDealt += ArmoryStrike.Apply(target, dmg, HitKind.Slam, force);
+                totalDealt += ArmoryStrike.Resolve(target, dmg, HitKind.Slam, force);
             }
             Seen.Clear();
 
@@ -200,6 +201,10 @@ namespace Cinderport
                     relic ? 9 : 6, .6f, 1.7f, .04f, .07f, .35f, order: 13);
                 helped = true;
             }
+            else if (healHero && game && game.Party)
+            {
+                helped = game.Party.HealAlly(HarborCompanions.AriaHealAmount(companionLevel) + rank - 1 + (relic ? 1 : 0));
+            }
             else if (!healHero)
             {
                 if (game && game.Mana < game.Growth.MaxMana)
@@ -220,7 +225,7 @@ namespace Cinderport
                     if (!col || !col.enabled) continue;
                     var target = ArmoryStrike.Target(col);
                     if (!target || !Seen.Add(target) || !IsValidHostile(target)) continue;
-                    if (ArmoryStrike.Visible(bellPos, col, target) && ArmoryStrike.Apply(target, dmg, HitKind.Normal, force) > 0) helped = true;
+                    if (ArmoryStrike.Visible(bellPos, col, target) && ArmoryStrike.Resolve(target, dmg, HitKind.Normal, force) > 0) helped = true;
                 }
                 Seen.Clear();
             }
@@ -306,7 +311,7 @@ namespace Cinderport
                 var target = ArmoryStrike.Target(col);
                 if (target && HarborCompanionCombat.IsValidHostile(target))
                 {
-                    ArmoryStrike.Apply(target, damage, HitKind.Spark, 4f);
+                    ArmoryStrike.Resolve(target, damage, HitKind.Spark, 4f);
                     Burst(next);
                     Destroy(gameObject);
                     return;

@@ -220,6 +220,29 @@ class Checks
 
     static void Companions()
     {
+        // Missing HP defaults to zero for legacy saves. Downed companions can
+        // travel and gain XP, but swapping the party must not heal them.
+        var team = new HarborProgress { companions = 7, following = 7 };
+        Assert(team.Valid && team.CompanionHp(0) == 20 && team.CompanionHp(1) == 14 && team.CompanionHp(2) == 16);
+        Assert(team.HurtCompanion(0, 5) == 4 && team.HurtCompanion(1, 5) == 5);
+        Assert(team.CompanionHp(2) == 16 && team.HurtCompanion(2, 0) == 0);
+        Assert(team.HurtCompanion(0, int.MaxValue) == 16 && team.HurtCompanion(0, 2) == 0);
+        Assert(team.Valid && !team.FightingFit(0) && team.PassiveRank(0) == 0);
+        team.SetFollowing(0, false);
+        team.SetFollowing(0, true);
+        Assert(team.CompanionHp(0) == 0);
+        var injured = team.Copy();
+        team.ShareCombatXp(new HeroGrowth(), 100);
+        Assert(team.CompanionLevel(0) == 2 && team.CompanionHp(0) == 0 && team.CompanionHp(1) == 11);
+        Assert(team.CompanionDefense(0) == 21 && team.CompanionMaxHp(0) == 22);
+        Assert(team.RestParty(false) && team.CompanionHp(0) == 11 && team.FightingFit(0));
+        Assert(team.RestParty() && !team.RestParty() && team.CompanionHp(0) == 22 && team.Valid);
+        Assert(injured.CompanionHp(0) == 0 && injured.CompanionHp(1) == 9);
+        injured.lunaWounds = -1;
+        Assert(!injured.Valid);
+        injured.lunaWounds = 15;
+        Assert(!injured.Valid && !new HarborProgress { ariaWounds = 1 }.Valid);
+
         for (int mask = 0; mask < 8; mask++)
         {
             var party = new HarborProgress { companions = 7, following = mask };

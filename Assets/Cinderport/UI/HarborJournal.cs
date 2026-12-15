@@ -119,7 +119,7 @@ namespace Cinderport
                 var row=Panel(frame,0,122-i*134,860,120,Blue).transform;
                 var portrait=Panel(row,-368,0,98,104,met?Color.white:Hex(0x090e24),HarborArt.CompanionPortrait(i));
                 portrait.preserveAspect=true;
-                Label(row,profile.name+(met?"   Lv. "+p.CompanionLevel(i):"")+"   /   "+profile.role,-95,36,420,32,21,met?Gold:Grey,TextAnchor.MiddleLeft,true);
+                Label(row,profile.name+(met?"   Lv. "+p.CompanionLevel(i)+"    HP "+p.CompanionHp(i)+"/"+p.CompanionMaxHp(i)+"    DEF "+p.CompanionDefense(i)+"%":"   /   "+profile.role),-95,36,420,32,21,met?Gold:Grey,TextAnchor.MiddleLeft,true);
                 if (!met) Label(row,profile.location,-95,8,420,25,15,Mint,TextAnchor.MiddleLeft);
                 else for (int j=0;j<3;j++)
                 {
@@ -127,11 +127,12 @@ namespace Cinderport
                     Panel(row,x,5,30,30,Color.white,HarborArt.CompanionSkillIcon(i*3+j));
                     Label(row,"Lv. "+p.CompanionRank(i,j),x+54,5,68,26,16,j==2?Gold:Mint,TextAnchor.MiddleLeft,true);
                 }
-                Label(row,!met ? profile.hint : p.CompanionStory(i)>0 ? HarborCamp.StoryObjective(p,i) : profile.bio,-95,-28,420,46,16,met?Cream:Grey,TextAnchor.MiddleLeft);
+                Label(row,!met ? profile.hint : p.CompanionHp(i)==0 ? "Rest at camp or a Waylight. Active allies also recover after 8 seconds out of danger." :
+                    p.CompanionStory(i)>0 ? HarborCamp.StoryObjective(p,i) : profile.bio,-103,-28,404,46,16,met?Cream:Grey,TextAnchor.MiddleLeft);
                 if (met)
                 {
                     int id=i, toggleIndex=buttons.Count;
-                    ActionButton(row,following?"Following":"At home",200,-24,152,()=>{
+                    ActionButton(row,following?(p.CompanionHp(id)>0?"Following":"Down"):"At home",200,-24,152,()=>{
                         p.SetFollowing(id,!p.Following(id));
                         game.Save();
                         game.RefreshCompanions();
@@ -165,7 +166,7 @@ namespace Cinderport
                 case 3: return $"Fire a homing star for {damage} damage.";
                 case 4: return $"Slow foes around a target and deal {rank} damage.";
                 case 5: return $"Recover {rank*.5f:0.0} extra MP per second during regen.";
-                case 6: return $"Restore {HarborCompanions.AriaHealAmount(lv)+rank-1} HP and {mana} MP when you are hurt.";
+                case 6: return $"Heal {HarborCompanions.AriaHealAmount(lv)+rank-1} HP. Hero also gains {mana} MP when healed.";
                 case 7: return $"Restore {mana+2*(rank-1)} MP and repel nearby foes for {damage} damage.";
                 default: return $"Your Heal skill restores {rank} extra HP.";
             }
@@ -189,7 +190,8 @@ namespace Cinderport
             string stats=id==HarborCompanions.Kael ? $"ATK  {power}     Knockback  {HarborCompanions.BashForce(lv):0.#}" :
                 id==HarborCompanions.Luna ? $"Magic  {power}     Bolt speed  {HarborCompanions.BoltSpeed(lv):0.#}" :
                 $"Healing  {HarborCompanions.AriaHealAmount(lv)}     Mana  {HarborCompanions.AriaManaRestore(lv)}";
-            Label(frame,stats+"     Recovery  "+HarborCompanions.ActionCooldown(id,lv).ToString("0.##")+"s",-35,218,620,30,18,Mint,TextAnchor.MiddleLeft);
+            Label(frame,$"HP {p.CompanionHp(id)}/{p.CompanionMaxHp(id)}     DEF {p.CompanionDefense(id)}%     "+stats,
+                -62,218,566,30,17,Mint,TextAnchor.MiddleLeft);
             Label(frame,GoldNow+" G",330,266,200,38,22,Gold,TextAnchor.MiddleRight,true);
             Label(frame,p.skillDust+" Skill dust",330,225,200,32,18,Mint,TextAnchor.MiddleRight,true);
             Panel(frame,0,195,874,2,Edge);
@@ -221,7 +223,7 @@ namespace Cinderport
                     },refresh);
                 },true).name="Train "+slot;
             }
-            Label(frame,p.Following(id)?"Following   /   Fixed skills active":"At home   /   Skills inactive",-220,-253,420,34,17,Grey,TextAnchor.MiddleLeft);
+            Label(frame,!p.Following(id)?"At home   /   Skills inactive":p.FightingFit(id)?HarborCompanions.All[id].role+"   /   Skills active":"Down   /   Rest to recover",-220,-253,420,34,17,Grey,TextAnchor.MiddleLeft);
             int guideIndex=buttons.Count;
             ActionButton(frame,"Monster drops",110,-253,218,()=>DropGuide(()=>CompanionSkills(id,back,guideIndex)));
             ActionButton(frame,"Back",335,-253,190,back);
