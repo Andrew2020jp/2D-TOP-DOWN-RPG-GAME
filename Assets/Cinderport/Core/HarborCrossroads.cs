@@ -8,11 +8,6 @@ namespace Cinderport
         public int ChapterStep(int id)=>(uint)id<3 ? (chronicleSteps>>(4*id))&15 : 0;
         public static bool Decision(int step)=>step==1 || step==4 || step==7;
         public bool Vote(int id,int round)=>(chronicleVotes&(1<<(id*3+round)))!=0;
-        public int Outcome(int id)
-        {
-            int count=Count((chronicleVotes>>(3*id))&7);
-            return count==0 ? 0 : count==3 ? 2 : 1;
-        }
         public bool ResolveChapter(int id,int step,bool alternative)
         {
             if((uint)id>=3 || trackedChronicle!=id+1 || step>=10 || ChapterStep(id)!=step || (alternative && !Decision(step))) return false;

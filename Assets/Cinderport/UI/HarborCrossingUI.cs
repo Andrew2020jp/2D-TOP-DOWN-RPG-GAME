@@ -10,8 +10,8 @@ namespace Cinderport
             Begin(Page.People,close);
             var p=game.Progress;
             var f=Frame(root,0,0,930,600);
-            Label(f,"Chronicles    /    Three futures",0,233,830,45,31,Gold);
-            Label(f,"Your decisions shape the ending and the neighbor who stays in town.",0,177,852,42,19,Cream);
+            Label(f,"Chronicles    /    Chapter 1",0,233,830,45,31,Gold);
+            Label(f,"Follow a local story. You can switch stories without losing progress.",0,177,852,42,19,Cream);
             for(int i=0;i<3;i++)
             {
                 int id=i;
@@ -21,8 +21,12 @@ namespace Cinderport
                 Label(row,HarborCrossings.Titles[id]+"    "+p.ChapterStep(id)+"/10",-110,20,531,38,23,Gold,TextAnchor.MiddleLeft,true);
                 string location=b.room==4?"Chart Library / Lost Archive":HarborWorld.RoomNames[b.room];
                 Label(row,location+"    /    "+b.name,-110,-19,531,31,17,Cream,TextAnchor.MiddleLeft);
-                ActionButton(row,done?"Read ending":active?"Stop":"Track",269,0,217,()=>{
-                    if(done) {StoryBox(b.name,b.text,null,null,_=>Chronicles(close),()=>Chronicles(close));return;}
+                if(done)
+                {
+                    Label(row,"Complete",269,0,217,42,19,Mint);
+                    continue;
+                }
+                ActionButton(row,active?"Stop":"Track",269,0,217,()=>{
                     p.trackedChronicle=active?0:id+1;
                     if(!active){p.trackedTale=0;mapPinSpot=mapPinLandmark=-1;}
                     game.Save();Play();
@@ -62,19 +66,18 @@ namespace Cinderport
                     Play();
                     if((p.epilogueGifts&1<<id)!=0) return;
                     p.epilogueGifts|=1<<id;
-                    int ending=p.Outcome(id);
-                    if(ending==0) EconomyManager.Instance.AddGold(80);
-                    if(ending==1) p.AddDust(10);
-                    if(ending==2) game.Bag.AddMaterial(HarborArmory.Shard,6);
+                    if(id==0) EconomyManager.Instance.AddGold(80);
+                    if(id==1) p.AddDust(10);
+                    if(id==2) game.Bag.AddMaterial(HarborArmory.Shard,6);
                     game.Save();
-                    Notify(ending==0?"Neighbor's gift    +80 gold":ending==1?"Neighbor's gift    +10 skill dust":"Neighbor's gift    +6 cinder shards");
+                    Notify(id==0?"Neighbor's gift    +80 gold":id==1?"Neighbor's gift    +10 skill dust":"Neighbor's gift    +6 cinder shards");
                     return;
                 }
                 if(!p.ResolveChapter(id,step,alt)) return;
                 if(step==9) HarborGame.AwardExperience(100);
                 game.Save();
                 var next=HarborCrossings.At(p,id);
-                if(step==9) StoryBox(next.name,next.text,null,null,_=>{Play();Notify("Visit your new neighbor in "+HarborWorld.RoomNames[next.room]);},Play);
+                if(step==9) { Play(); Notify("Story complete    /    +100 XP    /    Visit "+next.name+" in "+HarborWorld.RoomNames[next.room]); }
                 else {Play();Notify(next.room==4?"Chart Library    /    Lost Archive":HarborWorld.RoomNames[next.room]+"    /    "+next.name);}
             },Play);
         }

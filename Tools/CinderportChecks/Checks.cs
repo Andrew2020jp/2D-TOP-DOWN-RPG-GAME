@@ -694,7 +694,7 @@ class Checks
                 bool alt=HarborProgress.Decision(s) && (votes&1<<(s/3))!=0;
                 Assert(c.ResolveChapter(id,s,alt) && !c.ResolveChapter(id,s,alt) && c.Copy().Valid);
             }
-            Assert(c.Outcome(id)==(votes==0?0:votes==7?2:1) && c.trackedChronicle==0);
+            Assert(c.ChapterStep(id)==10 && c.Copy().chronicleVotes==(votes<<(3*id)) && c.trackedChronicle==0);
         }
         for(int i=0;i<12;i++)
         {

@@ -5,17 +5,6 @@ namespace Cinderport
     internal static class HarborCrossings
     {
         internal static readonly string[] Titles={"A house for the tide","The borrowed voice","A harvest of glass"};
-        internal static readonly string[] Endings={"A public pier","Two keys","A quiet cove","A living choir","The answering bell","A voice at rest","The open garden","A winter nursery","A wild orchard"};
-        internal static readonly string[] Outcomes={
-            "The wharf belongs to everyone. Dockhands lay a ramp for the first wheelchair before the mayor can cut the ribbon.",
-            "Half of the old boat house shelters the ferry. Behind the other door, a family has its first dry winter.",
-            "The ferries take the long way round. Otters slip into the empty boathouse and raise a litter in the old nets.",
-            "Children carry the lighthouse song out into the streets. For the first time the bells sound different on every block.",
-            "The old cylinder plays one verse. The children answer with a new one. Each year they leave a verse for the next class.",
-            "The horn is silent. At low tide a keeper sits on the steps and tells visitors whose voice once led the boats home.",
-            "The gates stay open. Each family takes a cutting and soon there is fruit on every windowsill.",
-            "The gardeners keep one wall of glass. The first crop feeds the school and the second goes back to seed.",
-            "The last pane comes down. Frost takes the soft fruit, but wild pears bloom in the ruins next spring."};
         internal readonly struct Scene
         {
             internal readonly int room;
@@ -28,7 +17,12 @@ namespace Cinderport
         {
             int step=p.ChapterStep(id);
             bool a=p.Vote(id,0),b=p.Vote(id,1),c=p.Vote(id,2);
-            if(step==10) return new Scene(id==0?0:id==1?2:3,Endings[id*3+p.Outcome(id)],Outcomes[id*3+p.Outcome(id)]);
+            if(step==10)
+            {
+                if(id==0) return new Scene(0,"Bo","We found another blue nail on the north shore. Keep an eye out for the rest of that old pier.");
+                if(id==1) return new Scene(2,"Enna","I heard the same tune from a ship heading north. Next time she docks, I want to meet her crew.");
+                return new Scene(3,"Iris","The seed has sprouted. When the leaves open, we might finally know what grew here before the glass.");
+            }
             if(id==0) switch(step)
             {
                 case 0:return new Scene(0,"Bo","The last ferry home costs a day's pay. We could rebuild the old landing, if we knew who owned it.");
@@ -43,7 +37,7 @@ namespace Cinderport
                 case 7:return new Scene(1,"Harbor hearing","A pencilled clause protects the nesting cove. Which claim will you enter in the permanent register?","Public crossing","Right of shelter");
                 case 8:return c?new Scene(6,"Quiet water","Three brown heads bob up beside the new timbers. Someone has nailed a tiny KEEP QUIET sign to a piling."):
                     new Scene(8,"Fare press","A child cuts a blank token from the blue nail. The very first free ticket is yours.");
-                default:return new Scene(0,"Bo","The vote is in. The carpenter is already on the roof. Come see what we built together.");
+                default:return new Scene(0,"Bo","The hearing is over for today. I'll keep the plans dry until the council meets again.");
             }
             if(id==1) switch(step)
             {
@@ -121,7 +115,7 @@ namespace Cinderport
             chronicler.enabled=false;
             for(int i=0;i<3;i++)
             {
-                residentsAfter[i]=HarborArt.Place(transform,"New neighbor",HarborArt.Resident(12+i),RoomCentre(DepthRooms[i])+new Vector2(-2,1),1.12f,-5);
+                residentsAfter[i]=HarborArt.Place(transform,"New neighbor",HarborArt.Resident(i==0?12:i==1?41:33),RoomCentre(DepthRooms[i])+new Vector2(-2,1),1.12f,-5);
                 residentsAfter[i].enabled=false;
             }
         }
@@ -167,7 +161,7 @@ namespace Cinderport
             {
                 if(p.ChapterStep(i)!=10) continue;
                 var actor=residentsAfter[i];
-                if(!actor.enabled){actor.enabled=true;actor.sprite=HarborArt.Resident(24+i*3+p.Outcome(i));}
+                actor.enabled=true;
                 ConsiderGuest(actor,AfterGuest+i,ref best,ref nearest);
             }
         }
