@@ -19,6 +19,15 @@ namespace Cinderport
         {
             if (!Application.isBatchMode)
                 throw new InvalidOperationException("Run the scene check in a dedicated Unity batch process.");
+            foreach (HarborSong song in Enum.GetValues(typeof(HarborSong)))
+            {
+                if (song < 0) continue;
+                string file = Path.Combine(Application.streamingAssetsPath, "Cinderport", "Music", song + ".ogg");
+                using var stream = File.OpenRead(file);
+                using var reader = new BinaryReader(stream);
+                if (stream.Length < 4 || new string(reader.ReadChars(4)) != "OggS")
+                    throw new InvalidDataException("Invalid soundtrack file " + file);
+            }
             int count = 0;
             var roster = new HashSet<int>();
             var entries = EditorBuildSettings.scenes.Where(entry => entry.enabled).ToArray();

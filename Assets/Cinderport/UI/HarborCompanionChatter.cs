@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Cinderport
@@ -5,10 +6,20 @@ namespace Cinderport
     public sealed partial class HarborUI
     {
         float nextChat, nextChatSafety;
-        int nextSpeaker;
+        int nextSpeaker, talkingCompanion;
         bool afterFightLine;
         string companionLine;
         readonly int[] companionLines = new int[HarborCompanions.Count];
+
+        readonly int[] afterFightLines = new int[HarborCompanions.Count];
+        readonly HashSet<string> heardObservations = new HashSet<string>();
+
+        static readonly string[,] SkyTalk =
+        {
+            { "Hear that drumming? The rain found my shield.", "My shield keeps catching the moon. I'll tilt it down.", "Stay on my left. I can see you better there." },
+            { "My star chart! Here, tuck it under your coat.", "Look at our shadows. It's almost like walking in daylight.", "There's my crooked little row of stars. Hello again." },
+            { "I'm leaving my cup out. Saves us drawing water.", "I could thread a needle by this moon.", "Listen. Even our footsteps sound different after dark." }
+        };
 
         static readonly string[,] TrailTalk =
         {
@@ -31,6 +42,37 @@ namespace Cinderport
             "If no one's claimed that kettle yet, I'll put on another pot."
         };
 
+        string LocalObservation(int speaker)
+        {
+            switch (game.SceneName)
+            {
+                case HarborPlaces.OldCrossing:
+                    if (speaker == HarborCompanions.Kael) return "My hands still remember the knot for that ferry rope.";
+                    break;
+                case HarborPlaces.LanternWood:
+                    if (speaker == HarborCompanions.Aria) return "Brush a pine needle between your fingers. Smell that?";
+                    break;
+                case HarborPlaces.ClockHouse:
+                    if (speaker == HarborCompanions.Luna) return "I keep counting the ticks. Lost my place when you stepped.";
+                    break;
+            }
+            return null;
+        }
+
+        // Observations belong to a place or moment. Each gets one delivery per session.
+        string TravelLine(HarborWorld world, int speaker, bool inTavern)
+        {
+            if (inTavern) return heardObservations.Add(TavernTalk[speaker]) ? TavernTalk[speaker] : null;
+            string local = LocalObservation(speaker);
+            if (local != null && heardObservations.Add(local)) return local;
+            if (world.IsSheltered) return null;
+            var p = game.Progress;
+            int sky = p.Raining ? 0 : p.FullMoon ? 1 : p.IsNight ? 2 : -1;
+            if (sky >= 0 && heardObservations.Add(SkyTalk[speaker,sky])) return SkyTalk[speaker,sky];
+            var lines = world.area == 0 ? TownTalk : TrailTalk;
+            return lines[speaker,companionLines[speaker]++ % lines.GetLength(1)];
+        }
+
         int lastVictory = -1, witnesses;
 
         internal void RememberVictory(int id)
@@ -50,10 +92,12 @@ namespace Cinderport
 
         internal bool AfterFight(int id)
         {
-            if (!IsPlaying || !toast || !HarborSettings.ShowHints || Time.unscaledTime < toastEnd ||
+            if (!IsPlaying || HarborGame.Blocked || !game.Party || !game.Party.isActiveAndEnabled || !game.Progress.FightingFit(id) ||
+                arrivalCard || !toast || !HarborSettings.ShowHints || Time.unscaledTime < toastEnd ||
                 game.Progress.basicsStep != 0 || lastVictory >= 0 || drill != 0 || !game.World ||
                 game.World.Nearby >= 0 || game.InArena || HarborWorld.Solo) return false;
-            companionLine = HarborCompanions.All[id].name+"   /   "+AfterFightTalk[id,companionLines[id]++%2];
+            talkingCompanion = id;
+            companionLine = HarborCompanions.All[id].name+"   /   "+AfterFightTalk[id,afterFightLines[id]++%2];
             afterFightLine = true;
             Notify(companionLine);
             nextChat = Time.time + 35;
@@ -68,10 +112,16 @@ namespace Cinderport
 
             var hero = PlayerController.Instance;
             var world = game.World;
-            if (HarborWorld.Solo) return;
+            bool partyPresent = game.Party && game.Party.isActiveAndEnabled && game.Party.ActiveCount > 0 && !HarborWorld.Solo;
+            if (companionLine != null && (!partyPresent || !game.Progress.FightingFit(talkingCompanion)))
+            {
+                companionLine = null;
+                toastEnd = 0;
+            }
+            if (!partyPresent) return;
             if ((witnesses & game.Progress.following) == 0) lastVictory = -1;
             if (!hero || !world || !toast || !HarborSettings.ShowHints || HarborGame.Blocked ||
-                game.Progress.following == 0 || game.Progress.basicsStep != 0 || drill != 0)
+                game.Progress.basicsStep != 0 || drill != 0)
                 return;
 
             Vector2 at = hero.transform.position;
@@ -90,7 +140,7 @@ namespace Cinderport
             }
 
             bool inTavern = world.Inside && !world.InDepth && !world.InFrontier && world.RoomIndex == 0;
-            if (Time.time < nextChat || Time.unscaledTime < toastEnd || game.InArena ||
+            if (Time.time < nextChat || arrivalCard || Time.unscaledTime < toastEnd || game.InArena ||
                 world.Inside && !inTavern || world.Nearby >= 0 || lastVictory < 0 && world.area < 0 && hero.MoveIntent.sqrMagnitude < .01f)
                 return;
 
@@ -106,19 +156,19 @@ namespace Cinderport
             {
                 int speaker = (first + i) % HarborCompanions.Count;
                 if (!game.Progress.FightingFit(speaker) || lastVictory >= 0 && (witnesses & (1 << speaker)) == 0) continue;
+                string line = HarborAftermath.Reflection(lastVictory, speaker) ?? TravelLine(world, speaker, inTavern);
+                if (line == null) continue;
                 nextSpeaker = (speaker + 1) % HarborCompanions.Count;
-
-                var lines = world.area == 0 ? TownTalk : TrailTalk;
-                string line = HarborAftermath.Reflection(lastVictory, speaker) ??
-                    (inTavern ? TavernTalk[speaker] : lines[speaker,companionLines[speaker]++ % lines.GetLength(1)]);
+                talkingCompanion = speaker;
                 lastVictory = -1;
                 companionLine = HarborCompanions.All[speaker].name + "   /   " + line;
                 afterFightLine = false;
                 Notify(companionLine);
                 nextChat = Time.time + 47f;
                 nextChatSafety = Time.time + .22f;
-                break;
+                return;
             }
+            nextChat = Time.time + 4f;
         }
     }
 }

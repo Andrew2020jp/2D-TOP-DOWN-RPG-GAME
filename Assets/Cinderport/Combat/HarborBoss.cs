@@ -36,6 +36,7 @@ namespace Cinderport
         }
         public int Phase => phase;
         public bool IsDefeated => dead;
+        internal bool DeathSequencePlaying => dead && onVictory != null;
 
         internal Rect Arena => arena;
         internal Transform HazardRoot { get { EnsureRoot(); return hazardRoot; } }

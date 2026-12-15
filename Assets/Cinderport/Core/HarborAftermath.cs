@@ -10,11 +10,13 @@ namespace Cinderport
         public readonly struct Entry
         {
             public readonly int id;
+            public readonly HarborSong battle;
             public readonly string art, place, title, caption;
 
-            public Entry(int id, string art, string place, string title, string caption)
+            public Entry(int id, HarborSong battle, string art, string place, string title, string caption)
             {
                 this.id = id;
+                this.battle = battle;
                 this.art = art;
                 this.place = place;
                 this.title = title;
@@ -23,21 +25,21 @@ namespace Cinderport
         }
 
         public static readonly Entry[] All = {
-            new Entry(0, "AftermathKiln", "West Kiln", "A flame to carry", "\"I thought it would burn.\""),
-            new Entry(1, "AftermathTide", "Tide Shrine", "The moon held still", "\"The moon held still.\""),
-            new Entry(2, "AftermathSlime", "Slime King's Hall", "It almost fits", "\"It almost fits.\""),
-            new Entry(3, "AftermathGhost", "Ghost Court", "Morning watch", "\"Morning watch. At last.\""),
-            new Entry(4, "AftermathCrystal", "Crystal Keep", "It followed me home", "\"It followed me home.\""),
-            new Entry(5, "AftermathBriar", "Briar Keep", "One drop", "\"One drop. Then another.\""),
-            new Entry(6, "AftermathSpider", "Spider Den", "Wheels on the road", "\"Wheels on the road again.\""),
-            new Entry(7, "AftermathCopper", "Prism Mine", "The bell below", "The last tick sounded like a knock."),
-            new Entry(8, "AftermathMoon", "Moonvault", "A thread of sky", "For one minute, every star went still."),
-            new Entry(9,"AftermathKael","Keelgrave","All aboard","Kael counts the passengers twice. This time the captain makes it home."),
-            new Entry(10,"AftermathLuna","Starfall Vault","An open sky","Luna closes her atlas. The last star finds its own way back."),
-            new Entry(11,"AftermathAria","Thornheart","The first bloom","Aria leaves the collar in the moss. The grove can breathe again."),
-            new Entry(12,"AftermathSaltback","Amber Shoals","True north","All three needles turn together. The old shell slips beneath the foam."),
-            new Entry(13,"AftermathGull","The Sunken Hold","Last delivery","One dry letter. The gull knows the way."),
-            new Entry(14,"AftermathRay","Starlit Breakwater","A second sky","The lamps go out one by one. The stars keep swimming.")
+            new Entry(0, HarborSong.Ironheart, "AftermathKiln", "West Kiln", "A flame to carry", "\"I thought it would burn.\""),
+            new Entry(1, HarborSong.Undertow, "AftermathTide", "Tide Shrine", "The moon held still", "\"The moon held still.\""),
+            new Entry(2, HarborSong.CrownBounce, "AftermathSlime", "Slime King's Hall", "It almost fits", "\"It almost fits.\""),
+            new Entry(3, HarborSong.VeilWaltz, "AftermathGhost", "Ghost Court", "Morning watch", "\"Morning watch. At last.\""),
+            new Entry(4, HarborSong.Shattertide, "AftermathCrystal", "Crystal Keep", "It followed me home", "\"It followed me home.\""),
+            new Entry(5, HarborSong.BriarReel, "AftermathBriar", "Briar Keep", "One drop", "\"One drop. Then another.\""),
+            new Entry(6, HarborSong.SilkSnare, "AftermathSpider", "Spider Den", "Wheels on the road", "\"Wheels on the road again.\""),
+            new Entry(7, HarborSong.CopperPulse, "AftermathCopper", "Prism Mine", "The bell below", "The last tick sounded like a knock."),
+            new Entry(8, HarborSong.Eclipse, "AftermathMoon", "Moonvault", "A thread of sky", "For one minute, every star went still."),
+            new Entry(9, HarborSong.Undertoll, "AftermathKael","Keelgrave","All aboard","Kael counts the passengers twice. This time the captain makes it home."),
+            new Entry(10, HarborSong.EventHorizon, "AftermathLuna","Starfall Vault","An open sky","Luna closes her atlas. The last star finds its own way back."),
+            new Entry(11, HarborSong.ThornDance, "AftermathAria","Thornheart","The first bloom","Aria leaves the collar in the moss. The grove can breathe again."),
+            new Entry(12, HarborSong.Breakers, "AftermathSaltback","Amber Shoals","True north","All three needles turn together. The old shell slips beneath the foam."),
+            new Entry(13, HarborSong.Airmail, "AftermathGull","The Sunken Hold","Last delivery","One dry letter. The gull knows the way."),
+            new Entry(14, HarborSong.Starwake, "AftermathRay","Starlit Breakwater","A second sky","The lamps go out one by one. The stars keep swimming.")
         };
 
         // One response per companion, in gallery order. Only a first win queues a line.

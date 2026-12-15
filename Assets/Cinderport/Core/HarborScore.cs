@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
+using static Cinderport.HarborSong;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -10,25 +12,17 @@ namespace Cinderport
     // game is a third source, faded back up whenever the player returns inland.
     internal sealed class HarborScore : MonoBehaviour
     {
-        internal static readonly string[] Tracks = { "Beacon", "Lamplight", "Cinder", "Saltglass",
-            "Ironheart", "Undertow", "Homecoming", "Shanty", "Rainwatch", "Hearth",
-            "Moonvault", "Oars", "Starfall", "Silverleaf", "Shattertide", "Victory" };
-        internal static readonly string[] Titles = { "One Light Offshore", "Lanterns on the Quay",
-            "Ash and Iron", "The Saltglass Road", "Heart of the Kiln", "Undertow", "All Home", "The Sailing Song",
-            "Waiting in the Rain", "A Seat by the Fire", "The Moon Below",
-            "Oars at Dawn", "Where Stars Fell", "Silverleaf", "Shattertide", "Raise the Beacon" };
-        const int Vault=10, TrialStart=11, Challenge=14, Victory=15;
-        const int Native = -1, Auto = -2;
+        const float FadeSeconds = .9f;
         readonly AudioSource[] decks = new AudioSource[2];
-        readonly int[] track = { Auto, Auto };
+        readonly HarborSong[] track = { Auto, Auto };
         readonly float[] level = new float[2];
-        readonly bool[] unavailable = new bool[Tracks.Length];
-        int selected = Auto, target = Auto, playing = Native;
-        bool fetching;
-        float field = 1, until;
+        readonly HashSet<HarborSong> unavailable = new HashSet<HarborSong>();
+        HarborSong selected = Auto, target = Auto, playing = Native;
+        bool fetching, cueStarted;
+        float field = 1;
         MusicManager manager;
-        internal int Current => playing;
-        internal string Title => playing < 0 ? "Forest score" : Titles[playing];
+        internal int Current => (int)playing;
+        internal string Title => playing.Title();
 
         void Awake()
         {
@@ -43,54 +37,51 @@ namespace Cinderport
             }
         }
 
-        internal void Preview(int id, float seconds = 0)
+        void SelectCue(HarborSong id)
         {
-            selected = (uint)id < Tracks.Length ? id : Auto;
-            until = seconds > 0 ? Time.unscaledTime + seconds : 0;
+            selected = id;
+            cueStarted = false;
         }
-        internal void FollowScene() => Preview(Auto);
-        internal void Celebrate() => Preview(Victory, 11.5f);
+        internal void FollowScene() => SelectCue(Auto);
+        internal void Celebrate() => SelectCue(Victory);
+        internal void PlayShanty() => SelectCue(Shanty);
 
-        int Choose(HarborGame game)
+        HarborSong Choose(HarborGame game)
         {
-            if (until > 0 && Time.unscaledTime >= until) FollowScene();
-            if (game.InMenu) return 0;
-            if (game.FightingBoss)
-            {
-                // A sailing cue or an earlier victory must not mask the next challenge.
-                if (selected!=Auto) FollowScene();
-                if (game.Area==1) return 4;
-                if (game.Area==2) return 5;
-                return Challenge;
-            }
-            if (game.Interface && game.Interface.SearchLead>=0) return TrialStart+game.Interface.SearchLead;
-            if (selected == Victory) return Victory;
+            if (game.InMenu) return Beacon;
+            // Combat has ended, but keep the same score until the victory card is ready.
+            if (game.AwaitingVictoryScene && target >= 0) return target;
             var world=game.World;
+            int encounter = game.ActiveEncounter;
+            if ((uint)encounter < HarborAftermath.Count) return HarborAftermath.All[encounter].battle;
+            if (game.Interface && game.Interface.SearchLead>=0) return HarborMusic.Companion(game.Interface.SearchLead);
+            if (selected == Victory) return Victory;
             if (world && world.Inside)
             {
-                if (world.InDepth) return TrialStart+world.SoloId;
-                if (world.AtSea) return 3;
-                if (world.InFrontier) return 8;
+                if (world.InDepth) return HarborMusic.Companion(world.SoloId);
+                if (world.AtSea) return Saltglass;
+                if (world.InFrontier) return Rainwatch;
                 switch (world.RoomIndex)
                 {
-                    case 4: case 7: return Vault;
-                    case 5: case 8: return 2;
-                    case 6: case 9: return 3;
-                    default: return 9;
+                    case 4: case 7: return Moonvault;
+                    case 5: case 8: return Cinder;
+                    case 6: case 9: return Saltglass;
+                    default: return Hearth;
                 }
             }
             if (selected != Auto) return selected;
             switch (game.Area)
             {
                 case 0:
-                    if (game.Progress.stage >= HarborProgress.Complete) return 6;
-                    return game.Progress.sawStorm ? 8 : 1;
-                case 1: case 2: return 6;
-                case 3: return 2;
-                case 4: return 3;
+                    if (game.Progress.stage >= HarborProgress.Complete) return Homecoming;
+                    return game.Progress.sawStorm ? Rainwatch : Lamplight;
+                case 1: case 2: return Homecoming;
+                case 3: return Cinder;
+                case 4: return Saltglass;
                 default: return Native;
             }
         }
+
         void Update()
         {
             var g=HarborGame.Instance;
@@ -98,17 +89,31 @@ namespace Cinderport
             if (!g.Busy)
             {
                 target=Choose(g);
-                if (target == Native || unavailable[target]) playing=Native;
+                if (selected!=Auto && (target!=selected || unavailable.Contains(selected))) FollowScene();
+                if (target == Native || unavailable.Contains(target)) playing=Native;
                 else if (track[0]==target || track[1]==target) playing=target;
                 else if (!fetching) StartCoroutine(Fetch(target));
             }
             bool quiet=g.World && g.World.MistAtPier || g.Interface && g.Interface.OnGhostShip;
-            float step=Time.unscaledDeltaTime*1.12f;
+            float step=Time.unscaledDeltaTime/(playing==Victory ? .36f : FadeSeconds);
             for(int i=0;i<2;i++)
             {
                 var deck=decks[i];
                 bool on=!quiet && track[i]>=0 && track[i]==playing;
-                if (on && !deck.isPlaying) deck.Play();
+                if (on && deck.loop && !deck.isPlaying) deck.Play();
+                if (on && !deck.loop && selected==playing)
+                {
+                    // Start just once, including when the clip was already cached. Time the
+                    // return from playback, so disk latency never eats the end of a fanfare.
+                    if (!cueStarted)
+                    {
+                        deck.timeSamples = 0;
+                        deck.Play();
+                        cueStarted=true;
+                    }
+                    else if (!deck.isPlaying || deck.clip.samples-deck.timeSamples<=FadeSeconds*deck.clip.frequency)
+                        FollowScene();
+                }
                 level[i]=Mathf.MoveTowards(level[i],on?1:0,step);
                 deck.volume=HarborSettings.Music*.48f*Mathf.Sqrt(level[i]);
                 if (level[i]<=0 && !on && deck.isPlaying) deck.Stop();
@@ -122,18 +127,18 @@ namespace Cinderport
             field=next;
         }
 
-        IEnumerator Fetch(int id)
+        IEnumerator Fetch(HarborSong id)
         {
             fetching=true;
-            string path=Path.Combine(Application.streamingAssetsPath,"Cinderport","Music", Tracks[id]+".ogg");
+            string path=Path.Combine(Application.streamingAssetsPath,"Cinderport","Music", id+".ogg");
             using (var req=UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri,AudioType.OGGVORBIS))
             {
                 yield return req.SendWebRequest();
                 AudioClip clip=req.result==UnityWebRequest.Result.Success ? DownloadHandlerAudioClip.GetContent(req) : null;
                 if (!clip)
                 {
-                    unavailable[id]=true;
-                    Debug.LogWarning("Cannot load "+Tracks[id]+". Keeping the scene soundtrack. "+req.error);
+                    unavailable.Add(id);
+                    Debug.LogWarning("Cannot load "+id+". Keeping the scene soundtrack. "+req.error);
                 }
                 else if(target!=id) Destroy(clip);
                 else
@@ -145,10 +150,10 @@ namespace Cinderport
                     if (deck.clip) Destroy(deck.clip);
                     level[use]=0;
                     deck.volume=0;
-                    clip.name=Titles[id];
+                    clip.name=id.Title();
                     deck.clip=clip;
+                    deck.loop=id.Loops();
                     track[use]=playing=id;
-                    deck.Play();
                 }
             }
             fetching=false;

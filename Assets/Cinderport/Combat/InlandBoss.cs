@@ -58,6 +58,7 @@ namespace Cinderport
             if (HarborGame.Instance) HarborGame.Instance.ActiveInlandBoss = this;
         }
 
+        internal int EncounterId => HarborAftermath.ForInlandBoss(bossId);
         public string Title => HarborMarket.InlandBosses[bossId].title;
         public int Health => defeated ? 0 : grape ? grape.VolleysLeft : health ? Mathf.Max(0, health.CurrentHealth) : 0;
         public int MaxHealth => grape ? grape.TotalVolleys : health ? Mathf.Max(1, health.StartingHealth) : 1;

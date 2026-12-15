@@ -1068,10 +1068,21 @@ class Checks
         var reactions = new System.Collections.Generic.HashSet<string>();
         Assert(HarborAftermath.Reflection(-1,0)==null && HarborAftermath.Reflection(0,3)==null);
         var artNames = new System.Collections.Generic.HashSet<string>();
+        var titles = new System.Collections.Generic.HashSet<string>();
+        var songs = new System.Collections.Generic.HashSet<HarborSong>();
+        foreach (HarborSong song in Enum.GetValues(typeof(HarborSong)))
+        {
+            if (song < 0) continue;
+            Assert(song.Title() != HarborSong.Native.Title() && titles.Add(song.Title()));
+            Assert(song.Loops() == (song != HarborSong.Shanty && song != HarborSong.Victory));
+        }
+        for (int speaker=0; speaker<HarborCompanions.Count; speaker++)
+            Assert(songs.Add(HarborMusic.Companion(speaker)) && HarborMusic.Companion(speaker).Loops());
         for (int i = 0; i < HarborAftermath.Count; i++)
         {
             var e = HarborAftermath.All[i];
             Assert(e.id == i && !string.IsNullOrEmpty(e.art) && artNames.Add(e.art));
+            Assert(e.battle >= 0 && e.battle.Loops() && songs.Add(e.battle) && titles.Contains(e.battle.Title()));
             for (int speaker=0; speaker<3; speaker++)
             {
                 string line=HarborAftermath.Reflection(i,speaker);

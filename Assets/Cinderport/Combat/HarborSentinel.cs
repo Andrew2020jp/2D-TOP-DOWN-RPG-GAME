@@ -14,6 +14,8 @@ namespace Cinderport
         float duration;
 
         internal bool ChapterBoss => trial >= 0 || (guardian < 2 && defeated != null);
+        internal int EncounterId => coast >= 0 ? HarborAftermath.CoastOffset + coast :
+            trial >= 0 ? HarborAftermath.TrialOffset + trial : HarborAftermath.SecretOffset + guardian;
         internal string EncounterName => coast>=0 ? HarborWorld.CoastBosses[coast] : trial >= 0 ? HarborDepths.Bosses[trial] : HarborWorld.Guardians[guardian];
         internal int EncounterPhase => trial >= 0 ? TrialPhase : health * 2 <= maximum ? 2 : 1;
         internal int MaxHealth => maximum;

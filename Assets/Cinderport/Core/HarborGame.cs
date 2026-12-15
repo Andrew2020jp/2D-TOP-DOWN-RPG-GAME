@@ -73,9 +73,21 @@ namespace Cinderport
         internal int Area => World ? World.area : -1;
         internal bool Busy => busy;
         internal bool InArena => Area == 1 || Area == 2;
-        internal bool FightingBoss =>
-            (ActiveInlandBoss is InlandBoss inland && inland && !inland.IsDefeated) ||
-            (World && ((World.Boss && !World.Boss.IsDefeated) || World.RoomBoss));
+        internal int ActiveEncounter
+        {
+            get
+            {
+                if (ActiveInlandBoss is InlandBoss inland && inland && !inland.IsDefeated) return inland.EncounterId;
+                if (!World) return -1;
+                if (World.Boss && !World.Boss.IsDefeated) return HarborAftermath.ForHarborBoss(Area-1);
+                var guardian = World.RoomBoss;
+                return guardian ? guardian.EncounterId : -1;
+            }
+        }
+        internal bool FightingBoss => ActiveEncounter >= 0;
+        // Keep combat music through the death animation without prolonging combat or blocking exits.
+        internal bool AwaitingVictoryScene => aftermathRoutine != null ||
+            (World && World.Boss && World.Boss.DeathSequencePlaying);
         internal string Objective => HarborPlaces.Goal(SceneName, Area, Progress, Bag);
         internal HarborScore Score { get; private set; }
         internal string SceneName => Area >= 0 ? HarborWorld.Names[Area] : HarborPlaces.Name(SceneManager.GetActiveScene().name);

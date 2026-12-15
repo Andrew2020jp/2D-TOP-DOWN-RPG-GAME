@@ -111,7 +111,9 @@ namespace Cinderport
                     potion ? drink.name+"  x"+game.Bag.Count(drink.kind) :
                     spell==HarborProgress.EmptySkill ? "" : HarborSkills.All[spell].name;
                 Label(tile,category,50,name==""?0:11,166,20,13,target==i?Mint:Grey,TextAnchor.MiddleLeft,true);
-                if(name!="") Label(tile,name,50,-10,166,22,16,Cream,TextAnchor.MiddleLeft,true);
+                // A quick potion the pack has run out of would fail silently mid-fight; flag it everywhere the rail shows.
+                bool dry=potion && game.Bag.Count(drink.kind)==0;
+                if(name!="") Label(tile,name,50,-10,166,22,16,dry?Gold:Cream,TextAnchor.MiddleLeft,true);
             }
         }
 
@@ -172,12 +174,13 @@ namespace Cinderport
                 Label(details,"Learn spells on side stories.",0,-20,310,65,18,Grey);
             }
             FinishLoadout(panel,close,message??"Choose a spell, then confirm on the right. Select it again to clear its slot.",
-                selected<0?PotionSlot+1+preview:selected);
+                selected<0?PotionSlot+1+preview:selected,message!=null?Mint:Grey);
         }
 
         void PotionLoadout(Transform panel, Action close, bool smith, string message, int selected)
         {
             LoadoutRail(panel,close,smith,PotionSlot,-1);
+            int carried=game.Bag.tonics+game.Bag.elixirs;
             Label(panel,"QUICK POTION",150,197,770,28,16,Grey,TextAnchor.MiddleLeft,true);
             for(int i=0;i<3;i++)
             {
@@ -190,28 +193,33 @@ namespace Cinderport
                     game.Bag.quickDrink=kind;
                     game.Save();
                     PlayChime();
-                    Equipment(close,smith,PotionSlot,-1,title+" selected.",index);
+                    Equipment(close,smith,PotionSlot,-1,title+" selected."+
+                        (game.Bag.Count(game.QuickDrink)==0?"   None in pack.":""),index);
                 });
                 Panel(card,-326,0,70,70,Color.white,HarborArt.ItemIcon(item.kind)).preserveAspect=true;
                 Label(card,title,-22,19,498,34,23,Cream,TextAnchor.MiddleLeft,true);
                 Label(card,kind==0?"Use a tonic first, then an elixir.":item.effect,-22,-17,498,32,17,Grey,TextAnchor.MiddleLeft);
                 if(kind!=0) Label(card,"x"+game.Bag.Count(kind),216,15,78,32,20,Gold);
-                Label(card,active?"Selected":"Choose",310,0,142,34,18,active?Mint:Cream,TextAnchor.MiddleCenter,true);
+                bool empty=kind==0?carried==0:game.Bag.Count(kind)==0;
+                Label(card,!active?"Choose":empty?"Empty":"Selected",310,0,142,34,18,!active?Cream:empty?Gold:Mint,TextAnchor.MiddleCenter,true);
             }
-            FinishLoadout(panel,close,message??"A fixed selection never uses your other potion. Both share a cooldown.",
-                selected<0?PotionSlot:selected);
+            bool dry=game.Bag.Count(game.QuickDrink)==0;
+            string idle=!dry?"A fixed selection never uses your other potion. Both share a cooldown.":
+                carried>0?"Out of "+HarborMarket.Items[game.QuickDrink].name+". Choose Automatic or a potion you carry.":
+                "No tonics or elixirs in pack. Visit a shop or brew with 2 herbs.";
+            FinishLoadout(panel,close,message??idle,selected<0?PotionSlot:selected,dry?Gold:message!=null?Mint:Grey);
         }
 
-        void FinishLoadout(Transform panel, Action close, string hint, int selected)
+        void FinishLoadout(Transform panel, Action close, string hint, int selected, Color tone)
         {
             Panel(panel,0,-219,1082,2,Edge);
-            Label(panel,hint,-130,-264,820,52,18,Grey,TextAnchor.MiddleLeft);
+            Label(panel,hint,-130,-264,820,52,18,tone,TextAnchor.MiddleLeft);
             ActionButton(panel,"Back",423,-264,235,close,false,47);
             Select(selected);
         }
 
         void Equipment(Action close, bool smith = false, int target = -1, int preview = -1,
-            string message = null, int selected = -1)
+            string message = null, int selected = -1, bool failed = false)
         {
             var inventory = ActiveInventory.Instance;
             if (!inventory || inventory.Count == 0) return;
@@ -318,6 +326,7 @@ namespace Cinderport
                         PlayChime();
                         Equipment(close, smith, target, preview, entry.title + " equipped in slot " + (target+1) + ".");
                     }
+                    else Equipment(close, smith, target, preview, "Can't change weapons right now. Try again in a moment.", failed: true);
                 }, true, 47);
             }
             else Label(details, price.gold > 0 ? "Forge for  " + PriceLine(price) : "Unavailable", 0, -141, 332, 62, 18, Grey, TextAnchor.MiddleCenter, true);
@@ -329,7 +338,7 @@ namespace Cinderport
                 string cost = PriceLine(price);
                 bool enough = price.Affordable(GoldNow, game.Bag, game.Progress);
                 Label(panel, message ?? (enough ? cost : "Need   " + cost), -277, -264, 526, 54, 18,
-                    enough || message != null ? Mint : Gold, TextAnchor.MiddleLeft, true);
+                    failed ? Gold : enough || message != null ? Mint : Gold, TextAnchor.MiddleLeft, true);
                 ActionButton(panel, verb, 151, -264, 274, () =>
                 {
                     void Again(string note) => Equipment(close, true, target, preview, note);
@@ -351,7 +360,7 @@ namespace Cinderport
                     game.Progress.RefineCap == 3 ? "Defeat the Tide Oracle to unlock +4." :
                     "Recover 3 inland relics to unlock +5 awakening.") :
                     (HarborSettings.UsingPad ? HarborSettings.PadTabs+"  change slot" : "1 / 2  choose weapon slot") + "     Select a weapon, then confirm on the right.";
-                Label(panel, message ?? help, -130, -264, 820, 52, 18, message != null ? Mint : Grey, TextAnchor.MiddleLeft);
+                Label(panel, message ?? help, -130, -264, 820, 52, 18, failed ? Gold : message != null ? Mint : Grey, TextAnchor.MiddleLeft);
             }
             ActionButton(panel, smith ? "Back to shop" : "Back", 423, -264, 235, close, false, 47);
             Select(selected < 0 ? PotionSlot + 1 + preview : selected);

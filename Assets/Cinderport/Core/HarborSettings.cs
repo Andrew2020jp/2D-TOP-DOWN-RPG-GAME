@@ -221,7 +221,12 @@ namespace Cinderport
             Apply(controls);
         }
         public static void Unregister(PlayerControls controls) => Actors.Remove(controls);
-        static void Refresh() { foreach (var actor in Actors) Apply(actor); }
+        internal static int BindingVersion { get; private set; }
+        static void Refresh()
+        {
+            BindingVersion++;
+            foreach (var actor in Actors) Apply(actor);
+        }
         static void Apply(PlayerControls controls)
         {
             bool enabled = controls.asset.enabled;

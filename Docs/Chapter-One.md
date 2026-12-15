@@ -161,5 +161,36 @@ Kael 守住两波登船的敌人，Luna 从左到右记住星图，Aria 靠近�
 
 - 晶矿、漂流岛和月库各有探索配乐。月库和失落档案室使用《The Moon Below》。
 - Kael、Luna、Aria 的单人试炼和伙伴寻灯分别使用《Oars at Dawn》《Where Stars Fell》《Silverleaf》，脚步分别用木板、石地、落叶音色。寻灯时按 R1 / RB 击晕幽灵，R2 / RT 会延长眩晕和收招时间。
-- 内陆、秘境、海岛和伙伴 Boss 开战时切入《Shattertide》。西炉和潮汐神殿保留各自的战斗曲。胜利演出播放《Raise the Beacon》，图鉴回看沿用当前配乐。
+- 寻灯时，每处林地有三盏灯。接到旅人后跟着金色光晕往南走，经过两处南路回到帐篷。手柄和键鼠可以中途切换，底部提示会同步更新。
+- 胜利演出播放一次《Raise the Beacon》。Boss 倒下到插画出现之间保留战斗曲，避免短暂切回地图曲。图鉴回看沿用当前配乐。
 - 伙伴倒地后留在原地。靠近后按住交互键 1.6 秒救援，或脱战并在安全处等候恢复。
+- 雨天、夜晚和满月会触发不同的伙伴对白。在 Old Crossing、Clock House 和 Lantern Wood 留意同行者对当地细节的反应。同一条特殊对白在一次游戏会话中只出现一次。
+
+### Boss 战斗曲
+
+下表顺序与图鉴一致。每场战斗有自己的循环曲。三位伙伴的试炼 Boss 会用不同的节奏和乐器重新演绎各自的探索旋律。
+
+| Boss | 曲名 | 编曲或场景 |
+|---|---|---|
+| Kiln Warden | Heart of the Kiln | 西炉原曲 |
+| Tide Oracle | Undertow | 潮汐神殿原曲 |
+| Slime King | Bounce of the Crown | 拍弦贝斯和铜管交替的放克 |
+| Dread Magistrate | Waltz of the Veil | 羽管键琴和拨弦圆舞曲 |
+| Crystal Warden | Shattertide | 电吉他、管弦乐与鼓组 |
+| Briar Sovereign | The Briar Reel | 单簧管、扬琴和大号的快速舞曲 |
+| Brood Weaver | The Silken Snare | 三味线和太鼓，五拍转三拍与七拍 |
+| The Copper Heart | The Copper Pulse | 七拍与九拍交替的机械节奏 |
+| Moon-Eater | Eclipse Rite | 管风琴、合唱与钟声 |
+| Drowned Captain | The Ferryman's Toll | Kael 的渡船曲转为小调，加入船钟与合唱 |
+| Star Eater | Event Horizon | Luna 的电子旋律转为高速碎拍 |
+| Thorn Matron | Dance of Thorns | 用班多钮手风琴和弦乐把 Aria 的旋律改编成探戈 |
+| Saltback | Shell and Storm | 钢鼓、康加鼓与低音铜管 |
+| The Letter Gull | Airmail in a Gale | 木管快奏与弦乐交替 |
+| Astral Ray | Starlit Wake | 海上星空下的电子舞曲 |
+
+音频文件位于 [Music](../Assets/StreamingAssets/Cinderport/Music)。新增歌曲时，文件名须与 [HarborSong](../Assets/Cinderport/Core/HarborMusic.cs) 中的名称大小写一致。新增 Boss 时在 [HarborAftermath](../Assets/Cinderport/Core/HarborAftermath.cs) 同一项中登记战斗曲和战后插画。
+
+本轮配乐使用原创旋律、合成音色及以下乐器音源渲染。游戏只分发混音后的 Ogg Vorbis 文件。
+
+- [GeneralUser GS 2.0.3](https://github.com/mrbumpy409/GeneralUser-GS)，S. Christian Collins。
+- [Versilian Studios Chamber Orchestra 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)，Sam Gossner、Simon Dalzell，采样剪辑 Elan Hickler，CC0。

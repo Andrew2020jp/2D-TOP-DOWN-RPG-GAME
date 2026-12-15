@@ -482,7 +482,7 @@ namespace Cinderport
             else
             {
                 if (talkId==HarborPeople.First+HarborProgress.Grete && p.songReturned)
-                    game.Score.Preview(7,26f);
+                    game.Score.PlayShanty();
                 Resume();
             }
         }
