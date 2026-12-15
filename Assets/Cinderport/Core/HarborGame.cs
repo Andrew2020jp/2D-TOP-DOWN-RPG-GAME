@@ -317,6 +317,10 @@ namespace Cinderport
             if (Instance == this) Instance = null;
         }
 
+#if UNITY_EDITOR
+        int testTrial=-1;
+        bool testArena;
+#endif
         void Enter(Scene scene, LoadSceneMode mode)
         {
             if (mode != LoadSceneMode.Single) return;
@@ -326,6 +330,23 @@ namespace Cinderport
             {
                 saveSlot = HarborSave.Slot + ".sceneTest";
                 Progress.journey = scene.name == Home;
+                // Standalone trial Play uses the normal port services and an isolated save.
+                foreach (var root in scene.GetRootGameObjects())
+                {
+                    if (!root.TryGetComponent(out TrialStage stage)) continue;
+                    if (testTrial<0 || stage.floor<testTrial) testTrial=stage.floor;
+                    testArena=stage.arena;
+                }
+                if (testTrial>=0)
+                {
+                    enteredScene=busy=true;
+                    Progress.Recruit(testTrial/4);
+                    Progress.basicsStep=0;
+                    for (int f=testTrial/4*4; f<testTrial+(testArena?1:0); f++)
+                        for (int seal=0;seal<3;seal++) Progress.ClaimSeal(f,seal);
+                    SceneManager.LoadSceneAsync(HarborWorld.Names[0]);
+                    return;
+                }
             }
 #endif
             if (!enteredScene || scene.name == Menu) LastSave = HarborSave.Read(saveSlot);
@@ -448,6 +469,14 @@ namespace Cinderport
             ui.Play();
             if (!InArena && !HarborPlaces.IsBoss(SceneName)) Save();
             ui.Arrived();
+#if UNITY_EDITOR
+            if (testTrial>=0 && zone==0)
+            {
+                int floor=testTrial;
+                testTrial=-1;
+                World.EnterDepth(floor,testArena);
+            }
+#endif
         }
 
         internal void Position(Vector2 p)

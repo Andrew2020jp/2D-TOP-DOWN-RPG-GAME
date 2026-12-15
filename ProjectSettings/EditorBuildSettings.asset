@@ -74,4 +74,22 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Saltwind Reach.unity
     guid: b3f759f447949f5d9e41ca94babfce23
+  - enabled: 1
+    path: Assets/Scenes/Keelgrave.unity
+    guid: 2aa80474c1570d2b4a5a547ac9065c9a
+  - enabled: 1
+    path: Assets/Scenes/Drowned Captain.unity
+    guid: 867c9b2da28ca62b08ab4d174c73d369
+  - enabled: 1
+    path: Assets/Scenes/Starfall Vault.unity
+    guid: 070129864df395d2bbfc731677b3fdc3
+  - enabled: 1
+    path: Assets/Scenes/Star Eater.unity
+    guid: 297ff08643e818d4dae4257dc2f4021e
+  - enabled: 1
+    path: Assets/Scenes/Thornheart.unity
+    guid: dac8c38c7543aaa7b9bc334f2017ff0a
+  - enabled: 1
+    path: Assets/Scenes/Thorn Matron.unity
+    guid: d664ba4682aff5b28a2667f6f99bff19
   m_configObjects: {}

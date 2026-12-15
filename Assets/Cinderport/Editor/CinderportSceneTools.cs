@@ -48,6 +48,24 @@ namespace Cinderport
         [MenuItem("Cinderport/Open Scene/Tide Shrine (Boss 2)", priority = 27)]
         public static void OpenShrine() => Open("Tide Shrine");
 
+        [MenuItem("Cinderport/Open Scene/Keelgrave", priority = 28)]
+        public static void OpenKeelgrave() => Open("Keelgrave");
+
+        [MenuItem("Cinderport/Open Scene/Drowned Captain", priority = 29)]
+        public static void OpenDrownedCaptain() => Open("Drowned Captain");
+
+        [MenuItem("Cinderport/Open Scene/Starfall Vault", priority = 30)]
+        public static void OpenStarfallVault() => Open("Starfall Vault");
+
+        [MenuItem("Cinderport/Open Scene/Star Eater", priority = 31)]
+        public static void OpenStarEater() => Open("Star Eater");
+
+        [MenuItem("Cinderport/Open Scene/Thornheart", priority = 32)]
+        public static void OpenThornheart() => Open("Thornheart");
+
+        [MenuItem("Cinderport/Open Scene/Thorn Matron", priority = 33)]
+        public static void OpenThornMatron() => Open("Thorn Matron");
+
         [MenuItem("Cinderport/Select Harbor World", priority = 50)]
         public static void SelectHarborWorld()
         {

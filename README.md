@@ -1,5 +1,31 @@
 # README
 
+## AI agents and contributors — create a Unity scene for every new map
+
+**每次新增地图都必须在 `Assets/Scenes/` 创建独立、可编辑的 `.unity` 场景。** 城镇、野外、室内、营地、迷宫和 Boss 房都适用。只在现有场景里用脚本临时生成地图，或提交空场景占位，均不算完成。
+
+**Every new playable map requires its own editable `Assets/Scenes/<Map Name>.unity` file.** This includes interiors, camps, dungeons and boss arenas. Runtime generation may supplement an authored scene. An empty placeholder or a map built entirely at runtime inside another scene is incomplete.
+
+1. Save the scene and its Unity-generated `.meta` file. Commit both with any new assets and their metadata.
+2. Make the layout visible in Scene View before Play. Expose editable spawn points, exits, scenery, collisions and enemy positions where applicable. Use the authored positions during gameplay.
+3. Append and enable the scene in `ProjectSettings/EditorBuildSettings.asset`. Preserve existing scene indices. Add an entry under **Cinderport → Open Scene**.
+4. Wire up travel, return paths and save recovery. Verify direct Play from the scene and entry through the game. Check that a changed marker affects gameplay and run `Cinderport.CinderportSceneCheck.Run` in a dedicated Unity batch process.
+5. Push game changes only to `cinderport`. Leave `main` and the original demo untouched.
+
+### Companion trials / 伙伴试炼场景
+
+Open these scenes through **Cinderport → Open Scene** or double-click the files in `Assets/Scenes/`.
+
+| Companion | Four-floor maze | Boss arena |
+| --- | --- | --- |
+| Kael | [Keelgrave](Assets/Scenes/Keelgrave.unity) | [Drowned Captain](Assets/Scenes/Drowned%20Captain.unity) |
+| Luna | [Starfall Vault](Assets/Scenes/Starfall%20Vault.unity) | [Star Eater](Assets/Scenes/Star%20Eater.unity) |
+| Aria | [Thornheart](Assets/Scenes/Thornheart.unity) | [Thorn Matron](Assets/Scenes/Thorn%20Matron.unity) |
+
+每座迷宫的四层在 Scene View 里横向排开。选中楼层根节点按 **F** 聚焦。移动 `Arrival` 调整出生点，移动 `Patrols` 下的精灵或 `Guardian` 调整敌人位置。移动交互点时请拖动包含图标和光圈的父节点。楼层根节点的间距只用于编辑器排版。
+
+Direct Play starts on the first floor or in the chosen arena using the isolated `.sceneTest` save. The port supplies the shared camera, lighting, HUD and player. The selected trial loads additively and becomes the active scene. Only the current floor is enabled during play. Keep paths, wall colliders and the chart in sync when changing maze topology.
+
 ## Introduction / 紹介
 
 This is a project by **Andrew Wong Wey Chee, Ng Kuan Kiet, Ooi Yun Teng, Adam Chong Zhi Hui** based on the tutorial on [this playlist on YouTube](https://youtube.com/playlist?list=PL6bqhqO0Ba776ksb3F9P_xmUMT9WvmfFT).  

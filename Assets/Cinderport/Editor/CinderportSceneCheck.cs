@@ -24,6 +24,10 @@ namespace Cinderport
             var entries = EditorBuildSettings.scenes.Where(entry => entry.enabled).ToArray();
             var levels = new HashSet<string>(entries.Select(entry => Path.GetFileNameWithoutExtension(entry.path)));
             if (levels.Count != entries.Length) throw new InvalidOperationException("Duplicate scene name");
+            for(int id=0;id<3;id++)
+                foreach(bool arena in new[]{false,true})
+                    if(!levels.Contains(TrialStage.SceneName(id*4,arena)))
+                        throw new InvalidOperationException("Missing companion trial scene");
             foreach (var entry in entries)
             {
                 var scene = EditorSceneManager.OpenScene(entry.path, OpenSceneMode.Single);
@@ -98,6 +102,24 @@ namespace Cinderport
             void Require(bool ok, string why)
             {
                 if (!ok) throw new InvalidOperationException(scene.name + " - " + why);
+            }
+            // Additive trial scenes reuse the port camera, global light, player and HUD.
+            var stages=Find<TrialStage>();
+            if(stages.Length>0)
+            {
+                bool arena=stages[0].arena;
+                Require(stages.Length==(arena?1:4) && stages.Select(t=>t.floor).Distinct().Count()==stages.Length,"trial floors");
+                foreach(var stage in stages)
+                {
+                    Require(stage.arena==arena && stage.gameObject.activeSelf && !stage.transform.parent &&
+                        TrialStage.SceneName(stage.floor,arena)==scene.name,"trial identity");
+                    Require(stage.arrival && stage.sites.Length==(arena?1:6) && stage.sites.All(t=>t) &&
+                        stage.GetComponents<BoxCollider2D>().Length>=4,"trial spawn, sites and walls");
+                    Require(arena ? stage.guardian && stage.floor%4==3 : stage.patrols && stage.patrols.childCount>0,
+                        "trial enemies");
+                }
+                Require(Find<SpriteRenderer>().All(r=>r.sprite && r.sharedMaterial),"trial sprite or material");
+                return;
             }
             if (scene.name == HarborPlaces.ClockHouse)
                 Require(!Find<EnemyHealth>().Any(e => e.gameObject.activeInHierarchy) &&

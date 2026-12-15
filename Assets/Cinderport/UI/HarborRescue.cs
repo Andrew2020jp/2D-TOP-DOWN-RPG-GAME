@@ -32,14 +32,18 @@ namespace Cinderport
             public Vector2 feet, destination;
             public TravelerGait walker;
             public CompanionGait companion;
-            public Image actor, pulse, aura, friend;
+            public Image actor, pulse, aura, friend, wave;
+            public float attackReady, attackStart=-1;
+            public bool strikeLeft;
+            public int strikeTarget=-1;
+            public Vector2 strikePoint;
             public RectTransform shadow, target;
             public TMP_Text text, tally, prompt;
             public readonly int[] order={0,1,2,3,4};
             public readonly Image[] people=new Image[3], spirits=new Image[3], warnings=new Image[3];
             public readonly RectTransform[] lamps=new RectTransform[3];
             public readonly Vector2[] enemy=new Vector2[3];
-            public readonly float[] stunned=new float[3];
+            public readonly float[] stunned=new float[3], delay=new float[3];
             public bool pad, ps;
             public int lastSecond=-1;
         }
@@ -58,7 +62,7 @@ namespace Cinderport
                 0,top-68,756,67,21,Cream);
             string key="[ "+HarborSettings.UseHint+" ]";
             Label(frame,companion?
-                "Walk through three golden lights. Avoid the spirits and bring the traveler back to the tent.":
+                "Follow three golden lights. Use [ "+HarborSettings.AttackHint+" ] to stun spirits and bring the traveler back to camp.":
                 "Walk up to a resident, then lead them to the northern shelter. Use "+key+" near a raider to drive it back.",
                 0,top-141,756,69,20,Mint);
             if(companion)
@@ -188,12 +192,18 @@ namespace Cinderport
             r.shadow=Panel(scene,0,0,62,16,Hex(0x161428,.53f),BossArt.Ellipse).rectTransform;
             r.actor=RescueSprite(scene,lead<0?TravelerSkin.CampFrame(true,0):HarborParty.LoadFrames(lead)[0],r.feet,81,Color.white);
             r.pulse=Panel(scene,0,0,0,0,Mint,BossArt.Ring);
+            if(r.Search)
+            {
+                r.wave=Panel(scene,0,0,0,0,lead==0?Gold:lead==1?Hex(0xc7acff):Mint,BossArt.Ring);
+                r.wave.enabled=false;
+            }
             var header=Panel(scene,0,316,1156,58,Hex(0x0c1428,.95f)).transform;
             Label(header,r.Search?SearchTitle:RaidTitle,-302,0,497,49,24,Gold,TextAnchor.MiddleLeft,true);
             r.tally=Label(header,"",227,0,636,46,21,Cream,TextAnchor.MiddleRight,true);
             var footer=Panel(scene,0,-314,1156,82,Hex(0x0c1428,.95f)).transform;
             r.text=Label(footer,"",0,17,1124,39,20,Mint,TextAnchor.MiddleCenter,true);
             r.prompt=Label(footer,"",0,-18,1124,35,17,Cream);
+            if(r.Search) RescueThreats(r,0);
             RefreshRescue(r);
         }
 
@@ -211,7 +221,9 @@ namespace Cinderport
             r.ps=HarborSettings.PlayStation;
             r.lastSecond=second;
             string name=r.Search?Powers[r.lead]:"Repel";
-            r.prompt.text=HarborSettings.MoveHint+"   Move          [ "+HarborSettings.UseHint+" ]   "+name+
+            r.prompt.text=HarborSettings.MoveHint+"   Move     "+
+                (r.Search?"[ "+HarborSettings.AttackHint+" ]   "+(r.lead==0?"Shield Bash":r.lead==1?"Star Bolt":"Bell Wave")+"     ":"")+
+                "[ "+HarborSettings.UseHint+" ]   "+name+
                 (second>0?"  ("+second+"s)":"  ready")+"          [ "+(r.pad?HarborSettings.CancelPad:"Esc")+" ]   Leave";
         }
 
@@ -261,6 +273,55 @@ namespace Cinderport
                 Vector2 centre=r.feet+Vector2.up*39,from=centre-follower.anchoredPosition;
                 if(from.magnitude>68) follower.anchoredPosition=centre-from.normalized*68;
             }
+        }
+
+        void RescueAttack(RescueRun r,Gamepad pad)
+        {
+            var mouse=Mouse.current;
+            bool held=pad!=null && pad.rightTrigger.isPressed || mouse!=null &&
+                (HarborSettings.RightAttack?mouse.rightButton:mouse.leftButton).isPressed;
+            if(held && r.clock>=r.attackReady)
+            {
+                r.attackStart=r.clock;
+                r.attackReady=r.clock+(r.lead==0?.55f:.78f);
+                r.strikeLeft=r.companion.FlipX;
+                r.strikePoint=r.feet+Vector2.right*(r.strikeLeft?-75:75);
+                float range=r.lead==0?125:r.lead==1?330:215;
+                for(int i=0;i<r.enemy.Length;i++)
+                {
+                    float d=Vector2.Distance(r.feet,r.enemy[i]);
+                    if(d>range || r.stunned[i]>0) continue;
+                    range=d;
+                    r.strikeTarget=i;
+                    r.strikePoint=r.enemy[i];
+                    r.strikeLeft=r.strikePoint.x<r.feet.x;
+                }
+                if(sound) sound.PlayOneShot(BossArt.Synth(r.lead==0?"buckler":r.lead==1?"starlight":"handbell"),.42f);
+            }
+            float age=r.clock-r.attackStart;
+            r.wave.enabled=age<.38f;
+            if(!r.wave.enabled) return;
+            var frames=HarborParty.LoadAttackFrames(r.lead);
+            if(age<.33f && frames.Length>=3)
+            {
+                var art=frames[Mathf.Min(2,(int)(age/.11f))];
+                r.actor.sprite=art;
+                r.actor.rectTransform.sizeDelta=new Vector2(81*art.rect.width/art.rect.height,81);
+                r.actor.rectTransform.localScale=new Vector3(r.strikeLeft?-1:1,1,1);
+            }
+            if(r.strikeTarget>=0)
+            {
+                r.strikePoint=r.enemy[r.strikeTarget];
+                if(age>=.11f)
+                {
+                    r.stunned[r.strikeTarget]=r.lead==0?1.8f:1.2f;
+                    r.strikeTarget=-1;
+                    if(sound) sound.PlayOneShot(BossArt.Synth("chime"),.22f);
+                }
+            }
+            r.wave.rectTransform.anchoredPosition=Vector2.Lerp(r.feet,r.strikePoint,age/.11f)+Vector2.up*37;
+            r.wave.rectTransform.sizeDelta=Vector2.one*Mathf.Lerp(18,102,age/.38f);
+            r.wave.canvasRenderer.SetAlpha(1-Mathf.InverseLerp(.2f,.38f,age));
         }
 
         void RescuePower(RescueRun r)
@@ -347,9 +408,11 @@ namespace Cinderport
             {
                 if(r.Search)
                 {
-                    float phase=i*2.1f;
-                    r.enemy[i]=new Vector2((i-1)*274+128*Mathf.Sin(r.patrol*1.21f+phase),
-                        (i==1?8:-32)+(i==1?118:163)*Mathf.Cos(r.patrol*1.45f+phase));
+                    if(!frozen) r.delay[i]+=Mathf.Min(dt,r.stunned[i]);
+                    r.stunned[i]=Mathf.Max(0,r.stunned[i]-dt);
+                    float phase=i*2.1f, t=r.patrol-r.delay[i];
+                    r.enemy[i]=new Vector2((i-1)*274+128*Mathf.Sin(t*1.21f+phase),
+                        (i==1?8:-32)+(i==1?118:163)*Mathf.Cos(t*1.45f+phase));
                 }
                 else
                 {
@@ -371,7 +434,7 @@ namespace Cinderport
                     }
                 }
                 var pos=r.enemy[i];
-                if(r.Search && !frozen && r.immunity<=0 && Vector2.Distance(r.feet,pos)<56)
+                if(r.Search && r.stunned[i]<=0 && !frozen && r.immunity<=0 && Vector2.Distance(r.feet,pos)<56)
                 {
                     r.hearts--;
                     r.immunity=1.9f;
@@ -401,6 +464,7 @@ namespace Cinderport
             r.effect=Mathf.Max(0,r.effect-dt);
             r.immunity-=dt;
             MoveRescuer(r,dt);
+            if(r.Search) RescueAttack(r,pad);
             if(HarborSettings.Interact || Input.GetKeyDown(KeyCode.Return)) RescuePower(r);
             r.pulse.enabled=r.effect>0;
             if(r.effect>0)

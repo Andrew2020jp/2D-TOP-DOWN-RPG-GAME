@@ -112,13 +112,13 @@ namespace Cinderport
                 distance = d;
             }
             if (heal && !aid && SoloLife == SoloMax) { game.Notify("Already at full health."); return; }
-            if (!heal && !nearest) { if (slot >= 0) game.Notify("Move closer to a spirit."); return; }
+            if (!heal && !nearest && slot >= 0) { game.Notify("Move closer to a spirit."); return; }
             if (slot >= 0) SoloReady[slot] = Time.time + (slot == 1 ? 6 : heal ? 5 : 2.8f)
                 - (id == 1 ? .3f * passive : 0);
             nextSwing = Time.time + (id == 0 ? .43f : .52f);
             swingUntil = Time.time + .3f;
             facingLeft = nearest ? nearest.transform.position.x < at.x : soloGait.FlipX;
-            if (id == 0 && Stamina.Instance) Stamina.Instance.RefreshStamina(2 * passive);
+            if (nearest && id == 0 && Stamina.Instance) Stamina.Instance.RefreshStamina(2 * passive);
             SoloFeedback(at,nearest,slot,heal);
             if (heal)
             {
@@ -152,6 +152,7 @@ namespace Cinderport
             int id=SoloId;
             var root=depthRoot.transform;
             Vector2 hit=target && !heal ? (Vector2)target.transform.position : at;
+            if(!target && slot<0) hit+=Vector2.right*(facingLeft?-1:1)*(id==0?1:1.6f);
             Vector2 dir=(hit-at).normalized;
             var color=Lamps[id];
             float angle=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;

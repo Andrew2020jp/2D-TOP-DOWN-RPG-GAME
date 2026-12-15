@@ -341,6 +341,6 @@ namespace Cinderport
             }
         }
 
-        void OnDestroy() { ClearFrontier(); ClearDepth(); if (Current==this) Current=null; }
+        void OnDestroy() { ClearFrontier(); ClearDepth(true); if (Current==this) Current=null; }
     }
 }

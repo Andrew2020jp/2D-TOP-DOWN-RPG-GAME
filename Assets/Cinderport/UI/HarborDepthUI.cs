@@ -198,7 +198,7 @@ namespace Cinderport
             string[] names={"Exit","Inscription",w.SoloId==0?"Crew":w.SoloId==1?"Stars":"Patient","Sentry","Coffer","Stairs","You"};
             for(int i=0;i<7;i++)
             {
-                var at=i==6 ? centre+w.ChartPosition*size : At(m.sites[i]);
+                var at=centre+(i==6 ? w.ChartPosition : w.ChartSite(i))*size;
                 Color color=i==6 ? Mint : i==0?Cream : i==5?Hex(0xe493ff):w.DepthChecked(i)?Grey:Gold;
                 Panel(f,at.x,at.y,i==6?10:18,i==6?10:18,color);
                 if(i!=6) Label(f,i.ToString(),at.x,at.y,20,20,14,Ink,TextAnchor.MiddleCenter,true);
