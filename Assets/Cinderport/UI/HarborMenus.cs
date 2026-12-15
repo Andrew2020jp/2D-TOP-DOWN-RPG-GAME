@@ -73,6 +73,22 @@ namespace Cinderport
             Select(Mathf.Min(pauseSelection,buttons.Count-1));
         }
 
+        internal void RelicTravel(string reward)
+        {
+            var p=game.Progress;
+            string landing=HarborPlaces.NextLanding(p);
+            void Stay() { Play(); Notify(reward); }
+            Begin(Page.Sailing,Stay);
+            var frame=Frame(root,0,0,740,358);
+            Label(frame,"Relics    "+p.InlandCount+" / 5",0,121,660,48,30,Gold);
+            Label(frame,reward,0,63,664,58,20,Cream);
+            Label(frame,p.AllInlandCleared?"Report to Captain Mara.":
+                "Next road     "+landing+"  >  "+HarborPlaces.NextKeep(p),0,-12,668,54,22,Mint);
+            ActionButton(frame,"Stay here",-184,-104,260,Stay);
+            ActionButton(frame,"Travel to "+landing,139,-104,366,()=>game.Sail(landing),true);
+            Select(0);
+        }
+
         internal void Sailing() => Sailing(Play);
         void Sailing(Action close)
         {
@@ -83,13 +99,15 @@ namespace Cinderport
             Label(frame,"Which shore shall we row to?",0,150,520,38,20,Cream);
             string[] destinations={HarborGame.Home,HarborPeople.Crossing,HarborPeople.Ruins,HarborPlaces.OldCrossing};
             bool inland=p.stage>=HarborProgress.Complete;
-            int target=p.NeedsLens?2:p.stage==HarborProgress.Inland && !p.InlandCleared(4)?3:0;
+            bool hunting=p.stage==HarborProgress.Inland && !p.AllInlandCleared;
+            int target=p.NeedsLens?2:hunting?Array.IndexOf(destinations,HarborPlaces.NextLanding(p)):0;
             for(int i=0;i<destinations.Length;i++)
             {
                 string scene=destinations[i];
                 string label=HarborPlaces.Name(scene);
                 if(i==2 && p.NeedsLens) label+="    /    Fen's lens";
-                if(i==3 && inland) label+="    /    Spider Den";
+                if(hunting && i==target) label+="    /    "+HarborPlaces.NextKeep(p);
+                else if(i==3 && inland) label+="    /    Spider Den";
                 ActionButton(frame,label,0,92-i*58,420,()=>game.Sail(scene),i==target);
             }
             ActionButton(frame,"Stay in port",0,-168,280,close);
@@ -183,28 +201,6 @@ namespace Cinderport
                 "Use any supply from this page." : "H   Drink     /     G   Use buff\nT   Cycle buffs",110,-228,300,50,16,Grey);
             ActionButton(frame,"Back",385,-228,210,close,true,48);
             Select(selected);
-        }
-
-        void MusicBox(int chosen=-1)
-        {
-            void Leave() { game.Score.FollowScene(); Settings(0,CategoryCount+2,true); }
-            Begin(Page.Music,Leave);
-            var frame=Frame(root,0,0,790,598);
-            Label(frame,"Music box",0,211,600,57,35,Gold,TextAnchor.MiddleCenter,true);
-            Label(frame,"THE LAST CROSSING    /    ORIGINAL SOUNDTRACK",0,160,664,37,16,Grey,TextAnchor.MiddleCenter,true);
-            Panel(frame,0,128,671,2,Edge);
-            for(int i=0;i<HarborScore.Tracks.Length;i++)
-            {
-                int id=i;
-                string title=(id+1).ToString("D2")+"     "+HarborScore.Titles[i];
-                ActionButton(frame,title,(i%2==0?-1:1)*172,85-(i/2)*56,328,()=>{
-                    game.Score.Preview(id); MusicBox(id);
-                },i==chosen,49);
-            }
-            Label(frame,chosen<0 ? "Choose a track to listen." : "Playing    /    "+HarborScore.Titles[chosen],
-                -89,-219,458,45,18,Mint,TextAnchor.MiddleLeft,true);
-            ActionButton(frame,"Back",232,-219,195,Leave);
-            Select(Math.Max(0,chosen));
         }
     }
 }

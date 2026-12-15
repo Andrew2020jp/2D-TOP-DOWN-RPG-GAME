@@ -66,6 +66,46 @@ namespace Cinderport
             scene == CrystalKeep || scene == BriarKeep || scene == SlimeKingsHall ||
             scene == SpiderDen || scene == GhostCourt;
 
+        internal static string NextLanding(HarborProgress p)
+        {
+            if(!p.InlandCleared(0) || !p.InlandCleared(1)) return BellRuins;
+            if(!p.InlandCleared(2) || !p.InlandCleared(3)) return Eastwatch;
+            return !p.InlandCleared(4) ? OldCrossing : HarborWorld.Names[0];
+        }
+
+        internal static string NextKeep(HarborProgress p) =>
+            !p.InlandCleared(0) ? SlimeKingsHall : !p.InlandCleared(1) ? GhostCourt :
+            !p.InlandCleared(2) ? CrystalKeep : !p.InlandCleared(3) ? BriarKeep : SpiderDen;
+
+        // Follow unfinished local branches first. Empty means use the local ferry.
+        internal static string RelicExit(string scene,HarborProgress p)
+        {
+            switch(scene)
+            {
+                case BellRuins:
+                    if(!p.InlandCleared(0)) return SlimeKingsHall;
+                    if(!p.InlandCleared(1)) return ChapelYard;
+                    if(!p.InlandCleared(2) || !p.InlandCleared(3)) return LanternWood;
+                    return !p.InlandCleared(4) ? WaystoneHall : null;
+                case ChapelYard: return !p.InlandCleared(1) ? GhostCourt : BellRuins;
+                case ClockHouse: return !p.InlandCleared(1) ? ChapelYard : null;
+                case LanternWood: return !p.AllInlandCleared ? Eastwatch : null;
+                case Eastwatch:
+                    if(!p.InlandCleared(2)) return IvyMaze;
+                    if(!p.InlandCleared(3)) return SunkenGrove;
+                    return !p.AllInlandCleared ? WaystoneHall : null;
+                case IvyMaze: case ThornMaze: return !p.InlandCleared(2) ? LanternBridge : Eastwatch;
+                case LanternBridge: return !p.InlandCleared(2) ? CrystalKeep : Eastwatch;
+                case SunkenGrove: return !p.InlandCleared(3) ? BriarHollow : Eastwatch;
+                case BriarHollow: return !p.InlandCleared(3) ? BriarKeep : Eastwatch;
+                case WaystoneHall:
+                    if(!p.InlandCleared(4)) return OldCrossing;
+                    return !p.InlandCleared(0) || !p.InlandCleared(1) ? BellRuins : LanternWood;
+                case OldCrossing: return !p.InlandCleared(4) ? SpiderDen : null;
+                default: return null;
+            }
+        }
+
         internal static string Goal(string scene, int area, HarborProgress p, SupplyPack bag)
         {
             if (area == 1) return "Defeat the Kiln Warden.";
@@ -79,6 +119,21 @@ namespace Cinderport
                     return mask == 0 ? "Defeat the spirit guarding Seal I." : "Defeat the spirit guarding Seal II.";
                 return mask == 0 ? "Light the northern seal." : "Light the southern seal.";
             }
+            if (p.stage==HarborProgress.Inland)
+            {
+                string tally="Relics "+p.InlandCount+" / 5   /   ";
+                if(area==0) return p.AllInlandCleared ? "Return to Captain Mara with all five relics." :
+                    tally+"South Pier > "+NextLanding(p)+" > "+NextKeep(p);
+                if(IsBoss(scene)) return tally+"Leave the arena after the battle.";
+                string next=RelicExit(scene,p);
+                if(next==null) return tally+"Take the ferry to Cinderport.";
+                if(next==IvyMaze) return tally+"Northeast maze > Lantern Bridge";
+                if(next==LanternBridge) return tally+"Northwest exit > Lantern Bridge";
+                if(next==SunkenGrove) return tally+"South > Sunken Grove > Briar Hollow";
+                if(next==BriarHollow) return tally+"Southeast > Briar Hollow > Briar Keep";
+                if(next==OldCrossing) return tally+"Old Crossing waylight > Spider Den";
+                return tally+"Go to "+next+".";
+            }
             if (scene == HarborPlaces.WaystoneHall)
             {
                 if (p.stage == HarborProgress.Inland && !p.InlandCleared(4))
@@ -91,28 +146,6 @@ namespace Cinderport
             {
                 int recipient=HarborPeople.MailHere(scene,p);
                 return recipient>=0 ? "Optional mail   /   Visit "+HarborPeople.Name(recipient)+"." : HarborLore.Objective(p.stage);
-            }
-            if (p.stage == HarborProgress.Inland)
-            {
-                if (p.AllInlandCleared) return area == 0 ? "Return to Captain Mara with all five relics." : "Sail back to Cinderport and report to Mara.";
-                string tally="Relics "+p.InlandCount+" / 5   /   ";
-                if (area == 0) return tally+"Pick a route at South Pier.";
-                if (scene==BellRuins && !p.InlandCleared(0)) return tally+"Visit Slime King's Hall.";
-                if ((scene==BellRuins || scene==ChapelYard) && !p.InlandCleared(1))
-                    return tally+(scene==BellRuins ? "Go west to Chapel Yard." : "Visit Ghost Court.");
-                if (!p.InlandCleared(2))
-                {
-                    if (scene==Eastwatch) return tally+"Enter the hedge maze.";
-                    if (scene==IvyMaze || scene==ThornMaze) return tally+"Find Lantern Bridge.";
-                    if (scene==LanternBridge) return tally+"Visit Crystal Keep.";
-                }
-                if (!p.InlandCleared(3))
-                {
-                    if (scene==Eastwatch) return tally+"Find Sunken Grove.";
-                    if (scene==SunkenGrove) return tally+"Head to Briar Hollow.";
-                    if (scene==BriarHollow) return tally+"Visit Briar Keep.";
-                }
-                return tally+"Check the roads in your journal.";
             }
             if (p.NeedsSupplies)
             {

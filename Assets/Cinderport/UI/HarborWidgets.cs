@@ -143,7 +143,7 @@ namespace Cinderport
             });
         }
 
-        bool GridMenu => page==Page.Pause || page==Page.Settings || page==Page.Music ||
+        bool GridMenu => page==Page.Pause || page==Page.Settings ||
             page==Page.Pack || page==Page.Journal || page==Page.Skills || page==Page.People ||
             page==Page.Sailing || page==Page.Level || page==Page.Shop || page==Page.Waylight || page==Page.Confirm;
 

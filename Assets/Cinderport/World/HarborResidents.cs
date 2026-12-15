@@ -297,30 +297,15 @@ namespace Cinderport
                 return GuideExit(HarborPeople.Crossing,out position,out label);
             if (p.NeedsLens && field == HarborPeople.Ruins)
                 return GuideExit(HarborPeople.Yard,out position,out label);
-            if (p.stage == HarborProgress.Inland && !p.AllInlandCleared)
+            if(p.stage==HarborProgress.Inland)
             {
-                if (field == HarborPlaces.OldCrossing && !p.InlandCleared(4))
-                    return GuideExit(HarborPlaces.SpiderDen, out position, out label);
-                if (field == HarborPlaces.WaystoneHall && !p.InlandCleared(4) && hasCrossingPortal)
-                { position = crossingPortalPoint; label = "Old Crossing"; return true; }
-                if (field == HarborPeople.Ruins && !p.InlandCleared(0))
-                    return GuideExit(HarborPlaces.SlimeKingsHall, out position, out label);
-                if (field == HarborPeople.Ruins && !p.InlandCleared(1))
-                    return GuideExit(HarborPeople.Yard, out position, out label);
-                if (field == HarborPeople.Yard && !p.InlandCleared(1))
-                    return GuideExit(HarborPlaces.GhostCourt, out position, out label);
-                if (field == HarborPeople.Crossing && !p.InlandCleared(2))
-                    return GuideExit(HarborPlaces.IvyMaze, out position, out label);
-                if ((field == HarborPlaces.IvyMaze || field == HarborPlaces.ThornMaze) && !p.InlandCleared(2))
-                    return GuideExit(HarborPlaces.LanternBridge, out position, out label);
-                if (field == HarborPlaces.LanternBridge && !p.InlandCleared(2))
-                    return GuideExit(HarborPlaces.CrystalKeep, out position, out label);
-                if (field == HarborPeople.Crossing && !p.InlandCleared(3))
-                    return GuideExit(HarborPlaces.SunkenGrove, out position, out label);
-                if (field == HarborPlaces.SunkenGrove && !p.InlandCleared(3))
-                    return GuideExit(HarborPlaces.BriarHollow, out position, out label);
-                if (field == HarborPlaces.BriarHollow && !p.InlandCleared(3))
-                    return GuideExit(HarborPlaces.BriarKeep, out position, out label);
+                string next=HarborPlaces.RelicExit(field,p);
+                if(next==HarborPlaces.OldCrossing && hasCrossingPortal)
+                { position=crossingPortalPoint; label=next; return true; }
+                if(next==null) return Sign(out position,out label);
+                bool found=GuideExit(next,out position,out label);
+                if(next==HarborPlaces.IvyMaze) label="Hedge maze";
+                return found;
             }
             if (p.stage>=HarborProgress.Legend)
             {

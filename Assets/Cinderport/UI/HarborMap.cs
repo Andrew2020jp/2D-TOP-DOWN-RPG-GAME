@@ -252,12 +252,12 @@ namespace Cinderport
             return new Vector2((u - 0.5f) * chartW, (v - 0.5f) * chartH);
         }
 
-        static void PlaceSegment(RectTransform seg, Vector2 a, Vector2 b)
+        static void PlaceSegment(RectTransform seg, Vector2 a, Vector2 b,float minimum=6f)
         {
             if (!seg) return;
             Vector2 d = b - a;
             float len = d.magnitude;
-            if (len < 6f)
+            if (len < minimum)
             {
                 if (seg.gameObject.activeSelf) seg.gameObject.SetActive(false);
                 return;

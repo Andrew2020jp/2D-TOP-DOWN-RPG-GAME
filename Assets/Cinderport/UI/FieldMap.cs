@@ -79,6 +79,7 @@ namespace Cinderport
             fieldPlace = FieldPlace(game ? game.SceneName : active.name);
             CollectFieldPois(world);
             BakeFieldTerrain(world);
+            trailStart=-1;
         }
 
         static string LightKey(HarborWorld.Waylight light) =>
@@ -260,6 +261,113 @@ namespace Cinderport
             return false;
         }
 
+        // Rebuild only when the traveler or destination changes map cells.
+        const int GridSize=FieldGridW*FieldGridH;
+        readonly int[] searchQueue=new int[GridSize], previousCell=new int[GridSize];
+        readonly List<Vector2> trail=new List<Vector2>();
+        readonly List<RectTransform> roadLines=new List<RectTransform>();
+        int trailStart=-1, trailEnd=-1;
+
+        static bool OpenCell(int i) => fieldGrid[i]>=1 && fieldGrid[i]<=3;
+        Vector2 CellWorld(int cell) => new Vector2(
+            fieldMinX+(cell%FieldGridW+.5f)*(fieldMaxX-fieldMinX)/FieldGridW,
+            fieldMinY+(cell/FieldGridW+.5f)*(fieldMaxY-fieldMinY)/FieldGridH);
+
+        int TrailCell(Vector2 p)
+        {
+            int x=Mathf.Clamp((int)((p.x-fieldMinX)*FieldGridW/(fieldMaxX-fieldMinX)),0,FieldGridW-1);
+            int y=Mathf.Clamp((int)((p.y-fieldMinY)*FieldGridH/(fieldMaxY-fieldMinY)),0,FieldGridH-1);
+            return y*FieldGridW+x;
+        }
+
+        bool ClearStretch(Vector2 a,Vector2 b)
+        {
+            int steps=Mathf.CeilToInt(Vector2.Distance(a,b)*FieldGridW*3/(fieldMaxX-fieldMinX));
+            for(int i=1;i<steps;i++)
+                if(!OpenCell(TrailCell(Vector2.Lerp(a,b,(float)i/steps)))) return false;
+            return true;
+        }
+
+        void TraceFieldRoad(Vector2 hero,Vector2 goal)
+        {
+            int start=TrailCell(hero), end=TrailCell(goal);
+            if(trailStart==start && trailEnd==end) return;
+            trailStart=start; trailEnd=end;
+            trail.Clear();
+            if(ClearStretch(hero,goal)) return;
+            Array.Clear(previousCell,0,GridSize);
+            int tail=1, nearest=start;
+            float best=(hero-goal).sqrMagnitude;
+            searchQueue[0]=start;
+            previousCell[start]=-1;
+            for(int head=0;head<tail;head++)
+            {
+                int cell=searchQueue[head];
+                float d=(CellWorld(cell)-goal).sqrMagnitude;
+                if(d<best) { best=d; nearest=cell; }
+                if(cell==end) break;
+                void Visit(int next)
+                {
+                    if(previousCell[next]!=0 || !OpenCell(next)) return;
+                    previousCell[next]=cell+1;
+                    searchQueue[tail++]=next;
+                }
+                if(cell%FieldGridW>0) Visit(cell-1);
+                if(cell%FieldGridW<FieldGridW-1) Visit(cell+1);
+                if(cell>=FieldGridW) Visit(cell-FieldGridW);
+                if(cell<GridSize-FieldGridW) Visit(cell+FieldGridW);
+            }
+            // Exits often sit just beyond the final walkable tile.
+            if(best>4f || nearest==start) return;
+            Vector2 anchor=CellWorld(nearest), last=anchor;
+            for(int cell=nearest;cell!=start;cell=previousCell[cell]-1)
+            {
+                var point=CellWorld(previousCell[cell]-1);
+                if(!ClearStretch(anchor,point))
+                {
+                    trail.Add(last);
+                    anchor=last;
+                }
+                last=point;
+            }
+            trail.Reverse();
+        }
+
+        Vector2 DrawFieldRoad(RectTransform line,Vector2 hero,Vector2 goal,float width,float height)
+        {
+            TraceFieldRoad(hero,goal);
+            if(roadLines.Count==0 || roadLines[0]!=line)
+            {
+                roadLines.Clear();
+                roadLines.Add(line);
+            }
+            Vector2 a=FieldToChart(hero,width,height);
+            Color color=line.GetComponent<Image>().color;
+            for(int i=0;i<=trail.Count;i++)
+            {
+                if(i==roadLines.Count)
+                {
+                    var extra=Panel(line.parent,0,0,10,line.sizeDelta.y,color,icoDash).rectTransform;
+                    extra.SetSiblingIndex(line.GetSiblingIndex()+1);
+                    roadLines.Add(extra);
+                }
+                var segment=roadLines[i];
+                segment.GetComponent<Image>().color=color;
+                var b=FieldToChart(i<trail.Count?trail[i]:goal,width,height);
+                PlaceSegment(segment,a,b,1f);
+                a=b;
+            }
+            for(int i=trail.Count+1;i<roadLines.Count;i++) SetVis(roadLines[i],false);
+            foreach(var point in trail) if((point-hero).sqrMagnitude>.36f) return point;
+            return goal;
+        }
+
+        void HideFieldRoad(RectTransform line)
+        {
+            SetVis(line,false);
+            foreach(var part in roadLines) if(part) SetVis(part,false);
+        }
+
         void BuildFieldCompass()
         {
             fieldHudRoot = null; fieldHudBox = fieldHudNeedle = fieldHudPlayer = fieldHudRing = fieldHudLine = fieldHudGuideStar = null;
@@ -332,8 +440,8 @@ namespace Cinderport
                 PlaceVis(fieldHudRing, true, tChart);
                 float pulse = 1f + 0.14f * Mathf.Sin(Time.unscaledTime * 4.5f); fieldHudRing.localScale = new Vector3(pulse, pulse, 1f);
                 fieldHudRingImg.color = isPin ? Gold : Mint; fieldHudLineImg.color = isPin ? Hex(0xffce72, 0.78f) : Hex(0x79e5cf, 0.6f);
-                PlaceSegment(fieldHudLine, heroChart, tChart);
-                Vector2 d = tPos - heroPos; float dist = d.magnitude; bool here = dist < 1.8f;
+                var turn=DrawFieldRoad(fieldHudLine,heroPos,tPos,FieldMiniW,FieldMiniH);
+                Vector2 d = turn - heroPos; float dist = Vector2.Distance(heroPos,tPos); bool here = dist < 1.8f;
                 int distKey = here ? 0 : Mathf.Clamp(Mathf.RoundToInt(dist), 1, 100), dirKey = here ? -1 : BearingIndex(d);
                 fieldHudNeedle.localEulerAngles = here ? Vector3.zero : new Vector3(0f, 0f, NeedleAngle(d));
                 fieldHudNeedleImg.color = here ? Mint : isPin ? Gold : Mint;
@@ -346,7 +454,7 @@ namespace Cinderport
             }
             else
             {
-                SetVis(fieldHudRing, false); SetVis(fieldHudLine, false);
+                SetVis(fieldHudRing, false); HideFieldRoad(fieldHudLine);
                 fieldHudNeedle.localEulerAngles = Vector3.zero; fieldHudNeedleImg.color = Grey;
                 if (shownFieldDist != -2) { shownFieldDist = shownFieldDir = -2; fieldHudBearing.text = "Open"; fieldHudBearing.color = Grey; }
             }
@@ -464,8 +572,8 @@ namespace Cinderport
             if (fieldCourseLine && fieldPlayerDot)
             {
                 int track = pinnedIdx >= 0 ? pinnedIdx : fieldGuideIdx;
-                if (track >= 0 && track < fieldView.Count) PlaceSegment(fieldCourseLine, fieldPlayerDot.anchoredPosition, FieldToChart(fieldView[track].pos, FullChartW, FullChartH));
-                else SetVis(fieldCourseLine, false);
+                if (track >= 0 && track < fieldView.Count) DrawFieldRoad(fieldCourseLine,PlayerWorldPos(game.World),fieldView[track].pos,FullChartW,FullChartH);
+                else HideFieldRoad(fieldCourseLine);
             }
             if (fieldClearPinLbl) { bool has = !string.IsNullOrEmpty(fieldPinKey); fieldClearPinLbl.text = has ? "Clear pin" : "No pin"; fieldClearPinLbl.color = has ? Cream : Grey; }
             if (fieldView.Count > 0) ShowFieldInspector(Mathf.Clamp(fieldSelected, 0, fieldView.Count - 1));

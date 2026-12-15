@@ -229,7 +229,10 @@ namespace Cinderport
                 if (ui && ui.IsPlaying) Notify(message);
                 yield break;
             }
-            ui.ShowAftermath(aftermathId, () => { ui.Play(); Notify(message); });
+            ui.ShowAftermath(aftermathId, () => {
+                if(Progress.stage==HarborProgress.Inland) ui.RelicTravel(message);
+                else { ui.Play(); Notify(message); }
+            });
         }
 
         internal void RecordInlandVictory(int bossId)

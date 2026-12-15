@@ -26,7 +26,7 @@ namespace Cinderport
         const int CategoryCount=4;
         static readonly string[] Categories={"Sound","Display","Controls","Gameplay"};
         static readonly string[] Descriptions={
-            "Set the volume or listen to the soundtrack.",
+            "Use left and right to adjust volume. Select to mute.",
             "Preview changes for 12 seconds before keeping them.",
             "Choose a key to rebind. Matching keys swap places.",
             "Adjust feedback, exploration hints and equipment access."
@@ -119,15 +119,8 @@ namespace Cinderport
 
             if(tab==0)
             {
-                Volume(frame,"Master volume","All game audio",65,false);
-                Volume(frame,"Music volume","Background music",-49,true);
-                var song=ActionButton(frame,"",0,-170,1068,()=>MusicBox(),false,107).transform;
-                // A small equalizer beside the current track.
-                int[] bars={18,32,52,24,44,34,14};
-                for(int i=0;i<bars.Length;i++) Panel(song,-490+i*10,0,6,bars[i],Gold);
-                Label(song,"NOW PLAYING",-118,19,566,26,16,Gold,TextAnchor.MiddleLeft,true);
-                Label(song,game.Score ? game.Score.Title : "Original soundtrack",-118,-14,566,42,24,Cream,TextAnchor.MiddleLeft,true);
-                Label(song,"Music box    >",384,0,210,44,22,Mint,TextAnchor.MiddleRight,true);
+                Volume(frame,"Master volume","All game audio",29,false);
+                Volume(frame,"Music volume","Background music",-134,true);
             }
             if(tab==1) DisplayRows(frame);
             if(tab==2) Bindings(frame);
@@ -221,7 +214,7 @@ namespace Cinderport
                     control.value=0;
                 }
                 else control.value=audible[channel];
-            },96);
+            },130);
             var percent=Label(row,"",460,0,90,48,22,Mint,TextAnchor.MiddleRight,true);
             var track=Box(row,"Volume",125,0,406,54);
             Panel(track,0,0,406,54,Color.clear).raycastTarget=true;
