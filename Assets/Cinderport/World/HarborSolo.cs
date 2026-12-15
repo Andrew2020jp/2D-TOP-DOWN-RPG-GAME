@@ -70,7 +70,7 @@ namespace Cinderport
             soloBody.enabled = traveler.enabled;
             soloBody.sortingOrder = traveler.sortingOrder;
             bool striking = Time.time < swingUntil && soloStrike.Length >= 3;
-            soloBody.sprite = striking ? soloStrike[Mathf.Clamp(2-(int)((swingUntil-Time.time)*10),0,2)]
+            soloBody.sprite = striking ? HarborParty.AttackPose(soloStrike, 1 - (swingUntil-Time.time)/.3f)
                 : soloWalk[soloGait.Frame % soloWalk.Length];
             soloBody.flipX = striking ? facingLeft : soloGait.FlipX;
             soloBody.color = Time.time < hurtUntil - .38f ? new Color(1,.55f,.55f) : Color.white;

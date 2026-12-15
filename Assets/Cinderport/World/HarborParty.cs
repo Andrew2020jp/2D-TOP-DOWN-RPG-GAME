@@ -116,6 +116,19 @@ namespace Cinderport
             return SheetCache[id] = new[] { fallback };
         }
 
+        internal static Sprite AttackPose(Sprite[] frames, int phase, float progress)
+        {
+            int index = frames.Length >= 6 ? phase * 2 + (progress >= .5f ? 1 : 0) : phase;
+            return frames[index];
+        }
+
+        internal static Sprite AttackPose(Sprite[] frames, float progress)
+        {
+            float time = Mathf.Clamp01(progress) * 3;
+            int phase = Mathf.Min(2, (int)time);
+            return AttackPose(frames, phase, time - phase);
+        }
+
         internal static Sprite[] LoadAttackFrames(int id)
         {
             if ((uint)id >= HarborCompanions.Count) return null;
@@ -126,7 +139,18 @@ namespace Cinderport
             if (loaded != null && loaded.Length >= 3)
             {
                 Array.Sort(loaded, (a, b) => string.CompareOrdinal(a.name, b.name));
-                return AttackCache[id] = loaded;
+                var sheet = Resources.LoadAll<Sprite>("Companions/AttackPoses");
+                string prefix = HarborCompanions.All[id].key + "Pose_";
+                var a = Array.Find(sheet, frame => frame.name == prefix + "0");
+                var b = Array.Find(sheet, frame => frame.name == prefix + "1");
+                var c = Array.Find(sheet, frame => frame.name == prefix + "2");
+                // Two poses per phase. Keep the original contact and recovery art.
+                if (!a || !b || !c) return AttackCache[id] = loaded;
+                if (id == HarborCompanions.Kael)
+                    return AttackCache[id] = new[] { loaded[0], a, loaded[1], b, c, loaded[2] };
+                if (id == HarborCompanions.Luna)
+                    return AttackCache[id] = new[] { loaded[0], a, b, loaded[1], c, loaded[2] };
+                return AttackCache[id] = new[] { a, loaded[0], b, c, loaded[1], loaded[2] };
             }
             return AttackCache[id] = Array.Empty<Sprite>();
         }
@@ -632,7 +656,9 @@ namespace Cinderport
                 {
                     int pose = actor.combatState == CombatState.Windup ? 0 :
                         actor.combatState == CombatState.Active ? 1 : 2;
-                    actor.body.sprite = actor.attackFrames[pose];
+                    var timing = HarborCompanions.Combat[actor.id];
+                    float duration = pose == 0 ? timing.windup : pose == 1 ? timing.active : timing.recover;
+                    actor.body.sprite = AttackPose(actor.attackFrames, pose, 1 - actor.stateTimer / duration);
                     actor.body.flipX = actor.combatDir.x < -.02f;
                 }
                 else if (actor.frames.Length >= 9)

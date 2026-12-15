@@ -304,9 +304,14 @@ namespace Cinderport
             var frames=HarborParty.LoadAttackFrames(r.lead);
             if(age<.33f && frames.Length>=3)
             {
-                var art=frames[Mathf.Min(2,(int)(age/.11f))];
+                var art=HarborParty.AttackPose(frames,age/.33f);
                 r.actor.sprite=art;
-                r.actor.rectTransform.sizeDelta=new Vector2(81*art.rect.width/art.rect.height,81);
+                // Anchor the sprite at its authored feet even when a staff reaches past the body.
+                float scale=68f/art.pixelsPerUnit;
+                r.actor.rectTransform.sizeDelta=art.rect.size*scale;
+                Vector2 offset=(art.rect.size*.5f-art.pivot)*scale;
+                if(r.strikeLeft) offset.x=-offset.x;
+                r.actor.rectTransform.anchoredPosition=r.feet+offset;
                 r.actor.rectTransform.localScale=new Vector3(r.strikeLeft?-1:1,1,1);
             }
             if(r.strikeTarget>=0)
