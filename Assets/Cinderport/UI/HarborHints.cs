@@ -83,7 +83,7 @@ namespace Cinderport
                     break;
                 case 3:
                     basicsAction.text="Hold [ "+HarborSettings.GuardButtons+" ]    Guard";
-                    basicsDetail.text="Block to reduce damage. Keep holding until the bar fills.";
+                    basicsDetail.text="Hold to block. Release guard to recover stamina.";
                     practiced=ready && defense.Guarding ? practiced+Time.deltaTime : 0;
                     progress=practiced/.55f;
                     complete=progress>=1;

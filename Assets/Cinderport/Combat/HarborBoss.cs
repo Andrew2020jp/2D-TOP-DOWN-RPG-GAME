@@ -107,7 +107,7 @@ namespace Cinderport
             if (this.index == 0)
             {
                 title = "Kiln Warden";
-                maxHealth = 56;
+                maxHealth = 76;
                 themeMain = new Color(1f, 0.45f, 0.12f);
                 themeHot = new Color(1f, 0.85f, 0.35f);
                 themeDeep = new Color(0.88f, 0.16f, 0.08f);
@@ -115,7 +115,7 @@ namespace Cinderport
             else
             {
                 title = "Tide Oracle";
-                maxHealth = 96;
+                maxHealth = 120;
                 themeMain = new Color(0.25f, 0.9f, 1f);
                 themeHot = new Color(0.85f, 1f, 1f);
                 themeDeep = new Color(0.15f, 0.42f, 1f);
@@ -141,7 +141,8 @@ namespace Cinderport
             }
 
             // Burst damage still has to respect the encounter's phase thresholds.
-            damage = Mathf.Min(health, Mathf.Min(damage, Mathf.CeilToInt(maxHealth * .18f)));
+            int floor = HarborProgress.HarborPhaseFloor(maxHealth, phase);
+            damage = Mathf.Min(health - floor, Mathf.Min(damage, HarborProgress.BossHitLimit(maxHealth)));
             health -= damage;
             CombatJuice.HitEnemy(transform.position, damage, kind);
             flashTimer = 0.12f;
@@ -154,9 +155,7 @@ namespace Cinderport
                 Die();
                 return damage;
             }
-            float frac = health / (float)maxHealth;
-            int want = frac <= 0.33f ? 3 : frac <= 0.66f ? 2 : 1;
-            if (want > pendingPhase) { pendingPhase = want; }
+            if (health == floor) pendingPhase = phase + 1;
             return damage;
         }
 
@@ -343,7 +342,7 @@ namespace Cinderport
 
         private IEnumerator CoolFurnace()
         {
-            float window = phase == 1 ? 1.6f : phase == 2 ? 1.4f : 1.25f;
+            float window = phase == 1 ? 1.4f : phase == 2 ? 1.15f : 1.05f;
             bodyHurts = false;
             SetHint("Furnace cooling! Strike now.",window,Cue.Attack);
             yield return new WaitForSeconds(window);
@@ -550,8 +549,25 @@ namespace Cinderport
                 ParticleSystem.EmissionModule em = ambient.emission;
                 em.rateOverTime = (index == 0 ? 9f : 7f) * (1f + 0.7f * (phase - 1));
             }
-            yield return new WaitForSeconds(0.35f);
+            // Mark a fresh target after the transformation. Movement clears the strike
+            // and the boss is vulnerable throughout the warning.
             invulnerable = false;
+            if (TryGetPlayerPoint(out Vector2 target))
+            {
+                float warn=phase==2 ? 1.15f : .95f;
+                if (index==0)
+                {
+                    SetHint("Emberfall! Leave the ring.",warn,Cue.Move);
+                    TelegraphStrike.Circle(this,target,1.8f,warn,.12f,3,themeHot,falling:true);
+                }
+                else
+                {
+                    SetHint("Cross tide! Move diagonally.",warn,Cue.Move);
+                    TelegraphStrike.Line(this,new Vector2(arena.xMin,target.y),0,arena.width,1.5f,warn,.12f,3,themeMain);
+                    TelegraphStrike.Line(this,new Vector2(target.x,arena.yMin),90,arena.height,1.5f,warn,.12f,3,themeMain);
+                }
+                yield return new WaitForSeconds(warn+.15f);
+            }
             bodyHurts = true;
         }
 
@@ -636,7 +652,7 @@ namespace Cinderport
 
         private IEnumerator Reposition()
         {
-            float duration = phase == 1 ? 1.0f : phase == 2 ? 0.8f : 0.6f;
+            float duration = phase == 1 ? .85f : phase == 2 ? .62f : .45f;
             float t = 0f;
             if (index == 0)
             {

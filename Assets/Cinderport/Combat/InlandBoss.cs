@@ -17,6 +17,9 @@ namespace Cinderport
         float hintUntil;
         InlandStrike mark;
         float impactAt, recoveryUntil;
+        Vector2 watchedPoint;
+        float stationaryTime, nextPunish;
+        bool secondLanding;
         internal bool Committed => king && Time.time < recoveryUntil;
 
         internal static Color ThemeMain(int id) => id switch
@@ -39,7 +42,7 @@ namespace Cinderport
             // Briar uses a survival timer measured in volleys rather than HP.
             if (health && !grape)
             {
-                int solo = id switch { 0 => 96, 1 => 88, 2 => 132, 4 => 112, _ => health.StartingHealth };
+                int solo = id switch { 0 => 96, 1 => 108, 2 => 156, 4 => 136, _ => health.StartingHealth };
                 health.ScaleHealth(HarborGame.Instance ? HarborGame.Instance.Progress.BossHealth(solo) : solo);
             }
             hintUntil = Time.time + 5;
@@ -66,6 +69,7 @@ namespace Cinderport
                     windup, late ? 3 : 2, ThemeMain(0));
                 impactAt = Time.time + windup;
                 recoveryUntil = impactAt + 1.1f;
+                secondLanding = late;
             }
             else if (late && bossId == 1)
             {
@@ -80,6 +84,48 @@ namespace Cinderport
                     1.25f, 3, ThemeMain(2), falling:true);
             }
             if (mark) InlandCombat.Play("blip", .4f);
+        }
+
+        void Update()
+        {
+            if (defeated || grape || !health || Health<=0 || !InlandCombat.CanAct ||
+                !InlandCombat.TryGetPlayerPoint(out Vector2 point)) return;
+            if (king)
+            {
+                // Give the first ring time to resolve, then lock the second on a fresh position.
+                if (!secondLanding || Time.time < impactAt+.22f || mark) return;
+                secondLanding=false;
+                mark=InlandStrike.Circle(InlandCombat.FxRoot,null,point,1.6f,.9f,3,ThemeMain(0));
+                impactAt=Time.time+.9f;
+                recoveryUntil=impactAt+1.1f;
+                InlandCombat.Play("blip",.5f);
+                return;
+            }
+
+            // Only pressure a stationary player after combat begins. The warning never homes.
+            if (Health==MaxHealth || mark || Time.time<nextPunish || (knight && knight.IsResting) ||
+                (point-(Vector2)transform.position).sqrMagnitude>121 || (point-watchedPoint).sqrMagnitude>1.44f)
+            {
+                watchedPoint=point;
+                stationaryTime=0;
+                return;
+            }
+            stationaryTime+=Time.deltaTime;
+            bool late=Health*2<=MaxHealth;
+            if (stationaryTime<(late?1.65f:2.3f)) return;
+            if (bossId==1)
+            {
+                Vector2 lane=Vector2.Perpendicular(point-(Vector2)transform.position).normalized;
+                if (lane==Vector2.zero) lane=Vector2.right;
+                mark=InlandStrike.Line(InlandCombat.FxRoot,null,point-lane*4,
+                    Mathf.Atan2(lane.y,lane.x)*Mathf.Rad2Deg,8,1.5f,1f,late?3:2,ThemeMain(1));
+            }
+            else
+                mark=InlandStrike.Circle(InlandCombat.FxRoot,null,point,spider?1.85f:1.6f,
+                    1.05f,late?3:2,ThemeMain(bossId),falling:knight);
+            InlandCombat.Play("blip",.45f);
+            nextPunish=Time.time+4;
+            stationaryTime=0;
         }
 
         public string Status
@@ -103,9 +149,10 @@ namespace Cinderport
             get
             {
                 if (defeated || !HarborSettings.ShowHints) return string.Empty;
+                if (secondLanding) return "[ "+HarborSettings.MoveHint+" ]   Two impacts! Keep moving.";
                 if (Committed) return Time.time < impactAt ? "[ "+HarborSettings.MoveHint+" ]   Leave the impact ring." :
                     "[ "+HarborSettings.AttackHint+" ]   Strike while the king recovers!";
-                if (mark && !king) return "[ "+HarborSettings.MoveHint+" ]   "+(knight ?
+                if (mark && !king) return "[ "+HarborSettings.MoveHint+" ]   "+(spider ? "Leave the venom ring." : knight ?
                     "Move clear of the falling crystal." : "Step out of the ghost lane.");
                 if (grape)
                 {
@@ -123,7 +170,7 @@ namespace Cinderport
 
         // Respect the original pool and the survival fight's immunity.
         public int FilterDamage(int rawDamage) => defeated || grape || !health ? 0 :
-            Mathf.Clamp(rawDamage, 0, Mathf.CeilToInt(MaxHealth * .16f));
+            Mathf.Clamp(rawDamage, 0, HarborProgress.BossHitLimit(MaxHealth));
 
         public void OnBossDefeated()
         {
@@ -156,6 +203,8 @@ namespace Cinderport
                 Destroy(mark.gameObject);
             }
             recoveryUntil = 0;
+            secondLanding=false;
+            stationaryTime=0;
             var game = HarborGame.Instance;
             if (game && ReferenceEquals(game.ActiveInlandBoss, this)) game.ActiveInlandBoss = null;
         }

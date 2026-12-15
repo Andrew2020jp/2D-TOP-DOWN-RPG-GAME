@@ -171,7 +171,7 @@ namespace Cinderport
                 aiming=true; cast++; zoneCount=0;
                 origin=at;impact=p;
                 dash=trial==0 && cast%3!=0;
-                duration=windup=1.42f-.21f*phase;
+                duration=windup=1.28f-.15f*phase;
                 if(dash)
                 {
                     var line=impact-origin;
@@ -217,7 +217,7 @@ namespace Cinderport
             if(dash) transform.position=impact;
             if(hit) PlayerHealth.Instance.TakeDamage(phase==2?3:2,transform);
             voice.PlayOneShot(BossArt.Synth(trial==0?"splash":"thud"),.48f);
-            ready=phase==2 ? (cast%2==1 ? .32f : 1.28f) : 1.44f-phase*.32f;
+            ready=phase==2 ? (cast%2==1 ? .32f : 1.15f) : 1.15f-phase*.22f;
             aiming=false;
         }
     }

@@ -110,7 +110,11 @@ namespace Cinderport
         public int kaelXp, lunaXp, ariaXp, nextShare;
         public int PartySize => 1 + Count(following);
         // Sample once on arena entry. Resting companions don't affect the fight.
-        public int BossHealth(int solo) => solo + (solo * (PartySize - 1) + 5) / 10;
+        public int BossHealth(int solo) => solo + (solo * (PartySize - 1) + 2) / 5;
+        // Use the same single-hit ceiling for health-based encounters, rounded up to whole HP.
+        public static int BossHitLimit(int maximum) => (maximum * 12 + 99) / 100;
+        public static int HarborPhaseFloor(int maximum,int phase) =>
+            phase==1 ? maximum*66/100 : phase==2 ? maximum*33/100 : 0;
         public int CompanionXp(int id) => id == 0 ? kaelXp : id == 1 ? lunaXp : id == 2 ? ariaXp : 0;
         public static int XpAtLevel(int level) => (level - 1) * (24 + 3 * (level - 2));
 

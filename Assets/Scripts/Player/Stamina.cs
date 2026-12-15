@@ -18,7 +18,8 @@ public class Stamina : Singleton<Stamina>
 
     void Update()
     {
-        if (energy < MaxStamina && Time.time >= recoverAt && !HarborGame.Blocked)
+        if (energy < MaxStamina && Time.time >= recoverAt && !HarborGame.Blocked &&
+            !(HeroDefense.Instance && HeroDefense.Instance.Guarding))
         {
             var game = HarborGame.Instance;
             float bonus = game ? game.Progress.ExtraEnergyRegen : 0;

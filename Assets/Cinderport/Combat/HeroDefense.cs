@@ -333,7 +333,9 @@ namespace Cinderport
             if (!ready || !(guarding || HarborSettings.GuardHeld)) return damage;
 
             var stamina = Stamina.Instance;
-            if (!stamina || !stamina.Spend(Stamina.GuardCost))
+            // A timed guard above still refunds stamina. Bracing through a heavy hit costs more.
+            int cost=Stamina.GuardCost+Mathf.Clamp(damage-1,0,3)*4;
+            if (!stamina || !stamina.Spend(cost))
             {
                 GuardBreak(source);
                 return damage;
@@ -391,7 +393,7 @@ namespace Cinderport
                 6, .8f, 2.2f, .05f, .09f, .3f, 0, .1f, false, SortOrder + 5);
             Popup("GUARD BREAK", EmptyColor);
             Play("thud", .6f, .7f);
-            Tell("Guard broken. Guarding needs stamina.", ref nextBreakNote, 8);
+            Tell("Guard broken! Release guard to recover stamina.", ref nextBreakNote, 8);
         }
 
         // =====================================================================

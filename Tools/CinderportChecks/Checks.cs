@@ -210,8 +210,20 @@ class Checks
             var party = new HarborProgress { companions = 7, following = mask };
             var hero = new HeroGrowth();
             int size = party.PartySize;
-            Assert(party.BossHealth(100) == 100 + 10 * (size - 1));
-            Assert(party.BossHealth(132) == new[] { 132, 145, 158, 172 }[size - 1]);
+            Assert(party.BossHealth(100) == 100 + 20 * (size - 1));
+            Assert(party.BossHealth(132) == new[] { 132, 158, 185, 211 }[size - 1]);
+            foreach(int solo in new[]{76,120})
+            {
+                int max=party.BossHealth(solo), hp=max;
+                for(int phase=1;phase<=3;phase++)
+                {
+                    int floor=HarborProgress.HarborPhaseFloor(max,phase);
+                    Assert(floor==(phase==1?max*66/100:phase==2?max*33/100:0));
+                    int limit=HarborProgress.BossHitLimit(max);
+                    Assert(limit==(int)Math.Ceiling(max*.12) && hp-floor>2*limit);
+                    hp=floor;
+                }
+            }
             Assert(party.ShareCombatXp(hero, 60) == 60 / size);
             for (int j = 0; j < size; j++) party.ShareCombatXp(hero, 25);
             Assert(hero.experience == 60 / size + 25 && party.Valid);

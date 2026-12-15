@@ -24,7 +24,7 @@ namespace Cinderport
             flowing=(id%2)==0;
             home=scout ? seal : seal+new Vector2(0,flowing?-2:2);
             transform.position=home;
-            maximum=health=scout ? 4 + id : 7 + 2*id;
+            maximum=health=scout ? 4 + id : 11 + 3*id;
             hue=id<2 ? new Color(1,.52f,.19f) : new Color(.17f,.91f,1f);
             var contact = gameObject.AddComponent<CircleCollider2D>();
             contact.radius=scout?.5f:.65f;
@@ -88,6 +88,7 @@ namespace Cinderport
         internal int ReceiveHit(int amount, HitKind kind)
         {
             if (health <= 0 || amount <= 0 || HarborGame.Blocked) return 0;
+            if (ChapterBoss) amount=Mathf.Min(amount,HarborProgress.BossHitLimit(maximum));
             amount = Mathf.Min(health, amount);
             health -= amount;
             CombatJuice.HitEnemy(transform.position, amount, kind);
@@ -160,7 +161,8 @@ namespace Cinderport
             if (HarborGame.Blocked || !hero || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
             float dt=Time.deltaTime;
             blink-=dt;
-            bool enraged=elite && health*2<=maximum;
+            // Seal keepers accelerate at half health. Scouts keep their original timing.
+            bool enraged=!scout && health*2<=maximum;
             body.color=blink>0 && HarborSettings.Flashes ? hue : enraged ? new Color(1,.52f,.43f) : Color.white;
             TryGetComponent(out EnemyStatus status);
             if (status && status.Stunned)
@@ -196,7 +198,7 @@ namespace Cinderport
                 if (ready>0) return;
                 origin=transform.position; impact=p;
                 aiming=true;
-                windDuration=windup=elite ? 1.02f : scout ? 1.08f : 1.22f;
+                windDuration=windup=elite ? 1.02f : scout ? 1.08f : enraged ? 1.04f : 1.22f;
                 radius = scout ? 1f : id==0 ? 1.12f : id==1 ? 1.39f : id==2 ? 1.55f : 1.95f;
                 if(elite) radius+=enraged?.82f:.43f;
                 warning.enabled=dial.enabled=true;
@@ -229,7 +231,7 @@ namespace Cinderport
             BossArt.Burst(transform.parent,impact,hue,Color.white,14,1.8f,4.2f,.08f,.14f,.38f,0,radius*.4f);
             if (Vector2.Distance(p,impact)<radius+ImpactPadding && InlandCombat.LineOfSight(transform.position,p,transform))
                 PlayerHealth.Instance.TakeDamage(scout || flowing?1:2,transform);
-            ready=enraged ? .73f : scout ? 2.1f : id==3 ? 1.35f : 1.67f;
+            ready=enraged ? (elite ? .73f : 1.05f) : scout ? 2.1f : id==3 ? 1.35f : 1.67f;
         }
     }
 }

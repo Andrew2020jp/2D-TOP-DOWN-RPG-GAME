@@ -69,16 +69,16 @@ namespace Cinderport
                 int hp = scene switch {
                     HarborPlaces.LanternWood => 3,
                     HarborPlaces.Eastwatch => 4,
-                    HarborPlaces.WaystoneHall => 5,
-                    HarborPlaces.BellRuins => 6,
-                    HarborPlaces.SunkenGrove => 7,
-                    HarborPlaces.BriarHollow => 6, // large packs
-                    HarborPlaces.LanternBridge => 7,
-                    HarborPlaces.OldCrossing => 8,
-                    HarborPlaces.ChapelYard => 9,
+                    HarborPlaces.WaystoneHall => 6,
+                    HarborPlaces.BellRuins => 8,
+                    HarborPlaces.SunkenGrove => 9,
+                    HarborPlaces.BriarHollow => 7, // large packs
+                    HarborPlaces.LanternBridge => 9,
+                    HarborPlaces.OldCrossing => 10,
+                    HarborPlaces.ChapelYard => 11,
                     HarborPlaces.ClockHouse => 10,
-                    HarborPlaces.IvyMaze => 10,
-                    HarborPlaces.ThornMaze => 12,
+                    HarborPlaces.IvyMaze => 12,
+                    HarborPlaces.ThornMaze => 14,
                     _ => tier == 2 ? 8 : health.StartingHealth
                 };
                 health.ScaleHealth(Mathf.Max(health.StartingHealth, hp));
@@ -350,7 +350,7 @@ namespace Cinderport
             Freeze(false);
             busy = false;
             special = null;
-            ready = Random.Range(2.9f, 3.5f) - 0.25f * tier;
+            ready = Random.Range(2.9f, 3.5f) - 0.45f * tier;
         }
 
         void Place(Vector2 p)
@@ -420,7 +420,7 @@ namespace Cinderport
             Freeze(false);
             busy = false;
             special = null;
-            ready = Random.Range(2.6f, 3.2f) - 0.2f * tier;
+            ready = Random.Range(2.6f, 3.2f) - 0.38f * tier;
         }
 
         internal void Interrupt()
