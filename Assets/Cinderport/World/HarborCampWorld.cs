@@ -84,7 +84,8 @@ namespace Cinderport
             if (PlayerController.Instance)
             {
                 Vector2 pos = PlayerController.Instance.transform.position;
-                int n = Physics2D.OverlapCircleNonAlloc(pos, 8.5f, ScanHits);
+                // Only the immediate clearing needs to be safe at a designated fire.
+                int n = Physics2D.OverlapCircleNonAlloc(pos, 3.25f, ScanHits);
                 for (int i = 0; i < n; i++)
                 {
                     var col = ScanHits[i];
