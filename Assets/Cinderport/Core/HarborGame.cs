@@ -106,10 +106,17 @@ namespace Cinderport
             SceneManager.sceneLoaded += Enter;
         }
 
+        float playedFraction;
         void Update()
         {
             if (Blocked || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
             float dt = Time.deltaTime;
+            playedFraction+=Time.unscaledDeltaTime;
+            if(playedFraction>=1 && Progress.playedSeconds<int.MaxValue)
+            {
+                Progress.playedSeconds++;
+                playedFraction-=1;
+            }
             Bag.Tick(dt);
             if (attackBuffLeft > 0) attackBuffLeft = Mathf.Max(0, attackBuffLeft - dt);
             if (guardBuffLeft > 0) guardBuffLeft = Mathf.Max(0, guardBuffLeft - dt);
@@ -541,6 +548,8 @@ namespace Cinderport
             if (HarborWorld.WorkshopGuest(id) && SceneName==HarborPlaces.ClockHouse) ui.Talk(id);
             else if (World && HarborCampWorld.IsSite(id) && World.Nearby==id) HarborCampWorld.Visit(id);
             else if (World && World.IsRebirth(id)) World.RebirthAction(id);
+            else if (World && World.IsCrossingAction(id)) World.CrossingAction(id);
+            else if (World && HarborWorld.IsDepth(id)) World.DepthAction(id);
             else if (World && World.IsSeasonAction(id)) World.SeasonAction(id);
             else if (World && HarborWorld.IsExpedition(id)) World.ExpeditionAction(id);
             else if (id >= 100 && World) World.Gather(id);

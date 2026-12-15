@@ -270,7 +270,7 @@ namespace Cinderport
 
         int TownQuestSpot()
         {
-            if (!game || game.Progress == null || HarborTales.Current(game.Progress)!=null) return -1;
+            if (!game || game.Progress == null || game.Progress.trackedChronicle!=0 || HarborTales.Current(game.Progress)!=null) return -1;
             int stage = game.Progress.stage;
             if (game.Progress.NeedsPip) return 3;
             if (stage == HarborProgress.Commission || stage == HarborProgress.Collect) return 0;
@@ -986,6 +986,7 @@ namespace Cinderport
             var foot = Panel(frame, -188f, -264f, FullChartW + 12f, 44f, Hex(0x0c122a, 0.95f)).rectTransform;
             Panel(foot, -(FullChartW + 12f) * 0.5f + 2f, 0f, 4f, 44f, Gold);
             string footText = game.Objective;
+            if(mapActiveArea==0 && game.World && game.World.ChronicleTarget(out _,out string chronicle)) footText=chronicle;
             if(mapActiveArea==0 && HarborTales.Current(game.Progress) is HarborTales.Beat lead)
                 footText=BeatHint(lead);
             Label(foot, "Objective:   " + footText, 10f, 0f, FullChartW - 24f, 38f, 16, Cream, TextAnchor.MiddleLeft, true);

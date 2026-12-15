@@ -233,7 +233,7 @@ namespace Cinderport
                 if (Inside)
                 {
                     view.orthographicSize=Mathf.Max(5.8f,9.35f/aspect);
-                    centre=RoomCentre(RoomIndex);
+                    centre=InDepth && Maze!=null ? p : RoomCentre(RoomIndex);
                 }
                 else
                 {
@@ -334,6 +334,6 @@ namespace Cinderport
             }
         }
 
-        void OnDestroy() { if (Current==this) Current=null; }
+        void OnDestroy() { ClearDepth(); if (Current==this) Current=null; }
     }
 }

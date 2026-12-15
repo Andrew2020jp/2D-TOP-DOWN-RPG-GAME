@@ -99,7 +99,7 @@
 现有参考可直接查看 [熔炉](Assets/StreamingAssets/Cinderport/Kiln.png)、[潮汐](Assets/StreamingAssets/Cinderport/Tide.png) 与 [守护者原图](Assets/StreamingAssets/Cinderport/Guardians.png)。上表是演出草案，动作和范围要与实际判定同步。
 
 <a id="aftermath"></a>
-### 九场胜利，九张战后插画
+### 十二场胜利，十二张战后插画
 
 **画面基调**　最后一击结束后，给玩家一刻安静。让视线从战斗留下的痕迹移向一件小事，比如掌心的火种、杯沿的新芽。内陆五地可以任意顺序挑战，画面只出现这一战的遗物。
 
@@ -179,7 +179,25 @@
 
 **Moon-Eater**　银线自右侧双翼的月纹飘向旅人。石面倒映星光，左侧浑天仪和远处满月呼应。金色轮廓光下保留旅人的紫围巾与背包吊坠。
 
-**播放约定**　九幅无字插画在 [Docs/Art](Docs/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴按三行三列排列，前七格延用旧存档中的通关记录，最后两格在隐藏守护者首胜后开放。首胜先保存战绩再播放 CG，原七场重战仍会播放。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
+#### 10 · 沉船墓场 · 全员登船 / All aboard
+
+![Kael 与旅人坐在渡船边，旧铜潜水盔映着天际归航的帆船](Docs/Art/Drowned-Captain-Aftermath.png)
+
+> Kael counts the passengers twice. This time the captain makes it home.
+
+#### 11 · 坠星穹顶 · 苍穹重开 / An open sky
+
+![Luna 与旅人趴在草地上，仰望由星光织成的巨鳐游过破损的穹顶](Docs/Art/Star-Eater-Aftermath.png)
+
+> Luna closes her atlas. The last star finds its own way back.
+
+#### 12 · 荆棘之心 · 初花 / The first bloom
+
+![Aria 与旅人轻抚白鹿，卸下的荆棘项圈间开出了白花](Docs/Art/Thorn-Matron-Aftermath.png)
+
+> Aria leaves the collar in the moss. The grove can breathe again.
+
+**播放约定**　十二幅无字插画在 [Docs/Art](Docs/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴按三行四列排列，前九格沿用原通关记录，最后三格在伙伴试炼首胜后开放。首胜先保存战绩再播放 CG，原七场重战仍会播放。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
 
 <a id="play"></a>
 ## 04　游玩中的可读性

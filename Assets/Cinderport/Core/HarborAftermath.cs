@@ -4,7 +4,7 @@ namespace Cinderport
     // Unlock state derives directly from existing quest/inland flags so older saves stay compatible.
     public static class HarborAftermath
     {
-        public const int SecretOffset = 7, Count = SecretOffset + 2;
+        public const int SecretOffset = 7, TrialOffset = SecretOffset + 2, Count = TrialOffset + 3;
         public const int Kiln = 0, Tide = 1, InlandOffset = 2;
 
         public readonly struct Entry
@@ -31,7 +31,10 @@ namespace Cinderport
             new Entry(5, "AftermathBriar", "Briar Keep", "One drop", "\"One drop. Then another.\""),
             new Entry(6, "AftermathSpider", "Spider Den", "Wheels on the road", "\"Wheels on the road again.\""),
             new Entry(7, "AftermathCopper", "Prism Mine", "The bell below", "The last tick sounded like a knock."),
-            new Entry(8, "AftermathMoon", "Moonvault", "A thread of sky", "For one minute, every star went still.")
+            new Entry(8, "AftermathMoon", "Moonvault", "A thread of sky", "For one minute, every star went still."),
+            new Entry(9,"AftermathKael","Keelgrave","All aboard","Kael counts the passengers twice. This time the captain makes it home."),
+            new Entry(10,"AftermathLuna","Starfall Vault","An open sky","Luna closes her atlas. The last star finds its own way back."),
+            new Entry(11,"AftermathAria","Thornheart","The first bloom","Aria leaves the collar in the moss. The grove can breathe again.")
         };
 
         public static int ForHarborBoss(int bossIndex) =>
@@ -45,6 +48,7 @@ namespace Cinderport
             if (p == null || (uint)id >= Count) return false;
             if (id == Kiln) return p.stage >= HarborProgress.Shrine;
             if (id == Tide) return p.stage >= HarborProgress.Collect;
+            if (id >= TrialOffset) return p.WonDepth(id-TrialOffset);
             if (id >= SecretOffset) return p.Fallen(id - SecretOffset);
             return p.InlandCleared(id - InlandOffset);
         }

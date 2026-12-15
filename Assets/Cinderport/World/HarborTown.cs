@@ -23,7 +23,7 @@ namespace Cinderport
         bool hasTownMarkers;
         internal Vector2 PostPoint(int id) => hasTownMarkers && (uint)id < postPoints.Length ? postPoints[id] : Posts[id];
         internal static Vector2 ActivePost(int id) => Current && Current.area == 0 ? Current.PostPoint(id) : Posts[id];
-        Vector2 DoorPoint(int id) => id>=5 ? Thresholds[id-5] : id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
+        Vector2 DoorPoint(int id) => id==DepthRoom ? DoorPoint(DepthRooms[Floor/4]) : id>=5 ? Thresholds[id-5] : id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
         internal static Vector2 RoomCentre(int id) => new Vector2(128+id*54,0);
         internal Vector2 RoomExit => RoomCentre(RoomIndex)+Vector2.down*4.35f;
         readonly List<SpriteRenderer> sails=new List<SpriteRenderer>();
@@ -399,6 +399,7 @@ namespace Cinderport
             Vector2 here=player.position;
             if(Inside)
             {
+                if(InDepth) return;
                 if (RoomIndex==1 && Vector2.Distance(here,HiddenShelf)<1.35f)
                 {
                     nearest=ArchiveDoor;

@@ -11,6 +11,7 @@ class Checks
     }
     static void Main()
     {
+        Depths();
         // Five first gathers give 20 XP plus 8 for the ferry. Waiting for
         // wood or ore to regrow must also unlock the first lesson.
         foreach(int initial in new[]{20,24,28,32,40})
@@ -656,9 +657,58 @@ class Checks
         Assert(!p.FoldWish(0) && !p.FoldWish(4) && p.wish==0);
     }
 
+    static void Depths()
+    {
+        var p=new HarborProgress();
+        Assert(p.Valid && !p.DepthOpen(0) && !p.ClaimSeal(0,0) && !p.FinishDepth(0));
+        for(int id=0;id<3;id++)
+        {
+            p.Recruit(id);
+            for(int f=id*4;f<id*4+4;f++)
+            {
+                var m=new HarborDepths(f);
+                var seen=new bool[m.path.Length];
+                var q=new System.Collections.Generic.Queue<int>();
+                int entry=m.sites[0];q.Enqueue(entry);seen[entry]=true;
+                while(q.Count>0)
+                {
+                    int a=q.Dequeue();
+                    Assert(a>=m.width && a<m.path.Length-m.width && a%m.width!=0 && a%m.width!=m.width-1);
+                    foreach(int d in new[]{-1,1,m.width,-m.width})
+                        if(m.path[a+d] && !seen[a+d]){seen[a+d]=true;q.Enqueue(a+d);}
+                }
+                foreach(int site in m.sites) { Assert(seen[site]);seen[site]=false; }
+                Assert(p.DepthOpen(f) && !p.FinishDepth(id) && p.ClaimDepthCache(f) && !p.ClaimDepthCache(f));
+                if(f%4!=3) Assert(!p.ClaimSeal(f+1,0));
+                for(int s=0;s<3;s++) Assert(p.ClaimSeal(f,s) && !p.ClaimSeal(f,s) && p.Copy().Valid);
+            }
+            Assert(p.FinishDepth(id) && !p.FinishDepth(id) && HarborAftermath.Unlocked(p,9+id) && p.Valid);
+        }
+        Assert(!new HarborProgress{depthSeals=8}.Valid && !new HarborProgress{depthWins=1}.Valid);
+        for(int id=0;id<3;id++)
+        for(int votes=0;votes<8;votes++)
+        {
+            var c=new HarborProgress{trackedChronicle=id+1};
+            for(int s=0;s<10;s++)
+            {
+                bool alt=HarborProgress.Decision(s) && (votes&1<<(s/3))!=0;
+                Assert(c.ResolveChapter(id,s,alt) && !c.ResolveChapter(id,s,alt) && c.Copy().Valid);
+            }
+            Assert(c.Outcome(id)==(votes==0?0:votes==7?2:1) && c.trackedChronicle==0);
+        }
+        for(int i=0;i<12;i++)
+        {
+            int n=p.IncidentFor(0);
+            Assert(n>=0 && p.ResolveIncident(n,i%2==0) && !p.ResolveIncident(n,false) && p.IncidentFor(0)==-1);
+            p.AdvanceHours(2);
+            Assert(p.Valid);
+        }
+        Assert(p.IncidentFor(0)<0 && p.incidentMask==4095);
+    }
+
     static void Aftermath()
     {
-        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 9);
+        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 12);
         Assert(HarborAftermath.ForHarborBoss(0) == HarborAftermath.Kiln);
         Assert(HarborAftermath.ForHarborBoss(1) == HarborAftermath.Tide);
         Assert(HarborAftermath.ForHarborBoss(-1) == -1 && HarborAftermath.ForHarborBoss(2) == -1);
@@ -701,7 +751,7 @@ class Checks
             Assert(p.RebirthActiveCount==7 && !p.RebirthActive(7));
             for(int id=0;id<7;id++) Assert(p.ClaimRebirth(id) && !p.ClaimRebirth(id));
             for(int id=0;id<4;id++) Assert(p.Fell(id) && !p.Fell(id));
-            Assert(HarborAftermath.UnlockedCount(p) == HarborAftermath.Count && p.Valid);
+            Assert(HarborAftermath.UnlockedCount(p) == HarborAftermath.TrialOffset && p.Valid);
             Assert(!p.Track(1) && !p.CanReadNorth);
             for(int id=0;id<12;id++)
             {

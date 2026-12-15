@@ -1,0 +1,145 @@
+using UnityEngine;
+
+namespace Cinderport
+{
+    public sealed partial class WayfarerEnemy
+    {
+        int trial=-1;
+        Vector2 arena;
+        SpriteRenderer[] zones;
+        int zoneCount;
+        bool dash;
+        static readonly Sprite[] trialArt=new Sprite[3];
+        internal int TrialPhase=>health*3>maximum*2?1:health*3>maximum?2:3;
+        internal int TrialHealth=>health;
+        internal void BeginKeeper(int floor,Vector2 at,Transform target,System.Action done,bool patrol=false)
+        {
+            Begin(floor%4,at,target,true);
+            maximum=health=patrol ? 7+floor%4*3 : 24+floor%4*10;
+            keeperDown=done;
+            SetLife();
+        }
+        System.Action keeperDown;
+
+        internal void BeginTrial(int kind,Vector2 at,Transform target,System.Action<int> win)
+        {
+            trial=kind; arena=at;
+            BeginGuardian(2,at+Vector2.up,target,_=>win(kind));
+            maximum=health=320+kind*28;
+            body.sprite=TrialArt(kind);
+            body.transform.localScale=Vector3.one*2.9f;
+            life.transform.localPosition=Vector3.up*1.65f;
+            life.transform.localScale=new Vector3(3,.2f,1);
+            hue=kind==0?new Color(1,.57f,.18f):kind==1?new Color(.72f,.45f,1):new Color(.44f,1,.54f);
+            fill.color=hue;
+            zones=new SpriteRenderer[7];
+            for(int i=0;i<zones.Length;i++)
+            {
+                zones[i]=BossArt.NewSprite(transform,"Warning",BossArt.Disc,Color.clear,-21);
+                zones[i].enabled=false;
+            }
+            ready=1.5f;
+            SetLife();
+        }
+        internal static Sprite TrialArt(int kind)
+        {
+            if(trialArt[kind]) return trialArt[kind];
+            string[] rows=kind==0 ? new[]{
+                "       #######       ","     ##+yyyyy+##     ","    #+yy+++++yy+#    ","   #yy+#######+++#   ",
+                "  ##y+#oo...oo#++##  "," #+++#oo....***#+++# "," #yy+#o....****#+yy# "," #+++#...****..#+++# ",
+                "  ##++#..**...#++##  ","   #+++#######+++#   ","  ##yy+++++++++yy##  "," #+y##yy#####yy##y+# ",
+                "#+++#.#++yyy++#.#+++#","#+++#.o#######o.#+++#"," #+# .o.ooooo.o. #+# ","  #  .o...*...o.  #  ",
+                "    .o...***...o.    ","   o..o...*...o..o   ","  o  o..o...o..o  o  ","    o  o  .  o  o    "
+            } : kind==1 ? new[]{
+                "#                       #","##          *          ##","#o#        ***        #o#","#*o#      * y *      #o*#",
+                " #*o##     ***     ##o*# "," #*ooo###   *   ###ooo*# ","  #o**..o#######o..**o#  ","  #.ooo....ooo....ooo.#  ",
+                "   #..o.*.o***o.*.o..#   ","    #..o..*yyy*..o..#    ","     ##.oo.***.oo.##     ","       #..ooooo..#       ",
+                "        ##..o..##        ","          #.o.#          ","           #o#           ","            .o#          ",
+                "             .o#         ","             #o#         ","            #o#          ","           #*#           "
+            } : new[]{
+                "  +  +           +  +  ","  y  y  +     +  y  y  ","+ yy y  y     y  y yy +"," yy+yy yy     yy yy+yy ",
+                "  yy *yy  + +  yy* yy  ","   yy*   *y*y*   *yy   ","     +yy*o***o*yy+     "," ##    #o**y**o#    ## ",
+                " #*####*********####*# ","  #*ooo#*******#ooo*#  ","   ####**o***o**####   ","      #*##***##*#      ",
+                "      #**o***o**#      ","       #*******#       ","      o#**###**#o      ","     oo*#*ooo*#*oo     ",
+                "    o**oo#####oo**o    ","   oo*oo*******oo*oo   ","  o..oo*********oo..o  "," .  .ooo*******ooo.  . "
+            };
+            int w=rows[0].Length,h=rows.Length;
+            var texture=new Texture2D(w,h,TextureFormat.RGBA32,false){filterMode=FilterMode.Point};
+            Color32[] colors={new Color32(29,17,44,255),new Color32(219,127,59,255),new Color32(255,223,130,255),
+                new Color32(254,251,220,255),kind==1?new Color32(167,100,255,255):new Color32(63,192,161,255),
+                kind==1?new Color32(58,44,131,255):new Color32(22,84,94,255)};
+            for(int y=0;y<h;y++) for(int x=0;x<w;x++)
+            {
+                int i=x<rows[y].Length ? "#+y*o.".IndexOf(rows[y][x]) : -1;
+                texture.SetPixel(x,h-y-1,i<0 ? Color.clear : (Color)colors[i]);
+            }
+            texture.Apply(false,true);
+            return trialArt[kind]=Sprite.Create(texture,new Rect(0,0,w,h),Vector2.one*.5f,h);
+        }
+        void Zone(Vector2 point,float w,float h,bool circle)
+        {
+            var z=zones[zoneCount++];
+            z.sprite=circle?BossArt.Disc:BossArt.Square;
+            z.transform.position=point;z.transform.localScale=new Vector3(w,h,1);z.enabled=true;
+        }
+        void TrialTick(float dt,Vector2 at,Vector2 p,float speed)
+        {
+            int phase=TrialPhase-1;
+            if(!aiming)
+            {
+                if((at-p).sqrMagnitude>5) transform.position=Vector2.MoveTowards(at,p,dt*speed*(1.2f+phase*.45f));
+                ready-=dt;
+                if(ready>0) return;
+                aiming=true; cast++; zoneCount=0;
+                origin=at;impact=p;
+                dash=trial==0 && cast%3!=0;
+                duration=windup=1.55f-.19f*phase;
+                if(dash)
+                {
+                    var line=impact-origin;
+                    Zone((impact+origin)*.5f,line.magnitude+1.4f,1.4f,false);
+                    zones[0].transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(line.y,line.x)*Mathf.Rad2Deg);
+                    for(int i=0;i<phase;i++) Zone(origin+Vector2.up*(i==0?2:-2),2,2,true);
+                }
+                else if(trial==0)
+                {
+                    zones[0].transform.rotation=Quaternion.identity;
+                    Zone(at,5+phase,5+phase,true);
+                }
+                else if(trial==1)
+                {
+                    Zone(p,2.9f,2.9f,true);
+                    for(int i=0;i<3+phase;i++)
+                    {
+                        float angle=cast+i*2*Mathf.PI/(3+phase);
+                        Zone(p+new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*3.1f,2.2f,2.2f,true);
+                    }
+                }
+                else
+                {
+                    for(int i=-1;i<=1;i++) Zone(new Vector2(p.x+4*i,arena.y),1.08f,10,false);
+                    if(phase>=1 || cast%2==0) Zone(new Vector2(arena.x,p.y),16,1.1f,false);
+                    if(phase==2) Zone(new Vector2(arena.x,p.y+(p.y>arena.y?-3:3)),16,1.1f,false);
+                }
+                voice.PlayOneShot(BossArt.Synth("blip"),.42f);
+            }
+            windup-=dt;
+            bool hit=false;
+            for(int i=0;i<zoneCount;i++)
+            {
+                var z=zones[i];
+                z.color=new Color(hue.r,hue.g,hue.b,.32f+.48f*(1-windup/duration));
+                if(windup>0) continue;
+                Vector2 local=z.transform.InverseTransformPoint(p);
+                hit|=z.sprite==BossArt.Disc ? local.sqrMagnitude<.25f : Mathf.Abs(local.x)<.5f && Mathf.Abs(local.y)<.5f;
+                z.enabled=false;
+                BossArt.Burst(transform.parent,z.transform.position,hue,Color.white,12,1,3,.06f,.13f,.35f);
+            }
+            if(windup>0) return;
+            if(dash) transform.position=impact;
+            if(hit) PlayerHealth.Instance.TakeDamage(phase==2?3:2,transform);
+            voice.PlayOneShot(BossArt.Synth(trial==0?"splash":"thud"),.48f);
+            ready=1.6f-phase*.3f;aiming=false;
+        }
+    }
+}

@@ -412,26 +412,27 @@ namespace Cinderport
             {
                 var entry=HarborAftermath.All[i];
                 bool won=HarborAftermath.Unlocked(p,i);
-                bool secret=i>=HarborAftermath.SecretOffset;
-                float x=(i%3-1)*333, y=158-(i/3)*157;
-                string name=i==0?"Kiln Warden":i==1?"Tide Oracle":secret?
+                bool trial=i>=HarborAftermath.TrialOffset;
+                bool secret=i>=HarborAftermath.SecretOffset && !trial;
+                float x=(i%4-1.5f)*250, y=158-(i/4)*157;
+                string name=trial?HarborDepths.Bosses[i-HarborAftermath.TrialOffset]:i==0?"Kiln Warden":i==1?"Tide Oracle":secret?
                     HarborWorld.Guardians[i-HarborAftermath.SecretOffset]:HarborMarket.InlandBosses[i-2].title;
-                var card=Panel(frame,x,y,319,144,Ink).rectTransform;
+                var card=Panel(frame,x,y,241,144,Ink).rectTransform;
                 if(won)
                 {
-                    Panel(card,-78,23,142,80,Color.white,HarborArt.Full(entry.art)).preserveAspect=true;
-                    Label(card,name,74,42,140,44,18,Gold,TextAnchor.MiddleCenter,true);
-                    Label(card,entry.place,74,3,140,35,15,Cream);
+                    Panel(card,-60,23,109,66,Color.white,HarborArt.Full(entry.art)).preserveAspect=true;
+                    Label(card,name,55,42,116,40,16,Gold,TextAnchor.MiddleCenter,true);
+                    Label(card,entry.place,55,3,116,35,14,Cream);
                     int id=i, focusIndex=buttons.Count;
-                    ActionButton(card,"Replay   /   "+entry.title,0,-44,298,
+                    ActionButton(card,"Replay   /   "+entry.title,0,-44,221,
                         ()=>ShowAftermath(id,()=>VictoryGallery(close,focusIndex)),false,39).name="Aftermath "+i;
                 }
                 else
                 {
                     if(secret)
                         Panel(card,0,22,84,76,Hex(0x414663),HarborArt.Full(i==7?"CopperHeart":"MoonEater")).preserveAspect=true;
-                    else Label(card,name,0,19,290,48,21,Cream,TextAnchor.MiddleCenter,true);
-                    Label(card,secret?"Hidden guardian":entry.place,0,-38,282,36,18,Grey);
+                    else Label(card,name,0,19,224,48,19,Cream,TextAnchor.MiddleCenter,true);
+                    Label(card,secret?"Hidden guardian":entry.place,0,-38,222,36,17,Grey);
                 }
             }
             ActionButton(frame,"Back",0,-269,232,close,true,44);

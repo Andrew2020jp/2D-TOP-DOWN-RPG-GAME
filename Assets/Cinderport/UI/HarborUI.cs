@@ -238,7 +238,9 @@ namespace Cinderport
                 objective.transform.parent.gameObject.SetActive(show);
                 var p=game.Progress;
                 var lead=game.Area==0 ? HarborTales.Current(p) : null;
-                if(show) objective.text=game.Area==0 && world && !world.Inside && PinnedTownPoint(world,out _,out string pin) ? "Pin   /   "+pin :
+                if(show) objective.text=world && world.InDepth ? world.DepthTitle :
+                    game.Area==0 && world && !world.Inside && PinnedTownPoint(world,out _,out string pin) ? "Pin   /   "+pin :
+                    world && world.ChronicleTarget(out _,out string chapter) ? chapter :
                     lead!=null && world && !world.FightingGuardian ? BeatHint(lead,world.RoomIndex) :
                     world && world.Inside ? HarborWorld.RoomNames[world.RoomIndex]+"     /     Exit south" : game.Objective;
                 weatherClock.transform.parent.gameObject.SetActive(show && p.basicsStep==0);

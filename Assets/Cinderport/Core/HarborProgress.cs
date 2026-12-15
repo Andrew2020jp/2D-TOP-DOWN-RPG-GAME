@@ -367,7 +367,7 @@ namespace Cinderport
             (index == 0 || index == 1) && (stage == index + Kiln || stage >= Complete) &&
             !(index == 1 && NeedsLens);
 
-        public bool Valid => ValidExpeditions && RebirthValid && ValidCalendar && ValidCamp && (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
+        public bool Valid => ValidCrossroads && ValidDepths && ValidExpeditions && RebirthValid && ValidCalendar && ValidCamp && (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
                              forgeRank >= 0 && forgeRank <= MaxRank &&
                              vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
                              staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&

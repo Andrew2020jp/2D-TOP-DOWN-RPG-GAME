@@ -24,7 +24,8 @@ namespace Cinderport
             Begin(Page.People,Pause);
             var p=game.Progress;
             var f=Frame(root,0,0,1000,620);
-            Label(f,"Letters in the fog",-220,252,466,54,32,Gold,TextAnchor.MiddleLeft,true);
+            Label(f,"Stories",-376,252,166,54,32,Gold,TextAnchor.MiddleLeft,true);
+            ActionButton(f,"Adventures",-155,252,238,()=>Adventures(arc),true,46);
             Label(f,p.TalesFinished+" / "+HarborProgress.TaleCount+" stories     "+p.CacheCountFound+" / 10 caches",221,250,458,42,20,Mint,TextAnchor.MiddleRight);
             for(int i=0;i<StoryArcs.Length;i++)
             {
@@ -47,7 +48,7 @@ namespace Cinderport
                 if(step>0) ActionButton(row,"Notes",240,0,88,()=>TaleNotes(id,step-1),false,44);
                 if(p.CanTrack(id))
                     ActionButton(row,active?"Stop "+step+"/"+tale.beats.Length:"Track "+step+"/"+tale.beats.Length,366,0,144,()=>{
-                        if(active) p.trackedTale=0; else { p.Track(id); mapPinSpot=mapPinLandmark=-1; }
+                        if(active) p.trackedTale=0; else { p.trackedChronicle=0; p.Track(id); mapPinSpot=mapPinLandmark=-1; }
                         game.Save(); Play();
                         Notify(active?"Returned to the main story.":game.Area==0?BeatHint(HarborTales.Current(p)):"Take the ferry to Cinderport.");
                     },active);
@@ -59,7 +60,7 @@ namespace Cinderport
             ActionButton(f,"Bosses",192,-240,132,()=>VictoryGallery(()=>Tales(arc)));
             if(p.northernLetter) ActionButton(f,"Last page",360,-240,174,()=>NorthPage(()=>Tales(arc)),true);
             else Label(f,p.CanReadNorth?"A page waits in Moonvault.":"",360,-240,174,57,17,Mint);
-            Select(arc);
+            Select(arc+1);
         }
 
         void TaleNotes(int id,int index)

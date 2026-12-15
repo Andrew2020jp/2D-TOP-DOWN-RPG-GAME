@@ -81,7 +81,8 @@ namespace Cinderport
             {
                 gameObject.SetActive(false);
                 var game=HarborGame.Instance;
-                if (defeated!=null) defeated(guardian);
+                if (keeperDown!=null) keeperDown();
+                else if (defeated!=null) defeated(guardian);
                 else if (scout && game.Area<0)
                 {
                     HarborGame.AwardExperience(12);
@@ -93,13 +94,13 @@ namespace Cinderport
             else
             {
                 EnemyStatus.Apply(gameObject, kind);
-                if (kind == HitKind.Slam)
+                if (kind == HitKind.Slam && trial<0)
                 {
                     aiming = warning.enabled = dial.enabled = false;
                     ready = .62f;
                     if(safeRing) safeRing.enabled=false;
                 }
-                if (hero && (kind == HitKind.Thrust || kind == HitKind.Slam))
+                if (trial<0 && hero && (kind == HitKind.Thrust || kind == HitKind.Slam))
                 {
                     Vector2 at = transform.position;
                     Vector2 away = (at - (Vector2)hero.position).normalized;
@@ -123,6 +124,7 @@ namespace Cinderport
             Vector2 p=hero.position;
             Vector2 at=transform.position;
             body.flipX=p.x>at.x;
+            if(trial>=0) { TrialTick(dt,at,p,status ? status.MoveScale : 1); return; }
             if(defeated!=null) { GuardianTick(dt,at,p,status ? status.MoveScale : 1); return; }
             if (!aiming)
             {
@@ -133,7 +135,9 @@ namespace Cinderport
                     goal=home+Vector2.ClampMagnitude(p-home,3.15f);
                     if ((p-at).magnitude < (flowing?2.4f:1.4f)) goal=at;
                 }
-                transform.position=Vector2.MoveTowards(at,goal,dt*(alert?2.4f:1.6f)*(status ? status.MoveScale : 1));
+                var dest=Vector2.MoveTowards(at,goal,dt*(alert?2.4f:1.6f)*(status ? status.MoveScale : 1));
+                transform.position=keeperDown==null ? dest : InlandCombat.Sweep(at,dest,.48f,transform);
+                if(keeperDown!=null && !InlandCombat.LineOfSight(at,p,transform)) return;
                 if (!alert || (p-at).magnitude > (flowing?5.5f:3.75f)) return;
                 ready-=dt;
                 if (ready>0) return;

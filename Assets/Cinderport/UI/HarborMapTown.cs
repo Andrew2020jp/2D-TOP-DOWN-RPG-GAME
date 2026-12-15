@@ -208,6 +208,12 @@ namespace Cinderport
                 targetCode = 400 + mapPinLandmark;
                 return true;
             }
+            if(world.ChronicleTarget(out targetPos,out hudLabel))
+            {
+                isPin=false;
+                targetCode=2000+game.Progress.trackedChronicle*20+game.Progress.ChapterStep(game.Progress.trackedChronicle-1);
+                return true;
+            }
             var lead=HarborTales.Current(game.Progress);
             if(lead!=null)
             {
@@ -432,9 +438,10 @@ namespace Cinderport
             if (mapQuestRing)
             {
                 var lead=HarborTales.Current(game.Progress);
-                bool showQ = lead!=null || questSpot >= 0 && questSpot < 7;
+                bool chronicle=world.ChronicleTarget(out var destination,out _);
+                bool showQ = chronicle || lead!=null || questSpot >= 0 && questSpot < 7;
                 mapQuestRing.gameObject.SetActive(showQ);
-                if (showQ) mapQuestRing.anchoredPosition = WorldToChart(lead!=null ? world.TaleDestination(lead) : SpotPos(world, 0, questSpot), 0, FullChartW, FullChartH);
+                if (showQ) mapQuestRing.anchoredPosition = WorldToChart(chronicle?destination:lead!=null ? world.TaleDestination(lead) : SpotPos(world, 0, questSpot), 0, FullChartW, FullChartH);
             }
 
             // Pin ring and optional cross-tab pin icon.

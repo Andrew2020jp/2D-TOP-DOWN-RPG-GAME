@@ -7,7 +7,8 @@ namespace Cinderport
     {
         void OpenAtlas(Action close)
         {
-            if (game.Area < 0) FieldMap(close);
+            if(game.World && game.World.InDepth && game.World.Maze!=null) DepthChart(close);
+            else if (game.Area < 0) FieldMap(close);
             else Map(close);
         }
 
@@ -18,7 +19,7 @@ namespace Cinderport
             var p=game.Progress;
             var growth=game.Growth;
             bool pad=HarborSettings.UsingPad;
-            Label(frame,"Paused",-203,237,340,63,36,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,"Paused    "+(p.playedSeconds/3600)+"h "+(p.playedSeconds/60%60)+"m",-203,237,359,63,31,Gold,TextAnchor.MiddleLeft,true);
             Label(frame,HarborPlaces.Name(game.SceneName),159,233,417,56,25,Cream,TextAnchor.MiddleRight,true);
             Panel(frame,0,192,749,2,Edge);
             float x=-193,y=145;
