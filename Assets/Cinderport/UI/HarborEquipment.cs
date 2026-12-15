@@ -229,7 +229,7 @@ namespace Cinderport
                     game.Progress.RefineCap == 2 ? "Defeat the Kiln Warden to unlock +3 and lower stamina costs." :
                     game.Progress.RefineCap == 3 ? "Defeat the Tide Oracle to unlock +4." :
                     "Recover 3 inland relics to unlock +5 awakening.") :
-                    (HarborSettings.UsingPad ? "LB / RB" : "1 - 5") + "  select a slot. Choose a weapon, then confirm on the right.";
+                    (HarborSettings.UsingPad ? HarborSettings.PadTabs : "1 - 5") + "  select a slot. Choose a weapon, then confirm on the right.";
                 Label(panel, message ?? help, -130, -264, 820, 52, 18, message != null ? Mint : Grey, TextAnchor.MiddleLeft);
             }
             ActionButton(panel, smith ? "Back to shop" : "Back", 423, -264, 235, close, false, 47);

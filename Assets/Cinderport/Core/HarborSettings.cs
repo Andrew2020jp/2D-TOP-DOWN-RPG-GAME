@@ -46,8 +46,8 @@ namespace Cinderport
         static UnityEngine.InputSystem.Controls.ButtonControl GuardMouse => Mouse.current == null ? null :
             RightAttack ? Mouse.current.leftButton : Mouse.current.rightButton;
         public static bool TriggerGuard { get; private set; } = true;
-        public static string PadGuardHint => TriggerGuard ? "LT" : "L3";
-        public static string FifthHint => TriggerGuard ? "L3" : "LT";
+        public static string PadGuardHint => TriggerGuard ? (PlayStation?"L2":"LT") : "L3";
+        public static string FifthHint => TriggerGuard ? "L3" : (PlayStation?"L2":"LT");
         static UnityEngine.InputSystem.Controls.ButtonControl PadGuard => Gamepad.current==null ? null :
             TriggerGuard ? Gamepad.current.leftTrigger : Gamepad.current.leftStickButton;
         public static bool FifthPressed(Gamepad pad) =>
@@ -61,16 +61,30 @@ namespace Cinderport
             (PadGuard != null && PadGuard.wasPressedThisFrame) ||
             (GuardMouse != null && GuardMouse.wasPressedThisFrame && !SkillCooldownUI.PointerOverBar);
         public static string GuardHint => UsingPad ? PadGuardHint : RightAttack ? "Left click" : "Right click";
-        public static string AttackHint => UsingPad ? "RT" : RightAttack ? "Right click" : "Left click";
+        public static string AttackHint => UsingPad ? (PlayStation?"R2":"RT") : RightAttack ? "Right click" : "Left click";
         public static string MoveHint => UsingPad ? "Left stick" :
             KeyName(0)+" "+KeyName(2)+" "+KeyName(1)+" "+KeyName(3);
         public static string GuardButtons => UsingPad ? GuardHint : GuardHint+" or "+KeyName(11);
-        public static string RollHint => UsingPad ? "A" : KeyName(4);
-        public static string UseHint => UsingPad ? "B" : KeyName(8);
-        public static string MapHint => UsingPad ? "View" : KeyName(12);
+        public static bool PlayStation => Gamepad.current is UnityEngine.InputSystem.DualShock.DualShockGamepad;
+        public static string PadTabs => PlayStation ? "L1 / R1" : "LB / RB";
+        public static string PadSkill(int i) => PlayStation ? (i==0?"Tri":i==1?"R1":"L1") : (i==0?"Y":i==1?"RB":"LB");
+        public static string ConfirmPad => PlayStation ? "×" : "A";
+        public static string CancelPad => PlayStation ? "O" : "B";
+        public static Vector2 CampMove()
+        {
+            var keys=Keyboard.current;
+            var pad=Gamepad.current;
+            bool Down(int i)=>keys!=null && keys[Keys[i]].isPressed;
+            var v=new Vector2((Down(3)?1:0)-(Down(2)?1:0),(Down(0)?1:0)-(Down(1)?1:0));
+            if(pad!=null) v+=pad.leftStick.ReadValue()+pad.dpad.ReadValue();
+            return Vector2.ClampMagnitude(v,1);
+        }
+        public static string RollHint => UsingPad ? CancelPad : KeyName(4);
+        public static string UseHint => UsingPad ? ConfirmPad : KeyName(8);
+        public static string MapHint => UsingPad ? (PlayStation?"Share":"View") : KeyName(12);
         public static bool Interact =>
             (Keyboard.current != null && Keyboard.current[Keys[8]].wasPressedThisFrame) ||
-            (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame);
+            (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame);
 
         public static bool UsingPad { get; private set; }
         private static Vector3 lastPointer;

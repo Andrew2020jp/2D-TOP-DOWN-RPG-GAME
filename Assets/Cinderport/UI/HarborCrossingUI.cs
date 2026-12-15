@@ -48,7 +48,7 @@ namespace Cinderport
             }
             else
             {
-                Label(f,HarborSettings.UsingPad?"A    Choose":"Enter    Choose",0,-42,600,32,16,Mint);
+                Label(f,HarborSettings.UsingPad?HarborSettings.ConfirmPad+"    Choose":"Enter    Choose",0,-42,600,32,16,Mint);
                 ActionButton(f,a,-182,-106,336,()=>decide(false));
                 ActionButton(f,b,182,-106,336,()=>decide(true));
             }

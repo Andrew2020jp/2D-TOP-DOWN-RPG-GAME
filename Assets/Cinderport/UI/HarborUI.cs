@@ -9,7 +9,7 @@ namespace Cinderport
 {
     public sealed partial class HarborUI : MonoBehaviour
     {
-        enum Page { None, Main, Play, Pause, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Music, Pack, Waylight, Shop }
+        enum Page { None, Main, Play, Pause, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Music, Pack, Waylight, Shop, Campsite }
         Page page;
         internal bool IsPlaying => page == Page.Play;
         HarborGame game => HarborGame.Instance;
@@ -61,6 +61,7 @@ namespace Cinderport
             if (game.Busy || Time.frameCount<=changedAt || page==Page.None || page==Page.Loading) return;
             var pad=Gamepad.current;
             bool escape=Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
+            if(page==Page.Campsite) { WalkCamp(escape,pad);return; }
             bool journal=Input.GetKeyDown(KeyCode.Tab);
             if(fishingNeedle) UpdateFishing();
             if(page==Page.Story) AnimateStory();
@@ -98,13 +99,13 @@ namespace Cinderport
                (page==Page.Skills && HarborSettings.SkillShortcut) ||
                (page==Page.Map && HarborSettings.Atlas) ||
                (page==Page.Pack && HarborSettings.BagShortcut) ||
-               (page!=Page.Dialog && pad!=null && pad.buttonEast.wasPressedThisFrame))
+               (pad!=null && pad.buttonEast.wasPressedThisFrame))
             {
                 back?.Invoke();
                 return;
             }
             if((page==Page.Story && !HarborSettings.UsingPad && HarborSettings.Interact) ||
-                (page==Page.Dialog && HarborSettings.Interact)) { advance?.Invoke(); return; }
+                (page==Page.Dialog && !HarborSettings.UsingPad && HarborSettings.Interact)) { advance?.Invoke(); return; }
             if(buttons.Count==0) return;
             var evt=EventSystem.current;
             if(evt && evt.currentSelectedGameObject)
@@ -342,7 +343,7 @@ namespace Cinderport
             ActionButton(frame,"Leave",market?-175:-117,-85,market?120:172,Play);
             if (market) ActionButton(frame,"Market",-24,-85,160,()=>OpenShop(HarborMarket.ShopOutfitter,Play));
 
-            string confirmKey = HarborSettings.UsingPad ? "B" : HarborSettings.KeyName(8);
+            string confirmKey = HarborSettings.UseHint;
             ActionButton(frame,text+"    ["+confirmKey+"]",market?221:189,-85,market?307:325,advance,true);
             Label(frame,(line+1)+"  /  "+lines.Length,-308,-102,150,28,16,Grey);
             Select(market?2:1);

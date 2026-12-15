@@ -1,6 +1,6 @@
 # 第一章　港城灯火与归航
 
-从主菜单开始故事。玩家用 Esc 或手柄 Start 暂停，方向键或十字键选项，Enter 或手柄 A 确认。在地图上跟随交互提示，默认 F 或手柄 B。按键改动后以游戏内提示为准。
+从主菜单开始故事。按 Esc 或手柄 Start 暂停，方向键或十字键选择。键盘默认 F 交互、Enter 确认、空格翻滚、Esc 返回。手柄交互和确认都用 Xbox A 或 PS ×，野外翻滚和菜单返回都用 Xbox B 或 PS ○。改键后以游戏内提示为准。
 
 ## 港城的四封来信
 
@@ -17,7 +17,7 @@
 
 新档的三个技能槽都是空的。主角的九个技能都来自支线，升级只提升角色属性。除野外居民的委托外，港城 Stories 现有二十篇故事，新增的八篇在 Hearth、Winds 和 Sky 三栏，每篇八步，随时可以换一篇追踪。调查中会遇到两类问题。推理答错可以再试，故事抉择的两种做法都能学到招式，后续对话会记住选择。原来的十二篇来信仍按各自的顺序推进，尾声条件不变。
 
-默认按 F 或手柄 B 翻页，遇到选项时按 Enter 或手柄 A 确认。学会招式后选 Equip now，或者按 K 打开 Skills。选择技能和位置即可装备，再选同一格可卸下。终极技能仅能放在第三格。
+默认按 F、Xbox A 或 PS × 翻页，遇到选项时按 Enter、Xbox A 或 PS × 确认。学会招式后选 Equip now，或者按 K 打开 Skills。选择技能和位置即可装备，再选同一格可卸下。终极技能仅能放在第三格。
 
 旧档首次读取时保留已能使用的招式和已完成的故事。进行中的故事按已读线索接续。设置里的 Try all gear & skills 仅供试用，关闭后恢复之前的技能栏。
 
@@ -28,21 +28,21 @@
 - Ember Row 南侧的 Bronze Works 与 Mint Gardens 南侧的 Glassworks 各出售一件饰品。在 Stories → Gear 可穿戴一件。铜心蟹与噬月蛾各有一件首胜饰品。
 - 十二名 Boss 的战绩和插画统一在 Stories → Bosses。七位主线守护者带来的城镇变化可在 Harbor news 查看。两位隐藏守护者可以中途撤退，离开时放弃未完成的战斗。
 - 白天的药摊和晚间的夜市在钟楼广场两侧交班。留意天色和灯火，满月有特别商品。雨天寻找发蓝光的 Rainbloom。主线服务保留全天营业。
-- 安全的室外可在 Camp 休息、做饭、聊天。Camp → Stories 收录 Kael、Luna、Aria 各五段个人故事。专属遗物强化现有招式，技能仍为两主动一被动。Camp → Scenes 可回看已解锁的营地片段。
+- 在 Lantern Wood、Eastwatch、Reedwater Coast 和 Copperpine Ridge 找到地图上的篝火，靠近后按交互键进入营地。安全的室外也能从暂停菜单打开 Camp。用方向移动键或左摇杆走到帐篷休息、到锅旁做饭、找已招募的伙伴聊天。篝火旁可查看故事，南边的路标通回出发地。Camp → Stories 收录 Kael、Luna、Aria 各五段个人故事。专属遗物强化现有招式，技能仍为两主动一被动。Camp → Scenes 可回看已解锁的营地片段。
 - 故事尾声仍可探索。完成主线、十二篇来信和两场隐藏首胜后，回月盘南侧寻找第二页。读过的信收在 Stories → Last page。
 
 ## 芦湾海岸和隐藏村庄
 
-在港城 Chart Library 室内左下角查看旧海图，按 F 或手柄 B 前往 Reedwater Coast。东边的路通向 Copperpine Ridge。按 M 或手柄 View 查看本地地图，白圈表示当前位置。在 Stories → Adventures → Reedwater trails 可查委托和鱼篓。
+在港城 Chart Library 室内左下角查看旧海图，按 F、Xbox A 或 PS × 前往 Reedwater Coast。东边的路通向 Copperpine Ridge。按 M、Xbox View 或 PS Share 查看本地地图，白圈表示当前位置。在 Stories → Adventures → Reedwater trails 可查委托和鱼篓。
 
-- 在水边等白线进入绿色区域，按 Enter 或手柄 A 收线。矿点用方向键或十字键选择发光的裂缝，确认两次。雨天鱼获更多，矿石可用于锻造。
+- 在水边等白线进入绿色区域，按 Enter、Xbox A 或 PS × 收线。矿点用方向键或十字键选择发光的裂缝，确认两次。雨天鱼获更多，矿石可用于锻造。
 - 钓鱼和采矿各成功一次，合起海图碎片，去海岸西北角寻找通往 Hushwick 的拱门。村里 Finch 收购鱼获，也能用鱼换技能粉尘。June 提供休息。
 - 找 Nell 和 Orrin 分别接下两条委托。海岸的 The Drowned Choir 要按顺序敲钟，山脊的 Cinder Aqueduct 要依次开水闸。找回物品后回村交付，分别获得提高鱼获的钓线和额外产出锻造碎片的矿镐。
 - 两片野外和两座副本各有一只精英，半血后出招更快。离开后保留调查进度和精英战绩。暂停菜单可直接返回港城。读档从图书馆门外继续。
 
 ## 伙伴试炼和港城新故事
 
-暂停后打开 Stories → Adventures。招募伙伴后，到对应屋内左下角找发光的石头，按 F 或手柄 B 选择楼层。
+暂停后打开 Stories → Adventures。招募伙伴后，到对应屋内左下角找发光的石头，按 F、Xbox A 或 PS × 选择楼层。
 
 | 伙伴 | 入口 | 迷宫 | 第四层之后 |
 |---|---|---|---|

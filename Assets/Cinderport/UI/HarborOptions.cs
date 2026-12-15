@@ -66,7 +66,7 @@ namespace Cinderport
                 "1 - 5   Equip      /      Scroll   Cycle      /      Middle click   Swap      /      "+
                 (HarborSettings.HasSkillKey?"K   Skills":"Pause   Skills");
             optionKeys.text=HarborSettings.UsingPad ?
-                "LB / RB   Tabs       D-pad   Navigate       A   Select       B   Back" :
+                HarborSettings.PadTabs+"   Tabs       D-pad   Navigate       "+HarborSettings.ConfirmPad+"   Select       "+HarborSettings.CancelPad+"   Back" :
                 "Tab   Next tab       Arrows   Navigate       Enter   Select       Esc   Back";
         }
 

@@ -100,7 +100,7 @@ namespace Cinderport
                 }
                 Select(0);
             }
-            Label(f,HarborSettings.UsingPad?"A    Confirm      B    Leave":"Enter    Confirm      Esc    Leave",0,-154,565,32,16,Grey);
+            Label(f,HarborSettings.UsingPad?HarborSettings.ConfirmPad+"    Confirm      "+HarborSettings.CancelPad+"    Leave":"Enter    Confirm      Esc    Leave",0,-154,565,32,16,Grey);
         }
         void DepthChart(Action close)
         {

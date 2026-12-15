@@ -7,7 +7,7 @@ namespace Cinderport
     public sealed partial class HarborUI
     {
         static string SkillKey(int slot) => HarborSettings.UsingPad ?
-            (slot == 0 ? "Y" : slot == 1 ? "RB" : "LB") : HarborSettings.KeyName(slot + 5);
+            HarborSettings.PadSkill(slot) : HarborSettings.KeyName(slot + 5);
 
         void SkillBook(Action close, int preview = -1, int selected = -1, string note = null)
         {

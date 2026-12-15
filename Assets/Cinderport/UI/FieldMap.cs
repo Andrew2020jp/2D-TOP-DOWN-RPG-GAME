@@ -87,6 +87,8 @@ namespace Cinderport
         void CollectFieldPois(HarborWorld world)
         {
             fieldPois.Clear();
+            if(world && world.CampfirePoint.HasValue)
+                fieldPois.Add(new FieldPoi(PoiFerry,"campfire","Campfire","Rest, cook and meet companions","CAMP",world.CampfirePoint.Value,CampArt.Fire,Color.white));
             if (world && world.HasFerry && world.Spots != null && world.Spots.Length > HarborWorld.Ferry)
                 fieldPois.Add(new FieldPoi(PoiFerry, "ferry", "Cinderport Ferry", "Harbor Crossing", "FERRY", world.Spots[HarborWorld.Ferry], icoBoat, Hex(0x8cd7ff), "Ferry"));
             if (world)
@@ -365,7 +367,7 @@ namespace Cinderport
             var frame = Frame(root, 0f, 0f, 1140f, 646f);
             TightLabel(frame, fieldPlace, -356f, 278f, 380f, 40f, 28, Gold, TextAnchor.MiddleLeft, true, 16f);
             TightLabel(frame, "FIELD MAP   /   LIVE TERRAIN", 44f, 278f, 360f, 26f, 14, Mint, TextAnchor.MiddleCenter, true);
-            TightLabel(frame, "[ " + HarborSettings.MapHint + (HarborSettings.UsingPad ? " / B ] Close" : " / Esc ] Close"), 444f, 278f, 196f, 28f, 14, Grey, TextAnchor.MiddleRight, true);
+            TightLabel(frame, "[ " + HarborSettings.MapHint + (HarborSettings.UsingPad ? " / "+HarborSettings.CancelPad+" ] Close" : " / Esc ] Close"), 444f, 278f, 196f, 28f, 14, Grey, TextAnchor.MiddleRight, true);
             Panel(frame, 0f, 248f, 1086f, 2f, Edge);
             var chartOuter = Panel(frame, -188f, 16f, FullChartW + 12f, FullChartH + 12f, Hex(0x977654)).rectTransform;
             Panel(chartOuter, 0f, 0f, FullChartW + 6f, FullChartH + 6f, Ink);
@@ -404,7 +406,7 @@ namespace Cinderport
             Panel(insp, 0f, 6f, 336f, 1f, Edge);
             fieldInspBody = Label(insp, "", 0f, -28f, 336f, 62f, 14, Cream, TextAnchor.MiddleLeft);
             TightLabel(frame, "LOCAL MARKERS", 282f, 70f, 180f, 22f, 13, Grey, TextAnchor.MiddleLeft, true);
-            TightLabel(frame, HarborSettings.UsingPad ? "A: Pin / Unpin" : "Click / Enter: Pin", 464f, 70f, 172f, 22f, 12, Mint, TextAnchor.MiddleRight, true);
+            TightLabel(frame, HarborSettings.UsingPad ? HarborSettings.ConfirmPad+"   Pin / Unpin" : "Click / Enter: Pin", 464f, 70f, 172f, 22f, 12, Mint, TextAnchor.MiddleRight, true);
             int rows = Mathf.Min(fieldView.Count, 10);
             float step = rows <= 7 ? 38f : 276f / rows, rowH = Mathf.Clamp(step - 4f, 23f, 34f), startY = 52f - rowH * 0.5f;
             for (int i = 0; i < rows; i++) AddFieldRow(frame, 368f, startY - i * step, 364f, rowH, fieldView[i], i);
@@ -495,7 +497,7 @@ namespace Cinderport
                 }
                 else desc = e.kind == PoiNpc ? e.role + " stationed in " + fieldPlace + "." :
                     e.kind == PoiGuide ? "Current guided target in " + fieldPlace + "." : "Passage leading to " + e.title + ".";
-                string act = HarborSettings.UsingPad ? "Press A" : "Click / Enter";
+                string act = HarborSettings.UsingPad ? "Press "+HarborSettings.ConfirmPad : "Click / Enter";
                 string tip = e.kind == PoiGuide ? (string.IsNullOrEmpty(fieldPinKey) ? "Tracked on HUD. No fast travel." : act + " to track goal. No fast travel.")
                     : (pinned ? act + " to clear HUD pin." : act + " to pin on HUD. No fast travel.");
                 fieldInspBody.text = desc + "\n" + tip;

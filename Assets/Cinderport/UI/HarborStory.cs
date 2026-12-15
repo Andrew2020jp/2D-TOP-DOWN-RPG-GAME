@@ -262,7 +262,7 @@ namespace Cinderport
                 Panel(card,-325+i*33,-54,25,3,i<=index?Gold:Edge);
             ActionButton(root,last ? (shots==Morning ? "Enter the woods" : shot.art=="Daybreak" ? "Return to town" : "Continue") :
                 "Next   /   "+(index+1)+" of "+shots.Length,459,-295,260,advance,true,52);
-            if(!last) ActionButton(root,HarborSettings.UsingPad?"Skip   [ B ]":"Skip   [ Esc ]",-503,292,172,finish,false,39);
+            if(!last) ActionButton(root,HarborSettings.UsingPad?"Skip   [ "+HarborSettings.CancelPad+" ]":"Skip   [ Esc ]",-503,292,172,finish,false,39);
             Select(0);
             shotBegan=Time.unscaledTime;
             curtain=Fill(root,Hex(0x081328));
@@ -284,7 +284,7 @@ namespace Cinderport
             Panel(bar, 0, 38, 760, 2, Gold);
             Label(bar, (entry.place + "   /   " + entry.title).ToUpperInvariant(), 0, 16, 712, 24, 14, Gold, TextAnchor.MiddleCenter, true);
             Label(bar, entry.caption, 0, -14, 712, 34, 21, Cream, TextAnchor.MiddleCenter);
-            ActionButton(root, HarborSettings.UsingPad ? "Continue   [A]" : "Continue   [Enter]", 463, -310, 250, finish, true, 48);
+            ActionButton(root, HarborSettings.UsingPad ? "Continue   ["+HarborSettings.ConfirmPad+"]" : "Continue   [Enter]", 463, -310, 250, finish, true, 48);
             Select(0);
             shotBegan = Time.unscaledTime;
             curtain = Fill(root, Hex(0x081328));
@@ -304,7 +304,7 @@ namespace Cinderport
             Panel(bar, 0, 38, 760, 2, Gold);
             Label(bar, profile.cgTitle.ToUpperInvariant(), 0, 16, 712, 24, 14, Gold, TextAnchor.MiddleCenter, true);
             Label(bar, profile.cgCaption, 0, -14, 712, 34, 21, Cream, TextAnchor.MiddleCenter);
-            ActionButton(root, HarborSettings.UsingPad ? "Continue   [A]" : "Continue   [Enter]", 463, -310, 250, finish, true, 48);
+            ActionButton(root, HarborSettings.UsingPad ? "Continue   ["+HarborSettings.ConfirmPad+"]" : "Continue   [Enter]", 463, -310, 250, finish, true, 48);
             Select(0);
             shotBegan = Time.unscaledTime;
             curtain = Fill(root, Hex(0x081328));

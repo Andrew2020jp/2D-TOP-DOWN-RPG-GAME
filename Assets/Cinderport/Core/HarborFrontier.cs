@@ -60,7 +60,7 @@ namespace Cinderport
     public sealed class Frontier
     {
         public enum Ground { Grass, Road, Water, Rock, Bridge, Tree, House }
-        public enum Kind { Port, Route, Secret, Gate, Fish, Ore, Elder, Trader, Rest, Switch, Cache, Elite, Patrol }
+        public enum Kind { Port, Route, Secret, Gate, Fish, Ore, Elder, Trader, Rest, Switch, Cache, Elite, Patrol, Camp }
         public readonly struct Site
         {
             public readonly int x,y,id;
@@ -80,6 +80,7 @@ namespace Cinderport
                 new Site(-4,-9,Kind.Fish,"Reed pool",0),new Site(-9,6,Kind.Fish,"Kingfisher bend",1),
                 new Site(18,-10,Kind.Ore,"Rust seam",2),new Site(-17,0,Kind.Ore,"Salt seam",3),
                 new Site(8,9,Kind.Elite,"Crown jelly",0),
+                new Site(4,-11,Kind.Camp,"Campfire"),
                 new Site(-14,-7,Kind.Patrol,"Sand crab",3),new Site(11,-5,Kind.Patrol,"Mote",0),
                 new Site(19,6,Kind.Patrol,"Jelly",2),new Site(-17,12,Kind.Patrol,"Mote",0)
             },
@@ -88,6 +89,7 @@ namespace Cinderport
                 new Site(4,9,Kind.Fish,"Cloud pool",4),new Site(9,-6,Kind.Fish,"Tin falls",5),
                 new Site(18,-12,Kind.Ore,"Amber seam",6),new Site(-14,10,Kind.Ore,"Copper seam",7),
                 new Site(16,4,Kind.Elite,"Basalt claw",1),
+                new Site(-18,3,Kind.Camp,"Campfire"),
                 new Site(-13,-7,Kind.Patrol,"Spore",0),new Site(-7,7,Kind.Patrol,"Turtle",1),
                 new Site(12,12,Kind.Patrol,"Crab",3),new Site(2,-11,Kind.Patrol,"Jelly",2)
             },

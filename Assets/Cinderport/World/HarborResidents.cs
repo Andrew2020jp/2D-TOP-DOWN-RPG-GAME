@@ -147,6 +147,7 @@ namespace Cinderport
             AddDiscoveries();
             if(field==HarborPeople.House) BuildWorkshop();
             BuildForage();
+            BuildCampfire();
             BuildRebirth();
             BuildSeasons();
             BuildCrossings();
@@ -219,6 +220,7 @@ namespace Cinderport
             if (area==0) CheckTown(ref best,ref nearest);
             UpdateInland(ref best,ref nearest);
             UpdateForage(ref best,ref nearest);
+            CheckCampfire(ref best,ref nearest);
             UpdateRebirth(ref best,ref nearest);
             UpdateSeasons(ref best,ref nearest);
             UpdateCrossings(ref best,ref nearest);

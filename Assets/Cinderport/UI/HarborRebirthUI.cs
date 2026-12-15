@@ -34,7 +34,7 @@ namespace Cinderport
                     else Play();
                 };
                 ActionButton(frame, "Leave", -117, -85, 172, Play);
-                string confirmKey = HarborSettings.UsingPad ? "B" : HarborSettings.KeyName(8);
+                string confirmKey = HarborSettings.UseHint;
                 ActionButton(frame, btnText + "    [" + confirmKey + "]", 189, -85, 325, advance, true);
                 Label(frame, (idx + 1) + "  /  " + dialogLines.Length, -308, -102, 150, 28, 16, Grey);
                 Select(1);

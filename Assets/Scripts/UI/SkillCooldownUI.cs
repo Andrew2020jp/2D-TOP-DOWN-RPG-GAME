@@ -18,7 +18,6 @@ public class SkillCooldownUI : MonoBehaviour
     private static readonly Color Gold = new Color32(255, 204, 110, 255);
     private static readonly Color Quiet = new Color32(124, 134, 158, 255);
     private static readonly string[] Numbers = { "1", "2", "3", "4", "5" };
-    private static readonly string[] PadSkills = { "Y", "RB", "LB" };
     private RectTransform fury;
     private static SkillCooldownUI instance;
     private sealed class Cell
@@ -235,7 +234,7 @@ public class SkillCooldownUI : MonoBehaviour
         }
         int previous = inventory.PreviousSlot;
         bool canSwap = previous != selected && inventory.Info(previous);
-        string swap = canSwap ? (HarborSettings.UsingPad ? "RS" : HarborSettings.KeyName(9)) : null;
+        string swap = canSwap ? (HarborSettings.UsingPad ? "R3" : HarborSettings.KeyName(9)) : null;
         float since = Time.time - changeTime;
         int gold = EconomyManager.Instance ? EconomyManager.Instance.CurrentGold : 0;
         var info = inventory.Info(selected);
@@ -251,7 +250,7 @@ public class SkillCooldownUI : MonoBehaviour
         for (int i=0; i<3; i++)
         {
             int index = Weapons + i;
-            SetLabel(cells[index], HarborSettings.UsingPad ? PadSkills[i] : HarborSettings.KeyName(i+5));
+            SetLabel(cells[index], HarborSettings.UsingPad ? HarborSettings.PadSkill(i) : HarborSettings.KeyName(i+5));
             int id = player.SkillAt(i);
             bool blank = !game.CanUseSkill(id);
             cells[index].icon.enabled = !blank;

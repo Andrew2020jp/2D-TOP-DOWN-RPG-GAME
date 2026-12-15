@@ -14,7 +14,7 @@ namespace Cinderport
                 CampBlocked(close, reason);
                 return;
             }
-            CampPage(close, CampTabFire, 0, null);
+            EnterCampMap();
         }
 
         void CampBlocked(Action close, string reason)
@@ -34,8 +34,8 @@ namespace Cinderport
             var bag = game.Bag;
             var frame = Frame(root, 0, 0, 1060, 640);
 
-            Label(frame, "Chapter 1 Camp", -310, 272, 340, 46, 32, Gold, TextAnchor.MiddleLeft, true);
-            Label(frame, HarborPlaces.Name(game.SceneName),
+            Label(frame, "Camp", -310, 272, 340, 46, 32, Gold, TextAnchor.MiddleLeft, true);
+            Label(frame, game.World && game.World.InFrontier ? Frontier.Names[game.World.Wild.zone] : HarborPlaces.Name(game.SceneName),
                 -20, 274, 420, 32, 18, Mint, TextAnchor.MiddleCenter, true);
             Label(frame, VitalsLine(), 315, 282, 360, 26, 16, Cream, TextAnchor.MiddleRight, true);
             string mealStatus = p.HasActiveMeal
@@ -65,7 +65,7 @@ namespace Cinderport
             else DrawCampScenesTab(frame, close);
 
             Panel(frame, 0, -214, 976, 2, Edge);
-            string foot = message ?? "Rest advances the clock and refreshes camp chats. Meals & relics boost combat.";
+            string foot = message ?? "Rest to refresh camp chats. Meals and relics help in battle.";
             Label(frame, foot, -110, -254, 740, 44, 17, message != null ? Mint : Cream, TextAnchor.MiddleLeft, message != null);
             ActionButton(frame, "Back", 386, -254, 200, close, false, 46);
             Select(Mathf.Clamp(selected, 0, buttons.Count - 1));
@@ -129,7 +129,7 @@ namespace Cinderport
             }
 
             var restBar = Panel(frame, 0, -150, 976, 98, Blue).transform;
-            Label(restBar, "Campfire Rest   /   Advances the day-night clock & restores your party",
+            Label(restBar, "Campfire Rest   /   Restore your party",
                 0, 28, 920, 26, 17, Gold, TextAnchor.MiddleCenter, true);
 
             int shortIdx = buttons.Count;

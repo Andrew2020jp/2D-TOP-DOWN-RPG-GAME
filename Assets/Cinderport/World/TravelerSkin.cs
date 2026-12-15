@@ -53,6 +53,12 @@ namespace Cinderport
             VFrame(7,  965, 378, 196, 282, 1069, 655)  // up scarf breeze
         };
 
+        internal static Sprite CampFrame(bool vertical,int index)
+        {
+            if(vertical) return (verticalFrames ??= VerticalFrames())[index];
+            return (sideFrames ??= SideFrames())[index];
+        }
+
         void Awake()
         {
             body = GetComponent<SpriteRenderer>();

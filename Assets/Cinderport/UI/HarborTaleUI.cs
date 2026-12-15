@@ -177,7 +177,7 @@ namespace Cinderport
             else
             {
                 string prompt=beat.choice ? "Your decision" : "Check the clues";
-                Label(f,prompt+(HarborSettings.UsingPad?"    /    A   Choose":"    /    Enter   Choose"),0,-56,540,25,15,beat.choice ? Gold : Mint);
+                Label(f,prompt+(HarborSettings.UsingPad?"    /    "+HarborSettings.ConfirmPad+"   Choose":"    /    Enter   Choose"),0,-56,540,25,15,beat.choice ? Gold : Mint);
                 int side=beat.choice || (id+step/2)%2==0 ? -1 : 1;
                 ActionButton(f,beat.answer,side*172,-98,297,Accept);
                 ActionButton(f,beat.decoy,-side*172,-98,297,()=>{

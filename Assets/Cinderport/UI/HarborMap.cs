@@ -810,7 +810,7 @@ namespace Cinderport
                 lbl.enableWordWrapping = false;
             }
 
-            string closeHint = HarborSettings.UsingPad ? "[ B ] Back" : "[ " + HarborSettings.KeyName(12) + " / Esc ] Close";
+            string closeHint = HarborSettings.UsingPad ? "[ "+HarborSettings.CancelPad+" ] Back" : "[ " + HarborSettings.KeyName(12) + " / Esc ] Close";
             var closeLbl = Label(frame, closeHint, 458f, 278f, 168f, 28f, 14, Grey, TextAnchor.MiddleRight, true);
             closeLbl.enableWordWrapping = false;
             Panel(frame, 0f, 248f, 1086f, 2f, Edge);
@@ -1019,9 +1019,8 @@ namespace Cinderport
                 int totalLandmarks = TownLandmarkCount();
                 string dirTitle = townTab == 0 ? "TOWN DESTINATIONS" : "HARBOR DISTRICTS";
                 Label(frame, dirTitle, 282f, 36f, 192f, 18f, 12, Grey, TextAnchor.MiddleLeft, true).enableWordWrapping = false;
-                string rightTip = townTab == 0
-                    ? (HarborSettings.UsingPad ? "LB/RB: Tab  A: Pin" : "Q/E: Tab  Click: Pin")
-                    : (HarborSettings.UsingPad ? "LB/RB: Tab  A: Pin" : "Q/E: Tab  Click: Pin");
+                string rightTip = HarborSettings.UsingPad ?
+                    HarborSettings.PadTabs+"  Tab    "+HarborSettings.ConfirmPad+"  Pin" : "Q/E: Tab  Click: Pin";
                 Label(frame, rightTip, 464f, 36f, 172f, 18f, 11, Mint, TextAnchor.MiddleRight, true).enableWordWrapping = false;
 
                 // Directory rows first in buttons so opening/switching immediately focuses the list.
@@ -1719,8 +1718,8 @@ namespace Cinderport
                 if (e.pinnable)
                 {
                     mapInspectHint.text = pinned
-                        ? (HarborSettings.UsingPad ? "Press A to remove HUD pin." : "Click or Enter to remove HUD pin.")
-                        : (HarborSettings.UsingPad ? "Press A to pin destination on HUD." : "Enter or click to pin. Travel at signposts.");
+                        ? (HarborSettings.UsingPad ? "Press "+HarborSettings.ConfirmPad+" to remove HUD pin." : "Click or Enter to remove HUD pin.")
+                        : (HarborSettings.UsingPad ? "Press "+HarborSettings.ConfirmPad+" to pin destination on HUD." : "Enter or click to pin. Travel at signposts.");
                     mapInspectHint.color = pinned ? Gold : Mint;
                 }
                 else

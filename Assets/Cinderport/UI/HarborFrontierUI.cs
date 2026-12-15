@@ -70,7 +70,7 @@ namespace Cinderport
                 string n=(i+1).ToString();
                 var mark=Panel(chart,s.x*unit,s.y*unit,24,24,Ink).transform;
                 Label(mark,n,0,0,24,24,16,tint,TextAnchor.MiddleCenter,true);
-                Label(f,n+"    "+s.name,330,188-i*43,320,38,20,tint,TextAnchor.MiddleLeft,true);
+                Label(f,n+"    "+s.name,330,188-i*38,320,36,20,tint,TextAnchor.MiddleLeft,true);
             }
             var you=unit*w.WildOffset;
             Panel(chart,you.x,you.y,14,14,Color.white,BossArt.Ring);
@@ -136,7 +136,7 @@ namespace Cinderport
             Begin(Page.People,Play);
             bool fish=spot.kind==Kind.Fish;
             var f=Frame(root,0,0,808,408);
-            string key=HarborSettings.UsingPad?"A":"Enter";
+            string key=HarborSettings.UsingPad?HarborSettings.ConfirmPad:"Enter";
             Label(f,spot.name+"    /    "+(fish?"Silverfin":"Iron ore"),0,141,708,52,29,Gold);
             if(fish)
             {
@@ -167,7 +167,7 @@ namespace Cinderport
                     });
                 }
             }
-            Label(f,HarborSettings.UsingPad?"D-pad   Select      A   Confirm      B   Leave":"Arrows   Select      Enter   Confirm      Esc   Leave",0,-150,732,40,17,Mint);
+            Label(f,HarborSettings.UsingPad?"D-pad   Select      "+HarborSettings.ConfirmPad+"   Confirm      "+HarborSettings.CancelPad+"   Leave":"Arrows   Select      Enter   Confirm      Esc   Leave",0,-150,732,40,17,Mint);
             Select(0);
         }
         void CollectWild(Frontier.Site spot)

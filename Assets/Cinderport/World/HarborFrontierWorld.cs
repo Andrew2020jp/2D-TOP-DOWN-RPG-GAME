@@ -75,7 +75,7 @@ namespace Cinderport
                     continue;
                 }
                 Sprite art=s.kind switch {
-                    Kind.Secret=>HarborArt.Prop(0), Kind.Gate=>HarborArt.Prop(1),
+                    Kind.Camp=>CampArt.Fire, Kind.Secret=>HarborArt.Prop(0), Kind.Gate=>HarborArt.Prop(1),
                     Kind.Fish=>HarborArt.Prop(2), Kind.Ore=>HarborRebirthArt.CrystalVeinFull,
                     Kind.Elder=>HarborArt.Resident(s.id==0?15:27), Kind.Trader=>HarborArt.Resident(42),
                     Kind.Rest=>HarborArt.Resident(31), Kind.Cache=>HarborArt.Trail(8),
@@ -136,6 +136,7 @@ namespace Cinderport
             var s=Frontier.Sites[Wild.zone][id-WildDoor-1];
             switch(s.kind)
             {
+                case Kind.Camp: g.Interface.Camp(g.Interface.Play);return;
                 case Kind.Port: Outside();return;
                 case Kind.Secret:
                     if(p.chartPieces!=3){g.Notify("A fish and a pick are carved into the arch. Check the trail map.");return;}

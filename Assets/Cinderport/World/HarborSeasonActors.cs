@@ -10,7 +10,7 @@ namespace Cinderport
         static Sprite[] rainDrops, rainSplashes, stalkerFrames, lunarFrames;
         static Sprite rainbloom, rainbud, dayAwning, nightAwning, closedSign, solid;
 
-        static Sprite Paint(string name, string[] rows, string keys, Color32[] palette, float pivotY = 0f, float ppu = 16f)
+        internal static Sprite Paint(string name, string[] rows, string keys, Color32[] palette, float pivotY = 0f, float ppu = 16f)
         {
             int h = rows.Length;
             int w = rows[0].Length;
