@@ -276,6 +276,9 @@ namespace Cinderport
             const int rate = 22050;
             float dur = kind switch
             {
+                "buckler" => .31f,
+                "starlight" => .48f,
+                "handbell" => .84f,
                 "whoosh" => 0.42f,
                 "blip" => 0.13f,
                 "chime" => 0.35f,
@@ -297,6 +300,19 @@ namespace Cinderport
                 float s;
                 switch (kind)
                 {
+                    case "buckler":
+                        phase += Mathf.Lerp(178,54,Mathf.Sqrt(u))/rate;
+                        s = .52f*Mathf.Sin(phase*2*Mathf.PI)*Mathf.Exp(-6*u)
+                            + (.32f*noise+.15f*Mathf.Sin(t*2*Mathf.PI*1290))*Mathf.Exp(-23*u);
+                        break;
+                    case "starlight":
+                        phase += (480+820*Mathf.Sin(Mathf.Min(1,u*3)*Mathf.PI*.5f))/rate;
+                        s = (.23f*Mathf.Sin(phase*2*Mathf.PI)+.1f*Mathf.Sin(phase*3*Mathf.PI))*Mathf.Exp(-4*u);
+                        break;
+                    case "handbell":
+                        float a = t*2*Mathf.PI*523.25f;
+                        s = (.33f*Mathf.Sin(a)+.14f*Mathf.Sin(a*2.01f)+.08f*Mathf.Sin(a*3.03f))*Mathf.Exp(-5*u);
+                        break;
                     case "whoosh":
                     {
                         float cut = Mathf.Lerp(0.03f, 0.25f, Mathf.Sin(u * Mathf.PI));

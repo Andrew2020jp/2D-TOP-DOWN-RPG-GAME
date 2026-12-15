@@ -61,6 +61,7 @@ namespace Cinderport
             {
                 Maze=new HarborDepths(floor);
                 DrawDepth();
+                BuildWisps();
                 FillPassages();
                 for(int i=0;i<6;i++)
                 {
@@ -84,7 +85,8 @@ namespace Cinderport
             game.Position(arena?centre+Vector2.down*2.4f:start);
             BeginSolo();
             Nearby=-1;SetCamera(player.position);game.SuppressInput();game.Save();
-            game.Interface.Play();
+            if(arena) game.Interface.TrialEntrance(SoloId,sentinel);
+            else game.Interface.Play();
             if(!arena) game.Interface.Notify(HarborDepths.Floors[floor]+"    /    "+HarborSettings.MapHint+"   Chart");
         }
         void Wall(Vector2 at,float w,float h)
@@ -116,6 +118,89 @@ namespace Cinderport
                 guard.transform.SetParent(depthRoot.transform,false);
                 guard.AddComponent<WayfarerEnemy>().BeginKeeper(Floor,at,player,()=>{},true);
                 made++;
+            }
+        }
+
+        // Decorations stay inside the baked floor texture. Only nearby motes animate.
+        static Color TrialTile(int id,int x,int y,int u,int v,int margin,Color color)
+        {
+            int a=x*40+u,b=y*40+v;
+            int seed=(a*127+b*337+(a^b)*37)&255;
+            if(id==0)
+            {
+                if(margin<4)
+                {
+                    bool ripple=((a/4+b*7)%13)<2;
+                    return ripple ? new Color(.20f,.51f,.57f) : new Color(.05f,.22f,.31f);
+                }
+                int plank=(a+(b/8%2)*13)%40;
+                int grain=(a/5+b*11)%17;
+                if(v%8==0 || plank==0) return new Color(.18f,.11f,.14f);
+                if((plank==2 || plank==38) && v%8==4) return new Color(.91f,.69f,.36f);
+                color=Color.Lerp(color,new Color(.64f,.37f,.20f),.35f);
+                return color*(v%8==1?1.2f:grain<3?.84f:1);
+            }
+            if(id==1)
+            {
+                int dx=u-20,dy=v-20,r=dx*dx+dy*dy;
+                bool orbit=(x+y)%3==0 && (Mathf.Abs(r-196)<13 || Mathf.Abs(r-100)<9);
+                bool mark=(x+y)%3==0 && (dx==0 || dy==0) && r<260 && r>145;
+                if(mark || margin==4) return new Color(.83f,.62f,.31f);
+                if(orbit) return new Color(.46f,.50f,.79f);
+                if((a+b)%20==0 || (a-b)%20==0) color*=.77f;
+                return color;
+            }
+            int wave=(a/3+b/5)%7;
+            if(margin<2+wave/2) return seed<36 ? new Color(.54f,.76f,.29f) : new Color(.13f,.36f,.16f);
+            if(margin<7 && seed<12) return new Color(.97f,.66f,.65f);
+            if(margin==7+wave/3 && seed<194) return new Color(.34f,.23f,.17f);
+            return Color.Lerp(color,new Color(.62f,.51f,.30f),.30f+wave*.018f);
+        }
+
+        readonly SpriteRenderer[] wisps=new SpriteRenderer[22];
+        void BuildWisps()
+        {
+            for(int i=0;i<wisps.Length;i++)
+            {
+                Sprite s=SoloId==0 ? BossArt.Ellipse : SoloId==1 ? BossArt.Square :
+                    i%5==0 ? HarborRebirthArt.ButterflyOpen : BossArt.SoftDisc;
+                wisps[i]=BossArt.NewSprite(depthRoot.transform,"Drift",s,Color.clear,-9);
+            }
+        }
+
+        void Drift(Vector2 position)
+        {
+            float t=Time.time;
+            for(int i=0;i<wisps.Length;i++)
+            {
+                var w=wisps[i];
+                float f=Mathf.Repeat(t*.18f+i*.618f,1);
+                float pulse=Mathf.Sin(f*Mathf.PI);
+                float x=Mathf.Repeat(i*7.13f-position.x+11,22)-11+position.x;
+                float y=Mathf.Repeat(i*4.37f-position.y+6,12)-6+position.y;
+                var delta=(new Vector2(x,y)-RoomCentre(DepthRoom))/Pitch;
+                int cx=Mathf.RoundToInt(delta.x)+Maze.width/2,cy=Mathf.RoundToInt(delta.y)+Maze.height/2;
+                bool wall=cx>=0 && cy>=0 && cx<Maze.width && cy<Maze.height && !Maze.path[cy*Maze.width+cx];
+                w.enabled=SoloId!=0 || wall;
+                if(!w.enabled) continue;
+                float size=.08f+.12f*pulse;
+                if(SoloId==0)
+                {
+                    x+=f*.74f;
+                    w.transform.localScale=new Vector3(.68f*pulse,.065f,1);
+                    w.color=new Color(.45f,.88f,1,pulse*.58f);
+                }
+                else
+                {
+                    bool butterfly=SoloId==2 && i%5==0;
+                    if(butterfly) w.sprite=Mathf.Sin(t*12+i)>0?HarborRebirthArt.ButterflyOpen:HarborRebirthArt.ButterflyClosed;
+                    x+=Mathf.Sin(t+i)*.38f;
+                    y+=f*1.22f;
+                    w.transform.localScale=Vector3.one*(butterfly?.78f:size);
+                    w.transform.localRotation=Quaternion.Euler(0,0,SoloId==1?45:0);
+                    w.color=SoloId==1?new Color(.78f,.89f,1,pulse*.69f):new Color(1,.95f,.5f,pulse);
+                }
+                w.transform.position=new Vector3(x,y,0);
             }
         }
 
@@ -168,8 +253,11 @@ namespace Cinderport
                         float shade=open ? 1.24f : face && v<22 ? .68f : .43f;
                         bool edge=!open && ((u<2 && x>0 && Maze.path[k-1]) || (u>=38 && x+1<Maze.width && Maze.path[k+1]) ||
                             (v>=38 && y+1<Maze.height && Maze.path[k+Maze.width]) || (face && v>=20 && v<23));
-                        if(yy==0 || xx==0) shade*=open?.84f:.6f;
-                        if(yy==1 || xx==1) shade+=.10f;
+                        if(!open)
+                        {
+                            if(yy==0 || xx==0) shade*=.6f;
+                            if(yy==1 || xx==1) shade+=.10f;
+                        }
                         var color=stone*(shade+random.Next(-5,6)*.012f);
                         if(open)
                         {
@@ -179,15 +267,26 @@ namespace Cinderport
                             if(!Maze.path[k-Maze.width]) margin=Mathf.Min(margin,v);
                             if(!Maze.path[k+Maze.width]) margin=Mathf.Min(margin,39-v);
                             if(margin<9) color*=.48f+margin*.055f;
-                            if(margin==5 || margin==7) color=Color.Lerp(color,Lamps[Floor/4],.32f);
-                            if(Floor<4 && v%5==0) color*=.73f;
+                            color=TrialTile(SoloId,x,y,u,v,margin,color);
                             if(Floor>=4 && Floor<8 && random.Next(160)==0) color=Lamps[1];
                             if(Floor>=8 && margin<random.Next(6)) color=Color.Lerp(color,Lamps[2],.37f);
                         }
                         else if(!face)
                         {
-                            if(Floor<4) color=Color.Lerp(color,new Color(.04f,.19f,.27f),.65f);
-                            if(Floor>=8) color=Color.Lerp(color,new Color(.12f,.31f,.12f),random.Next(1,6)*.095f);
+                            if(Floor<4)
+                            {
+                                color=Color.Lerp(color,new Color(.04f,.23f,.33f),.78f);
+                                if((v+u/7+y)%11==0 && (u+v)%18<9) color*=1.44f;
+                            }
+                            if(Floor>=4 && Floor<8 && (u*31+v*53+x*y)%193==0) color=new Color(.68f,.75f,1);
+                            if(Floor>=8)
+                            {
+                                int bx=(40*x+u)/4,by=(40*y+v)/3;
+                                int leaf=((bx*37+by*131)^(bx*by*17))%9;
+                                color=Color.Lerp(color,new Color(.13f,.38f,.15f),leaf*.086f);
+                                if(leaf==8 && bx%3==0 && Mathf.Abs(u%4-1)+Mathf.Abs(v%3-1)<=1)
+                                    color=u%4==1 && v%3==1 ? new Color(1,.86f,.38f) : new Color(.88f,.43f,.59f);
+                            }
                             if(random.Next(130)==0) color=Lamps[Floor/4]*.64f;
                         }
                         if(edge) color=Color.Lerp(stone,Lamps[Floor/4],.49f);

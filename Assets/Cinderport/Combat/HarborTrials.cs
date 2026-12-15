@@ -41,6 +41,85 @@ namespace Cinderport
             ready=1.5f;
             SetLife();
         }
+        Transform reveal;
+        Coroutine entrance;
+
+        internal void StartEntrance()
+        {
+            life.gameObject.SetActive(false);
+            reveal=new GameObject("Sanctum entrance").transform;
+            reveal.SetParent(transform,false);
+            entrance=StartCoroutine(RevealGuardian());
+        }
+
+        internal void FinishEntrance()
+        {
+            if(entrance!=null) StopCoroutine(entrance);
+            entrance=null;
+            if(reveal) Destroy(reveal.gameObject);
+            life.gameObject.SetActive(true);
+            body.transform.localPosition=Vector3.zero;
+            body.transform.localRotation=Quaternion.identity;
+            body.color=Color.white;
+        }
+
+        System.Collections.IEnumerator RevealGuardian()
+        {
+            // World time stays paused until the player chooses Fight.
+            var parts=new SpriteRenderer[18];
+            for(int i=0;i<parts.Length;i++)
+            {
+                var sprite=trial==0 ? BossArt.Ellipse : trial==1 ? BossArt.Square :
+                    i%3==0 ? HarborRebirthArt.ButterflyOpen : BossArt.Disc;
+                parts[i]=BossArt.NewSprite(reveal,"Arrival",sprite,hue,-8);
+            }
+            voice.PlayOneShot(BossArt.Synth(trial==0?"splash":trial==1?"starlight":"handbell"),.55f);
+            float elapsed=0;
+            bool landed=false;
+            while(reveal)
+            {
+                float t=Mathf.SmoothStep(0,1,elapsed/1.1f);
+                float lift=trial==0 ? -1.45f : trial==1 ? 2.25f : -.6f;
+                body.transform.localPosition=Vector3.up*(lift*(1-t)+.07f*Mathf.Sin(elapsed*3));
+                body.transform.localRotation=Quaternion.Euler(0,0,trial==1 ? (1-t)*-45 : 0);
+                body.color=Color.Lerp(new Color(.22f,.19f,.34f,.12f),Color.white,t);
+                if(!landed && t>.84f)
+                {
+                    landed=true;
+                    voice.PlayOneShot(BossArt.Synth(trial==0?"buckler":trial==1?"chime":"sizzle"),.4f);
+                }
+                for(int i=0;i<parts.Length;i++)
+                {
+                    var piece=parts[i].transform;
+                    float phase=i*2.4f+elapsed;
+                    float f=Mathf.Repeat(i*.618f+elapsed*.32f,1);
+                    float fade=Mathf.Sin(f*Mathf.PI);
+                    if(trial==0)
+                    {
+                        piece.localPosition=new Vector3(Mathf.Sin(i*4.3f)*(1.3f+f*2.7f),-1.1f+fade*.42f-f*.38f,0);
+                        piece.localScale=new Vector3(.22f+f*.85f,.08f,1);
+                        parts[i].color=new Color(.48f,.92f,1,fade*.82f);
+                    }
+                    else if(trial==1)
+                    {
+                        float radius=1.95f+(1-t)*2+i%3*.55f;
+                        piece.localPosition=new Vector3(Mathf.Cos(phase)*radius,Mathf.Sin(phase)*radius*.62f,0);
+                        piece.localRotation=Quaternion.Euler(0,0,45);
+                        piece.localScale=Vector3.one*(.055f+.16f*fade);
+                        parts[i].color=Color.Lerp(hue,Color.white,fade);
+                    }
+                    else
+                    {
+                        piece.localPosition=new Vector3((i%2==0?1:-1)*(1.4f+i%4*.46f)+Mathf.Sin(phase*2)*.36f,f*3.6f-1.62f,0);
+                        piece.localScale=Vector3.one*(i%3==0 ? .92f : .14f);
+                        parts[i].color=new Color(1,.96f,.65f,fade);
+                    }
+                }
+                yield return null;
+                elapsed+=Time.unscaledDeltaTime;
+            }
+        }
+
         internal static Sprite TrialArt(int kind)
         {
             if(trialArt[kind]) return trialArt[kind];

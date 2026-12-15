@@ -8,7 +8,8 @@ namespace Cinderport
         internal static HarborWorld Solo => Current && Current.soloBody ? Current : null;
         internal int SoloId => Floor / 4;
         internal int SoloLife { get; private set; }
-        internal int SoloMax => 14 + HarborGame.Instance.Progress.CompanionLevel(SoloId) + (SoloId == 0 ? 5 : 0);
+        internal int SoloMax => 14 + HarborGame.Instance.Progress.CompanionLevel(SoloId) + (SoloId == 0 ? 5 : 0)
+            + (HarborGame.Instance.Progress.Promise(SoloId)==1 ? 4 : 0);
         internal readonly float[] SoloReady = new float[2];
         SpriteRenderer soloBody, traveler;
         CompanionGait soloGait;
@@ -22,6 +23,11 @@ namespace Cinderport
         internal SpriteRenderer SoloSprite => soloBody;
         internal string SoloTask => SoloId == 0 ? "Protect the ferry crew" : SoloId == 1 ? "Trace the stars" : "Treat the patient";
         internal bool Rescuing => rescueWave > 0;
+
+        internal void ApplyPromise(int choice)
+        {
+            if (choice==1) SoloLife=Mathf.Min(SoloMax,SoloLife+4);
+        }
 
         void BeginSolo()
         {
@@ -56,6 +62,7 @@ namespace Cinderport
         void UpdateSolo()
         {
             Vector2 pos = player.position;
+            if(Maze!=null) Drift(pos);
             Vector2 step = pos - lastSoloPosition;
             lastSoloPosition = pos;
             soloGait.Advance(step.x, step.y, step.magnitude, Time.time);
@@ -74,7 +81,7 @@ namespace Cinderport
             if (Time.time < hurtUntil || damage <= 0) return;
             hurtUntil = Time.time + .65f;
             SoloLife = Mathf.Max(0, SoloLife - damage);
-            if (SoloLife > 0) return;
+            if (SoloLife > 0) { CombatJuice.HitPlayer(player.position,damage); return; }
             var game = HarborGame.Instance;
             Outside();
             game.Interface.Play();
@@ -112,18 +119,17 @@ namespace Cinderport
             swingUntil = Time.time + .3f;
             facingLeft = nearest ? nearest.transform.position.x < at.x : soloGait.FlipX;
             if (id == 0 && Stamina.Instance) Stamina.Instance.RefreshStamina(2 * passive);
-            soloSound.PlayOneShot(BossArt.Synth(id == 0 ? "whoosh" : "chime"),.3f);
-            if (slot == 1 || heal)
-                InlandFade.Create(depthRoot.transform,BossArt.Ring,at,Vector3.one*.4f,
-                    Vector3.one*(heal ? 3f : range*2), Lamps[id], .72f,.35f,11);
-            BossArt.Burst(depthRoot.transform,at,Lamps[id],Color.white,10,.6f,2,.05f,.14f,.35f);
+            SoloFeedback(at,nearest,slot,heal);
             if (heal)
             {
+                int before=SoloLife;
                 SoloLife = Mathf.Min(SoloMax,SoloLife + 3 + rank + passive);
+                if(SoloLife>before) CombatJuice.Heal(at,SoloLife-before);
                 if (aid) AdvanceRescue();
                 return;
             }
             int power = (slot < 0 ? 4 : slot == 0 ? 9 : 13) + level/3 + rank*2 + (p.HasCompanionRelic(id) ? 2 : 0) + (p.WonDepth(id) ? 1 : 0);
+            if (slot>=0 && p.Promise(id)==2) power+=2;
             if (id == 1 && slot == 0)
             {
                 Vector2 dir = ((Vector2)nearest.transform.position-at).normalized;
@@ -139,6 +145,48 @@ namespace Cinderport
                 foe.ReceiveHit(power,kind);
                 if (HarborGame.Blocked) break;
             }
+        }
+
+        void SoloFeedback(Vector2 at,WayfarerEnemy target,int slot,bool heal)
+        {
+            int id=SoloId;
+            var root=depthRoot.transform;
+            Vector2 hit=target && !heal ? (Vector2)target.transform.position : at;
+            Vector2 dir=(hit-at).normalized;
+            var color=Lamps[id];
+            float angle=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;
+            string cue=id==0 ? "buckler" : id==1 ? "starlight" : "handbell";
+            soloSound.pitch=slot<0 ? 1.13f : slot==0 ? 1 : .82f;
+            soloSound.PlayOneShot(BossArt.Synth(cue),slot<0?.22f:.42f);
+            if(slot==1 || heal)
+            {
+                int count=id==0?8:id==1?6:3;
+                for(int i=0;i<count;i++)
+                {
+                    float theta=i*360f/count;
+                    var rot=Quaternion.Euler(0,0,theta);
+                    Vector2 axis=rot*Vector3.right;
+                    if(id==2)
+                        InlandFade.Create(root,BossArt.Ring,at,Vector3.one*(.3f+i*.4f),
+                            Vector3.one*((heal?3.6f:8.8f)-i*1.4f),color,.73f,.46f+i*.06f,11);
+                    else
+                        InlandFade.Create(root,BossArt.Square,at+axis*.65f,new Vector3(.12f,.11f,1),
+                            new Vector3(id==0?3:2,.025f,1),color,.87f,.24f,11,rotation:rot);
+                }
+                if(id!=2) InlandFade.Create(root,BossArt.Ring,at,Vector3.one*.5f,Vector3.one*8.8f,color,.65f,.35f,11);
+            }
+            else if(id==0)
+            {
+                InlandFade.Create(root,BossArt.Ring,at+dir*.72f,new Vector3(.18f,.52f,1),
+                    new Vector3(.68f,1.68f,1),color,.9f,.19f,10,rotation:Quaternion.Euler(0,0,angle));
+            }
+            else if(slot<0)
+            {
+                InlandFade.Create(root,BossArt.Square,(at+hit)*.5f,new Vector3((hit-at).magnitude,.08f,1),
+                    new Vector3((hit-at).magnitude,.01f,1),color,.84f,.14f,10,rotation:Quaternion.Euler(0,0,angle));
+            }
+            if(id==1 && slot==0) return; // The bolt owns its impact.
+            BossArt.Burst(root,hit,color,Color.white,slot<0?5:12,.8f,3,.05f,.14f,.29f,order:11);
         }
 
         void AdvanceRescue()

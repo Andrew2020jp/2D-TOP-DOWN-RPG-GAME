@@ -7,6 +7,16 @@ namespace Cinderport
     {
         public int depthWins, depthCaches, playedSeconds;
         public long depthSeals;
+        // Two bits per companion. Zero keeps old saves on their original route.
+        public int trialPromises;
+        internal int Promise(int id) => (uint)id<3 ? (trialPromises >> (id*2)) & 3 : 0;
+        internal bool MakePromise(int id,int answer)
+        {
+            if ((uint)id>=3 || !DepthOpen(id*4) || (Seals(id*4)&1)!=0 ||
+                Promise(id)!=0 || (answer!=1 && answer!=2)) return false;
+            trialPromises |= answer << (id*2);
+            return true;
+        }
         internal void SoloXp(int id, int amount)
         {
             if (!Recruited(id) || amount <= 0) return;
@@ -43,6 +53,9 @@ namespace Cinderport
         {
             get
             {
+                if ((uint)trialPromises>=64) return false;
+                for (int id=0;id<3;id++)
+                    if (Promise(id)==3 || (Promise(id)!=0 && !Recruited(id))) return false;
                 if(playedSeconds<0 || (ulong)depthSeals>=1UL<<36 || (uint)depthWins>=8 || (uint)depthCaches>=4096) return false;
                 for(int f=0;f<12;f++)
                 {
@@ -58,6 +71,34 @@ namespace Cinderport
     internal sealed class HarborDepths
     {
         internal static readonly string[] Gear={"Pilot’s Knot","Meridian Lens","Rainbell Charm"};
+        internal static readonly string[] Questions={
+            "The last tally is in my handwriting. I was the boy who counted eleven and told him to cast off. What do I do with his bell?",
+            "My teacher drew this chart the night her sight began to fail. She asked me to finish it. Which part do I keep?",
+            "I made that collar. I thought a bell would let us find the hart if it got lost. Now every step hurts. What should I take with me?"
+        };
+        internal static readonly string[] Keeps={"Keep the bell","Keep her chart","Keep the bell"};
+        internal static readonly string[] Releases={"Ring for him","Draw a new route","Cut the strap"};
+        internal static readonly string[,] Replies={
+            {"The brass is warm against my ribs. A little hand reaches for mine. This time we count together.",
+             "A knock answers from below the keel. Two short taps, just like the signal he taught me."},
+            {"Under her ink I feel pinpricks. She was already reading the stars with her fingers.",
+             "The paper buckles under my first line. By the third, my hand has stopped shaking."},
+            {"I wrap the clapper in linen. For the first time tonight, the hart lowers its head.",
+             "The leather gives. A sliver of iron falls into my palm. The vines are still holding the other half."}
+        };
+        internal static readonly string[,] Homecoming={
+            {"The captain taps the bell in Kael’s pocket. “Twelve.”","A twelfth voice answers. Kael lowers his shield."},
+            {"Luna feels one last star rise beneath her fingertips.","The first boat home follows Luna’s new line."},
+            {"The hart nudges the silent bell in Aria’s hand.","Aria lays the broken strap beside the first bloom."}
+        };
+        internal static readonly string[,] Vows={
+            {"Captain, I kept the bell. Take my hand. We count the last passenger together.",
+             "You answered me from below the keel. Now follow the sound of my shield."},
+            {"She left me a sky I could read in the dark. You cannot swallow that.",
+             "You know her chart by heart. Try following a line you have never seen."},
+            {"Listen. The bell is quiet. Let me reach the iron under those roots.",
+             "I cut the strap. Let me take the last splinter out. I will be gentle."}
+        };
         internal static readonly string[] Memories={
             "The ferry came back empty. Under the last bench, a child had scratched a tally of twelve.",
             "Eleven life belts. The captain gave his own to the smallest passenger.",

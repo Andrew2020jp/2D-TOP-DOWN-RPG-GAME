@@ -57,16 +57,79 @@ namespace Cinderport
             ActionButton(f,"Leave",-199,-205,189,Play);
             Select(latest);
         }
+        void TrialDecision(int id)
+        {
+            Begin(Page.People,Play);
+            var f=Frame(root,0,0,812,480);
+            Panel(f,-300,87,132,169,Color.white,HarborArt.CompanionPortrait(id)).preserveAspect=true;
+            Label(f,HarborCompanions.All[id].name,63,166,525,44,28,Gold,TextAnchor.MiddleLeft,true);
+            Label(f,HarborDepths.Questions[id],63,67,525,143,21,Cream,TextAnchor.MiddleLeft);
+            Panel(f,0,-24,696,2,Edge);
+            void Choose(int answer)
+            {
+                var w=HarborWorld.Solo;
+                if(!w || w.Floor!=id*4 || !game.Progress.MakePromise(id,answer)) return;
+                w.ApplyPromise(answer);
+                Play();
+                w.DepthSolved(1);
+                PlayChime();
+            }
+            ActionButton(f,HarborDepths.Keeps[id],-179,-83,332,()=>Choose(1));
+            ActionButton(f,HarborDepths.Releases[id],179,-83,332,()=>Choose(2));
+            Label(f,"+4 maximum HP",-179,-135,328,35,18,Mint);
+            Label(f,"+2 skill damage",179,-135,328,35,18,Mint);
+            Label(f,"This choice stays with you throughout the trial.",0,-188,702,32,16,Grey);
+            Select(0);
+        }
+
+        internal void TrialEntrance(int id,WayfarerEnemy boss)
+        {
+            var w=game.World;
+            void Retreat(){ if(w && w.InDepth) w.Outside(); Play(); }
+            Begin(Page.Dialog,Retreat,.24f);
+            int choice=game.Progress.Promise(id);
+            var color=id==0 ? Hex(0xffc379) : id==1 ? Hex(0xbdb4ff) : Hex(0x9af5b0);
+            var header=Panel(root,0,292,Mathf.Max(1280,root.rect.width),145,Ink).rectTransform;
+            Panel(header,0,-71,1600,3,color);
+            Label(header,HarborDepths.Names[id].ToUpperInvariant(),0,26,750,33,17,color);
+            Label(header,HarborDepths.Bosses[id],0,-18,780,60,37,Cream,TextAnchor.MiddleCenter,true);
+            var footer=Panel(root,0,-276,Mathf.Max(1280,root.rect.width),176,Ink).rectTransform;
+            Panel(footer,0,87,1600,3,color);
+            Panel(footer,-460,0,108,138,Color.white,HarborArt.CompanionPortrait(id)).preserveAspect=true;
+            Label(footer,HarborCompanions.All[id].name,-64,47,627,34,21,color,TextAnchor.MiddleLeft,true);
+            Label(footer,choice>0 ? HarborDepths.Vows[id,choice-1] : HarborDepths.Memories[id*4+3],-64,-12,627,82,20,Cream,TextAnchor.MiddleLeft);
+            advance=()=>{
+                if (!boss || !w || !w.InDepth) return;
+                boss.FinishEntrance();
+                Play();
+            };
+            ActionButton(footer,"Fight   ["+(HarborSettings.UsingPad?HarborSettings.ConfirmPad:"Enter")+"]",393,12,230,advance,true);
+            Label(footer,(HarborSettings.UsingPad?HarborSettings.CancelPad:"Esc")+"   Retreat",393,-40,224,30,16,Grey);
+            Select(0);
+            boss.StartEntrance();
+        }
+
         internal void DepthTest(int floor,int site,int index=-1)
         {
             Begin(Page.People,Play);
             var f=Frame(root,0,0,760,site==1?540:398);
-            void Complete(){ Play();game.World.DepthSolved(site); }
+            void Complete()
+            {
+                if(site==1 && floor%4==0 && game.Progress.Promise(floor/4)==0)
+                {
+                    TrialDecision(floor/4);
+                    return;
+                }
+                Play();
+                game.World.DepthSolved(site);
+            }
             void Retry(){ Play(); Notify("The seal resets. Try again."); }
             Label(f,HarborDepths.Floors[floor]+(site==1?"    /    Inscription":"    /    Constellation"),0,site==1?207:136,670,48,28,Gold);
             if(site==1)
             {
-                Label(f,HarborDepths.Memories[floor],0,113,646,94,19,Mint);
+                int choice=game.Progress.Promise(floor/4);
+                string memory=floor%4==1 && choice>0 ? HarborDepths.Replies[floor/4,choice-1] : HarborDepths.Memories[floor];
+                Label(f,memory,0,113,646,94,19,Mint);
                 Label(f,HarborDepths.Clues[floor],0,0,625,116,21,Cream);
                 int side=(floor*7+floor/3)%2==0?-1:1;
                 ActionButton(f,HarborDepths.Answers[floor],side*158,-118,298,Complete);

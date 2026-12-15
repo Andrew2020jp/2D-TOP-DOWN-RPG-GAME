@@ -283,7 +283,10 @@ namespace Cinderport
             var bar = Panel(root, -48, -310, 760, 78, Hex(0x08112b, .84f)).rectTransform;
             Panel(bar, 0, 38, 760, 2, Gold);
             Label(bar, (entry.place + "   /   " + entry.title).ToUpperInvariant(), 0, 16, 712, 24, 14, Gold, TextAnchor.MiddleCenter, true);
-            Label(bar, entry.caption, 0, -14, 712, 34, 21, Cream, TextAnchor.MiddleCenter);
+            int companion=id-HarborAftermath.TrialOffset;
+            int promise=game.Progress.Promise(companion);
+            string caption=promise==0 ? entry.caption : HarborDepths.Homecoming[companion,promise-1];
+            Label(bar, caption, 0, -14, 712, 34, 21, Cream, TextAnchor.MiddleCenter);
             ActionButton(root, HarborSettings.UsingPad ? "Continue   ["+HarborSettings.ConfirmPad+"]" : "Continue   [Enter]", 463, -310, 250, finish, true, 48);
             Select(0);
             shotBegan = Time.unscaledTime;

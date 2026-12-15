@@ -36,7 +36,7 @@ namespace Cinderport
             foreach(Transform t in root) { t.gameObject.SetActive(false); Destroy(t.gameObject); }
         }
 
-        void Begin(Page next, Action goBack=null)
+        void Begin(Page next, Action goBack=null, float dim=.69f)
         {
             Clear();
             page=next;
@@ -52,7 +52,7 @@ namespace Cinderport
             game.SuppressInput();
             if(game.InMenu && next!=Page.Story && (next!=Page.Main || !titleScreen)) Backdrop();
             if(next!=Page.Main && next!=Page.Play && next!=Page.Story && next!=Page.Loading)
-                Fill(root,Hex(0x060c20,.69f),true);
+                Fill(root,Hex(0x060c20,dim),true);
         }
 
         Image eventPause;

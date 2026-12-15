@@ -752,6 +752,13 @@ class Checks
             p.SoloXp(id,20);
             Assert(p.CompanionXp(id)==20 && p.Valid);
             Assert(HarborDepths.Gear[id].Length>0);
+            Assert(!p.MakePromise(id,0) && !p.MakePromise(id,3));
+            int choice=id%2+1;
+            Assert(p.MakePromise(id,choice) && p.Promise(id)==choice && !p.MakePromise(id,3-choice));
+            Assert(p.Copy().Promise(id)==choice && p.Valid);
+            var badPromise=p.Copy();
+            badPromise.trialPromises|=3<<(2*id);
+            Assert(!badPromise.Valid);
             for(int f=id*4;f<id*4+4;f++)
             {
                 Assert(HarborDepths.Memories[f].Length>0);
