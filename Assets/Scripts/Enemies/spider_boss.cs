@@ -278,6 +278,11 @@ public class SpiderBossAI : MonoBehaviour
 
             // 3. Spawn with the calculated rotation
             Instantiate(poisonProjectilePrefab, shootPoint.position, rotation);
+            if (phaseTwo)
+            {
+                for (int offset = -24; offset <= 24; offset += 48)
+                    Instantiate(poisonProjectilePrefab, shootPoint.position, Quaternion.Euler(0, 0, angle + offset));
+            }
         }
 
         spitTimer = spitCooldown;

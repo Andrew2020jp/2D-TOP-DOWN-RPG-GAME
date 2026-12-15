@@ -39,6 +39,7 @@ public class SlimeKingAI : MonoBehaviour
     // When the prefab also has EnemyHealth, that component takes every hit.
     // The phases then read its pool instead of a second, untouched one.
     private EnemyHealth health;
+    private Collider2D footprint;
     // The authored phase points as shares of the authored pool. Read against the live pool
     // every frame, so they still hold if another system rescales EnemyHealth after Start.
     private float teleportShare = 1f;
@@ -62,6 +63,7 @@ public class SlimeKingAI : MonoBehaviour
         flash = GetComponent<Flash>();
         knockback = GetComponent<Knockback>();
         health = GetComponent<EnemyHealth>();
+        footprint = GetComponent<Collider2D>();
         if (startingHealth > 0)
         {
             teleportShare = (float)teleportHealthThreshold / startingHealth;
@@ -115,6 +117,7 @@ public class SlimeKingAI : MonoBehaviour
         // No teleports onto the player during dialogue, menus or after a defeat.
         if (Cinderport.HarborGame.Blocked || (PlayerHealth.Instance && PlayerHealth.Instance.isDead)) return;
 
+        if (TryGetComponent<Cinderport.InlandBoss>(out var encounter) && encounter.Committed) return;
         if (!isTeleporting)
         {
             if(currentHealth <= SpawnThreshold && !hasSpawnedSlimes)
@@ -128,7 +131,7 @@ public class SlimeKingAI : MonoBehaviour
                 HandleTeleportation();
 
                 // if not teleporting, continue detecting the player and move towards them
-                if (!isTeleporting) DetectPlayerAndMove();
+                if (!isTeleporting) DetectPlayerAndMove(encounter);
             }
         }
     }
@@ -145,6 +148,32 @@ public class SlimeKingAI : MonoBehaviour
     IEnumerator TeleportAnimation()
     {
         isTeleporting = true;
+        Vector3 target = player.position;
+        target.z = transform.position.z;
+        if (TryGetComponent<Cinderport.InlandBoss>(out var encounter))
+        {
+            encounter.MarkAttack();
+            // Land beside the ring so the growing body can't shove a stationary
+            // player out of the strike, or pin a dodging player against a wall.
+            if (footprint)
+            {
+                Vector2 extents = footprint.bounds.extents;
+                float radius = Mathf.Max(extents.x, extents.y);
+                Vector2 towardKing = (transform.position - target).normalized;
+                if (towardKing.sqrMagnitude < .01f) towardKing = Vector2.up;
+                Vector2 centre = target;
+                target = transform.position;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector2 direction = Quaternion.Euler(0, 0, i * 45) * towardKing;
+                    Vector2 landing = centre + direction * (radius + .8f);
+                    if (!Cinderport.InlandCombat.Clear(landing, radius, transform)) continue;
+                    target = new Vector3(landing.x, landing.y, target.z);
+                    break;
+                }
+            }
+            nextAttackTime = Time.time + attackCooldown;
+        }
 
         // Shrink
         float elapsedTime = 0f;
@@ -168,9 +197,7 @@ public class SlimeKingAI : MonoBehaviour
             yield break;
         }
 
-        // Teleport to player's position
-        Vector3 target = player.position;
-        target.z = transform.position.z;
+        // Commit to the marked location even if the player rolls away.
         transform.position = target;
         if (TryGetComponent<Rigidbody2D>(out var body))
         {
@@ -188,8 +215,6 @@ public class SlimeKingAI : MonoBehaviour
         }
 
         transform.localScale = originalScale;
-        // ExplosiveAttack();
-        Debug.Log("Slime King Teleported to the player!");
 
         lastTeleportTime = Time.time;
 
@@ -217,19 +242,24 @@ public class SlimeKingAI : MonoBehaviour
         isTeleporting = false;
     }
 
-    void DetectPlayerAndMove()
+    void DetectPlayerAndMove(Cinderport.InlandBoss encounter)
     {
         float distanceToPlayer = Vector2.Distance(transform.position, player.position);
 
         if (distanceToPlayer <= detectionRange)
         {
-            if (distanceToPlayer > attackRange)
+            // The scaled capsule alone is wider than the authored melee reach.
+            float gap = encounter && footprint
+                ? Vector2.Distance(footprint.ClosestPoint(player.position), player.position)
+                : distanceToPlayer;
+            if (gap > attackRange)
             {
                 MoveTowardsPlayer();
             }
             else if (Time.time >= nextAttackTime)
             {
-                AttackPlayer();
+                if (encounter) encounter.MarkAttack();
+                nextAttackTime = Time.time + attackCooldown;
             }
         }
     }
@@ -238,13 +268,6 @@ public class SlimeKingAI : MonoBehaviour
     {
         Vector2 direction = (player.position - transform.position).normalized;
         transform.Translate(direction * moveSpeed * Time.deltaTime);
-    }
-
-    void AttackPlayer()
-    {
-        Debug.Log("Slime King attacks!");
-
-        nextAttackTime = Time.time + attackCooldown;
     }
 
     private bool defeated;

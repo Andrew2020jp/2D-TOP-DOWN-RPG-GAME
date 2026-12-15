@@ -60,7 +60,7 @@ public class BossShrink : MonoBehaviour, IEnemy
         {
             exposed = false;
             growth = BriarGrowth.Create(this, point, false);
-            phaseEnds = Time.time + 3.2f;
+            phaseEnds = Time.time + (VolleysLeft <= 4 ? 2.65f : 3.2f);
             InlandCombat.Play("whoosh", .35f, .8f);
             return;
         }
@@ -213,6 +213,13 @@ public class BossShrink : MonoBehaviour, IEnemy
             {
                 Vector2 direction = Random.insideUnitCircle.normalized;
                 float radius = Mathf.Max(1.2f, spreadRadiusAroundPlayer);
+                // One late fruit leads a runner. Its shadow stays fixed after launch.
+                Vector2 intent = PlayerController.Instance.MoveIntent;
+                if (i == 1 && VolleysLeft <= 4 && intent.sqrMagnitude > .1f)
+                {
+                    direction = intent.normalized;
+                    radius = 2.2f;
+                }
                 targetPosition = playerPosition + direction * radius;
                 if (!InlandCombat.Clear(targetPosition, .3f, transform)) continue;
             }

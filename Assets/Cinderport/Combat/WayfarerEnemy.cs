@@ -83,6 +83,8 @@ namespace Cinderport
 
         public void TakeDamage(int amount) => ReceiveHit(amount, HitKind.Normal);
 
+        float resistSlamUntil;
+
         internal int ReceiveHit(int amount, HitKind kind)
         {
             if (health <= 0 || amount <= 0 || HarborGame.Blocked) return 0;
@@ -109,15 +111,18 @@ namespace Cinderport
             }
             else
             {
-                EnemyStatus.Apply(gameObject, kind);
-                if (kind == HitKind.Slam && trial<0)
+                bool boss = trial >= 0 || (defeated != null && guardian < 2);
+                bool resisted = boss && kind == HitKind.Slam && Time.time < resistSlamUntil;
+                if (!resisted) EnemyStatus.Apply(gameObject, kind);
+                if (boss && kind == HitKind.Slam && !resisted) resistSlamUntil = Time.time + 5f;
+                if (kind == HitKind.Slam && trial<0 && !resisted)
                 {
                     aiming = warning.enabled = dial.enabled = false;
                     body.transform.localScale = restingScale;
                     ready = .62f;
                     if(safeRing) safeRing.enabled=false;
                 }
-                if (trial<0 && hero && (kind == HitKind.Thrust || kind == HitKind.Slam))
+                if (trial<0 && hero && !resisted && (kind == HitKind.Thrust || kind == HitKind.Slam))
                 {
                     Vector2 at = transform.position;
                     Vector2 away = Apart(at, hero.position);

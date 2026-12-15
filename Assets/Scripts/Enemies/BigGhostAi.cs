@@ -44,6 +44,7 @@ public class BigGhostAi : MonoBehaviour, IEnemy
         else
         {
             SummonMinions();
+            if (TryGetComponent<Cinderport.InlandBoss>(out var encounter)) encounter.MarkAttack();
         }
     }
 

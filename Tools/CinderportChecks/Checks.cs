@@ -210,6 +210,8 @@ class Checks
             var party = new HarborProgress { companions = 7, following = mask };
             var hero = new HeroGrowth();
             int size = party.PartySize;
+            Assert(party.BossHealth(100) == 100 + 10 * (size - 1));
+            Assert(party.BossHealth(132) == new[] { 132, 145, 158, 172 }[size - 1]);
             Assert(party.ShareCombatXp(hero, 60) == 60 / size);
             for (int j = 0; j < size; j++) party.ShareCombatXp(hero, 25);
             Assert(hero.experience == 60 / size + 25 && party.Valid);

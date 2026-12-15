@@ -22,6 +22,7 @@ namespace Cinderport
             hue=foe==0 ? new Color(1,.55f,.23f) : new Color(.68f,.47f,1);
             if(foe<2)
             {
+                maximum=health=HarborGame.Instance.Progress.BossHealth(maximum);
                 body.sprite=HarborArt.Full(foe==0?"CopperHeart":"MoonEater");
                 float size = foe==0 ? CopperSize : 2.75f;
                 body.transform.localScale=Vector3.one*size;
@@ -99,7 +100,8 @@ namespace Cinderport
             voice.PlayOneShot(BossArt.Synth(flowing?"splash":"thud"),.5f);
             BossArt.Burst(transform.parent,impact,hue,Color.white,20,1,4,.08f,.14f,.4f,0,radius*.65f);
             if(sanctuary?!hit:hit) PlayerHealth.Instance.TakeDamage(major?(furious?3:2):1,transform);
-            ready=furious?.82f:1.34f;
+            // Chain a second marked attack, then leave a longer opening.
+            ready=major && furious ? (cast%2==1 ? .24f : 1.15f) : furious ? .82f : 1.34f;
         }
     }
 }

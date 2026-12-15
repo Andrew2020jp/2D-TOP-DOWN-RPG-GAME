@@ -109,6 +109,8 @@ namespace Cinderport
         // Lifetime XP keeps level and progress in sync across chapter cap changes.
         public int kaelXp, lunaXp, ariaXp, nextShare;
         public int PartySize => 1 + Count(following);
+        // Sample once on arena entry. Resting companions don't affect the fight.
+        public int BossHealth(int solo) => solo + (solo * (PartySize - 1) + 5) / 10;
         public int CompanionXp(int id) => id == 0 ? kaelXp : id == 1 ? lunaXp : id == 2 ? ariaXp : 0;
         public static int XpAtLevel(int level) => (level - 1) * (24 + 3 * (level - 2));
 

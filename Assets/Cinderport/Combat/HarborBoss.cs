@@ -75,7 +75,7 @@ namespace Cinderport
         private bool attackRunning, interrupted;
         private string lastAttack;
 
-        private float Tempo => (index == 0 ? .92f : 1f) * (phase == 1 ? 1f : phase == 2 ? 1.1f : 1.21f);
+        private float Tempo => (index == 0 ? .96f : 1f) * (phase == 1 ? 1f : phase == 2 ? 1.14f : 1.26f);
         private Vector2 FeetOffset => new Vector2(0f, -bodyHeight * 0.32f);
 
         // =====================================================================
@@ -107,7 +107,7 @@ namespace Cinderport
             if (this.index == 0)
             {
                 title = "Kiln Warden";
-                maxHealth = 48;
+                maxHealth = 56;
                 themeMain = new Color(1f, 0.45f, 0.12f);
                 themeHot = new Color(1f, 0.85f, 0.35f);
                 themeDeep = new Color(0.88f, 0.16f, 0.08f);
@@ -115,11 +115,12 @@ namespace Cinderport
             else
             {
                 title = "Tide Oracle";
-                maxHealth = 86;
+                maxHealth = 96;
                 themeMain = new Color(0.25f, 0.9f, 1f);
                 themeHot = new Color(0.85f, 1f, 1f);
                 themeDeep = new Color(0.15f, 0.42f, 1f);
             }
+            if (HarborGame.Instance) maxHealth = HarborGame.Instance.Progress.BossHealth(maxHealth);
             health = maxHealth;
 
             BuildBody();
@@ -133,7 +134,7 @@ namespace Cinderport
         internal int ReceiveHit(int damage, HitKind kind)
         {
             if (!begun || dead || damage <= 0) { return 0; }
-            if (invulnerable)
+            if (invulnerable || pendingPhase > phase)
             {
                 BossArt.Burst(HazardRoot, (Vector2)transform.position + Random.insideUnitCircle * 0.3f, Color.white, Color.gray, 4, 1f, 2f, 0.04f, 0.08f, 0.2f);
                 return 0;
@@ -342,7 +343,7 @@ namespace Cinderport
 
         private IEnumerator CoolFurnace()
         {
-            float window = phase == 1 ? 1.65f : phase == 2 ? 1.55f : 1.45f;
+            float window = phase == 1 ? 1.6f : phase == 2 ? 1.4f : 1.25f;
             bodyHurts = false;
             SetHint("Furnace cooling! Strike now.",window,Cue.Attack);
             yield return new WaitForSeconds(window);

@@ -394,6 +394,9 @@ namespace Cinderport
     // A ground marking that fills during the warning, with a timing ring closing in, then strikes once.
     internal sealed class InlandStrike : InlandHazard
     {
+        // PrepareInlandView puts the original tilemaps at -4/-3, not the
+        // harbor floor's -50. Keep the fill below actors and the rim visible.
+        const int Ground = -2, Fill = -1, Rim = 1, Dial = 2;
         enum Shape { Circle, Line }
 
         Shape shape;
@@ -415,11 +418,11 @@ namespace Cinderport
             s.shape = Shape.Circle;
             s.radius = radius;
             s.Setup(warn, damage, color, onStrike);
-            s.baseSr = BossArt.NewSprite(s.transform, "Base", BossArt.Disc, A(color, 0.12f), BossArt.GroundOrder);
-            s.fill = BossArt.NewSprite(s.transform, "Fill", BossArt.Disc, A(color, 0.3f), BossArt.GroundOrder + 1);
-            s.edgeA = BossArt.NewSprite(s.transform, "Edge", BossArt.Ring, A(color, 0.7f), BossArt.GroundOrder + 2);
-            s.dial = BossArt.NewSprite(s.transform, "Timing", BossArt.Ring, A(Color.Lerp(color, Color.white, 0.4f), 0.8f), BossArt.GroundOrder + 3);
-            s.flash = BossArt.NewSprite(s.transform, "Flash", BossArt.Disc, A(Color.white, 0f), BossArt.GroundOrder + 4);
+            s.baseSr = BossArt.NewSprite(s.transform, "Base", BossArt.Disc, A(color, 0.12f), Ground);
+            s.fill = BossArt.NewSprite(s.transform, "Fill", BossArt.Disc, A(color, 0.3f), Fill);
+            s.edgeA = BossArt.NewSprite(s.transform, "Edge", BossArt.Ring, A(color, 0.7f), Rim);
+            s.dial = BossArt.NewSprite(s.transform, "Timing", BossArt.Ring, A(Color.Lerp(color, Color.white, 0.4f), 0.8f), Dial);
+            s.flash = BossArt.NewSprite(s.transform, "Flash", BossArt.Disc, A(Color.white, 0f), Fill);
             float d = radius * 2f;
             s.baseSr.transform.localScale = s.edgeA.transform.localScale = s.flash.transform.localScale = new Vector3(d, d, 1f);
             s.fill.transform.localScale = Vector3.zero;
@@ -427,8 +430,8 @@ namespace Cinderport
             if (falling)
             {
                 s.dropFx = true;
-                s.dropGlow = BossArt.NewSprite(s.transform, "Drop Glow", BossArt.SoftDisc, A(color, 0f), BossArt.FxOrder);
-                s.dropper = BossArt.NewSprite(s.transform, "Drop", BossArt.Disc, A(Color.Lerp(color, Color.white, 0.5f), 0f), BossArt.FxOrder + 1);
+                s.dropGlow = BossArt.NewSprite(s.transform, "Drop Glow", BossArt.SoftDisc, A(color, 0f), Dial + 1);
+                s.dropper = BossArt.NewSprite(s.transform, "Drop", BossArt.Disc, A(Color.Lerp(color, Color.white, 0.5f), 0f), Dial + 2);
                 s.dropper.transform.localScale = Vector3.one * 0.42f;
                 s.dropGlow.transform.localScale = Vector3.one * 1.2f;
             }
@@ -443,11 +446,11 @@ namespace Cinderport
             s.shape = Shape.Line;
             s.width = width;
             s.Setup(warn, damage, color, onStrike);
-            s.baseSr = BossArt.NewSprite(s.transform, "Base", BossArt.Square, A(color, 0.12f), BossArt.GroundOrder);
-            s.fill = BossArt.NewSprite(s.transform, "Fill", BossArt.Square, A(color, 0.3f), BossArt.GroundOrder + 1);
-            s.edgeA = BossArt.NewSprite(s.transform, "EdgeA", BossArt.Square, A(color, 0.75f), BossArt.GroundOrder + 2);
-            s.edgeB = BossArt.NewSprite(s.transform, "EdgeB", BossArt.Square, A(color, 0.75f), BossArt.GroundOrder + 2);
-            s.flash = BossArt.NewSprite(s.transform, "Flash", BossArt.Square, A(Color.white, 0f), BossArt.GroundOrder + 4);
+            s.baseSr = BossArt.NewSprite(s.transform, "Base", BossArt.Square, A(color, 0.12f), Ground);
+            s.fill = BossArt.NewSprite(s.transform, "Fill", BossArt.Square, A(color, 0.3f), Fill);
+            s.edgeA = BossArt.NewSprite(s.transform, "EdgeA", BossArt.Square, A(color, 0.75f), Rim);
+            s.edgeB = BossArt.NewSprite(s.transform, "EdgeB", BossArt.Square, A(color, 0.75f), Rim);
+            s.flash = BossArt.NewSprite(s.transform, "Flash", BossArt.Square, A(Color.white, 0f), Fill);
             s.SetLine(origin, angleDeg, length);
             return s;
         }

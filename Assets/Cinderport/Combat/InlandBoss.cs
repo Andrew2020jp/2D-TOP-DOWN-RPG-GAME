@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Cinderport
 {
-    // A readout and reward bridge only. All movement, timing, projectiles,
-    // summons and phase changes belong to the original scene components.
+    // Scene controllers choose their attacks. This bridge owns their shared
+    // telegraphs, readout and rewards.
     [DisallowMultipleComponent]
     public sealed class InlandBoss : MonoBehaviour, IBossEncounter
     {
@@ -15,6 +15,9 @@ namespace Cinderport
         SlimeKingAI king;
         CrystalKnightAI knight;
         float hintUntil;
+        InlandStrike mark;
+        float impactAt, recoveryUntil;
+        internal bool Committed => king && Time.time < recoveryUntil;
 
         internal static Color ThemeMain(int id) => id switch
         {
@@ -35,7 +38,10 @@ namespace Cinderport
             knight = GetComponent<CrystalKnightAI>();
             // Briar uses a survival timer measured in volleys rather than HP.
             if (health && !grape)
-                health.ScaleHealth(id switch { 0 => 96, 1 => 88, 2 => 132, 4 => 112, _ => health.StartingHealth });
+            {
+                int solo = id switch { 0 => 96, 1 => 88, 2 => 132, 4 => 112, _ => health.StartingHealth };
+                health.ScaleHealth(HarborGame.Instance ? HarborGame.Instance.Progress.BossHealth(solo) : solo);
+            }
             hintUntil = Time.time + 5;
             if (HarborGame.Instance) HarborGame.Instance.ActiveInlandBoss = this;
         }
@@ -44,7 +50,37 @@ namespace Cinderport
         public int Health => defeated ? 0 : grape ? grape.VolleysLeft : health ? Mathf.Max(0, health.CurrentHealth) : 0;
         public int MaxHealth => grape ? grape.TotalVolleys : health ? Mathf.Max(1, health.StartingHealth) : 1;
         public bool IsDefeated => defeated;
-        internal bool SuppressContact => defeated || Health == 0;
+        // The king deals damage on impact only, including when the player
+        // steps into melee reach during the recovery.
+        internal bool SuppressContact => defeated || Health == 0 || king;
+
+        internal void MarkAttack()
+        {
+            if (!isActiveAndEnabled || defeated || mark || !InlandCombat.CanAct ||
+                !InlandCombat.TryGetPlayerPoint(out Vector2 point)) return;
+            bool late = Health * 2 <= MaxHealth;
+            if (king)
+            {
+                float windup = late ? .72f : .9f;
+                mark = InlandStrike.Circle(InlandCombat.FxRoot, null, point, late ? 1.75f : 1.45f,
+                    windup, late ? 3 : 2, ThemeMain(0));
+                impactAt = Time.time + windup;
+                recoveryUntil = impactAt + 1.1f;
+            }
+            else if (late && bossId == 1)
+            {
+                // Cut across the player's path. Moving towards the ghost clears the lane.
+                Vector2 across = Vector2.Perpendicular(point - (Vector2)transform.position).normalized;
+                mark = InlandStrike.Line(InlandCombat.FxRoot, null, point - across * 4,
+                    Mathf.Atan2(across.y, across.x) * Mathf.Rad2Deg, 8, 1.4f, 1.05f, 2, ThemeMain(1));
+            }
+            else if (late && knight)
+            {
+                mark = InlandStrike.Circle(InlandCombat.FxRoot, null, point, 1.55f,
+                    1.25f, 3, ThemeMain(2), falling:true);
+            }
+            if (mark) InlandCombat.Play("blip", .4f);
+        }
 
         public string Status
         {
@@ -67,6 +103,10 @@ namespace Cinderport
             get
             {
                 if (defeated || !HarborSettings.ShowHints) return string.Empty;
+                if (Committed) return Time.time < impactAt ? "[ "+HarborSettings.MoveHint+" ]   Leave the impact ring." :
+                    "[ "+HarborSettings.AttackHint+" ]   Strike while the king recovers!";
+                if (mark && !king) return "[ "+HarborSettings.MoveHint+" ]   "+(knight ?
+                    "Move clear of the falling crystal." : "Step out of the ghost lane.");
                 if (grape)
                 {
                     if (grape.IsChanneling) return "[ "+HarborSettings.AttackHint+" ]   Break the glowing bud to stop the spell.";
@@ -110,6 +150,12 @@ namespace Cinderport
 
         void Detach()
         {
+            if (mark)
+            {
+                mark.gameObject.SetActive(false);
+                Destroy(mark.gameObject);
+            }
+            recoveryUntil = 0;
             var game = HarborGame.Instance;
             if (game && ReferenceEquals(game.ActiveInlandBoss, this)) game.ActiveInlandBoss = null;
         }
