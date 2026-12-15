@@ -388,6 +388,31 @@ class Checks
             }
         }
 
+        // An analog stroll stays in one walking cycle through speed noise.
+        // A brief contact from the side must not turn the sprite or reset its stride.
+        var follower = default(CompanionGait);
+        follower.Follow(.31f, 0, .0062f, 0);
+        for (int tick = 1; tick <= 100; tick++)
+        {
+            float speed = tick % 2 == 0 ? .22f : .32f;
+            follower.Follow(speed, 0, speed * .02f, tick * .02f);
+            Assert(follower.Walking && follower.Row == 0 && !follower.FlipX);
+        }
+        Assert(follower.StepPhase > 3 && follower.StepPhase < 4);
+        for (int tick = 101; tick <= 104; tick++)
+        {
+            follower.Follow(0, 1, .02f, tick * .02f);
+            Assert(follower.Row == 0);
+        }
+        follower.Follow(1, 0, .02f, 2.10f);
+        for (int tick = 106; tick <= 112; tick++)
+            follower.Follow(0, 1, .02f, tick * .02f);
+        Assert(follower.Row == 2 && follower.Walking && follower.StepPhase > .75f);
+        follower.Follow(0, .14f, .0028f, 2.26f);
+        Assert(!follower.Walking && follower.Column == 0 && follower.Row == 2);
+        follower.Follow(-.2f, 0, .004f, 2.28f);
+        Assert(!follower.Walking && follower.Row == 2);
+
         // Verify IdleFan keeps all 3 companions separated >= MinSeparation and clear of hero.
         float[] fx = new float[3], fy = new float[3];
         foreach (var d in dirs)
@@ -416,6 +441,23 @@ class Checks
             new[] { 1f, 2f, 3f }, new[] { 0f, 0f, 0f },
             new[] { 1f, 2f, 3f }, new[] { 0f, 0f, 0f }, order);
         Assert(order[0] == 0 && order[1] == 1 && order[2] == 2);
+
+        // At a folded trail, nearly equal assignments keep the current order.
+        // Once past the bend, the same pair can still exchange places either way.
+        float[] line = { 0, 1, 2 }, flat = { 0, 0, 0 };
+        for (int n = 2; n <= 3; n++)
+        {
+            void Arrange(float a, float b) =>
+                CompanionSpacing.AssignSlots(n, new[] { a, b, 2 }, flat, line, flat, order, .12f);
+            Arrange(.51f, .49f);
+            Assert(order[0] == 0 && order[1] == 1);
+            Arrange(.99f, .01f);
+            Assert(order[0] == 1 && order[1] == 0);
+            Arrange(.49f, .51f);
+            Assert(order[0] == 1 && order[1] == 0);
+            Arrange(.01f, .99f);
+            Assert(order[0] == 0 && order[1] == 1 && order[2] == 2);
+        }
 
         // Verify companion combat templates & level scaling.
         Assert(HarborCompanions.Combat.Length == HarborCompanions.Count);

@@ -163,8 +163,8 @@ namespace Cinderport
     {
         static readonly int[] Cycle = { 0, 1, 0, 2 };
         enum Facing { Right, Left, Down, Up }
-        Facing facing;
-        float fraction, holdUntil;
+        Facing facing, pendingFacing;
+        float fraction, holdUntil, turnAt;
         int step;
 
         public bool Walking { get; private set; }
@@ -172,6 +172,8 @@ namespace Cinderport
         public int Row => facing == Facing.Down ? 1 : facing == Facing.Up ? 2 : 0;
         public int Column => Walking ? Cycle[step] : 0;
         public int Frame => Row * 3 + Column;
+        // Neutral poses pass over the planted foot. Extended poses take the weight.
+        public float StepPhase => step + fraction;
 
         void Rest()
         {
@@ -194,15 +196,45 @@ namespace Cinderport
             bool moving = dx * dx + dy * dy > .00001f;
             if (moving)
             {
-                bool vertical = System.Math.Abs(dy) * (Row != 0 ? 1.18f : 1f) >= System.Math.Abs(dx);
-                var next = vertical ? (dy > 0 ? Facing.Up : Facing.Down)
-                                    : (dx < 0 ? Facing.Left : Facing.Right);
+                var next = Direction(dx, dy);
                 if (next != facing) Rest();
                 facing = next;
             }
+            Step(moving, distance, .44f, now);
+        }
+
+        Facing Direction(float x, float y)
+        {
+            bool vertical = System.Math.Abs(y) * (Row != 0 ? 1.18f : 1f) >= System.Math.Abs(x);
+            return vertical ? (y > 0 ? Facing.Up : Facing.Down)
+                            : (x < 0 ? Facing.Left : Facing.Right);
+        }
+
+        // AI steering includes momentary sideways pushes from other bodies.
+        // Only commit sustained turns, carrying the same foot through the turn.
+        public void Follow(float vx, float vy, float distance, float now)
+        {
+            float speed = (float)System.Math.Sqrt(vx * vx + vy * vy);
+            bool moving = speed >= (Walking ? .15f : .30f);
+            if (moving && distance > .001f)
+            {
+                var next = Direction(vx, vy);
+                if (next != pendingFacing)
+                {
+                    pendingFacing = next;
+                    turnAt = now + .10f;
+                }
+                if (!Walking || now >= turnAt) facing = next;
+            }
+            // Shorter steps at a stroll keep feet moving even on a light stick tilt.
+            Step(moving, distance, System.Math.Min(.44f, .12f + .08f * speed), now);
+        }
+
+        void Step(bool moving, float distance, float stride, float now)
+        {
             if (moving && distance > .001f && distance < 1.5f)
             {
-                fraction += distance / .44f;
+                fraction += distance / stride;
                 int frames = (int)fraction;
                 if (frames > 0)
                 {
@@ -261,9 +293,10 @@ namespace Cinderport
             { 1, 2, 0 }, { 2, 0, 1 }, { 2, 1, 0 }
         };
 
-        // Minimum-squared-distance bijection between up to 3 followers and their target slots.
-        // Eliminates path crossings and shoulder-bumping when the hero reverses direction.
-        public static void AssignSlots(int count, float[] posX, float[] posY, float[] slotX, float[] slotY, int[] assignment)
+        // A small penalty for changing slots prevents repeated swaps where a
+        // hairpin folds the trail over itself. Large reversals still win.
+        public static void AssignSlots(int count, float[] posX, float[] posY, float[] slotX, float[] slotY,
+            int[] assignment, float changeCost = 0)
         {
             if (count <= 0) return;
             if (count == 1) { assignment[0] = 0; return; }
@@ -271,6 +304,8 @@ namespace Cinderport
             {
                 float keep = DistSq(posX[0], posY[0], slotX[0], slotY[0]) + DistSq(posX[1], posY[1], slotX[1], slotY[1]);
                 float swap = DistSq(posX[0], posY[0], slotX[1], slotY[1]) + DistSq(posX[1], posY[1], slotX[0], slotY[0]);
+                if (assignment[0] == 0) swap += 2 * changeCost;
+                else keep += 2 * changeCost;
                 assignment[0] = swap < keep ? 1 : 0;
                 assignment[1] = swap < keep ? 0 : 1;
                 return;
@@ -283,6 +318,9 @@ namespace Cinderport
                 float cost = DistSq(posX[0], posY[0], slotX[a], slotY[a])
                            + DistSq(posX[1], posY[1], slotX[b], slotY[b])
                            + DistSq(posX[2], posY[2], slotX[c], slotY[c]);
+                if (a != assignment[0]) cost += changeCost;
+                if (b != assignment[1]) cost += changeCost;
+                if (c != assignment[2]) cost += changeCost;
                 if (cost < best) { best = cost; bestRow = r; }
             }
             assignment[0] = Perms3[bestRow, 0];

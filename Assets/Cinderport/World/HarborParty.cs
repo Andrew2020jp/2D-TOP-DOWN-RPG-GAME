@@ -40,10 +40,9 @@ namespace Cinderport
             public readonly Sprite[] frames;
             public readonly Sprite[] attackFrames;
             public CompanionGait gait;
-            public Vector2 prevVisualPos;
-            public Vector2 smoothedIntent;
+            public Vector2 previousFeet;
+            public Vector2 travelVelocity;
             public Vector2 anchorSlot;
-            public Vector2 lastTarget;
             public float yieldTimer;
             public bool playerIgnored;
             public CombatState combatState;
@@ -64,7 +63,7 @@ namespace Cinderport
                 this.shadow = shadow;
                 this.frames = frames;
                 this.attackFrames = attackFrames;
-                prevVisualPos = startPos;
+                previousFeet = startPos;
                 anchorSlot = startPos;
             }
         }
@@ -77,6 +76,7 @@ namespace Cinderport
         readonly Collider2D[] probeHits = new Collider2D[24];
         readonly float[] fanX = new float[HarborCompanions.Count];
         readonly float[] fanY = new float[HarborCompanions.Count];
+        readonly Vector2[] positions = new Vector2[HarborCompanions.Count];
         readonly float[] posX = new float[HarborCompanions.Count];
         readonly float[] posY = new float[HarborCompanions.Count];
         readonly float[] slotX = new float[HarborCompanions.Count];
@@ -155,7 +155,7 @@ namespace Cinderport
             return AttackCache[id] = Array.Empty<Sprite>();
         }
 
-        Vector2 HeroFeet => (Vector2)player.position + Vector2.down * HeroFootOffset;
+        Vector2 HeroFeet => (playerBody ? playerBody.position : (Vector2)player.position) + Vector2.down * HeroFootOffset;
 
         internal void Bind(Transform hero)
         {
@@ -252,7 +252,10 @@ namespace Cinderport
                 marker.companionId = id;
                 marker.following = true;
 
-                var body = go.AddComponent<SpriteRenderer>();
+                // Keep breathing and footfall animation off the physics body and its shadow.
+                var visual = new GameObject("Pose") { layer = go.layer };
+                visual.transform.SetParent(go.transform, false);
+                var body = visual.AddComponent<SpriteRenderer>();
                 body.sprite = frames[0];
                 body.sortingLayerID = layerId;
                 body.sortingOrder = baseOrder - 1;
@@ -267,6 +270,7 @@ namespace Cinderport
                 var attackFrames = LoadAttackFrames(id);
                 var actor = new Actor(id, go.transform, rb, col, body, shadow, frames, attackFrames, spawnPos);
                 actor.gait.SetFacing(HeroFeet.x - spawnPos.x, HeroFeet.y - spawnPos.y);
+                slotOrder[actors.Count] = actors.Count;
                 actors.Add(actor);
             }
 
@@ -306,13 +310,15 @@ namespace Cinderport
                 actor.rb.velocity = Vector2.zero;
                 actor.rb.position = slot;
                 actor.root.position = new Vector3(slot.x, slot.y, 0);
-                actor.prevVisualPos = slot;
-                actor.smoothedIntent = Vector2.zero;
+                actor.previousFeet = slot;
+                actor.travelVelocity = Vector2.zero;
                 actor.anchorSlot = slot;
                 actor.yieldTimer = 0;
                 actor.combatState = CombatState.None;
                 actor.stateTimer = 0;
                 actor.combatTarget = null;
+                slotOrder[i] = i;
+                actor.gait = default;
                 actor.gait.SetFacing(lastMoveDir.x, lastMoveDir.y);
                 SetPlayerIgnored(actor, false);
             }
@@ -470,13 +476,10 @@ namespace Cinderport
             bool combatAllowed = game && !HarborGame.Blocked && !game.InMenu && game.Area != 0 &&
                 life && !life.isDead &&
                 !(game.Progress.NeedsChart && (game.SceneName == HarborGame.Home || game.SceneName == HarborPeople.Crossing));
-            float trailTotal = TrailLength();
-            CompanionSpacing.IdleFan(lastMoveDir.x, lastMoveDir.y, actors.Count, fanX, fanY);
 
             // Cache current physics positions and compute candidate slots once,
             // then assign via minimum-distance bijection so companions never cross paths on U-turns.
             int n = actors.Count;
-            var positions = new Vector2[n];
             for (int i = 0; i < n; i++)
             {
                 positions[i] = actors[i].rb.position;
@@ -486,14 +489,8 @@ namespace Cinderport
 
             for (int s = 0; s < n; s++)
             {
-                Vector2 pt;
-                float wantDist = TrailSpacing * (s + 1);
-                if (formationAnchored)
-                    pt = actors[s].anchorSlot;
-                else if (trailTotal >= wantDist * .85f)
-                    pt = SampleTrail(wantDist);
-                else
-                    pt = feet + new Vector2(fanX[s], fanY[s]);
+                Vector2 pt = formationAnchored ? actors[s].anchorSlot
+                    : SampleTrail(feet, TrailSpacing * (s + 1), actors[s].anchorSlot);
                 slotX[s] = pt.x;
                 slotY[s] = pt.y;
             }
@@ -503,7 +500,7 @@ namespace Cinderport
             }
             else
             {
-                CompanionSpacing.AssignSlots(n, posX, posY, slotX, slotY, slotOrder);
+                CompanionSpacing.AssignSlots(n, posX, posY, slotX, slotY, slotOrder, changeCost: .12f);
             }
 
             for (int i = 0; i < n; i++)
@@ -520,14 +517,22 @@ namespace Cinderport
                     Vector2 rescue = FindClearSlot(feet, lastMoveDir, i, n, others);
                     actor.rb.velocity = Vector2.zero;
                     actor.rb.position = rescue;
-                    actor.prevVisualPos = rescue;
+                    actor.previousFeet = rescue;
+                    actor.travelVelocity = Vector2.zero;
+                    actor.gait = default;
+                    actor.gait.SetFacing(lastMoveDir.x, lastMoveDir.y);
                     positions[i] = rescue;
                     continue;
                 }
 
                 int assigned = slotOrder[i];
                 Vector2 target = new Vector2(slotX[assigned], slotY[assigned]);
-                actor.lastTarget = target;
+                // Face the motion that survived wall and body contacts, not a
+                // steering request into a blocked tile. Sample once per physics step.
+                Vector2 travel = pos - actor.previousFeet;
+                actor.previousFeet = pos;
+                actor.travelVelocity = Vector2.Lerp(actor.travelVelocity, travel / dt, 16f * dt);
+                actor.gait.Follow(actor.travelVelocity.x, actor.travelVelocity.y, travel.magnitude, Time.fixedTime);
 
                 bool overrideVelocity = false;
                 Vector2 combatVel = Vector2.zero;
@@ -542,21 +547,10 @@ namespace Cinderport
                     actor.combatTarget = null;
                 }
 
-                Vector2 vel = Vector2.zero;
-                if (overrideVelocity)
-                {
-                    vel = combatVel;
-                }
-                else
-                {
-                    Vector2 toTarget = target - pos;
-                    float targetErr = toTarget.magnitude;
-                    if (targetErr > .08f)
-                    {
-                        float speed = Mathf.Min(6.4f, Mathf.Lerp(2.4f, 6.4f, Mathf.Clamp01((targetErr - .08f) / .75f)));
-                        vel += (toTarget / targetErr) * speed;
-                    }
-                }
+                // Proportional arrival has no minimum speed: a slow stick
+                // produces steady small steps instead of alternating catch-up and idle.
+                Vector2 vel = overrideVelocity ? combatVel
+                    : Vector2.ClampMagnitude((target - pos) * 12f, 6.4f);
 
                 // Pairwise separation keeps all 3 companions cleanly spaced and never stacked.
                 for (int j = 0; j < actors.Count; j++)
@@ -568,7 +562,7 @@ namespace Cinderport
                     {
                         Vector2 pushDir = d > .001f ? diff / d : new Vector2(i < j ? -1f : 1f, i == 1 ? .5f : -.5f).normalized;
                         float strength = (MinSeparation - d) / MinSeparation;
-                        vel += pushDir * (4.6f * strength + .85f);
+                        vel += pushDir * (10f * strength);
                     }
                 }
 
@@ -579,7 +573,7 @@ namespace Cinderport
                 {
                     Vector2 away = distToHero > .001f ? fromHero / distToHero : -lastMoveDir;
                     float strength = (.88f - distToHero) / .88f;
-                    vel += away * (4.2f * strength + .6f);
+                    vel += away * (8f * strength);
                 }
                 if (moveIntent.sqrMagnitude > .04f && distToHero < 1.35f)
                 {
@@ -587,14 +581,15 @@ namespace Cinderport
                     Vector2 toMe = distToHero > .001f ? fromHero / distToHero : mDir;
                     float alignment = Vector2.Dot(mDir, toMe);
                     bool touchingHero = playerCollider && actor.collider &&
-                        (Physics2D.Distance(playerCollider, actor.collider).isOverlapped ||
-                         Physics2D.Distance(playerCollider, actor.collider).distance < .08f);
+                        Physics2D.Distance(playerCollider, actor.collider).distance < .08f;
                     if (alignment > .20f || touchingHero)
                     {
                         Vector2 perp = new Vector2(-mDir.y, mDir.x);
                         float cross = mDir.x * fromHero.y - mDir.y * fromHero.x;
                         float side = Mathf.Abs(cross) > .05f ? Mathf.Sign(cross) : ((i & 1) == 0 ? 1f : -1f);
-                        vel += (perp * side * 3.8f + toMe * 1.4f);
+                        float urgency = touchingHero ? 1f : Mathf.InverseLerp(1.35f, .92f, distToHero)
+                            * Mathf.InverseLerp(.20f, .55f, alignment);
+                        vel += (perp * side * 3.8f + toMe * 1.4f) * urgency;
                         if ((touchingHero && alignment > .10f) || (distToHero < .96f && alignment > .40f))
                             heroPushingIntoUs = true;
                     }
@@ -611,15 +606,10 @@ namespace Cinderport
 
                 // Stop cleanly inside dead-zone when uncrowded, and smooth velocity transitions
                 // to avoid 1-frame micro-oscillations at separation boundaries.
-                Vector2 desiredVel = vel.sqrMagnitude < .04f ? Vector2.zero : Vector2.ClampMagnitude(vel, 6.8f);
+                Vector2 desiredVel = vel.sqrMagnitude < .0025f ? Vector2.zero : Vector2.ClampMagnitude(vel, 6.8f);
                 actor.rb.velocity = desiredVel == Vector2.zero
                     ? Vector2.zero
                     : Vector2.MoveTowards(actor.rb.velocity, desiredVel, 52f * dt);
-                actor.smoothedIntent = desiredVel.sqrMagnitude > .09f
-                    ? (actor.smoothedIntent.sqrMagnitude < .01f
-                        ? desiredVel
-                        : Vector2.Lerp(actor.smoothedIntent, desiredVel, Mathf.Clamp01(14f * dt)))
-                    : Vector2.zero;
             }
         }
 
@@ -634,24 +624,6 @@ namespace Cinderport
             {
                 var actor = actors[i];
                 Vector2 cur = actor.root.position;
-                Vector2 moved = cur - actor.prevVisualPos;
-                float moveLen = moved.magnitude;
-                actor.prevVisualPos = cur;
-
-                // Pass steady physics velocity intent (matching TravelerSkin) so render frames
-                // between FixedUpdate ticks never drop Walking to false or flicker idle frames.
-                Vector2 intent = actor.smoothedIntent.sqrMagnitude > .09f ? actor.smoothedIntent : Vector2.zero;
-                if (intent.sqrMagnitude > 0f)
-                {
-                    actor.gait.Advance(intent.x, intent.y, moveLen, Time.time);
-                }
-                else
-                {
-                    actor.gait.Advance(0, 0, 0, Time.time);
-                    if (!actor.gait.Walking && Vector2.Distance(cur, actor.lastTarget) < .35f && lastMoveDir.sqrMagnitude > .01f)
-                        actor.gait.SetFacing(lastMoveDir.x, lastMoveDir.y);
-                }
-
                 if (actor.combatState != CombatState.None && actor.attackFrames != null && actor.attackFrames.Length >= 3)
                 {
                     int pose = actor.combatState == CombatState.Windup ? 0 :
@@ -669,8 +641,21 @@ namespace Cinderport
                 else
                 {
                     actor.body.sprite = actor.frames[0];
-                    actor.body.flipX = moved.x < -.001f;
+                    actor.body.flipX = actor.gait.FlipX;
                 }
+
+                float motion = 0;
+                if (actor.combatState == CombatState.None)
+                {
+                    // The sprite pivot is at the sole. Let the knees take the
+                    // weight on contact, then settle into a staggered idle breath.
+                    motion = actor.gait.Walking
+                        ? .012f * Mathf.Cos(Mathf.PI * actor.gait.StepPhase)
+                        : .009f * Mathf.Sin(Time.time * (2.4f + .11f * actor.id) + actor.id * 2f);
+                }
+                Transform poseTransform = actor.body.transform;
+                float height = Mathf.MoveTowards(poseTransform.localScale.y, 1 + motion, .38f * Time.deltaTime);
+                poseTransform.localScale = new Vector3(1, height, 1);
 
                 int order = cur.y > feet.y ? playerOrder - 1 : playerOrder + 1;
                 actor.body.sortingLayerID = layerId;
@@ -840,31 +825,23 @@ namespace Cinderport
             }
         }
 
-        float TrailLength()
+        // The newest partial segment must participate every tick even when
+        // the hero hasn't walked far enough to store another permanent point.
+        Vector2 SampleTrail(Vector2 tip, float distanceBack, Vector2 initialSlot)
         {
-            float total = 0;
-            for (int i = trail.Count - 1; i > 0; i--)
-                total += Vector2.Distance(trail[i], trail[i - 1]);
-            return total;
-        }
-
-        Vector2 SampleTrail(float distanceBack)
-        {
-            if (trail.Count == 0) return HeroFeet;
-            float walked = 0;
-            for (int i = trail.Count - 1; i > 0; i--)
+            float remaining = distanceBack;
+            for (int i = trail.Count - 1; i >= 0; i--)
             {
-                Vector2 a = trail[i];
-                Vector2 b = trail[i - 1];
-                float seg = Vector2.Distance(a, b);
-                if (walked + seg >= distanceBack && seg > .0001f)
-                {
-                    float t = (distanceBack - walked) / seg;
-                    return Vector2.Lerp(a, b, t);
-                }
-                walked += seg;
+                Vector2 point = trail[i];
+                float length = Vector2.Distance(tip, point);
+                if (length >= remaining && length > 0)
+                    return Vector2.Lerp(tip, point, remaining / length);
+                remaining -= length;
+                tip = point;
             }
-            return trail[0];
+            // Until there is enough history, feed the original formation into
+            // the trail progressively, without rotating it around each new turn.
+            return Vector2.Lerp(tip, initialSlot, remaining / distanceBack);
         }
     }
 }
