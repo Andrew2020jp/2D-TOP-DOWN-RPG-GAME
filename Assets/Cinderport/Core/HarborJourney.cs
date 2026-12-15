@@ -10,6 +10,17 @@ namespace Cinderport
         // Windows player some of the newer original exits have no destination.
         internal bool Cross(string destination, string entrance, AreaExit portal = null)
         {
+            return CrossGate(destination, entrance, portal, false);
+        }
+
+        internal void LeaveCrystalKeep()
+        {
+            if (busy || inMenu || SceneName != HarborPlaces.CrystalKeep) return;
+            CrossGate(HarborPlaces.LanternBridge, "BossBefore", null, true);
+        }
+
+        bool CrossGate(string destination, string entrance, AreaExit portal, bool retreat)
+        {
             destination = HarborPlaces.Name(destination);
             if (portal)
             {
@@ -17,12 +28,17 @@ namespace Cinderport
                 // cannot be used here. Verify the actual gate before leaving.
                 if (busy || inMenu || !World || World.NearestLight(true)?.portal != portal) return false;
             }
-            else if (Blocked) return false;
+            else if (!retreat && Blocked) return false;
             if (!PlayerHealth.Instance || PlayerHealth.Instance.isDead) return false;
             if (string.IsNullOrEmpty(destination) || !HarborPlaces.CanLoad(destination))
             {
                 ui.Notify("This passage is closed in this build. Take another route.");
                 return false;
+            }
+            if (retreat)
+            {
+                ui.Clear();
+                Time.timeScale = 1;
             }
             busy = true;
             if (portal)

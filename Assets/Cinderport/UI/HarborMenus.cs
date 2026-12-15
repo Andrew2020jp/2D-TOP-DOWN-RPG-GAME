@@ -15,7 +15,7 @@ namespace Cinderport
         }
 
         int pauseSelection, journalSelection;
-        void Pause()
+        internal void Pause()
         {
             Begin(Page.Pause,Play);
             if (HarborWorld.Solo)
@@ -33,60 +33,117 @@ namespace Cinderport
                 Select(0);
                 return;
             }
-            var frame=Frame(root,0,0,837,608);
             var p=game.Progress;
-            var growth=game.Growth;
             bool pad=HarborSettings.UsingPad;
-            Label(frame,"Paused    "+(p.playedSeconds/3600)+"h "+(p.playedSeconds/60%60)+"m",-249,237,264,63,26,Gold,TextAnchor.MiddleLeft,true);
-            Label(frame,HarborPlaces.Name(game.SceneName),244,237,265,56,24,Cream,TextAnchor.MiddleRight,true);
-            Panel(frame,0,192,749,2,Edge);
-            float x=-193,y=145;
-            const int w=350, h=50;
-            ActionButton(frame,"Resume",x,y,w,Play,true,h);
-            ActionButton(frame,"Map     /     "+HarborSettings.MapHint,-x,y,w,()=>OpenAtlas(Pause),false,h);
-            y-=61;
-            ActionButton(frame,game.CanLevelHere && !game.AtLevelCap ? "Level up   /   Lv. "+growth.Level : "Character   /   Lv. "+growth.Level,
-                x,y,w,()=>LevelUp(Pause),game.LevelReady && game.CanLevelHere,h);
-            ActionButton(frame,pad?"Journal":"Journal   Tab",-x-90,y,170,Journal,false,h);
-            ActionButton(frame,"Stories",-x+90,y,170,()=>OpenTales(Math.Max(0,p.trackedTale-1)/3,Pause),false,h);
-            y-=61;
-            ActionButton(frame,pad || !HarborSettings.HasBagKey ? "Backpack" : "Backpack     /     B",x,y,w,()=>Pack(Pause),false,h);
-            ActionButton(frame,pad?"Armory":"Armory     /     "+HarborSettings.KeyName(10),-x,y,w,()=>Equipment(Pause),false,h);
-            y-=61;
-            ActionButton(frame,pad || !HarborSettings.HasSkillKey ? "Skills" : "Skills   /   K",x-90,y,170,()=>SkillBook(Pause),false,h);
-            ActionButton(frame,"Settings",x+90,y,170,()=>Settings(0),false,h);
-            ActionButton(frame,"Camp",-x-90,y,170,()=>Camp(Pause),false,h);
-            ActionButton(frame,"Save game",-x+90,y,170,()=>{
+            var frame=Frame(root,0,0,944,552);
+            var view=Box(frame,"Journey", -279,0,360,524);
+            view.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+            string art=game.Area<0?"Woodland":p.IsNight?"Harbor":"Daybreak";
+            Panel(view,art=="Woodland"?-111:-188,73,693,390,Color.white,HarborArt.Full(art));
+            Panel(view,0,-188,360,150,Hex(0x0a1326));
+            for(int i=0;i<34;i++)
+                Panel(view,0,-111+i*4,360,4,Hex(0x0a1326,Mathf.Pow(1-i/34f,1.6f)));
+            Label(view,HarborPlaces.Name(game.SceneName),0,-79,316,45,29,Cream,TextAnchor.MiddleLeft,true);
+            Label(view,"Lv. "+game.Growth.Level+"     /     "+p.playedSeconds/3600+"h "+(p.playedSeconds/60%60)+"m",0,-116,316,28,17,Gold,TextAnchor.MiddleLeft);
+            Panel(view,0,-143,316,1,Edge);
+            Label(view,"CURRENT OBJECTIVE",0,-167,316,24,14,Mint,TextAnchor.MiddleLeft,true);
+            Label(view,game.Objective,0,-211,316,62,18,Cream,TextAnchor.MiddleLeft);
+
+            Label(frame,"Paused",180,222,504,46,30,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,pad?HarborSettings.ConfirmPad+"  Select      "+HarborSettings.CancelPad+"  Back":"Enter  Select      Esc  Back",
+                275,221,314,36,16,Cream,TextAnchor.MiddleRight);
+            Panel(frame,180,191,504,1,Edge);
+            void Item(int index,string title,Action action,string hint="")
+            {
+                float x=index%2==0?50:310;
+                float y=154-index/2*54-(index>=10?14:0);
+                var tile=Panel(frame,x,y,244,46,Hex(0x203453));
+                tile.raycastTarget=true;
+                var button=tile.gameObject.AddComponent<UnityEngine.UI.Button>();
+                button.targetGraphic=tile;
+                Register(button,action,false);
+                tile.color=Color.white;
+                var colors=button.colors;
+                colors.normalColor=Hex(index>=10?0x1a2943:0x213554);
+                colors.highlightedColor=colors.selectedColor=Hex(0x345878);
+                button.colors=colors;
+                Panel(tile.transform,-99,0,22,22,index>=10?Hex(0xbbc9dc):Gold,PauseIcon(index));
+                bool key=hint.Length>0;
+                Label(tile.transform,title,key?-9:15,0,key?138:186,38,18,Cream,TextAnchor.MiddleLeft,true);
+                if(key)
+                {
+                    Panel(tile.transform,91,0,44,25,Hex(0x101c31));
+                    Label(tile.transform,hint,91,0,40,24,14,Mint);
+                }
+            }
+            Item(0,"Resume",Play,pad?HarborSettings.CancelPad:"Esc");
+            Item(1,"Map",()=>OpenAtlas(Pause),HarborSettings.MapHint);
+            Item(2,game.CanLevelHere && !game.AtLevelCap?"Level up":"Character",()=>LevelUp(Pause));
+            if(game.CanLevelHere && game.LevelReady && !game.AtLevelCap)
+                Label(buttons[2].transform,"Ready",81,0,66,32,14,Mint);
+            Item(3,"Journal",Journal,pad?"":"Tab");
+            Item(4,"Backpack",()=>Pack(Pause),pad || !HarborSettings.HasBagKey?"":"B");
+            Item(5,"Stories",()=>OpenTales(Math.Max(0,p.trackedTale-1)/3,Pause));
+            Item(6,"Armory",()=>Equipment(Pause),pad?"":HarborSettings.KeyName(10));
+            Item(7,"Skills",()=>SkillBook(Pause),pad || !HarborSettings.HasSkillKey?"":"K");
+            Item(8,"Camp",()=>Camp(Pause));
+            Item(9,"Settings",()=>Settings(0));
+            Panel(frame,180,-96,504,1,Edge);
+            Item(10,"Save game",()=>{
                 game.Save(); Play();
                 Notify(game.InArena ? "Saved. Continue from Cinderport." :
                     game.World && game.World.Inside ? "Saved at the front door." :
                     game.LastSave!=null && game.LastSave.useSpawn ? "Saved at your last checkpoint." : "Game saved.");
-            },false,h);
-            y-=61;
-            bool canReturn = game.Area>0 || game.Area<0 && p.journey && !p.NeedsChart && game.World;
-            if(canReturn) ActionButton(frame,game.Area>0 ? "Retreat to Cinderport" : "Return to Cinderport",x,y,w,
-                ()=>game.Sail(HarborWorld.Names[0]),false,h);
-            else if(game.Area==0 && game.World.Inside) ActionButton(frame,game.World.InFrontier?"Return to port":"Step outside",x,y,w,
-                ()=>{ game.World.Outside(); Play(); },false,h);
-            else if(game.Area==0) ActionButton(frame,"Board ferry",x,y,w,
-                ()=>Sailing(Pause),false,h);
-            else ActionButton(frame,"Guest book",x,y,w,()=>Guests(Pause,0),false,h);
-            ActionButton(frame,"Save and leave",-x,y,w,game.QuitToMenu,false,h);
-            Panel(frame,0,-145,749,2,Edge);
-            Label(frame,game.Objective,0,-187,722,46,22,Cream,TextAnchor.MiddleCenter,true);
-            Label(frame,HarborSettings.RollHint+"   Roll        "+HarborSettings.GuardHint+"   Guard        "+
-                HarborSettings.AttackHint+"   Attack / counter        "+HarborSettings.UseHint+"   Interact",
-                0,-241,720,40,17,Mint);
+            });
+            bool canReturn=game.Area>0 || game.Area<0 && p.journey && !p.NeedsChart && game.World;
+            if(game.SceneName==HarborPlaces.CrystalKeep)
+                Item(11,"Retreat to bridge",()=>game.LeaveCrystalKeep());
+            else if(canReturn) Item(11,game.Area>0?"Retreat to Cinderport":"Return to Cinderport",()=>game.Sail(HarborWorld.Names[0]));
+            else if(game.Area==0 && game.World.Inside) Item(11,game.World.InFrontier?"Return to port":"Step outside",()=>{game.World.Outside(); Play();});
+            else if(game.Area==0) Item(11,"Board ferry",()=>Sailing(Pause));
+            else Item(11,"Guest book",()=>Guests(Pause,0));
             if(game.World && !game.InArena)
             {
                 bool active=p.basicsStep!=0;
-                ActionButton(frame,active?"Skip tutorial":"Replay tutorial",0,237,192,()=>{
-                    p.basicsStep=active ? 0 : 1;
+                Item(12,active?"Skip tutorial":"Replay tutorial",()=>{
+                    p.basicsStep=active?0:1;
                     game.Save();
                     Play();
-                },false,42);
+                });
             }
+            Item(13,"Save and leave",game.QuitToMenu);
+            Label(frame,HarborSettings.RollHint+"  Roll      "+HarborSettings.GuardHint+"  Guard      "+
+                HarborSettings.AttackHint+"  Attack / counter      "+HarborSettings.UseHint+"  Interact",180,-235,504,30,15,Hex(0xb6c9df));
             Select(Mathf.Min(pauseSelection,buttons.Count-1));
+        }
+
+        static readonly Sprite[] pauseIcons=new Sprite[14];
+        static Sprite PauseIcon(int index)
+        {
+            if(pauseIcons[index]) return pauseIcons[index];
+            // Eleven-pixel silhouettes, one row per hexadecimal mask.
+            int[] rows=index switch
+            {
+                0=>new[]{0,0x100,0x180,0x1e0,0x1f8,0x1fc,0x1f8,0x1e0,0x180,0x100,0},
+                1=>new[]{0,0x184,0x2cc,0x2b2,0x292,0x292,0x292,0x29a,0x352,0x10c,0},
+                2=>new[]{0,0x70,0xf8,0xf8,0x70,0,0x1fc,0x3fe,0x3fe,0x3fe,0},
+                3=>new[]{0,0x1fe,0x302,0x37a,0x302,0x372,0x302,0x3fe,0x200,0x3fe,0},
+                4=>new[]{0x70,0x88,0x1fc,0x3fe,0x3fe,0x202,0x2fa,0x28a,0x2fa,0x1fc,0},
+                5=>new[]{0,0,0x3fe,0x302,0x28a,0x252,0x222,0x202,0x3fe,0,0},
+                6=>new[]{0x006,0x00e,0x01c,0x038,0x070,0x2e0,0x1c0,0xe0,0x170,0x200,0},
+                7=>new[]{0x20,0x20,0x70,0x70,0x1fc,0x7df,0x1fc,0x70,0x70,0x20,0x20},
+                8=>new[]{0,0x50,0x20,0x70,0xd8,0xd8,0x18c,0x1ac,0x376,0x7ff,0},
+                9=>new[]{0x70,0x272,0x3fe,0x1dc,0x78f,0x707,0x78f,0x1dc,0x3fe,0x272,0x70},
+                10=>new[]{0,0x3fc,0x28a,0x28a,0x2fa,0x202,0x2fa,0x2fa,0x2fa,0x3fe,0},
+                11=>new[]{0,0x20,0x60,0xe0,0x1fc,0x3fe,0x1e6,0xe6,0x66,0x20,0},
+                12=>new[]{0,0xf8,0x18c,0x18c,0x18,0x30,0x20,0,0x20,0x20,0},
+                _=>new[]{0,0x3e0,0x220,0x208,0x204,0x27e,0x204,0x208,0x220,0x3e0,0}
+            };
+            var tex=new Texture2D(11,11,TextureFormat.RGBA32,false){filterMode=FilterMode.Point};
+            for(int y=0;y<11;y++) for(int x=0;x<11;x++)
+                tex.SetPixel(x,10-y,(rows[y]&(1<<(10-x)))!=0?Color.white:Color.clear);
+            tex.Apply(false,true);
+            return pauseIcons[index]=Sprite.Create(tex,new Rect(0,0,11,11),Vector2.one*.5f,11,0,SpriteMeshType.FullRect);
         }
 
         internal void RelicTravel(string reward)

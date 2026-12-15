@@ -106,7 +106,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     internal void ResolveHit(int damageAmount, Transform hitTransform, bool canParry)
     {
-        if (isDead || Cinderport.HarborGame.Blocked || !canTakeDamage || IsShieldActive) { return; }
+        if (isDead || Cinderport.HarborGame.Blocked || Cinderport.ArenaView.Missing || !canTakeDamage || IsShieldActive) { return; }
 
         // Rolls, perfect guards and counters ignore the hit; a held guard reduces it.
         bool blocked = false;
@@ -124,6 +124,10 @@ public class PlayerHealth : Singleton<PlayerHealth>
         if (finalDamage < 1 && damageAmount > 0) finalDamage = 1; // Ensure they take at least 1 damage
         float thrust = knockBackThrustAmount * Cinderport.HeroDefense.KnockScale(blocked);
 
+        // Keep the crystal arena's repeated hits from carrying the player
+        // all the way back across the entrance between movement inputs.
+        if (Cinderport.HarborGame.Instance && Cinderport.HarborGame.Instance.SceneName == Cinderport.HarborPlaces.CrystalKeep)
+            thrust = Mathf.Min(thrust, 4f);
         if (Cinderport.HarborGame.Instance)
             finalDamage = Cinderport.HarborGame.Instance.Growth.Mitigate(finalDamage, ref guardCredit);
         canTakeDamage = false;

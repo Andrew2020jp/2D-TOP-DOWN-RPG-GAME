@@ -408,7 +408,7 @@ namespace Cinderport
                 light.intensity = Mathf.Clamp(light.intensity, arena ? .85f : .94f, 1f);
             }
             // Preserve the arena's attack warning range and authored confiner.
-            if (arena) return;
+            if (arena) { ArenaView.Watch(); return; }
             foreach (var cameraRig in FindObjectsOfType<Cinemachine.CinemachineVirtualCamera>())
                 cameraRig.m_Lens.OrthographicSize = 6.5f;
         }

@@ -222,7 +222,7 @@ namespace Cinderport
                     focusFrame=Box(root,"Selection",0,0,0,0);
                     for(int i=0;i<4;i++)
                     {
-                        var side=Panel(focusFrame,0,0,0,0,Mint).rectTransform;
+                        var side=Panel(focusFrame,0,0,0,0,page==Page.Pause?Gold:Mint).rectTransform;
                         side.anchorMin=new Vector2(i==1?1:0,i==3?1:0);
                         side.anchorMax=new Vector2(i==0?0:1,i==2?0:1);
                         side.sizeDelta=Vector2.one*3;
