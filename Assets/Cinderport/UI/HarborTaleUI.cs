@@ -1,0 +1,177 @@
+using System;
+using UnityEngine;
+
+namespace Cinderport
+{
+    public sealed partial class HarborUI
+    {
+        internal static readonly string[] Keepsakes={"Heart spring","Moon silk","Runner's clasp","Pilot glass"};
+        static readonly string[] Effects={"+2 attack","+2 MP per second","+8 stamina per second","+20% combat XP"};
+        static readonly string[] StoryArcs={"The mine bell","The mail boat","Silver foxes","The eighth light"};
+
+        static string BeatHint(HarborTales.Beat beat)
+        {
+            if(beat==null) return "";
+            string district=beat.room<0 ? PortPlan.District(beat.point) : HarborWorld.RoomNames[beat.room];
+            return district+"   /   "+beat.label;
+        }
+
+        void Tales(int arc)
+        {
+            Begin(Page.People,Pause);
+            var p=game.Progress;
+            var f=Frame(root,0,0,1000,620);
+            Label(f,"Letters in the fog",-220,252,466,54,32,Gold,TextAnchor.MiddleLeft,true);
+            Label(f,p.TalesFinished+" / 12 stories     "+p.CacheCountFound+" / 10 caches",221,250,458,42,20,Mint,TextAnchor.MiddleRight);
+            for(int i=0;i<4;i++)
+            {
+                int index=i;
+                ActionButton(f,StoryArcs[i],-345+230*i,181,222,()=>Tales(index),arc==i,44);
+            }
+            for(int i=0;i<3;i++)
+            {
+                int id=arc*3+i;
+                int step=p.TaleStep(id);
+                bool active=p.trackedTale==id+1;
+                var tale=HarborTales.All[id];
+                float y=92-106*i;
+                var row=Panel(f,0,y,914,97,Ink).rectTransform;
+                Label(row,tale.title,-144,23,578,31,22,step==3?Mint:Gold,TextAnchor.MiddleLeft,true);
+                Label(row,step==3 ? tale.beats[2].line : !p.CanTrack(id) ? "Follow the previous lead first." :
+                    tale.hook+"\n"+BeatHint(tale.beats[step]),-122,-15,624,53,17,Cream,TextAnchor.MiddleLeft);
+                if(p.CanTrack(id))
+                    ActionButton(row,active?"Stop tracking":"Track   "+step+"/3",323,0,218,()=>{
+                        if(active) p.trackedTale=0; else p.Track(id);
+                        game.Save(); Play();
+                        Notify(active?"Returned to the main story.":game.Area==0?BeatHint(HarborTales.Current(p)):"Take the ferry to Cinderport.");
+                    },active);
+                else Label(row,step==3?"Delivered":"Sealed",323,0,218,40,18,step==3?Mint:Grey);
+            }
+            ActionButton(f,"Back",-369,-240,172,Pause);
+            ActionButton(f,"Gear",-182,-240,176,()=>ShowKeepsakes(()=>Tales(arc)));
+            ActionButton(f,"Harbor news",20,-240,192,()=>News(arc));
+            ActionButton(f,"Bosses",192,-240,132,()=>VictoryGallery(()=>Tales(arc)));
+            if(p.northernLetter) ActionButton(f,"Last page",360,-240,174,()=>NorthPage(()=>Tales(arc)),true);
+            else Label(f,p.CanReadNorth?"A page waits in Moonvault.":"",360,-240,174,57,17,Mint);
+            Select(arc);
+        }
+
+        void News(int arc)
+        {
+            Begin(Page.People,()=>Tales(arc));
+            var f=Frame(root,0,0,932,620);
+            Label(f,"Dispatches   /   The roads reopen",0,241,824,48,30,Gold);
+            int n=0;
+            foreach(var item in HarborRebirthCatalog.RebirthLedger)
+            {
+                bool won=game.Progress.RebirthActive(item.id);
+                Label(f,item.boss,-294,171-53*n,234,47,18,won?Gold:Grey,TextAnchor.MiddleLeft,true);
+                Label(f,won?item.summary:"No word yet from "+item.area+".",122,171-53*n++,558,47,17,won?Cream:Grey,TextAnchor.MiddleLeft);
+            }
+            ActionButton(f,"Back",0,-240,224,()=>Tales(arc));
+            Select(0);
+        }
+
+        void ShowKeepsakes(Action close)
+        {
+            Begin(Page.People,close);
+            var f=Frame(root,0,0,782,528);
+            var p=game.Progress;
+            Label(f,"Keepsakes   /   Wear one",0,193,650,49,30,Gold);
+            for(int i=0;i<4;i++)
+            {
+                int id=i;
+                int y=107-69*i;
+                bool worn=p.wornKeepsake==i+1;
+                Label(f,Keepsakes[i],-238,y,198,44,21,Gold,TextAnchor.MiddleLeft,true);
+                Label(f,Effects[i],-10,y,229,44,18,Cream);
+                if(p.HasKeepsake(i))
+                    ActionButton(f,worn?"Remove":"Equip",233,y,180,()=>{
+                        p.wornKeepsake=worn?0:id+1;
+                        game.Save(); ShowKeepsakes(close);
+                    },worn,44);
+                else Label(f,HarborWorld.RoomNames[i==0?5:i==1?7:i+6],233,y,194,45,18,Grey);
+            }
+            ActionButton(f,"Back",0,-193,214,close);
+            Select(0);
+        }
+
+        internal void KeepsakeShop(int shop)
+        {
+            Begin(Page.Shop,Play);
+            var p=game.Progress;
+            int id=shop+2;
+            var f=Frame(root,0,0,728,416);
+            Label(f,HarborWorld.RoomNames[shop+8],0,142,556,47,30,Gold);
+            Label(f,Keepsakes[id]+"     /     "+Effects[id],0,68,596,43,24,Cream);
+            Label(f,shop==0?"Cast from the bell that called the miners home.":"The last clear piece of the mail boat's window.",0,12,597,52,19,Mint);
+            int gold=EconomyManager.Instance.CurrentGold;
+            Label(f,"Purse   "+gold+" G",0,-50,387,36,19,Gold);
+            ActionButton(f,"Leave",-147,-126,252,Play);
+            if(p.HasKeepsake(id)) ActionButton(f,"Gear",143,-126,252,()=>ShowKeepsakes(Play),true);
+            else ActionButton(f,"Buy   /   60 G",143,-126,252,()=>{
+                if(p.HasKeepsake(id) || !EconomyManager.Instance.SpendGold(60)) { Play(); Notify("You need 60 gold."); return; }
+                p.keepsakes|=1<<id;
+                game.Save(); ShowKeepsakes(Play);
+            },gold>=60);
+            Select(0);
+        }
+
+        internal void ReadEvidence(HarborTales.Beat beat)
+        {
+            Begin(Page.People,Play);
+            var p=game.Progress;
+            int id=p.trackedTale-1, step=p.TaleStep(id);
+            var f=Frame(root,0,-146,872,338);
+            Label(f,HarborTales.All[id].title+"   /   "+beat.label,0,107,765,48,25,Gold,TextAnchor.MiddleLeft,true);
+            Label(f,beat.line,0,26,766,111,23,Cream,TextAnchor.MiddleLeft);
+            void Accept()
+            {
+                if(!p.AdvanceTale(id,step)) return;
+                if(step==2)
+                {
+                    p.AddDust(3);
+                    EconomyManager.Instance.AddGold(20);
+                    HarborGame.AwardExperience(35);
+                }
+                game.Save();
+                Play();
+                Notify(step==2 ? "Story complete!   +20 gold   +3 skill dust   /   "+p.TalesFinished+" of 12" : BeatHint(HarborTales.Current(p)));
+            }
+            if(beat.answer==null) ActionButton(f,step==2?"Complete":"Continue",243,-98,272,Accept,true);
+            else
+            {
+                int side=id%2==0?-1:1;
+                ActionButton(f,beat.answer,side*172,-98,297,Accept);
+                ActionButton(f,beat.decoy,-side*172,-98,297,()=>{ Play(); Notify("That doesn't fit the evidence. Try again."); });
+            }
+            Select(beat.answer!=null && id%2!=0?1:0);
+        }
+
+        internal void WaitForMoon()
+        {
+            var p=game.Progress;
+            int minutes=(3*1440+20*60-p.TotalMinutes%(4*1440)+4*1440)%(4*1440);
+            Begin(Page.People,Play);
+            var f=Frame(root,0,0,722,344);
+            Label(f,"The moon stair",0,107,598,49,30,Gold);
+            Label(f,"Every fourth night, moonlight fills the missing steps.\nWait here for the full moon? Time will pass across the harbor.",0,22,632,91,21,Cream);
+            ActionButton(f,"Leave",-150,-97,264,Play);
+            ActionButton(f,"Wait   /   "+((minutes+59)/60)+" h",150,-97,264,()=>{
+                p.AdvanceMinutes(minutes); game.Save(); Play(); Notify("The stairs are lit. "+HarborSettings.UseHint+"   Enter Moonvault");
+            },true);
+            Select(0);
+        }
+
+        internal void NorthPage(Action close)
+        {
+            Begin(Page.People,close);
+            Backdrop("Moonvault");
+            var f=Frame(root,0,0,729,455);
+            Label(f,"The eighth light",0,157,640,48,32,Gold);
+            Label(f,"Pip,\n\nThe storm came to hide our harbor. Every lamp we lit gave the ice another star to steer by.\n\nIf the snow reaches your window, turn my compass over. The eighth light is under the crown of the north.\n\nYou know my handwriting.",0,4,596,247,21,Cream,TextAnchor.MiddleLeft);
+            ActionButton(f,"Fold the letter",0,-168,240,close,true);
+            Select(0);
+        }
+    }
+}

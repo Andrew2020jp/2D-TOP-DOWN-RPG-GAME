@@ -405,28 +405,36 @@ namespace Cinderport
             Begin(Page.People,close);
             var p=game.Progress;
             int unlocked=HarborAftermath.UnlockedCount(p);
-            var frame=Frame(root,0,0,760,600);
-            Label(frame,"Chapter 1   /   Victory gallery",-125,242,430,54,30,Gold,TextAnchor.MiddleLeft,true);
-            Label(frame,unlocked+" / "+HarborAftermath.Count+" unlocked",220,242,220,44,20,Mint,TextAnchor.MiddleRight,true);
-            Panel(frame,0,204,660,2,Edge);
+            var frame=Frame(root,0,0,1080,656);
+            Label(frame,"Chapter 1    /    Boss gallery",-191,272,592,54,32,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,unlocked+" / "+HarborAftermath.Count+" defeated",340,272,280,44,21,Mint,TextAnchor.MiddleRight,true);
             for(int i=0;i<HarborAftermath.Count;i++)
             {
                 var entry=HarborAftermath.All[i];
-                float y=156-i*54;
-                string prefix="0"+(i+1)+"   "+entry.place+"   /   ";
-                if (HarborAftermath.Unlocked(p,i))
+                bool won=HarborAftermath.Unlocked(p,i);
+                bool secret=i>=HarborAftermath.SecretOffset;
+                float x=(i%3-1)*333, y=158-(i/3)*157;
+                string name=i==0?"Kiln Warden":i==1?"Tide Oracle":secret?
+                    HarborWorld.Guardians[i-HarborAftermath.SecretOffset]:HarborMarket.InlandBosses[i-2].title;
+                var card=Panel(frame,x,y,319,144,Ink).rectTransform;
+                if(won)
                 {
+                    Panel(card,-78,23,142,80,Color.white,HarborArt.Full(entry.art)).preserveAspect=true;
+                    Label(card,name,74,42,140,44,18,Gold,TextAnchor.MiddleCenter,true);
+                    Label(card,entry.place,74,3,140,35,15,Cream);
                     int id=i, focusIndex=buttons.Count;
-                    ActionButton(frame,prefix+entry.title,0,y,640,
-                        ()=>ShowAftermath(id,()=>VictoryGallery(close,focusIndex)),false,44).name="Aftermath "+i;
+                    ActionButton(card,"Replay   /   "+entry.title,0,-44,298,
+                        ()=>ShowAftermath(id,()=>VictoryGallery(close,focusIndex)),false,39).name="Aftermath "+i;
                 }
                 else
                 {
-                    var row=Panel(frame,0,y,640,44,Blue).transform;
-                    Label(row,prefix+"Undiscovered",0,0,600,34,18,Grey,TextAnchor.MiddleCenter);
+                    if(secret)
+                        Panel(card,0,22,84,76,Hex(0x414663),HarborArt.Full(i==7?"CopperHeart":"MoonEater")).preserveAspect=true;
+                    else Label(card,name,0,19,290,48,21,Cream,TextAnchor.MiddleCenter,true);
+                    Label(card,secret?"Hidden guardian":entry.place,0,-38,282,36,18,Grey);
                 }
             }
-            ActionButton(frame,"Back",0,-236,210,close,true);
+            ActionButton(frame,"Back",0,-269,232,close,true,44);
             Select(Mathf.Clamp(selected,0,buttons.Count-1));
         }
 

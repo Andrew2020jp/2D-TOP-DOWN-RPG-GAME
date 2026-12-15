@@ -21,7 +21,7 @@ public class Stamina : Singleton<Stamina>
         if (energy < MaxStamina && Time.time >= recoverAt && !HarborGame.Blocked)
         {
             var game = HarborGame.Instance;
-            int bonus = game ? 2 * game.Progress.PassiveRank(HarborCompanions.Kael) : 0;
+            float bonus = game ? game.Progress.ExtraEnergyRegen : 0;
             energy = Mathf.Min(MaxStamina, energy + (34f + bonus) * Time.deltaTime);
         }
     }

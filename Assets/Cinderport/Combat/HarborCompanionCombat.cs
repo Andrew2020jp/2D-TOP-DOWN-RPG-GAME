@@ -63,12 +63,20 @@ namespace Cinderport
 
         internal static void ExecutePulse(Vector2 at, bool frost, int rank)
         {
-            const float radius = 2.2f;
+            var progress = HarborGame.Instance ? HarborGame.Instance.Progress : null;
+            int compId = frost ? HarborCompanions.Luna : HarborCompanions.Kael;
+            bool relic = progress != null && progress.HasCompanionRelic(compId);
+            float radius = relic ? 2.95f : 2.2f;
+            int dmg = rank + (relic ? 1 : 0) + (progress != null ? progress.CampMealAttackBonus : 0);
+            float force = (relic ? (frost ? 4.5f : 5.5f) : 3f) + (progress != null ? progress.CampMealKnockbackBonus : 0f);
             var color = frost ? new Color(.5f, .84f, 1f) : new Color(1f, .63f, .21f);
-            InlandCombat.Play(frost ? "chime" : "thud", .32f);
+            InlandCombat.Play(frost ? "chime" : "thud", relic ? .4f : .32f);
             InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, at, Vector3.one * .35f,
                 Vector3.one * radius * 2, color, .9f, .3f, 11);
-            BossArt.Burst(InlandCombat.FxRoot, at, color, Color.white, 12, 1, radius * 2, .04f, .13f, .4f, order:12);
+            if (relic)
+                InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, at, Vector3.one * .25f,
+                    Vector3.one * radius * 1.45f, Color.white, .75f, .24f, 12);
+            BossArt.Burst(InlandCombat.FxRoot, at, color, Color.white, relic ? 16 : 12, 1, radius * 2, .04f, .13f, .4f, order:12);
             int count = Physics2D.OverlapCircleNonAlloc(at, radius, ScanHits);
             Seen.Clear();
             for (int i = 0; i < count; i++)
@@ -77,7 +85,7 @@ namespace Cinderport
                 if (!col || !col.enabled) continue;
                 var target = ArmoryStrike.Target(col);
                 if (IsValidHostile(target) && ArmoryStrike.Visible(at, col, target) && Seen.Add(target))
-                    ArmoryStrike.Apply(target, rank, frost ? HitKind.Frost : HitKind.Slam, 3);
+                    ArmoryStrike.Apply(target, dmg, frost ? HitKind.Frost : HitKind.Slam, force);
             }
             Seen.Clear();
         }
@@ -86,9 +94,15 @@ namespace Cinderport
         {
             if (dir.sqrMagnitude < .001f) dir = Vector2.right;
             dir.Normalize();
-            int dmg = HarborCompanions.AttackDamage(HarborCompanions.Kael, companionLevel) + rank - 1;
+            var progress = HarborGame.Instance ? HarborGame.Instance.Progress : null;
+            bool relic = progress != null && progress.HasCompanionRelic(HarborCompanions.Kael);
+            int dmg = HarborCompanions.AttackDamage(HarborCompanions.Kael, companionLevel) + rank - 1
+                + (relic ? 1 : 0) + (progress != null ? progress.CampMealAttackBonus : 0);
+            float force = HarborCompanions.BashForce(companionLevel)
+                + (relic ? 2.5f : 0f) + (progress != null ? progress.CampMealKnockbackBonus : 0f);
+            float radius = relic ? 1.6f : 1.25f;
             Vector2 hitCenter = origin + dir * .72f + Vector2.up * .25f;
-            int n = Physics2D.OverlapCircleNonAlloc(hitCenter, 1.25f, ScanHits);
+            int n = Physics2D.OverlapCircleNonAlloc(hitCenter, radius, ScanHits);
             int totalDealt = 0;
             Seen.Clear();
             for (int i = 0; i < n; i++)
@@ -98,21 +112,24 @@ namespace Cinderport
                 var target = ArmoryStrike.Target(col);
                 if (!target || !Seen.Add(target) || !IsValidHostile(target)) continue;
                 if (!ArmoryStrike.Visible(origin + Vector2.up * .25f, col, target)) continue;
-                totalDealt += ArmoryStrike.Apply(target, dmg, HitKind.Slam, HarborCompanions.BashForce(companionLevel));
+                totalDealt += ArmoryStrike.Apply(target, dmg, HitKind.Slam, force);
             }
             Seen.Clear();
 
             if (sfx)
             {
                 sfx.pitch = Random.Range(.95f, 1.06f);
-                sfx.PlayOneShot(BossArt.Synth(totalDealt > 0 ? "thud" : "whoosh"), totalDealt > 0 ? .45f : .32f);
+                sfx.PlayOneShot(BossArt.Synth(totalDealt > 0 ? "thud" : "whoosh"), totalDealt > 0 ? (relic ? .52f : .45f) : .32f);
             }
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, hitCenter,
-                Vector3.one * .35f, Vector3.one * 1.45f, new Color(1f, .78f, .32f), .9f, .22f, 12,
+                Vector3.one * .35f, Vector3.one * (relic ? 1.88f : 1.45f), new Color(1f, .78f, .32f), .9f, .24f, 12,
                 rotation: Quaternion.Euler(0, 0, angle));
+            if (relic)
+                InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, hitCenter,
+                    Vector3.one * .25f, Vector3.one * 2.25f, new Color(.62f, .92f, 1f), .7f, .28f, 11);
             BossArt.Burst(InlandCombat.FxRoot, hitCenter, new Color(1f, .84f, .36f), new Color(.92f, .48f, .18f),
-                7, 1.2f, 2.8f, .05f, .09f, .28f, order: 13);
+                relic ? 11 : 7, 1.2f, relic ? 3.3f : 2.8f, .05f, .09f, .30f, order: 13);
             return totalDealt;
         }
 
@@ -120,57 +137,75 @@ namespace Cinderport
         {
             if (dir.sqrMagnitude < .001f) dir = Vector2.right;
             dir.Normalize();
-            int dmg = HarborCompanions.AttackDamage(HarborCompanions.Luna, companionLevel) + rank - 1;
+            var progress = HarborGame.Instance ? HarborGame.Instance.Progress : null;
+            bool relic = progress != null && progress.HasCompanionRelic(HarborCompanions.Luna);
+            int dmg = HarborCompanions.AttackDamage(HarborCompanions.Luna, companionLevel) + rank - 1
+                + (relic ? 1 : 0) + (progress != null ? progress.CampMealAttackBonus : 0);
+            float speed = HarborCompanions.BoltSpeed(companionLevel) + (relic ? 2.2f : 0f);
             Vector2 muzzle = origin + dir * .46f + Vector2.up * .36f;
             if (sfx)
             {
                 sfx.pitch = Random.Range(1.18f, 1.32f);
-                sfx.PlayOneShot(BossArt.Synth("chime"), .30f);
+                sfx.PlayOneShot(BossArt.Synth("chime"), relic ? .36f : .30f);
             }
             BossArt.Burst(InlandCombat.FxRoot, muzzle, new Color(.55f, .96f, 1f), new Color(1f, .92f, .52f),
-                5, .6f, 1.7f, .04f, .07f, .22f, order: 13);
-            return CompanionStarBolt.Launch(muzzle, dir, lockTarget, dmg, HarborCompanions.BoltSpeed(companionLevel));
+                relic ? 8 : 5, .6f, 1.9f, .04f, .07f, .24f, order: 13);
+            if (relic)
+            {
+                Vector2 sideDir = Quaternion.Euler(0, 0, 16f) * dir;
+                CompanionStarBolt.Launch(muzzle, sideDir, lockTarget, Mathf.Max(1, dmg - 1), speed * .94f);
+            }
+            return CompanionStarBolt.Launch(muzzle, dir, lockTarget, dmg, speed);
         }
 
         internal static bool ExecuteAriaChime(Vector2 origin, Vector2 heroFeet, bool healHero, int companionLevel, AudioSource sfx, int rank)
         {
+            var game = HarborGame.Instance;
+            var progress = game ? game.Progress : null;
+            bool relic = progress != null && progress.HasCompanionRelic(HarborCompanions.Aria);
             Vector2 bellPos = origin + Vector2.up * .38f;
             if (sfx)
             {
                 sfx.pitch = healHero ? Random.Range(1.06f, 1.14f) : Random.Range(1.22f, 1.32f);
-                sfx.PlayOneShot(BossArt.Synth("chime"), .36f);
+                sfx.PlayOneShot(BossArt.Synth("chime"), relic ? .42f : .36f);
             }
             InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, bellPos,
-                Vector3.one * .35f, Vector3.one * 2.15f,
+                Vector3.one * .35f, Vector3.one * (relic ? 2.75f : 2.15f),
                 healHero ? new Color(.58f, 1f, .72f) : new Color(1f, .92f, .54f), .85f, .36f, 12);
+            if (relic)
+                InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, bellPos,
+                    Vector3.one * .25f, Vector3.one * 1.9f, Color.white, .72f, .28f, 13);
             BossArt.Burst(InlandCombat.FxRoot, bellPos, new Color(.65f, 1f, .76f), new Color(1f, .93f, .52f),
-                8, .7f, 1.9f, .04f, .08f, .38f, order: 13);
+                relic ? 12 : 8, .7f, relic ? 2.4f : 1.9f, .04f, .08f, .38f, order: 13);
 
-            var game = HarborGame.Instance;
             var life = PlayerHealth.Instance;
             bool helped = false;
             if (healHero && life && !life.isDead && life.Life < life.MaxLife)
             {
-                int heal = HarborCompanions.AriaHealAmount(companionLevel) + rank - 1;
+                int heal = HarborCompanions.AriaHealAmount(companionLevel) + rank - 1 + (relic ? 1 : 0);
                 for (int i = 0; i < heal; i++) life.HealPlayer();
-                if (game) game.RestoreMana(HarborCompanions.AriaManaRestore(companionLevel));
+                if (game) game.RestoreMana(HarborCompanions.AriaManaRestore(companionLevel) + (relic ? 4f : 0f));
+                if (relic && Stamina.Instance) Stamina.Instance.RefreshStamina(15);
                 Vector2 heroPos = heroFeet + Vector2.up * .40f;
                 InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, heroPos,
-                    Vector3.one * .3f, Vector3.one * 1.45f, new Color(.52f, 1f, .68f), .88f, .34f, 12);
+                    Vector3.one * .3f, Vector3.one * (relic ? 1.85f : 1.45f), new Color(.52f, 1f, .68f), .88f, .34f, 12);
                 BossArt.Burst(InlandCombat.FxRoot, heroPos, new Color(.6f, 1f, .74f), Color.white,
-                    6, .6f, 1.5f, .04f, .07f, .35f, order: 13);
+                    relic ? 9 : 6, .6f, 1.7f, .04f, .07f, .35f, order: 13);
                 helped = true;
             }
             else if (!healHero)
             {
                 if (game && game.Mana < game.Growth.MaxMana)
                 {
-                    game.RestoreMana(HarborCompanions.AriaManaRestore(companionLevel) + 2 * (rank - 1));
+                    game.RestoreMana(HarborCompanions.AriaManaRestore(companionLevel) + 2 * (rank - 1) + (relic ? 4f : 0f));
                     helped = true;
                 }
                 // Gentle ward pulse repels enemies crowding close to Aria or the Hero.
-                int dmg = HarborCompanions.AttackDamage(HarborCompanions.Aria, companionLevel) + rank - 1;
-                int n = Physics2D.OverlapCircleNonAlloc(bellPos, 2.25f, ScanHits);
+                int dmg = HarborCompanions.AttackDamage(HarborCompanions.Aria, companionLevel) + rank - 1
+                    + (relic ? 1 : 0) + (progress != null ? progress.CampMealAttackBonus : 0);
+                float radius = relic ? 3.05f : 2.25f;
+                float force = (relic ? 8.5f : 6.5f) + (progress != null ? progress.CampMealKnockbackBonus : 0f);
+                int n = Physics2D.OverlapCircleNonAlloc(bellPos, radius, ScanHits);
                 Seen.Clear();
                 for (int i = 0; i < n; i++)
                 {
@@ -178,7 +213,7 @@ namespace Cinderport
                     if (!col || !col.enabled) continue;
                     var target = ArmoryStrike.Target(col);
                     if (!target || !Seen.Add(target) || !IsValidHostile(target)) continue;
-                    if (ArmoryStrike.Visible(bellPos, col, target) && ArmoryStrike.Apply(target, dmg, HitKind.Normal, 6.5f) > 0) helped = true;
+                    if (ArmoryStrike.Visible(bellPos, col, target) && ArmoryStrike.Apply(target, dmg, HitKind.Normal, force) > 0) helped = true;
                 }
                 Seen.Clear();
             }

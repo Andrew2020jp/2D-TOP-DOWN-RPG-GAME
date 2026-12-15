@@ -168,6 +168,7 @@ namespace Cinderport
                     prompt.transform.parent.gameObject.SetActive(false);
                 }
                 objective=HudText(0,315,498,44,17,Cream);
+                weatherClock=HudText(0,276,314,28,15,Gold);
                 objective.transform.parent.gameObject.SetActive(false);
             }
             else
@@ -207,6 +208,7 @@ namespace Cinderport
         }
 
         TMP_Text counterPrompt;
+        TMP_Text weatherClock;
 
         void UpdateHud()
         {
@@ -223,7 +225,7 @@ namespace Cinderport
                 int near=world.Nearby;
                 bool canInteract = near>=0 && drill==0;
                 prompt.transform.parent.gameObject.SetActive(canInteract);
-                if(canInteract && (near!=shownNearby || HarborSettings.UsingPad!=shownPad || shownObjective!=game.Objective))
+                if(canInteract && (near==640 || near!=shownNearby || HarborSettings.UsingPad!=shownPad || shownObjective!=game.Objective))
                 {
                     shownNearby=near; shownPad=HarborSettings.UsingPad; shownObjective=game.Objective;
                     string action=NearbyAction(near);
@@ -234,7 +236,12 @@ namespace Cinderport
             {
                 bool show = HarborSettings.ShowHints && (world || game.Area>=0);
                 objective.transform.parent.gameObject.SetActive(show);
-                if(show) objective.text=world && world.Inside ? HarborWorld.RoomNames[world.RoomIndex]+"     /     Exit south" : game.Objective;
+                var p=game.Progress;
+                var lead=game.Area==0 ? HarborTales.Current(p) : null;
+                if(show) objective.text=lead!=null && !world.FightingGuardian ? BeatHint(lead) :
+                    world && world.Inside ? HarborWorld.RoomNames[world.RoomIndex]+"     /     Exit south" : game.Objective;
+                weatherClock.transform.parent.gameObject.SetActive(show && p.basicsStep==0);
+                if(show) weatherClock.text="Day "+p.Day+"    "+p.ClockLabel+"    "+p.PhaseName+(p.Raining?"   /   Rain":"");
             }
             if(bossName && world && world.Boss)
             {

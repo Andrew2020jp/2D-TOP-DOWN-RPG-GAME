@@ -4,7 +4,7 @@ namespace Cinderport
 {
     // Stable, explicit quest stages keep dialogue, gate access and rewards in sync.
     [Serializable]
-    public sealed class HarborProgress
+    public sealed partial class HarborProgress
     {
         public const int Commission = 0, Kiln = 1, Shrine = 2, Collect = 3, Complete = 4, Inland = 5, Legend = 6;
         public const int MaxRank = 3;
@@ -97,6 +97,7 @@ namespace Cinderport
         public int ShareCombatXp(HeroGrowth hero, int amount)
         {
             if (amount <= 0) return 0;
+            if(wornKeepsake==4) amount+=Math.Min(amount/5,int.MaxValue-amount);
             int size = PartySize, share = amount / size, remainder = amount % size;
             int start = nextShare % size, index = 0;
             int Portion(int slot) => share + ((slot + size - start) % size < remainder ? 1 : 0);
@@ -119,6 +120,11 @@ namespace Cinderport
         public int CompanionRank(int id, int skill) => Recruited(id) && (uint)skill < 3
             ? 1 + ((companionTraining >> (2 * (id * 3 + skill))) & 3) : 0;
         public int PassiveRank(int id) => Following(id) ? CompanionRank(id, 2) : 0;
+        public bool ActiveRelic(int id) => Following(id) && HasCompanionRelic(id);
+        public float ExtraManaRegen => .5f * PassiveRank(HarborCompanions.Luna) + CampMealManaRegen +
+            (ActiveRelic(HarborCompanions.Luna) ? .8f : 0) + (wornKeepsake==2 ? 2 : 0);
+        public float ExtraEnergyRegen => 2 * PassiveRank(HarborCompanions.Kael) + CampMealStaminaRegen +
+            (ActiveRelic(HarborCompanions.Kael) ? 3 : 0) + (wornKeepsake==3 ? 8 : 0);
 
         bool ValidTraining()
         {
@@ -321,12 +327,12 @@ namespace Cinderport
         }
 
         public int Price => 10 + forgeRank * 10;
-        public int AttackBonus => forgeRank + (stage >= Complete ? 1 : 0) + (stage >= Legend ? 2 : 0);
+        public int AttackBonus => (wornKeepsake==1 ? 2 : 0) + forgeRank + (stage >= Complete ? 1 : 0) + (stage >= Legend ? 2 : 0);
         public bool CanEnter(int index) =>
             (index == 0 || index == 1) && (stage == index + Kiln || stage >= Complete) &&
             !(index == 1 && NeedsLens);
 
-        public bool Valid => (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
+        public bool Valid => ValidExpeditions && RebirthValid && ValidCalendar && ValidCamp && (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
                              forgeRank >= 0 && forgeRank <= MaxRank &&
                              vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
                              staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&

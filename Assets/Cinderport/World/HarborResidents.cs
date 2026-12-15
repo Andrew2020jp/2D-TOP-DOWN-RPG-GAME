@@ -147,6 +147,9 @@ namespace Cinderport
             AddDiscoveries();
             if(field==HarborPeople.House) BuildWorkshop();
             BuildForage();
+            BuildRebirth();
+            BuildSeasons();
+            if(area==0) BuildExpeditions();
             if (area<0) AddRoadScouts();
             guide = HarborArt.Place(transform,"Destination",BossArt.Square,Vector2.zero,.17f,15);
             guide.color = new Color(1,.82f,.35f);
@@ -215,6 +218,10 @@ namespace Cinderport
             if (area==0) CheckTown(ref best,ref nearest);
             UpdateInland(ref best,ref nearest);
             UpdateForage(ref best,ref nearest);
+            UpdateRebirth(ref best,ref nearest);
+            UpdateSeasons(ref best,ref nearest);
+            HarborCampWorld.CheckSite(player.position,ref best,ref nearest);
+            if(area==0) UpdateExpeditions(ref best,ref nearest);
             bool show = GuideTarget(out Vector2 goal,out _) && HarborSettings.ShowHints;
             if (ShowSpeaker(speaker,show,goal)) show=false;
             guide.enabled = sigil.enabled = show;
@@ -243,6 +250,8 @@ namespace Cinderport
             var p = HarborGame.Instance.Progress;
             if (area == 0)
             {
+                var beat=HarborTales.Current(p);
+                if(beat!=null && !FightingGuardian) return TaleTarget(beat,out position,out label);
                 if (Inside) { position=RoomExit; label="Door"; return true; }
                 if(HarborGame.Instance.Interface.PinnedTownPoint(this,out Vector2 pin,out label))
                 {

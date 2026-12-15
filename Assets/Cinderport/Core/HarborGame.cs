@@ -111,7 +111,7 @@ namespace Cinderport
             if (guardBuffLeft > 0) guardBuffLeft = Mathf.Max(0, guardBuffLeft - dt);
             if (speedBuffLeft > 0) speedBuffLeft = Mathf.Max(0, speedBuffLeft - dt);
             if (regenDelay > 0) regenDelay -= dt;
-            else Mana = Mathf.Min(Growth.MaxMana, Mana + (Growth.Regen + .5f * Progress.PassiveRank(HarborCompanions.Luna)) * dt);
+            else Mana = Mathf.Min(Growth.MaxMana, Mana + (Growth.Regen + Progress.ExtraManaRegen) * dt);
         }
 
         internal void RestoreMana(float amount)
@@ -535,6 +535,10 @@ namespace Cinderport
             }
             else if(Blocked) return;
             if (HarborWorld.WorkshopGuest(id) && SceneName==HarborPlaces.ClockHouse) ui.Talk(id);
+            else if (World && HarborCampWorld.IsSite(id) && World.Nearby==id) HarborCampWorld.Visit(id);
+            else if (World && World.IsRebirth(id)) World.RebirthAction(id);
+            else if (World && World.IsSeasonAction(id)) World.SeasonAction(id);
+            else if (World && HarborWorld.IsExpedition(id)) World.ExpeditionAction(id);
             else if (id >= 100 && World) World.Gather(id);
             else if (id == HarborWorld.Outpost)
             {

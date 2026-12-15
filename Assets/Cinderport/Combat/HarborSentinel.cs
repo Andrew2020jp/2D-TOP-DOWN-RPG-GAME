@@ -1,0 +1,96 @@
+using UnityEngine;
+
+namespace Cinderport
+{
+    // Same contact and hit dispatch as route keepers. The crab charges a marked
+    // lane, the moth alternates target blasts with a close-in safe zone.
+    public sealed partial class WayfarerEnemy
+    {
+        System.Action<int> defeated;
+        int guardian, cast;
+        bool sanctuary, charge;
+        SpriteRenderer safeRing;
+        float duration;
+
+        internal void BeginGuardian(int foe,Vector2 room,Transform target,System.Action<int> finish)
+        {
+            guardian=foe;
+            defeated=finish;
+            Begin(foe==0?1:foe==1?2:foe,room,target,true);
+            maximum=health=foe==0?280:foe==1?360:65;
+            hue=foe==0 ? new Color(1,.55f,.23f) : new Color(.68f,.47f,1);
+            if(foe<2)
+            {
+                body.sprite=HarborArt.Full(foe==0?"CopperHeart":"MoonEater");
+                body.transform.localScale=Vector3.one*2.75f;
+                GetComponent<CircleCollider2D>().radius=.91f;
+                life.transform.localPosition=Vector3.up*1.53f;
+                life.transform.localScale=new Vector3(2.6f,.17f,1);
+            }
+            else body.transform.localScale=Vector3.one*1.6f;
+            safeRing=BossArt.NewSprite(transform,"Safe centre",BossArt.Ring,new Color(.25f,1,.84f),-26);
+            safeRing.enabled=false;
+            fill.color=dial.color=hue;
+            warning.color=new Color(hue.r,hue.g,hue.b,.38f);
+            SetLife();
+        }
+
+        void GuardianTick(float dt,Vector2 at,Vector2 p,float speed)
+        {
+            bool furious=health*2<=maximum;
+            bool major=guardian<2;
+            if(!aiming)
+            {
+                safeRing.enabled=false;
+                Vector2 delta=p-at;
+                if(delta.magnitude>(flowing?3.6f:1.6f))
+                    transform.position=Vector2.MoveTowards(at,p,dt*speed*(furious?2.9f:2));
+                ready-=dt;
+                if(ready>0) return;
+                cast++;
+                sanctuary=guardian==1 && cast%2==0;
+                charge=guardian==0 && cast%2==1;
+                origin=transform.position;
+                impact=sanctuary?origin:p;
+                radius=sanctuary?2.55f:major?(furious?2.15f:1.78f):1.4f;
+                duration=windup=sanctuary?1.65f:furious?.82f:1.15f;
+                warning.enabled=dial.enabled=aiming=true;
+                safeRing.enabled=sanctuary;
+                warning.sprite=sanctuary ? BossArt.Ring : charge ? BossArt.Square : BossArt.Disc;
+                warning.transform.localScale=Vector3.one*radius*2;
+                warning.transform.rotation=Quaternion.identity;
+                if(charge)
+                {
+                    Vector2 lane=impact-origin;
+                    warning.transform.localScale=new Vector3(lane.magnitude+1.5f,1.5f,1);
+                    warning.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(lane.y,lane.x)*Mathf.Rad2Deg);
+                }
+                if(sanctuary)
+                {
+                    safeRing.transform.position=origin;
+                    safeRing.transform.localScale=Vector3.one*radius*2;
+                    HarborGame.Instance.Interface.Notify("Moonfall! Get inside the green ring.");
+                }
+                voice.PlayOneShot(BossArt.Synth("blip"),.35f);
+            }
+            windup-=dt;
+            warning.transform.position=charge?(origin+impact)*.5f:impact;
+            dial.transform.position=impact;
+            dial.transform.localScale=Vector3.one*(radius*2*(sanctuary?1+windup/duration:Mathf.Max(0,windup/duration)));
+            bool hit=Vector2.Distance(p,impact)<radius;
+            if(charge)
+            {
+                transform.position=Vector2.Lerp(origin,impact,1-windup/.25f);
+                Vector2 lane=impact-origin;
+                float u=Vector2.Dot(p-origin,lane)/Mathf.Max(.01f,lane.sqrMagnitude);
+                hit=Vector2.Distance(p,origin+Mathf.Clamp01(u)*lane)<.75f;
+            }
+            if(windup>0) return;
+            aiming=warning.enabled=dial.enabled=safeRing.enabled=false;
+            voice.PlayOneShot(BossArt.Synth(flowing?"splash":"thud"),.5f);
+            BossArt.Burst(transform.parent,impact,hue,Color.white,20,1,4,.08f,.14f,.4f,0,radius*.65f);
+            if(sanctuary?!hit:hit) PlayerHealth.Instance.TakeDamage(major?(furious?3:2):1,transform);
+            ready=furious?.82f:1.34f;
+        }
+    }
+}

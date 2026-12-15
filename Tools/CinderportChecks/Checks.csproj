@@ -6,6 +6,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Cinderport/Core/HarborProgress.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborExpeditions.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborCalendar.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborCamp.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborRebirthState.cs" />
     <Compile Include="../../Assets/Cinderport/Core/HarborMarket.cs" />
     <Compile Include="../../Assets/Cinderport/Core/HarborArmory.cs" />
     <Compile Include="../../Assets/Cinderport/Core/HarborMail.cs" />

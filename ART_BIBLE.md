@@ -7,7 +7,7 @@
 
 第一章的视觉线索是两次闪光。Pip 和母亲隔海互道晚安。风暴中，第二次闪光迟迟不来。画这段故事时，把同一片海留在画面里，让玩家自己发现少了什么。
 
-**阅读约定**　「现有」指仓库中可打开的原图或导入设置。「方向」供下一批制作使用。「候选」表示尚未定稿的外形、颜色或规格。第一章包含现有七位 Boss。后续地区、角色数量与结局留待剧本确定。
+**阅读约定**　「现有」指仓库中可打开的原图或导入设置。「方向」供下一批制作使用。「候选」表示尚未定稿的外形、颜色或规格。第一章包含七位主线 Boss 和两位隐藏 Boss。后续地区、角色数量与结局留待剧本确定。
 
 [视觉语言](#look) · [四人设定](#cast) · [场景与分镜](#story) · [Boss 战后插画](#aftermath) · [战斗与字幕](#play) · [资产制作](#make) · [出图模板](#brief)
 
@@ -82,7 +82,7 @@
 
 **下一张推荐画面 · 灯火节前夕**　沿用封面机位。Pip 在右下方踮脚举起小铃，旅人蹲在旁边。近景纸船刚离开码头，画面左侧留下深色海面，远船亮起第一束光。下一镜只改变灯光与人物视线。先让玩家学会两次闪光的含义。
 
-### 七位守护者 · 第一章视觉提案
+### 九位守护者 · 第一章视觉提案
 
 | 地点 | 远看轮廓 | 场景反应与视觉提示 |
 |---|---|---|
@@ -93,11 +93,13 @@
 | Crystal Keep | 双弯金角、冰蓝宽肩、双钳晶臂与浮空晶尾（见 [Crystal Knight.png](Assets/Sprites/Crystal%20Knight.png)） | 晶面逐片反光，地面亮起直线 |
 | Briar Keep | 成串果实、缠绕藤蔓 | 枝叶向内卷，危险区用锯齿外缘 |
 | Spider Den | 低伏躯干、放射状长足 | 蛛丝绷紧，网结依次亮起 |
+| Prism Mine | 背负铜钟的晶蟹，石钳和粉色石英 | 长条预告冲撞，圆形预告落点 |
+| Moonvault | 银月纹双翼与金色弯月冠 | 避开落点。月落时进入绿色光环 |
 
 现有参考可直接查看 [熔炉](Assets/StreamingAssets/Cinderport/Kiln.png)、[潮汐](Assets/StreamingAssets/Cinderport/Tide.png) 与 [守护者原图](Assets/StreamingAssets/Cinderport/Guardians.png)。上表是演出草案，动作和范围要与实际判定同步。
 
 <a id="aftermath"></a>
-### 七场胜利，七张战后插画
+### 九场胜利，九张战后插画
 
 **画面基调**　最后一击结束后，给玩家一刻安静。让视线从战斗留下的痕迹移向一件小事，比如掌心的火种、杯沿的新芽。内陆五地可以任意顺序挑战，画面只出现这一战的遗物。
 
@@ -161,7 +163,23 @@
 
 **样图 07（Brood Weaver · 遗物：Silk Astrolabe）**　从幽暗洞穴内部向外望去。断开的蛛网垂挂在洞口两侧。左侧旅人屈起右肘，手背朝向镜头，在胸前提住吊环。金色小星盘与紫晶坠饰垂在膝前，旅人望向阳光下的山谷小道和赶早市的货车。右侧半透明绿影蜘蛛悄然退回洞壁阴影中。
 
-**播放约定与验收备注**　七张战后 CG 均已出图并归档至 [Docs/Art](Docs/Art/)，同时以 `AftermathKiln`–`AftermathSpider` 接入运行时 [StreamingAssets](Assets/StreamingAssets/Cinderport/)，统一为 1672 × 941 无字 PNG（与现有章节 CG 规格一致），主角黑发翘毛、紫围巾、棕色背包与紫金菱形挂坠连续统一。首胜和重战胜利后都会播放对应插画。奖励与进度先保存，跳过或回看均不重复发放。字幕由低矮居中的半透明字幕条独立显示（不遮挡 04、05、07 左侧或其余四张右侧的主角与遗物），无配音。玩家可在日志的「Replay memories → Victory gallery」或「Inland relics / Inland mail → Gallery」中随时回看已解锁插画（故事与自由探索存档通用，兼容旧存档）。
+#### 08 · 棱镜矿洞 · 地底的钟 / The Bell Below
+
+![矿洞里的旅人望着铜心蟹放下的金色发条](Docs/Art/Copper-Heart-Aftermath.png)
+
+> “The last tick sounded like a knock.”
+
+**The Copper Heart**　晶蟹的时针和分针重叠，眼睛合拢。旅人双手放在膝上，俯身聆听发条落地的声音。远处矿车的铁轨弯向橙色灯火。
+
+#### 09 · 满月遗迹 · 天际的一缕丝 / A Thread of Sky
+
+![旅人与噬月蛾隔水相望，月丝在两者之间发亮](Docs/Art/Moon-Eater-Aftermath.png)
+
+> “For one minute, every star went still.”
+
+**Moon-Eater**　银线自右侧双翼的月纹飘向旅人。石面倒映星光，左侧浑天仪和远处满月呼应。金色轮廓光下保留旅人的紫围巾与背包吊坠。
+
+**播放约定**　九幅无字插画在 [Docs/Art](Docs/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴按三行三列排列，前七格延用旧存档中的通关记录，最后两格在隐藏守护者首胜后开放。首胜先保存战绩再播放 CG，原七场重战仍会播放。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
 
 <a id="play"></a>
 ## 04　游玩中的可读性

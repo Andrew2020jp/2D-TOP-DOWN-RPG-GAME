@@ -4,7 +4,7 @@ namespace Cinderport
 {
     // Each keeper belongs to one seal. The first pair teaches a timed block
     // and a sidestep, the second asks the player to read a moving target.
-    public sealed class WayfarerEnemy : MonoBehaviour
+    public sealed partial class WayfarerEnemy : MonoBehaviour
     {
         int id, health, maximum;
         bool flowing, aiming, scout;
@@ -81,7 +81,8 @@ namespace Cinderport
             {
                 gameObject.SetActive(false);
                 var game=HarborGame.Instance;
-                if (scout && game.Area<0)
+                if (defeated!=null) defeated(guardian);
+                else if (scout && game.Area<0)
                 {
                     HarborGame.AwardExperience(12);
                     game.CollectForgeLoot(HarborArmory.Spirit,false);
@@ -96,6 +97,7 @@ namespace Cinderport
                 {
                     aiming = warning.enabled = dial.enabled = false;
                     ready = .62f;
+                    if(safeRing) safeRing.enabled=false;
                 }
                 if (hero && (kind == HitKind.Thrust || kind == HitKind.Slam))
                 {
@@ -121,6 +123,7 @@ namespace Cinderport
             Vector2 p=hero.position;
             Vector2 at=transform.position;
             body.flipX=p.x>at.x;
+            if(defeated!=null) { GuardianTick(dt,at,p,status ? status.MoveScale : 1); return; }
             if (!aiming)
             {
                 bool alert=Vector2.Distance(home,p)<(scout?4.25f:6.5f);

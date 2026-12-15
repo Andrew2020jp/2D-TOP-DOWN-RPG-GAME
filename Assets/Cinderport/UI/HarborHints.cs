@@ -239,6 +239,10 @@ namespace Cinderport
         string NearbyAction(int id)
         {
             var p=game.Progress;
+            if(HarborCampWorld.IsSite(id)) return HarborCampWorld.SiteLabel(id);
+            if(game.World.IsRebirth(id)) return game.World.RebirthLabel(id);
+            if(game.World.IsSeasonAction(id)) return game.World.SeasonLabel(id);
+            if(HarborWorld.IsExpedition(id)) return game.World.ExpeditionLabel(id);
             if(HarborWorld.WorkshopGuest(id)) return "Talk to "+HarborWorld.WorkshopGuests[id-HarborWorld.WorkshopBase].name;
             if(id==HarborWorld.ArchiveDoor) return "Inspect the loose page";
             if(id==HarborWorld.ThreadBell) return p.Replied(4) ? "Ring Linn's bell" : "Tug the silk";

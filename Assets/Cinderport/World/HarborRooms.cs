@@ -15,7 +15,8 @@ namespace Cinderport
                 Vector2 at=RoomCentre(id);
                 if (!SceneArt(RoomNames[id]+" Room"))
                 {
-                    var spr=HarborArt.Room(id==ArchiveRoom ? 1 : id);
+                    var spr=id>=5 ? HarborArt.Full(SecretArt[id-5]) :
+                        HarborArt.Room(id==ArchiveRoom ? 1 : id);
                     var room=HarborArt.Place(transform,RoomNames[id],spr,at,1,-50);
                     if(id==ArchiveRoom)
                     {

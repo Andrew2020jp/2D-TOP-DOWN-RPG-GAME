@@ -44,6 +44,8 @@ namespace Cinderport
                 "Pip and Mum spread the Gull's mail out on the quay to dry. Five envelopes lie apart. Every one is stamped ROAD CLOSED."),
             new Shot("Woodland","CHAPTER 1.5   /   THE RETURN ADDRESS",
                 "On the first, in Bea's round hand, is a drawing of a duck. I know that duck. I patched the hole its foot made in Orin's ferry."),
+            new Shot("Dispatch","CHAPTER 1.5   /   A SIXTH ENVELOPE",
+                "A sixth envelope sticks to the table. Snow slips out. Pip holds it up. 'Is this your writing?' The date is tomorrow."),
             new Shot("Sundown","CHAPTER 1.5   /   THE INLAND ROADS",
                 "Mara points to the five lamps above her door. 'One for each road. Each relic you bring back lights one. Take the mail if you're going that way.'")
         };
@@ -53,6 +55,8 @@ namespace Cinderport
                 "Mara uses the crown to hold a stack of ferry tickets down. The glass heart catches the sun. A red spot runs across the desk."),
             new Shot("Woodland","CHAPTER 1.6   /   THE INLAND ROADS",
                 "There's a queue at the post window again. A man with ink on his cuffs is trying to fit a pair of boots into an envelope."),
+            new Shot("Sundown","CHAPTER 1.6   /   SEVEN LIGHTS",
+                "The five lamps and the two beacons cast seven long shadows. Pip counts them twice. An eighth shadow points north."),
             new Shot("Daybreak","CHAPTER 1.6   /   THE MORNING FERRY",
                 "The first ferry is already full. Pip waves from the quay. He wants to know which road we should take next.")
         };
@@ -321,17 +325,20 @@ namespace Cinderport
                 if(p.NeedsPip) return new[] { "You're Pip's guest! He's been saving you a spot beside the lighthouse, on Beacon Isle." };
                 if(p.stage==0) return new[] {
                     "One flash is a call for help. Pip's mother is out there aboard the Gull with half the town's fishing crew.",
+                    "The last time a storm came this fast, the reef froze. The Warden kept a fire alive beneath the town for forty nights.",
                     "The west road leads to the Kiln Warden. Free the flame in its chest. The two seals will let you in.",
                     "Take 10 gold and 40 XP. Visit Bram or try the practice post outside his smithy before you leave." };
                 if(p.NeedsLens) return new[] { "We have the flame! But the lens has cracked. I can see the split from here.",
                     "Sail to Bell Ruins at the south pier. Take the west arch to Chapel Yard and find Fen in the house." };
                 if(p.stage==2) return new[] { "Old Fen kept the spare after all. Now we need the Oracle's clear water to polish it.",
+                    "The Oracle once bent the tide to hide the Gull from the ice. Bring the lens close enough for her to recognise it.",
                     "Take the east gate through Saltwind Reach. You can still see the Gull from there." };
                 if(p.stage==3) return new[] { "Hold the lens steady, Pip. The flame goes here. Now, traveler, have you still got that bell?",
                     "The light's turning! Your bounty is 30 gold, 40 XP and one point of lasting damage. Listen..." };
                 if(p.stage==HarborProgress.Complete) return new[] {
                     "Pip's mum brought the mail back. There's one for Orin, right by the pond where you started.",
                     "Five keepers hold the relics that light our roads. The post can't get through in the dark.",
+                    "Nila keeps a place set for a missing miner at the Brass Mug. Look under Stories in the pause menu if you can help.",
                     "Pick any road in your journal. I'll pay for each relic. Carry the letters if you'd like." };
                 if(p.stage==HarborProgress.Inland && !p.AllInlandCleared) return new[] {
                     "That's "+p.InlandCount+" of 5 roads lit. Your journal shows who is waiting for the mail.",
@@ -340,8 +347,11 @@ namespace Cinderport
                     "The first cart rolled in while you were away. Boots, flour, a crate of pears. I'd missed that noise.",
                     "Here's your crest. I saved you a seat on the morning ferry. Take it whenever you're ready." };
                 if(p.stage==HarborProgress.Legend) return new[] {
+                    p.northernLetter ? "Keep that second page safe. The Gull sails north at first thaw. I'll save you a berth." :
+                        "A bell rope, a mail boat, silver foxes, a missing minute. Four stories and the same ink on every page.",
                     "I should have ordered a bigger post box. Somebody's trying to mail a pair of boots.",
-                    "You can still bring back replies. Or take the ferry just for the view. That's what I'd do." };
+                    p.CanReadNorth && !p.northernLetter ? "Something moved beneath the dial in Moonvault. I think the letter has a second page." :
+                        "You can still bring back replies. Or take the ferry just for the view. That's what I'd do." };
             }
             if(npc==3 && p.journey)
             {

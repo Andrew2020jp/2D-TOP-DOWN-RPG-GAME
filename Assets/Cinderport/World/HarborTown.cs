@@ -9,7 +9,7 @@ namespace Cinderport
         internal bool Inside => area==0 && RoomIndex>=0;
         internal int RoomIndex { get; private set; } = -1;
         internal Vector2 TownPosition => Inside ? DoorPoint(RoomIndex) : player ? (Vector2)player.position : Spawn;
-        internal static readonly string[] RoomNames={"The Brass Mug","Chart Library","Star House","Glass Garden","The Lost Archive"};
+        internal static readonly string[] RoomNames={"The Brass Mug","Chart Library","Star House","Glass Garden","The Lost Archive","Prism Mine","Driftglass Isle","Moonvault","Bronze Works","Glassworks"};
         static readonly int[] houseId = {4,5,6,7};
         internal static readonly Vector2[] Posts={
             new Vector2(-3.86f,1.02f),new Vector2(-24.05f,1.05f),new Vector2(24.05f,1.05f),
@@ -23,7 +23,7 @@ namespace Cinderport
         bool hasTownMarkers;
         internal Vector2 PostPoint(int id) => hasTownMarkers && (uint)id < postPoints.Length ? postPoints[id] : Posts[id];
         internal static Vector2 ActivePost(int id) => Current && Current.area == 0 ? Current.PostPoint(id) : Posts[id];
-        Vector2 DoorPoint(int id) => id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
+        Vector2 DoorPoint(int id) => id>=5 ? Thresholds[id-5] : id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
         internal static Vector2 RoomCentre(int id) => new Vector2(128+id*54,0);
         internal Vector2 RoomExit => RoomCentre(RoomIndex)+Vector2.down*4.35f;
         readonly List<SpriteRenderer> sails=new List<SpriteRenderer>();
@@ -462,6 +462,7 @@ namespace Cinderport
                 g.SuppressInput();
                 return;
             }
+            LeaveEncounter();
             g.Position(DoorPoint(RoomIndex));
             Nearby=-1;
             RoomIndex=-1;
@@ -473,6 +474,7 @@ namespace Cinderport
         {
             var game=HarborGame.Instance;
             if(!game.Progress.Visited(district)) return;
+            LeaveEncounter();
             RoomIndex=-1;
             game.Position(PostPoint(district)+Vector2.down*1.00f);
             HarborGame.RestoreStatus(false);

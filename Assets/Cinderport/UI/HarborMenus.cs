@@ -28,14 +28,16 @@ namespace Cinderport
             y-=61;
             ActionButton(frame,game.CanLevelHere && !game.AtLevelCap ? "Level up   /   Lv. "+growth.Level : "Character   /   Lv. "+growth.Level,
                 x,y,w,()=>LevelUp(Pause),game.LevelReady && game.CanLevelHere,h);
-            ActionButton(frame,pad?"Journal":"Journal     /     Tab",-x,y,w,Journal,false,h);
+            ActionButton(frame,pad?"Journal":"Journal   Tab",-x-90,y,170,Journal,false,h);
+            ActionButton(frame,"Stories",-x+90,y,170,()=>Tales(Math.Max(0,p.trackedTale-1)/3),false,h);
             y-=61;
             ActionButton(frame,pad || !HarborSettings.HasBagKey ? "Backpack" : "Backpack     /     B",x,y,w,()=>Pack(Pause),false,h);
             ActionButton(frame,pad?"Armory":"Armory     /     "+HarborSettings.KeyName(10),-x,y,w,()=>Equipment(Pause),false,h);
             y-=61;
             ActionButton(frame,pad || !HarborSettings.HasSkillKey ? "Skills" : "Skills   /   K",x-90,y,170,()=>SkillBook(Pause),false,h);
             ActionButton(frame,"Settings",x+90,y,170,()=>Settings(0),false,h);
-            ActionButton(frame,"Save game",-x,y,w,()=>{
+            ActionButton(frame,"Camp",-x-90,y,170,()=>Camp(Pause),false,h);
+            ActionButton(frame,"Save game",-x+90,y,170,()=>{
                 game.Save(); Play();
                 Notify(game.InArena ? "Saved. Continue from Cinderport." :
                     game.World && game.World.Inside ? "Saved at the front door." :

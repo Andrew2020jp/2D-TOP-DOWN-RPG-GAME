@@ -205,6 +205,7 @@ public class PlayerController : Singleton<PlayerController>
         if (PlayerHealth.Instance.IsAtFullHealth || !Stamina.Instance || !Stamina.Instance.Spend(Stamina.HealCost)) { return; }
 
         int bonus = HarborGame.Instance ? HarborGame.Instance.Progress.PassiveRank(HarborCompanions.Aria) : 0;
+        if (HarborGame.Instance && HarborGame.Instance.Progress.ActiveRelic(HarborCompanions.Aria)) bonus++;
         for (int i = 0; i <= bonus; i++) PlayerHealth.Instance.HealPlayer();
         healCooldownTimer = healCooldown;
     }

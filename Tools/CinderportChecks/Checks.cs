@@ -628,7 +628,7 @@ class Checks
 
     static void Aftermath()
     {
-        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 7);
+        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 9);
         Assert(HarborAftermath.ForHarborBoss(0) == HarborAftermath.Kiln);
         Assert(HarborAftermath.ForHarborBoss(1) == HarborAftermath.Tide);
         Assert(HarborAftermath.ForHarborBoss(-1) == -1 && HarborAftermath.ForHarborBoss(2) == -1);
@@ -668,7 +668,57 @@ class Checks
                 Assert(p.RecordInlandBoss(k) && HarborAftermath.Unlocked(p, id));
                 Assert(!p.RecordInlandBoss(k) && HarborAftermath.UnlockedCount(p) == 3 + k);
             }
+            Assert(p.RebirthActiveCount==7 && !p.RebirthActive(7));
+            for(int id=0;id<7;id++) Assert(p.ClaimRebirth(id) && !p.ClaimRebirth(id));
+            for(int id=0;id<4;id++) Assert(p.Fell(id) && !p.Fell(id));
             Assert(HarborAftermath.UnlockedCount(p) == HarborAftermath.Count && p.Valid);
+            Assert(!p.Track(1) && !p.CanReadNorth);
+            for(int id=0;id<12;id++)
+            {
+                Assert(p.Track(id));
+                for(int step=0;step<3;step++)
+                {
+                    Assert(p.AdvanceTale(id,step) && !p.AdvanceTale(id,step));
+                    Assert(p.Copy().Valid && p.TaleStep(id)==step+1);
+                }
+                Assert(!p.Track(id) && p.TalesFinished==id+1);
+            }
+            for(int id=0;id<10;id++) Assert(p.OpenCache(id) && !p.OpenCache(id));
+            Assert(!p.OpenCache(10) && p.CacheCountFound==10 && p.Valid);
+            Assert(p.TalkToCaptain()==15 && p.TalkToCaptain()==60 && p.CanReadNorth);
+            p.northernLetter=true;
+            Assert(p.Valid);
+        }
+        {
+            var p=new HarborProgress();
+            Assert(p.Day==1 && p.Hour==8 && !p.Raining && p.Valid && !p.FullMoon);
+            p.AdvanceHours(4);
+            Assert(p.Raining && p.TryHarvestRainHerb(0) && !p.TryHarvestRainHerb(0));
+            p.AdvanceHours(80);
+            Assert(p.FullMoon && p.Hour==20 && p.Day==4);
+            p.AdvanceHours(8);
+            Assert(p.Hour==4 && p.FullMoon && p.Valid);
+            Assert(p.NightDay==4 && p.Hour==4);
+            var lunar=p.Copy();
+            Assert(lunar.Recruit(1) && HarborCamp.SceneUnlocked(lunar,1) && lunar.MarkCampEvent(1));
+            lunar.AdvanceHours(6);
+            Assert(!lunar.IsNight && HarborCamp.SceneUnlocked(lunar,1));
+            p.AdvanceHours(1);
+            Assert(!p.FullMoon && !p.IsNight);
+            for(int id=0;id<3;id++)
+            {
+                Assert(!p.AdvanceCompanionStory(id,0) && p.Recruit(id));
+                Assert(p.TryCampChat(id,out int first) && first>0 && p.TryCampChat(id,out int repeat) && repeat==0);
+                for(int k=0;k<HarborCamp.StoryComplete;k++)
+                    Assert(p.AdvanceCompanionStory(id,k) && !p.AdvanceCompanionStory(id,k));
+                Assert(p.HasCompanionRelic(id) && p.Valid);
+            }
+            Assert(!new HarborProgress {campRelics=1}.Valid);
+            Assert(!new HarborProgress {wornKeepsake=1}.Valid);
+            Assert(!new HarborProgress {hiddenCaches=-1}.Valid);
+            Assert(!new HarborProgress {trackedTale=2}.Valid);
+            Assert(!new HarborProgress {worldMinutes=-1}.Valid);
+            Assert(!new HarborProgress {northernLetter=true}.Valid);
         }
     }
 
