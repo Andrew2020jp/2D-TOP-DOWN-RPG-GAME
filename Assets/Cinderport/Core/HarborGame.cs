@@ -155,6 +155,7 @@ namespace Cinderport
         internal void CollectForgeLoot(int part, bool boss)
         {
             if (busy || inMenu) return;
+            int oldDust = Progress.skillDust;
             Progress.AddDust(boss ? 6 : 1);
             int gained = Bag.AddMaterial(part, boss ? 3 : 1);
             if (boss)
@@ -162,22 +163,21 @@ namespace Cinderport
                 Bag.AddMaterial(HarborArmory.Core, 1);
                 Bag.AddMaterial(HarborArmory.Shard, 3);
             }
-            else Notify((gained > 0 ? "+1 " + HarborArmory.Materials[part] + "   /   " : "") + "+1 Skill dust");
+            else ui.BattleReward(part:part, count:gained, skillDust:Progress.skillDust-oldDust);
         }
 
         public static void AwardExperience(int amount)
         {
             if (!Instance || Instance.busy || Instance.inMenu || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
             var p = Instance.Progress;
-            int before = p.CompanionLevel(0) + p.CompanionLevel(1) + p.CompanionLevel(2);
-            int earned = p.ShareCombatXp(Instance.Growth, amount);
-            if (earned <= 0 && p.PartySize == 1 || amount <= 0) return;
-            string msg = "+" + earned + " XP";
-            if (p.PartySize > 1) msg += "   /   Split " + amount + " XP among " + p.PartySize;
-            if (before < p.CompanionLevel(0) + p.CompanionLevel(1) + p.CompanionLevel(2))
-                msg += "   /   Companion level up!";
-            else if (Instance.LevelReady) msg += "   /   Level up at a waylight";
-            Instance.ui.Notify(msg);
+            if (amount <= 0) return;
+            int kael=p.CompanionLevel(0), luna=p.CompanionLevel(1), aria=p.CompanionLevel(2);
+            long before=(long)p.kaelXp+p.lunaXp+p.ariaXp;
+            int earned=p.ShareCombatXp(Instance.Growth,amount);
+            int shared=(int)((long)p.kaelXp+p.lunaXp+p.ariaXp-before);
+            int ranked=(p.CompanionLevel(0)>kael ? 1 : 0) | (p.CompanionLevel(1)>luna ? 2 : 0) |
+                (p.CompanionLevel(2)>aria ? 4 : 0);
+            Instance.ui.BattleReward(earned,shared,ranked);
         }
 
         public static void OriginalBossDefeated()
@@ -260,6 +260,7 @@ namespace Cinderport
             int aftermath = HarborAftermath.ForInlandBoss(bossId);
             if (aftermath >= 0 && ui)
             {
+                if (first) ui.RememberVictory(aftermath);
                 CancelAftermath();
                 aftermathRoutine = StartCoroutine(PresentInlandAftermath(aftermath, SceneName, msg));
             }
@@ -428,25 +429,22 @@ namespace Cinderport
         {
             // Wait for PlayerHealth, the inventory and the original scene entrances.
             yield return null;
-            if (SceneName == HarborPlaces.CrystalKeep)
+            try
             {
-                try
-                {
-                    if (!PlayerController.Instance || !PlayerHealth.Instance)
-                        throw new System.InvalidOperationException("Missing player on Crystal Keep arrival");
-                    FinishArrival(zone);
-                }
-                catch (System.Exception error)
-                {
-                    Debug.LogException(error);
-                    busy = false;
-                    if (UIFade.Instance) UIFade.Instance.ClearImmediate();
-                    LeaveInlandArena();
-                }
-                yield break;
+                if (!PlayerController.Instance || !PlayerHealth.Instance)
+                    throw new System.InvalidOperationException("Missing player on arrival in " + SceneName);
+                FinishArrival(zone);
             }
-            if (!PlayerController.Instance || !PlayerHealth.Instance) { busy = false; yield break; }
-            FinishArrival(zone);
+            catch (System.Exception error)
+            {
+                Debug.LogException(error);
+                busy = false;
+                if (UIFade.Instance) UIFade.Instance.ClearImmediate();
+                // We have already unloaded the previous level. Do not save a
+                // partially initialized world over the last good checkpoint.
+                if (HarborPlaces.IsBoss(SceneName)) LeaveInlandArena();
+                if (!busy) Travel(Menu);
+            }
         }
 
         void FinishArrival(int zone)
@@ -578,10 +576,37 @@ namespace Cinderport
             busy = true;
             if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(string.Empty);
             Time.timeScale = 1;
-            ui.Loading(scene);
             target = scene;
-            if (next >= 0 && !HarborPlaces.CanLoad(scene)) scene = Home;
-            SceneManager.LoadSceneAsync(HarborPlaces.BuildName(scene));
+            LoadDestination(scene, next >= 0 && !HarborPlaces.CanLoad(scene) ? Home : scene);
+        }
+
+        // All routes share the same rollback while the departure scene is still alive.
+        bool LoadDestination(string destination, string host = null)
+        {
+            ui.Loading(destination);
+            string scene = host ?? destination;
+            try
+            {
+                if (HarborPlaces.CanLoad(scene) && SceneManager.LoadSceneAsync(HarborPlaces.BuildName(scene)) != null)
+                    return true;
+            }
+            catch (System.Exception error) { Debug.LogException(error); }
+
+            busy = landing = returning = false;
+            arrival = -1;
+            fieldLanding = null;
+            target = null;
+            restore = null;
+            if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(string.Empty);
+            if (UIFade.Instance) UIFade.Instance.ClearImmediate();
+            Time.timeScale = 1;
+            if (inMenu) ui.Main();
+            else
+            {
+                ui.Play();
+                ui.Notify("Could not load " + destination + ". Please try again.");
+            }
+            return false;
         }
 
         static void Host(Scene scene)
@@ -726,7 +751,10 @@ namespace Cinderport
             Save();
             int aftermath = HarborAftermath.ForHarborBoss(boss);
             if (aftermath >= 0 && ui)
+            {
+                if (gold > 0) ui.RememberVictory(aftermath);
                 ui.ShowAftermath(aftermath, () => ui.Won(boss, gold, xp, reward));
+            }
             else
                 ui.Won(boss,gold,xp,reward);
         }
@@ -746,7 +774,8 @@ namespace Cinderport
             data.useSpawn = true;
             game.restore = data;
             game.Travel(data.scene);
-            return true;
+            if (!game.busy) game.Travel(Menu);
+            return game.busy;
         }
 
         HarborSave Capture()

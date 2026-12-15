@@ -26,6 +26,7 @@ namespace Cinderport
         SpriteRenderer evidence, miner, finalPage;
         HarborTales.Beat shownBeat;
         WayfarerEnemy sentinel;
+        internal WayfarerEnemy RoomBoss => FightingGuardian && sentinel.ChapterBoss ? sentinel : null;
         internal bool FightingGuardian => sentinel && sentinel.isActiveAndEnabled;
         internal static bool IsExpedition(int id) => id>=Threshold && id<=Letter;
 
@@ -223,6 +224,7 @@ namespace Cinderport
         {
             var g=HarborGame.Instance;
             if(!g.Progress.Fell(foe)) return;
+            if(foe<2) g.Interface.RememberVictory(HarborAftermath.SecretOffset+foe);
             HarborGame.AwardExperience(foe<2?100:35);
             g.CollectForgeLoot(foe%2==0?HarborArmory.Spark:HarborArmory.Spirit,foe<2);
             g.Save();

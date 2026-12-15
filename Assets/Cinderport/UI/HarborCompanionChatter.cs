@@ -30,6 +30,15 @@ namespace Cinderport
             "If no one's claimed that kettle yet, I'll put on another pot."
         };
 
+        int lastVictory = -1, witnesses;
+
+        internal void RememberVictory(int id)
+        {
+            witnesses = game.Progress.following;
+            lastVictory = witnesses == 0 ? -1 : id;
+            if (lastVictory >= 0) nextChat = Time.time + 5f;
+        }
+
         void RoadConversation()
         {
             if (companionLine != null && (!toast || toast.text != companionLine || Time.unscaledTime >= toastEnd))
@@ -38,6 +47,7 @@ namespace Cinderport
             var hero = PlayerController.Instance;
             var world = game.World;
             if (HarborWorld.Solo) return;
+            if ((witnesses & game.Progress.following) == 0) lastVictory = -1;
             if (!hero || !world || !toast || !HarborSettings.ShowHints || HarborGame.Blocked ||
                 game.Progress.following == 0 || game.Progress.basicsStep != 0 || drill != 0)
                 return;
@@ -54,7 +64,7 @@ namespace Cinderport
 
             bool inTavern = world.Inside && !world.InDepth && !world.InFrontier && world.RoomIndex == 0;
             if (Time.time < nextChat || Time.unscaledTime < toastEnd || game.InArena ||
-                world.Inside && !inTavern || world.Nearby >= 0 || world.area < 0 && hero.MoveIntent.sqrMagnitude < .01f)
+                world.Inside && !inTavern || world.Nearby >= 0 || lastVictory < 0 && world.area < 0 && hero.MoveIntent.sqrMagnitude < .01f)
                 return;
 
             if (HarborEncounterSafety.InCombat(at))
@@ -63,15 +73,18 @@ namespace Cinderport
                 return;
             }
 
+            // Give a companion the first word on their own trial.
+            int first = lastVictory >= HarborAftermath.TrialOffset ? lastVictory - HarborAftermath.TrialOffset : nextSpeaker;
             for (int i = 0; i < HarborCompanions.Count; i++)
             {
-                int speaker = (nextSpeaker + i) % HarborCompanions.Count;
-                if (!game.Progress.Following(speaker)) continue;
+                int speaker = (first + i) % HarborCompanions.Count;
+                if (!game.Progress.Following(speaker) || lastVictory >= 0 && (witnesses & (1 << speaker)) == 0) continue;
                 nextSpeaker = (speaker + 1) % HarborCompanions.Count;
 
                 var lines = world.area == 0 ? TownTalk : TrailTalk;
-                int index = companionLines[speaker]++;
-                string line = inTavern ? TavernTalk[speaker] : lines[speaker,index % lines.GetLength(1)];
+                string line = HarborAftermath.Reflection(lastVictory, speaker) ??
+                    (inTavern ? TavernTalk[speaker] : lines[speaker,companionLines[speaker]++ % lines.GetLength(1)]);
+                lastVictory = -1;
                 companionLine = HarborCompanions.All[speaker].name + "   /   " + line;
                 Notify(companionLine);
                 nextChat = Time.time + 47f;

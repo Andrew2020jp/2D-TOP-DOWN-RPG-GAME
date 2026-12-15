@@ -49,6 +49,7 @@ namespace Cinderport
         public bool Rolling => rolling;
         public bool Guarding => guarding;
         public bool CounterReady => counterUntil > Time.time && Alive;
+        internal float CounterFraction => Mathf.Clamp01((counterUntil - Time.time) / CounterWindow);
         public bool Countering => counteringUntil > Time.time;
         public int Rolls => rolls;
         public int PerfectGuards => perfectGuards;
@@ -79,7 +80,6 @@ namespace Cinderport
         float counterUntil, counteringUntil, safeUntil;
         int rolls, perfectGuards, counters;
         float nextBreakNote, nextTiredNote;
-        static bool taughtCounter;
 
         // ---- visuals ----
         GameObject fxRoot;
@@ -367,11 +367,6 @@ namespace Cinderport
             Popup("PERFECT", PerfectColor);
             Play("chime", .6f, 1.15f);
             Play("blip", .35f, 1.6f);
-            if (!taughtCounter)
-            {
-                taughtCounter = true;
-                Say("Perfect guard! Attack now to counter.");
-            }
         }
 
         void Blocked(Transform source, bool full)
@@ -638,7 +633,7 @@ namespace Cinderport
             if (ready)
             {
                 // Gold, shrinking as the counter window runs out.
-                float left = Mathf.Clamp01((counterUntil - now) / CounterWindow);
+                float left = CounterFraction;
                 size = Mathf.Lerp(1.15f, 1.7f, left);
                 c = PerfectColor;
                 c.a = Bright ? .6f + .3f * Mathf.Sin(now * 22) : .65f;

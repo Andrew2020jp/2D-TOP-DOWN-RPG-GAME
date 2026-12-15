@@ -13,6 +13,21 @@ namespace Cinderport
         SpriteRenderer safeRing;
         float duration;
 
+        internal bool ChapterBoss => trial >= 0 || (guardian < 2 && defeated != null);
+        internal string EncounterName => trial >= 0 ? HarborDepths.Bosses[trial] : HarborWorld.Guardians[guardian];
+        internal int EncounterPhase => trial >= 0 ? TrialPhase : health * 2 <= maximum ? 2 : 1;
+        internal int MaxHealth => maximum;
+        internal string AttackCue
+        {
+            get
+            {
+                if (!aiming) return null;
+                if (trial >= 0) return dash ? "Step out of the charge lane." : "Move clear of the marked ground.";
+                if (sanctuary) return "Moonfall! Get inside the green ring.";
+                return charge ? "Move sideways to dodge the charge." : "Step out of the impact ring.";
+            }
+        }
+
         internal void BeginGuardian(int foe,Vector2 room,Transform target,System.Action<int> finish)
         {
             guardian=foe;
@@ -27,8 +42,7 @@ namespace Cinderport
                 float size = foe==0 ? CopperSize : 2.75f;
                 body.transform.localScale=Vector3.one*size;
                 GetComponent<CircleCollider2D>().radius=size*.33f;
-                life.transform.localPosition=Vector3.up*(size*.5f+.16f);
-                life.transform.localScale=new Vector3(size*.94f,.17f,1);
+                life.gameObject.SetActive(false); // The encounter bar stays visible even off camera.
                 if (foe==0)
                 {
                     shade.transform.localPosition=Vector3.down*(size*.36f);
@@ -47,7 +61,7 @@ namespace Cinderport
 
         void GuardianTick(float dt,Vector2 at,Vector2 p,float speed)
         {
-            bool furious=health*2<=maximum;
+            bool furious=EncounterPhase==2;
             bool major=guardian<2;
             if(!aiming)
             {
@@ -79,7 +93,6 @@ namespace Cinderport
                 {
                     safeRing.transform.position=origin;
                     safeRing.transform.localScale=Vector3.one*radius*2;
-                    HarborGame.Instance.Interface.Notify("Moonfall! Get inside the green ring.");
                 }
                 voice.PlayOneShot(BossArt.Synth("blip"),.35f);
             }

@@ -111,7 +111,7 @@ namespace Cinderport
             }
             else
             {
-                bool boss = trial >= 0 || (defeated != null && guardian < 2);
+                bool boss = ChapterBoss;
                 bool resisted = boss && kind == HitKind.Slam && Time.time < resistSlamUntil;
                 if (!resisted) EnemyStatus.Apply(gameObject, kind);
                 if (boss && kind == HitKind.Slam && !resisted) resistSlamUntil = Time.time + 5f;

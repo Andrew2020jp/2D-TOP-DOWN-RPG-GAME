@@ -57,7 +57,6 @@ namespace Cinderport
             if(entrance!=null) StopCoroutine(entrance);
             entrance=null;
             if(reveal) Destroy(reveal.gameObject);
-            life.gameObject.SetActive(true);
             body.transform.localPosition=Vector3.zero;
             body.transform.localRotation=Quaternion.identity;
             body.color=Color.white;

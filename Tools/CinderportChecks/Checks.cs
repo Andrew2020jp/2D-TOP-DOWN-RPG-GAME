@@ -811,11 +811,18 @@ class Checks
         Assert(HarborAftermath.ForHarborBoss(1) == HarborAftermath.Tide);
         Assert(HarborAftermath.ForHarborBoss(-1) == -1 && HarborAftermath.ForHarborBoss(2) == -1);
         Assert(HarborAftermath.ForInlandBoss(-1) == -1 && HarborAftermath.ForInlandBoss(HarborProgress.InlandBossCount) == -1);
+        var reactions = new System.Collections.Generic.HashSet<string>();
+        Assert(HarborAftermath.Reflection(-1,0)==null && HarborAftermath.Reflection(0,3)==null);
         var artNames = new System.Collections.Generic.HashSet<string>();
         for (int i = 0; i < HarborAftermath.Count; i++)
         {
             var e = HarborAftermath.All[i];
             Assert(e.id == i && !string.IsNullOrEmpty(e.art) && artNames.Add(e.art));
+            for (int speaker=0; speaker<3; speaker++)
+            {
+                string line=HarborAftermath.Reflection(i,speaker);
+                Assert(!string.IsNullOrWhiteSpace(line) && line.Length<=72 && reactions.Add(line));
+            }
             Assert(!string.IsNullOrEmpty(e.place) && !string.IsNullOrEmpty(e.title) && !string.IsNullOrEmpty(e.caption));
         }
         for (int i = 0; i < HarborProgress.InlandBossCount; i++)

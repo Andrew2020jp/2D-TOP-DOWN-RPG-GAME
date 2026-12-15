@@ -263,6 +263,7 @@ namespace Cinderport
         {
             var g=HarborGame.Instance;
             if(!g.Progress.FinishDepth(id)) return;
+            g.Interface.RememberVictory(HarborAftermath.TrialOffset+id);
             g.Progress.SoloXp(id,150);g.Progress.AddDust(12);
             g.CollectForgeLoot(HarborArmory.Spark,true);g.Save();
             g.Interface.ShowAftermath(HarborAftermath.TrialOffset+id,()=>{

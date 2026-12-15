@@ -17,13 +17,13 @@ namespace Cinderport
         string[] lines;
         Action back, advance;
         TMP_Text toast, prompt, objective, bossName, hint;
-        RectTransform bossMeter;
         float toastEnd;
 
         internal void Clear()
         {
             if (titleScreen) titleScreen.gameObject.SetActive(false);
             eventPause=null;
+            refreshPauseKeys=null;
             fishingNeedle=null;
             drill = 0;
             prompt=objective=bossName=hint=toast=null;
@@ -38,6 +38,7 @@ namespace Cinderport
 
         void Begin(Page next, Action goBack=null, float dim=.69f)
         {
+            if(page==Page.Play && next==Page.Pause) CaptureWalkInput();
             Clear();
             page=next;
             back=goBack;
@@ -96,7 +97,7 @@ namespace Cinderport
             if(page==Page.Revels) { TickRevels(escape,pad); return; }
             if(page==Page.LanternShip) { TickShip(escape,pad); return; }
             if(page==Page.Campsite) { WalkCamp(escape,pad);return; }
-            bool journal=Input.GetKeyDown(KeyCode.Tab);
+            bool journal=(keyboard!=null && keyboard.tabKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Tab);
             if(fishingNeedle) UpdateFishing();
             if(page==Page.Story) AnimateStory();
             if(page==Page.Main) AnimateTitle();
@@ -132,6 +133,7 @@ namespace Cinderport
                 }
                 return;
             }
+            if(page==Page.Pause && HandlePauseShortcuts(journal,level)) return;
             if(page==Page.Settings && Listen(escape || (pad!=null && pad.buttonEast.wasPressedThisFrame))) return;
             if(escape || (journal && page==Page.Journal) || (level && page==Page.Level) ||
                (page==Page.Equipment && HarborSettings.Equipment) ||
@@ -162,6 +164,11 @@ namespace Cinderport
                     Select(AdjacentButton(dir,0,buttons.Count));
                     return;
                 }
+            }
+            else if(page==Page.Main)
+            {
+                var dir=MenuStep(pad,keyboard);
+                if(dir!=Vector2.zero) Select(focus+(dir.y<0 || dir.x>0 ? 1 : -1));
             }
             else if(page!=Page.Equipment)
             {
@@ -227,18 +234,9 @@ namespace Cinderport
                 objective=HudText(0,315,498,44,17,Cream);
                 objective.transform.parent.gameObject.SetActive(false);
             }
-            else
-            {
-                var plate=Panel(root,0,306,510,78,Hex(0x0c0f24,.91f)).rectTransform;
-                bossName=Label(plate,"",0,15,480,36,22,Cream,TextAnchor.MiddleCenter,true);
-                Panel(plate,0,-15,466,16,Hex(0x5b505f));
-                Panel(plate,0,-15,462,12,Ink);
-                bossMeter=Panel(plate,0,-15,460,10,game.Area==1?Hex(0xfd854a):game.Area==2?Mint:Gold).rectTransform;
-                bossMeter.pivot=new Vector2(0,.5f);
-                bossMeter.anchoredPosition=new Vector2(-230,-15);
-                hint=HudText(0,242,505,36,17,Cream);
-            }
+            ResetBattleHud();
             counterPrompt=HudText(0,105,348,38,21,Gold);
+            counterTimer=MeterStrip(counterPrompt.transform.parent, -17, 336, 3, Gold);
             counterPrompt.transform.parent.gameObject.SetActive(false);
             toast=BottomText(208,620,40,19,Mint);
             toast.transform.parent.gameObject.SetActive(false);
@@ -273,7 +271,11 @@ namespace Cinderport
             ShowLevelReady();
             bool counter=!HarborWorld.Solo && drill==0 && HeroDefense.Instance && HeroDefense.Instance.CounterReady;
             counterPrompt.transform.parent.gameObject.SetActive(counter);
-            if(counter) counterPrompt.text="[ "+HarborSettings.AttackHint+" ]    Counter now!";
+            if(counter)
+            {
+                counterPrompt.text="[ "+HarborSettings.AttackHint+" ]    Counter now!";
+                counterTimer.sizeDelta=new Vector2(336*HeroDefense.Instance.CounterFraction,3);
+            }
             var world=game.World;
             if(toast) toast.transform.parent.gameObject.SetActive(Time.unscaledTime<toastEnd);
             if(prompt && world)
@@ -281,56 +283,22 @@ namespace Cinderport
                 int near=world.Nearby;
                 bool canInteract = near>=0 && drill==0 && !PracticingCombat;
                 prompt.transform.parent.gameObject.SetActive(canInteract);
-                if(canInteract && (near==640 || near!=shownNearby || HarborSettings.UsingPad!=shownPad || shownObjective!=game.Objective))
+                if(canInteract && (near==640 || near!=shownNearby || HarborSettings.UsingPad!=shownPad ||
+                    HarborSettings.PlayStation!=shownPS || shownObjective!=game.Objective))
                 {
-                    shownNearby=near; shownPad=HarborSettings.UsingPad; shownObjective=game.Objective;
+                    shownNearby=near; shownPad=HarborSettings.UsingPad; shownPS=HarborSettings.PlayStation; shownObjective=game.Objective;
                     string action=NearbyAction(near);
                     prompt.text="[ "+HarborSettings.UseHint+" ]    "+action;
                 }
             }
             if(objective)
             {
-                bool show = HarborSettings.ShowHints && !PracticingCombat && (world || game.Area>=0);
+                bool show = HarborSettings.ShowHints && !PracticingCombat && (world || game.Area>=0) && !(world && world.RoomBoss);
                 objective.transform.parent.gameObject.SetActive(show);
-                var p=game.Progress;
-                var lead=game.Area==0 ? HarborTales.Current(p) : null;
-                if(show) objective.text=world && world.InFrontier ? world.WildTitle :
-                    world && world.InDepth ? world.DepthTitle :
-                    game.Area==0 && world && !world.Inside && PinnedTownPoint(world,out _,out string pin) ? "Pin   /   "+pin :
-                    world && world.ChronicleTarget(out _,out string chapter) ? chapter :
-                    lead!=null && world && !world.FightingGuardian ? BeatHint(lead,world.RoomIndex) :
-                    world && world.Inside ? HarborWorld.RoomNames[world.RoomIndex]+"     /     Exit south" : game.Objective;
+                if(show) objective.text=CurrentGoal(world);
             }
-            if(bossName && world && world.Boss)
-            {
-                var boss=world.Boss;
-                bossName.text=boss.Title+"     /     Phase "+boss.Phase+"     /     "+boss.Health+" HP";
-                bossMeter.sizeDelta=new Vector2(460f*boss.Health/Mathf.Max(1,boss.MaxHealth),10f);
-                hint.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(boss.Hint));
-                hint.text=boss.Hint;
-            }
-            else if(bossName && game.ActiveInlandBoss != null)
-            {
-                var ib = game.ActiveInlandBoss;
-                bool alive = !ib.IsDefeated;
-                bossName.transform.parent.gameObject.SetActive(alive);
-                if (alive)
-                {
-                    bossName.text = ib.Title + "     /     " + ib.Status;
-                    bossMeter.sizeDelta = new Vector2(460f * ib.Health / Mathf.Max(1, ib.MaxHealth), 10f);
-                    hint.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(ib.Hint));
-                    hint.text = ib.Hint;
-                }
-                else
-                {
-                    hint.transform.parent.gameObject.SetActive(false);
-                }
-            }
-            else if(bossName)
-            {
-                bossName.transform.parent.gameObject.SetActive(false);
-                if (hint) hint.transform.parent.gameObject.SetActive(false);
-            }
+            UpdateBossHud(world, counter);
+            UpdateBattleRewards();
         }
 
         internal void PlayChime()

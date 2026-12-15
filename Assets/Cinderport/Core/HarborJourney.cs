@@ -1,6 +1,5 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Cinderport
 {
@@ -65,17 +64,7 @@ namespace Cinderport
             // Boss entrances keep the departure scene visible until the arena is ready.
             if (HarborPlaces.IsArena(destination))
             {
-                ui.Loading(destination);
-                try
-                {
-                    if (SceneManager.LoadSceneAsync(HarborPlaces.BuildName(destination)) != null) return true;
-                }
-                catch (System.Exception error) { Debug.LogException(error); }
-                busy = false;
-                if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(string.Empty);
-                ui.Play();
-                ui.Notify("Could not load " + destination + ". Please try the gate again.");
-                return false;
+                return LoadDestination(destination);
             }
             if (UIFade.Instance) UIFade.Instance.FadeToBlack();
             StartCoroutine(CrossAfterFade(destination));
@@ -84,9 +73,8 @@ namespace Cinderport
 
         IEnumerator CrossAfterFade(string destination)
         {
-            yield return new WaitForSeconds(.65f);
-            ui.Loading(destination);
-            SceneManager.LoadSceneAsync(HarborPlaces.BuildName(destination));
+            yield return new WaitForSecondsRealtime(.65f);
+            LoadDestination(destination);
         }
 
         internal void Sail(string scene)
@@ -363,13 +351,14 @@ namespace Cinderport
         {
             if (busy || Area < 3 || !PlayerHealth.Instance || PlayerHealth.Instance.isDead ||
                 (!scout && !Progress.ClearHerald(id))) return;
+            int oldDust = Progress.skillDust;
             Progress.AddDust(scout ? 1 : 3);
-            int xp = Progress.ShareCombatXp(Growth, 12);
+            AwardExperience(12);
             int part = Area == 3 ? HarborArmory.Chitin : HarborArmory.Spirit;
-            string drops = Bag.AddMaterial(part, 1) > 0 ? "+1 " + HarborArmory.Materials[part] + "   /   " : "";
-            if (!scout && Bag.AddMaterial(HarborArmory.Shard, 1) > 0) drops += "+1 Cinder shard   /   ";
+            ui.BattleReward(part:part, count:Bag.AddMaterial(part,1), skillDust:Progress.skillDust-oldDust);
+            if (!scout) ui.BattleReward(part:HarborArmory.Shard, count:Bag.AddMaterial(HarborArmory.Shard,1));
             Save();
-            ui.Notify(drops + (scout ? "+1 Skill dust   /   " : "+3 Skill dust   /   ") + (xp > 0 ? "+" + xp + " XP   /   " : "") + Objective);
+            if (!scout) ui.Notify(Objective);
         }
     }
 }

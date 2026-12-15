@@ -88,6 +88,7 @@ namespace Cinderport
 
         internal void Main()
         {
+            lastVictory = -1;
             if (!titleScreen) titleScreen=FindObjectOfType<HarborTitle>();
             Begin(Page.Main);
             Fireflies(false);

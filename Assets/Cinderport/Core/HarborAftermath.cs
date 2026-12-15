@@ -37,6 +37,25 @@ namespace Cinderport
             new Entry(11,"AftermathAria","Thornheart","The first bloom","Aria leaves the collar in the moss. The grove can breathe again.")
         };
 
+        // One response per companion, in gallery order. Only a first win queues a line.
+        static readonly string[,] Reflections = {
+            { "My hands are warm. I haven't even taken my gloves off.", "See the blue at the heart of that flame? Just like a star.", "I'll carry the coal a while. Let your hands rest." },
+            { "I can take the ferry out past the reef again.", "Look down. You can see the whole moon between the waves.", "For a moment I could hear you breathing over the sea." },
+            { "Should we put a chin strap on that crown?", "The little ones have elected a hat.", "Did you see him lift the brim so the little one could see?" },
+            { "Go on, old watchman. I'll take the morning shift.", "I left a space for that sunrise in my sketchbook.", "I hope he gets to sleep in tomorrow." },
+            { "That little red light has been riding on my shield.", "Hold the prism still. I want to sketch where the light falls.", "You can stop brushing your sleeve. It's only the light." },
+            { "A sprout in a cup. My sister started her garden that way.", "One more drop and you can see the sky in that cup.", "Keep the roots wrapped in my scarf until we find soil." },
+            { "Hear those wheels? I used to hate that rattle.", "I can draw the road all the way to market now.", "The medicine cart will get through before winter." },
+            { "I knocked back. Silly, I know.", "I counted the space between ticks. The last one took longer.", "I kept my hand on the stone until the ticking stopped." },
+            { "There. That's the star we steer by on the night crossing.", "For one whole minute I could have traced the sky by hand.", "I held my breath until the stars moved again." },
+            { "Twelve. I counted twice. He was there both times.", "Kael never looked at the shore. He kept counting faces.", "Kael's hands finally stopped shaking." },
+            { "Luna, leave a copy of that chart for the ferry, will you?", "I think I'll leave the last page of my atlas blank.", "Luna put her pencil down just to watch the sky." },
+            { "Aria, I can carry that bell for the walk home.", "When the bell went quiet, I heard a bird in the grove.", "I was afraid to touch him. Then he leaned into my hand." }
+        };
+
+        public static string Reflection(int id, int speaker) =>
+            (uint)id < Count && (uint)speaker < Reflections.GetLength(1) ? Reflections[id,speaker] : null;
+
         public static int ForHarborBoss(int bossIndex) =>
             bossIndex == 0 ? Kiln : bossIndex == 1 ? Tide : -1;
 

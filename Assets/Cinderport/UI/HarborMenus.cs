@@ -14,7 +14,43 @@ namespace Cinderport
             else Map(close);
         }
 
+        string CurrentGoal(HarborWorld world)
+        {
+            if(!world) return game.Objective;
+            if(world.InFrontier) return world.WildTitle;
+            if(world.InDepth) return world.DepthTitle;
+            if(world.RoomBoss) return world.RoomBoss.EncounterName+"    /    Retreat south";
+            if(game.Area==0 && !world.Inside && PinnedTownPoint(world,out _,out string pin)) return "Pin   /   "+pin;
+            if(world.ChronicleTarget(out _,out string chapter)) return chapter;
+            var lead=game.Area==0 ? HarborTales.Current(game.Progress) : null;
+            if(lead!=null && !world.FightingGuardian) return BeatHint(lead,world.RoomIndex);
+            return world.Inside ? HarborWorld.RoomNames[world.RoomIndex]+"     /     Exit south" : game.Objective;
+        }
+
+        string CurrentPlace()
+        {
+            var world=game.World;
+            if(!world || !world.Inside) return HarborPlaces.Name(game.SceneName);
+            if(world.InFrontier) return Frontier.Names[world.Wild.zone];
+            if(world.InDepth) return HarborDepths.Names[world.SoloId];
+            return HarborWorld.RoomNames[world.RoomIndex];
+        }
+
         int pauseSelection, journalSelection;
+        Action refreshPauseKeys;
+        bool pausePad, pausePS;
+        bool HandlePauseShortcuts(bool journal,bool level)
+        {
+            if(refreshPauseKeys!=null && (pausePad!=HarborSettings.UsingPad || pausePS!=HarborSettings.PlayStation))
+                refreshPauseKeys();
+            if(HarborWorld.Solo) return false;
+            int target=HarborSettings.Atlas ? 1 : level ? 2 : journal ? 3 : HarborSettings.BagShortcut ? 4 :
+                HarborSettings.Equipment ? 6 : HarborSettings.SkillShortcut ? 7 : -1;
+            if(target<0) return false;
+            buttons[target].onClick.Invoke();
+            return true;
+        }
+
         internal void Pause()
         {
             Begin(Page.Pause,Play);
@@ -30,11 +66,10 @@ namespace Cinderport
                 ActionButton(panel,"Settings",-154,-74,286,()=>Settings(0));
                 ActionButton(panel,"Return to harbor",154,-74,286,()=>{ trialWorld.Outside(); Play(); });
                 ActionButton(panel,"Save and leave",0,-155,290,game.QuitToMenu);
-                Select(0);
+                Select(Mathf.Min(pauseSelection,buttons.Count-1));
                 return;
             }
             var p=game.Progress;
-            bool pad=HarborSettings.UsingPad;
             var frame=Frame(root,0,0,944,552);
             var view=Box(frame,"Journey", -279,0,360,524);
             view.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
@@ -43,15 +78,23 @@ namespace Cinderport
             Panel(view,0,-188,360,150,Hex(0x0a1326));
             for(int i=0;i<34;i++)
                 Panel(view,0,-111+i*4,360,4,Hex(0x0a1326,Mathf.Pow(1-i/34f,1.6f)));
-            Label(view,HarborPlaces.Name(game.SceneName),0,-79,316,45,29,Cream,TextAnchor.MiddleLeft,true);
+            Label(view,CurrentPlace(),0,-79,316,45,29,Cream,TextAnchor.MiddleLeft,true);
             Label(view,"Lv. "+game.Growth.Level+"     /     "+p.playedSeconds/3600+"h "+(p.playedSeconds/60%60)+"m",0,-116,316,28,17,Gold,TextAnchor.MiddleLeft);
             Panel(view,0,-143,316,1,Edge);
             Label(view,"CURRENT OBJECTIVE",0,-167,316,24,14,Mint,TextAnchor.MiddleLeft,true);
-            Label(view,game.Objective,0,-211,316,62,18,Cream,TextAnchor.MiddleLeft);
+            Label(view,CurrentGoal(game.World),0,-211,316,62,18,Cream,TextAnchor.MiddleLeft);
 
             Label(frame,"Paused",180,222,504,46,30,Gold,TextAnchor.MiddleLeft,true);
-            Label(frame,pad?HarborSettings.ConfirmPad+"  Select      "+HarborSettings.CancelPad+"  Back":"Enter  Select      Esc  Back",
-                275,221,314,36,16,Cream,TextAnchor.MiddleRight);
+            var guide=Label(frame,"",275,221,314,36,16,Cream,TextAnchor.MiddleRight);
+            var footer=Label(frame,"",180,-235,504,30,15,Hex(0xb6c9df));
+            refreshPauseKeys=()=>{
+                pausePad=HarborSettings.UsingPad;
+                pausePS=HarborSettings.PlayStation;
+                guide.text=pausePad ? HarborSettings.ConfirmPad+"  Select      "+HarborSettings.CancelPad+"  Back" :
+                    "Enter  Select      Esc  Back";
+                footer.text=HarborSettings.RollHint+"  Roll      "+HarborSettings.GuardHint+"  Guard      "+
+                    HarborSettings.AttackHint+"  Attack / counter      "+HarborSettings.UseHint+"  Interact";
+            };
             Panel(frame,180,191,504,1,Edge);
             void Item(int index,string title,Action action,string hint="")
             {
@@ -72,20 +115,25 @@ namespace Cinderport
                 Label(tile.transform,title,key?-9:15,0,key?138:186,38,18,Cream,TextAnchor.MiddleLeft,true);
                 if(key)
                 {
-                    Panel(tile.transform,91,0,44,25,Hex(0x101c31));
-                    Label(tile.transform,hint,91,0,40,24,14,Mint);
+                    var badge=Panel(tile.transform,91,0,44,25,Hex(0x101c31));
+                    var keyText=Label(badge.transform,hint,0,0,40,24,14,Mint);
+                    refreshPauseKeys+=()=>{
+                        badge.gameObject.SetActive(!pausePad || index==0 || index==1);
+                        keyText.text=index==1 ? HarborSettings.MapHint :
+                            index==0 && pausePad ? HarborSettings.CancelPad : hint;
+                    };
                 }
             }
-            Item(0,"Resume",Play,pad?HarborSettings.CancelPad:"Esc");
+            Item(0,"Resume",Play,"Esc");
             Item(1,"Map",()=>OpenAtlas(Pause),HarborSettings.MapHint);
-            Item(2,game.CanLevelHere && !game.AtLevelCap?"Level up":"Character",()=>LevelUp(Pause));
+            Item(2,game.CanLevelHere && !game.AtLevelCap?"Level up":"Character",()=>LevelUp(Pause),HarborSettings.CanShortcut && !(game.CanLevelHere && game.LevelReady && !game.AtLevelCap) ? "C" : "");
             if(game.CanLevelHere && game.LevelReady && !game.AtLevelCap)
                 Label(buttons[2].transform,"Ready",81,0,66,32,14,Mint);
-            Item(3,"Journal",Journal,pad?"":"Tab");
-            Item(4,"Backpack",()=>Pack(Pause),pad || !HarborSettings.HasBagKey?"":"B");
+            Item(3,"Journal",Journal,"Tab");
+            Item(4,"Backpack",()=>Pack(Pause),!HarborSettings.HasBagKey?"":"B");
             Item(5,"Stories",()=>OpenTales(Math.Max(0,p.trackedTale-1)/3,Pause));
-            Item(6,"Armory",()=>Equipment(Pause),pad?"":HarborSettings.KeyName(10));
-            Item(7,"Skills",()=>SkillBook(Pause),pad || !HarborSettings.HasSkillKey?"":"K");
+            Item(6,"Armory",()=>Equipment(Pause),HarborSettings.KeyName(10));
+            Item(7,"Skills",()=>SkillBook(Pause),!HarborSettings.HasSkillKey?"":"K");
             Item(8,"Companions",()=>CompanionsPage(Pause));
             Item(9,"Settings",()=>Settings(0));
             Panel(frame,180,-96,504,1,Edge);
@@ -112,8 +160,7 @@ namespace Cinderport
                 });
             }
             Item(13,"Save and leave",game.QuitToMenu);
-            Label(frame,HarborSettings.RollHint+"  Roll      "+HarborSettings.GuardHint+"  Guard      "+
-                HarborSettings.AttackHint+"  Attack / counter      "+HarborSettings.UseHint+"  Interact",180,-235,504,30,15,Hex(0xb6c9df));
+            refreshPauseKeys();
             Select(Mathf.Min(pauseSelection,buttons.Count-1));
         }
 

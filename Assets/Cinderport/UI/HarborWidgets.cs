@@ -147,12 +147,12 @@ namespace Cinderport
             page==Page.Pack || page==Page.Journal || page==Page.Skills || page==Page.People ||
             page==Page.Sailing || page==Page.Level || page==Page.Shop || page==Page.Waylight || page==Page.Confirm;
 
-        Vector2 heldMenuDirection;
+        Vector2 heldMenuDirection, walkInput;
         float nextMenuStep;
         RectTransform focusFrame;
 
         // Use unscaled time because the pause menu stops the game clock.
-        Vector2 MenuStep(Gamepad pad, Keyboard keys)
+        static Vector2 NavigationInput(Gamepad pad, Keyboard keys)
         {
             Vector2 input=Vector2.zero;
             if(keys!=null)
@@ -167,6 +167,22 @@ namespace Cinderport
                 input=pad.dpad.ReadValue();
                 if(input==Vector2.zero) input=pad.leftStick.ReadValue();
             }
+            return input;
+        }
+
+        // Holding a walking direction as Pause opens must not move focus off Resume.
+        void CaptureWalkInput()
+        {
+            var input=NavigationInput(Gamepad.current,Keyboard.current);
+            walkInput=input.sqrMagnitude>=.25f ? input.normalized : Vector2.zero;
+            heldMenuDirection=Vector2.zero;
+        }
+
+        Vector2 MenuStep(Gamepad pad, Keyboard keys)
+        {
+            var input=NavigationInput(pad,keys);
+            if(page==Page.Pause && Vector2.Dot(walkInput,input)>.3f) return Vector2.zero;
+            walkInput=Vector2.zero;
             if(input.sqrMagnitude < (heldMenuDirection==Vector2.zero ? .25f : .09f))
             {
                 heldMenuDirection=Vector2.zero;

@@ -8,7 +8,7 @@ namespace Cinderport
     {
         int shownNearby;
         string shownObjective;
-        bool shownPad;
+        bool shownPad, shownPS;
         TMP_Text introTip;
         bool showIntro;
         CanvasGroup arrivalCard;

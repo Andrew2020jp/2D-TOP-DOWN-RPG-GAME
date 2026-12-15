@@ -164,6 +164,9 @@ public class PlayerHealth : Singleton<PlayerHealth>
     private IEnumerator DeathLoadSceneRoutine()
     {
         yield return new WaitForSeconds(2f);
+        // Never replace a scene already loading through a gate with a legacy reload.
+        while (Cinderport.HarborGame.Instance && Cinderport.HarborGame.Instance.Busy) yield return null;
+        if (!isDead || (Cinderport.HarborGame.Instance && Cinderport.HarborGame.Instance.InMenu)) yield break;
         if (Cinderport.HarborGame.Respawn()) { Destroy(gameObject); yield break; }
         Destroy(gameObject);
         SceneManager.LoadScene(Cinderport.HarborPlaces.BuildName(TOWN_TEXT));
