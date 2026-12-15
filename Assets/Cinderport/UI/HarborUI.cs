@@ -98,6 +98,7 @@ namespace Cinderport
             bool escape=(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
             if(page==Page.Entrance) { TickEntrance(pad,keyboard,escape); return; }
             if(page==Page.Defeat) DefeatHints();
+            if(page==Page.Skills) RefreshBookHints();
             if(flourish) TickFlourish();
             if((page==Page.Ocean || page==Page.Rescue || page==Page.Revels ||
                 page==Page.LanternShip || page==Page.Campsite) && PauseActivity(pad,keyboard,escape)) return;

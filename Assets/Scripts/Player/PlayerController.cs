@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using Cinderport;
 
 public class PlayerController : Singleton<PlayerController>
@@ -45,6 +46,16 @@ public class PlayerController : Singleton<PlayerController>
     internal int Fury { get; private set; }
     internal void Charge(int amount) => Fury = Mathf.Min(100, Fury + amount);
     internal int SkillAt(int slot) => HarborGame.Instance ? HarborGame.Instance.Progress.Skill(slot) : slot;
+    private int spellSlot;
+    internal int SelectedSpellSlot
+    {
+        get
+        {
+            var game = HarborGame.Instance;
+            return game ? game.Progress.FindSpellSlot(spellSlot, game.AllAccess) : -1;
+        }
+    }
+    internal float SpellHintUntil { get; private set; }
 
     private float healCooldownTimer = 0f;
     private float spinAttackCooldownTimer = 0f;
@@ -75,9 +86,9 @@ public class PlayerController : Singleton<PlayerController>
     private void Start()
     {
         playerControls.Combat.Dash.performed += _ => Dash();
-        playerControls.Combat.Heal.performed += _ => UseSkill(0);
-        playerControls.Combat.SpinAttack.performed += _ => UseSkill(1);
-        playerControls.Combat.Shield.performed += _ => UseSkill(2);
+        playerControls.Combat.Heal.performed += ctx => SpellInput(ctx, 0);
+        playerControls.Combat.SpinAttack.performed += ctx => SpellInput(ctx, 1);
+        playerControls.Combat.Shield.performed += ctx => SpellInput(ctx, 2);
 
         startingMoveSpeed = moveSpeed;
 
@@ -177,6 +188,31 @@ public class PlayerController : Singleton<PlayerController>
 
     internal float SkillRemaining(int index) => SkillDuration(index) * SkillProgress(index);
 
+    private void SpellInput(InputAction.CallbackContext ctx, int slot)
+    {
+        // Use the device that fired the action, even on the first frame after switching.
+        if (!(ctx.control.device is Gamepad) || !HarborSettings.CycleSpells)
+        {
+            UseSkill(slot);
+            return;
+        }
+        // North is handled exclusively by ActiveInventory in this layout.
+        if (slot == 0 || !InlandCombat.CanAct) return;
+        var game = HarborGame.Instance;
+        if (!game) return;
+        int current = SelectedSpellSlot;
+        if (current < 0)
+        {
+            game.Notify("No spells equipped. Choose a learned spell in Armory.");
+            return;
+        }
+        if (slot == 1)
+            spellSlot = game.Progress.FindSpellSlot(current + 1, game.AllAccess);
+        else
+            UseSkill(current);
+        SpellHintUntil = Time.time + 1.35f;
+    }
+
     internal void UseSkill(int index)
     {
         if ((uint)index >= 3 || !InlandCombat.CanAct || Acting) return;
@@ -188,6 +224,7 @@ public class PlayerController : Singleton<PlayerController>
             HarborGame.Instance.Notify("Empty slot   /   Learn from side stories, then equip in Skills.");
             return;
         }
+        spellSlot = index;
         switch (id)
         {
             case 0: Heal(); break;

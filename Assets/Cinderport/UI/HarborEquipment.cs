@@ -10,17 +10,20 @@ namespace Cinderport
         const int LoadoutSize = HarborArmory.SlotCount;
         int armorySlot;
         readonly TMPro.TMP_Text[] slotHints = new TMPro.TMP_Text[PotionSlot+1];
-        TMPro.TMP_Text armoryControls;
+        TMPro.TMP_Text armoryControls, armoryFieldKeys;
         int armoryDevice;
 
         void RefreshArmoryHints()
         {
-            int device = !HarborSettings.UsingPad ? 0 : HarborSettings.PlayStation ? 2 : 1;
+            int device = HarborSettings.HintDevice;
             if (armoryDevice == device) return;
             armoryDevice = device;
             for (int i=0; i<=PotionSlot; i++)
-                slotHints[i].text = i<FirstSpell ? (device==0 ? (i+1).ToString() : "L/R") :
+                slotHints[i].text = i<FirstSpell ? (device==0 ? (i+1).ToString() : HarborSettings.SwapHint) :
                     i==PotionSlot ? HarborSettings.DrinkHint : SkillKey(i-FirstSpell);
+            armoryFieldKeys.text = device!=0 && HarborSettings.CycleSpells ?
+                HarborSettings.SwapHint+"  Swap    "+SpellControls :
+                "LOADOUT     /     "+HarborSettings.SwapHint+"   Swap";
             armoryControls.text = device==0 ? "Enter   Select     Esc   Back" :
                 HarborSettings.PadTabs+"   Slot      "+HarborSettings.ConfirmPad+"   Select      "+HarborSettings.CancelPad+"   Back";
         }
@@ -257,7 +260,7 @@ namespace Cinderport
             armoryControls = Label(panel,"",-12,268,348,38,17,Cream,TextAnchor.MiddleCenter,true);
             Label(panel, totals, 348, 268, 386, 38, 21, Mint, TextAnchor.MiddleRight, true);
             Panel(panel, 0, 226, 1082, 2, Edge);
-            Label(panel, "LOADOUT", -457, 197, 170, 28, 16, Grey, TextAnchor.MiddleLeft, true);
+            armoryFieldKeys = Label(panel,"",-400,197,285,28,16,Grey,TextAnchor.MiddleLeft,true);
             if(target==PotionSlot) { PotionLoadout(panel,close,smith,message,selected); return; }
             if(target>=FirstSpell) { SpellLoadout(panel,close,smith,target,preview,message,selected); return; }
             if (preview < 0) preview = smith ? HarborArmory.Spear : inventory.IdAt(target);

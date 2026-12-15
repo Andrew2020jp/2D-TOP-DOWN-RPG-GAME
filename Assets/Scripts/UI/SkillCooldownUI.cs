@@ -18,13 +18,22 @@ public class SkillCooldownUI : MonoBehaviour
     private static readonly Color Gold = new Color32(255, 204, 110, 255);
     private static readonly Color Quiet = new Color32(124, 134, 158, 255);
     private static readonly string[] Numbers = { "1", "2" };
+    // The bundled font is missing the triangle. Draw the two face buttons on
+    // the same pixel grid so neither depends on the platform's fallback font.
+    private static Sprite triangle, square;
+    private static Sprite Triangle => triangle ? triangle : (triangle = CompanionFlourish.Glyph("Triangle",
+        ".....##.....",".....##.....","....####....","....####....","...##..##...","...##..##...",
+        "..##....##..","..##....##..",".##......##.",".##......##.","############","############"));
+    private static Sprite Square => square ? square : (square = CompanionFlourish.Glyph("Square",
+        "##########","##########","##......##","##......##","##......##",
+        "##......##","##......##","##......##","##########","##########"));
     private RectTransform fury;
     private readonly Image[] swordComboPips = new Image[3];
     private static SkillCooldownUI instance;
     private sealed class Cell
     {
         internal RectTransform root;
-        internal Image backing, icon, cover, outline, keycap, track;
+        internal Image backing, icon, cover, outline, keycap, track, symbol;
         internal TMP_Text label, timer, badge;
         internal int seconds, count = -1, kind = -1;
         internal string key, swap;
@@ -259,7 +268,10 @@ public class SkillCooldownUI : MonoBehaviour
         }
         int previous = 1 - selected;
         bool canSwap = inventory.Info(previous) && game.CanWield(inventory.IdAt(previous));
-        string swap = canSwap ? (HarborSettings.UsingPad ? "R3" : HarborSettings.KeyName(9)) : null;
+        bool pad = HarborSettings.UsingPad;
+        bool cycle = pad && HarborSettings.CycleSpells;
+        int spell = cycle ? player.SelectedSpellSlot : -1;
+        int nextSpell = spell < 0 ? -1 : game.Progress.FindSpellSlot(spell+1, game.AllAccess);
         float since = Time.time - changeTime;
         int gold = EconomyManager.Instance ? EconomyManager.Instance.CurrentGold : 0;
         var info = inventory.Info(selected);
@@ -270,7 +282,12 @@ public class SkillCooldownUI : MonoBehaviour
         var defense = HeroDefense.Instance;
         bool abilityBusy = remaining > 0 || game.DrinkCooldownLeft > 0 ||
             defense && (defense.Rolling || defense.Guarding || defense.Drinking);
-        SetLabel(cells[0], HarborSettings.UsingPad ? "L/R" : Numbers[selected], swap);
+        bool ps = pad && HarborSettings.PlayStation;
+        if (cycle && canSwap)
+            SetLabel(cells[0], ps ? "Swap" : "Y Swap", symbol: ps ? Triangle : null);
+        else
+            SetLabel(cells[0], pad ? (canSwap ? HarborSettings.SwapHint : "") : Numbers[selected],
+                !pad && canSwap ? HarborSettings.SwapHint : null);
         bool tired = !Stamina.Instance || Stamina.Instance.CurrentStamina < info.Energy;
         DrawState(0, true, hover == 0, tired || gold < info.Cost || game.Mana < info.Mana,
             duration > 0 ? remaining / duration : 0, remaining, since);
@@ -286,9 +303,13 @@ public class SkillCooldownUI : MonoBehaviour
         for (int i=0; i<3; i++)
         {
             int index = Weapons + i;
-            SetLabel(cells[index], HarborSettings.UsingPad ? HarborSettings.PadSkill(i) : HarborSettings.KeyName(i+5));
             int id = player.SkillAt(i);
             bool blank = !game.CanUseSkill(id);
+            if (blank) SetLabel(cells[index], "");
+            else if (!cycle) SetLabel(cells[index], pad ? HarborSettings.PadSkill(i) : HarborSettings.KeyName(i+5));
+            else if (i==spell) SetLabel(cells[index], ps ? "L1 Cast" : "LB Cast");
+            else if (i==nextSpell) SetLabel(cells[index], ps ? "Next" : "X Next", symbol: ps ? Square : null);
+            else SetLabel(cells[index], "");
             cells[index].icon.enabled = !blank;
             if (blank)
             {
@@ -314,7 +335,7 @@ public class SkillCooldownUI : MonoBehaviour
                 !Stamina.Instance || Stamina.Instance.CurrentStamina < entry.cost : game.Mana < entry.cost);
             float skillRemaining = player.SkillRemaining(id);
             abilityBusy |= skillRemaining > 0;
-            DrawState(index, id == 2 && life.IsShieldActive || id >= 7 && !empty, index == hover, empty,
+            DrawState(index, cycle ? i==spell : id == 2 && life.IsShieldActive || id >= 7 && !empty, index == hover, empty,
                 player.SkillProgress(id), skillRemaining, since);
             if (i == 2)
             {
@@ -329,7 +350,8 @@ public class SkillCooldownUI : MonoBehaviour
             }
         }
 
-        int nextTip = hover >= 0 ? hover : since < 1.25f ? 0 : -1;
+        int nextTip = hover >= 0 ? hover : spell >= 0 && Time.time < player.SpellHintUntil ?
+            Weapons + spell : since < 1.25f ? 0 : -1;
         if (tipIndex != nextTip)
         {
             tipIndex = nextTip;
@@ -352,15 +374,21 @@ public class SkillCooldownUI : MonoBehaviour
         group.alpha = Mathf.MoveTowards(group.alpha, opacity, Time.deltaTime * 5);
     }
 
-    private static void SetLabel(Cell cell, string key, string swap = null)
+    private static void SetLabel(Cell cell, string key, string swap = null, Sprite symbol = null)
     {
         if (cell.key == key && cell.swap == swap) return;
         cell.key = key;
         cell.swap = swap;
+        cell.keycap.gameObject.SetActive(key.Length != 0);
         cell.label.text = swap == null ? key : key + " / " + swap;
-        float width = Mathf.Clamp(cell.label.text.Length*8 + 10, 32, 68);
+        float inset = symbol ? 18 : 0;
+        float width = Mathf.Clamp(cell.label.text.Length*8 + 10 + inset, 32, 68);
         cell.keycap.rectTransform.sizeDelta = new Vector2(width, 18);
-        cell.label.rectTransform.sizeDelta = new Vector2(width-2, 18);
+        cell.label.rectTransform.sizeDelta = new Vector2(width-2-inset, 18);
+        cell.label.rectTransform.anchoredPosition = new Vector2(inset*.5f, 0);
+        if (symbol && !cell.symbol)
+            cell.symbol = Draw(cell.keycap.transform, "Button", -width*.5f+10, 0, 12, 12, Cream, symbol);
+        if (cell.symbol) cell.symbol.enabled = symbol;
     }
 
     private void DrawState(int index, bool equipped, bool hover, bool empty, float fraction, float remaining, float since)
@@ -372,6 +400,7 @@ public class SkillCooldownUI : MonoBehaviour
         cell.icon.color = empty ? Quiet : Color.white;
         cell.keycap.color = equipped ? Mint : hover ? Gold : Ink;
         cell.label.color = equipped || hover ? Ink : Cream;
+        if (cell.symbol) cell.symbol.color = cell.label.color;
         float size = equipped ? 1.04f : 1;
         if (equipped && index < Weapons && since < .19f) size += .08f * Mathf.Sin(since * 16.53f);
         cell.icon.rectTransform.localScale = Vector3.one * size;
@@ -394,7 +423,9 @@ public class SkillCooldownUI : MonoBehaviour
         {
             var info = owner.Info(selected);
             return info.Title + " +" + info.Rank + "   /   " + info.Damage + " DMG   /   " + info.Energy + " STA"
-                + (info.Mana > 0 ? " + " + info.Mana + " MP" : info.Cost > 0 ? " + 1 G" : "") + "   /   Click to cycle";
+                + (info.Mana > 0 ? " + " + info.Mana + " MP" : info.Cost > 0 ? " + 1 G" : "") +
+                (HarborSettings.UsingPad ? "" : owner.Info(1-selected) && HarborGame.Instance.CanWield(owner.IdAt(1-selected))
+                    ? "   /   Click to swap" : "   /   No second weapon");
         }
         if (index >= 4)
         {
@@ -405,6 +436,9 @@ public class SkillCooldownUI : MonoBehaviour
         int id = PlayerController.Instance.SkillAt(index - Weapons);
         if (!HarborGame.Instance.CanUseSkill(id)) return "Empty skill slot   /   Learn from side stories";
         var skill = HarborSkills.All[id];
+        if (HarborSettings.UsingPad && HarborSettings.CycleSpells)
+            return HarborSettings.CastHint+"   "+skill.name+"   /   "+skill.Cost+"   /   "+
+                PlayerController.Instance.SkillDuration(id).ToString("0.##")+" s";
         return skill.name + "   /   " + skill.Cost + "   /   " + PlayerController.Instance.SkillDuration(id).ToString("0.##") + " s" +
             (HarborSettings.HasSkillKey ? "   /   K  Skills" : "");
     }

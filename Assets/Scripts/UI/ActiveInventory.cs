@@ -9,6 +9,8 @@ public class ActiveInventory : Singleton<ActiveInventory>
     public const int SlotCount = HarborArmory.SlotCount;
     private readonly WeaponInfo[] catalog = new WeaponInfo[HarborArmory.WeaponCount];
     private readonly Sprite[] icons = new Sprite[HarborArmory.WeaponCount];
+    private float nextSwapHint;
+    private int lastSwapFrame = -1;
     public int SelectedSlot { get; private set; } = -1;
     public int PreviousSlot { get; private set; } = -1;
     public int Count { get; private set; }
@@ -113,8 +115,26 @@ public class ActiveInventory : Singleton<ActiveInventory>
         return -1;
     }
 
-    // The equipment menu can equip while paused. Gameplay inputs are gated separately.
-    internal void Cycle() => Equip(Step(SelectedSlot, 1));
+    // Only gameplay requests show feedback. Restores and Armory use Equip/Assign directly.
+    internal void Cycle() => RequestSwap(Step(SelectedSlot, 1));
+
+    private void RequestSwap(int target)
+    {
+        if (HarborWorld.Solo || HarborGame.Blocked || !CanEquip || lastSwapFrame == Time.frameCount) return;
+        lastSwapFrame = Time.frameCount; // A HUD click and a shortcut must not switch twice.
+        if (target != SelectedSlot && Available(target))
+        {
+            Equip(target);
+            return;
+        }
+        // Step wraps to the current slot when it's the only usable weapon.
+        var game = HarborGame.Instance;
+        if (!game || Time.unscaledTime < nextSwapHint) return;
+        nextSwapHint = Time.unscaledTime + 4f;
+        game.Notify(game.AvailableWeapons > 1
+            ? "Equip a second weapon in Armory to switch."
+            : "You have one weapon. Find another to switch.");
+    }
 
     internal bool Equip(int index)
     {
@@ -142,6 +162,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
                     keyboard[Key.Numpad1 + i].wasPressedThisFrame) target = i;
             }
         }
+        if (target >= 0 && target == SelectedSlot) return;
         if (pad != null)
         {
             if (pad.dpad.up.isPressed || pad.dpad.down.isPressed) return;
@@ -152,12 +173,13 @@ public class ActiveInventory : Singleton<ActiveInventory>
         {
             bool swap = HarborSettings.QuickSwap || Input.GetMouseButtonDown(2) ||
                 (mouse != null && mouse.middleButton.wasPressedThisFrame) ||
-                (pad != null && pad.rightStickButton.wasPressedThisFrame);
+                (pad != null && (pad.rightStickButton.wasPressedThisFrame ||
+                    (!HarborSettings.DirectSpells && pad.buttonNorth.wasPressedThisFrame)));
             float scroll = mouse != null ? mouse.scroll.ReadValue().y : 0;
             if (Mathf.Abs(scroll) < .01f) scroll = Input.mouseScrollDelta.y;
             if (swap) target = Step(SelectedSlot, 1);
             else if (Mathf.Abs(scroll) >= .01f) target = Step(SelectedSlot, scroll < 0 ? 1 : -1);
         }
-        if (target >= 0) Equip(target);
+        if (target >= 0) RequestSwap(target);
     }
 }

@@ -33,6 +33,17 @@ namespace Cinderport
         public bool KnowsSkill(int id, bool all=false) => (uint)id < 9 &&
             (all || (legacySkills & 1<<id)!=0 || (id==0 ? (favors & HealingFavor)!=0 : TaleDone(LessonStart+id-1)));
 
+        // The selection stays on a cooling spell. Only unlearned or empty slots are skipped.
+        public int FindSpellSlot(int start, bool all=false)
+        {
+            for (int i=0; i<3; i++)
+            {
+                int slot=(start+i)%3;
+                if (KnowsSkill(Skill(slot),all)) return slot;
+            }
+            return -1;
+        }
+
         // Capture only the skills the previous rules actually allowed at import.
         // Level and story gates are never evaluated again after migration.
         public bool ImportOldSkills(int level)

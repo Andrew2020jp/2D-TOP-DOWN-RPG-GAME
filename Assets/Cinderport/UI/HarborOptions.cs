@@ -242,6 +242,71 @@ namespace Cinderport
             Arrow(row,"+",385,()=>slider.value+=5);
         }
 
+        string SpellBinding(int slot)
+        {
+            var solo=HarborWorld.Solo;
+            if(solo) return HarborCompanions.SkillNames[solo.SoloId*3+slot];
+            string title="Spell "+(slot+1);
+            if(game.InMenu) return title;
+            int id=game.Progress.Skill(slot);
+            return title+"   /   "+(id==HarborProgress.EmptySkill?"Empty":HarborSkills.All[id].name);
+        }
+
+        void ControllerBindings(Transform body)
+        {
+            bool ps=HarborSettings.PlayStation, direct=HarborSettings.DirectSpells;
+            var solo=HarborWorld.Solo;
+            if(solo)
+                Label(body,HarborCompanions.All[solo.SoloId].name+"    /    Two active skills and one passive",0,59,1066,34,18,Gold);
+            else
+            {
+                int index=buttons.Count;
+                var layout=ActionButton(body,"",0,59,1066,()=>{
+                    HarborSettings.ToggleDirectSpells();
+                    Settings(2,index,true);
+                },false,35).transform;
+                layout.name="Spell controls";
+                Label(layout,"Spell controls",-370,0,280,29,18,Cream,TextAnchor.MiddleLeft,true);
+                Label(layout,direct?"One button per spell":"Select a spell, then cast it",-24,0,395,29,17,Grey);
+                Label(layout,direct?"<    Direct cast    >":"<    Cycle and cast    >",345,0,326,29,18,Mint,TextAnchor.MiddleRight,true);
+            }
+
+            int i=0;
+            void Entry(string action,string key)
+            {
+                var row=Panel(body,i%2==0?-270:270,20-i/2*33,526,30,Blue).transform;
+                Label(row,action,-110,0,268,28,17,Cream,TextAnchor.MiddleLeft,true);
+                Label(row,key,140,0,208,28,17,Mint,TextAnchor.MiddleRight,true);
+                i++;
+            }
+            Entry("Move","Left stick");
+            Entry("Aim","Right stick");
+            Entry("Light / Heavy",ps?"R1 / R2":"RB / RT");
+            Entry("Guard",HarborSettings.PadGuardHint);
+            Entry("Interact / Confirm",HarborSettings.ConfirmPad);
+            Entry("Roll / Back",HarborSettings.CancelPad);
+            if(solo || direct)
+            {
+                Entry(SpellBinding(0),HarborSettings.PadSkill(0));
+                Entry(SpellBinding(1),HarborSettings.PadSkill(1));
+                Entry(SpellBinding(2),solo?"Passive":HarborSettings.PadSkill(2));
+            }
+            else
+            {
+                Entry("Switch weapon",HarborSettings.PadSkill(0));
+                Entry("Next equipped spell",HarborSettings.PadSkill(1));
+                Entry("Cast selected spell",HarborSettings.PadSkill(2));
+            }
+            if(!solo)
+            {
+                Entry("Drink potion","D-pad Up");
+                Entry("Use buff","D-pad Down");
+                Entry(direct?"Switch weapon":"Also switch weapon",ps?"D-pad Left / Right or R3":"D-pad Left / Right or RS click");
+            }
+            Entry("Map",ps?"Share":"View");
+            Entry("Pause",ps?"Options":"Menu");
+        }
+
         void Bindings(Transform body)
         {
             bool ps=HarborSettings.PlayStation;
@@ -252,43 +317,33 @@ namespace Cinderport
             },false,40);
             Label(body,padLayout?"Select to view keyboard bindings":"Select to view controller buttons",
                 170,100,650,38,18,Mint,TextAnchor.MiddleLeft,true);
-            if(padLayout)
-            {
-                string[] actions={"Move","Aim","Light / Heavy","Guard","Interact / Confirm","Roll / Back",
-                    "Spell 1","Spell 2","Spell 3","Drink potion","Use buff","Cycle weapons","Quick swap","Map","Pause"};
-                string[] keys={"Left stick","Right stick",ps?"R1 / R2":"RB / RT",HarborSettings.PadGuardHint,
-                    HarborSettings.ConfirmPad,HarborSettings.CancelPad,ps?"Triangle":"Y",ps?"Square":"X",ps?"L1":"LB",
-                    "D-pad Up","D-pad Down","D-pad Left / Right","R3",ps?"Share":"View",ps?"Options":"Menu"};
-                for(int i=0;i<actions.Length;i++)
-                {
-                    var row=Panel(body,i%2==0?-270:270,60-i/2*35,526,32,Blue).transform;
-                    Label(row,actions[i],-105,0,275,32,18,Cream,TextAnchor.MiddleLeft,true);
-                    Label(row,keys[i],125,0,229,32,18,Mint,TextAnchor.MiddleRight,true);
-                }
-            }
+            if(padLayout) ControllerBindings(body);
             else for(int i=0;i<=HarborSettings.Labels.Length;i++)
             {
                 int id=i,index=buttons.Count;
                 bool mouse=id==HarborSettings.Labels.Length;
-                string caption=mouse?"Attack / Guard":HarborSettings.Labels[id];
-                if(id>=5 && id<=7 && !game.InMenu)
-                    caption+="   /   "+(game.Progress.Skill(id-5)==HarborProgress.EmptySkill ? "Empty" : HarborSkills.All[game.Progress.Skill(id-5)].name);
+                string caption=mouse?"Attack / Guard":id>=5 && id<=7?SpellBinding(id-5):HarborSettings.Labels[id];
+                bool unavailable=HarborWorld.Solo && (id==7 || id==9 || id==10 || id==13);
                 var row=ActionButton(body,"",i%2==0?-270:270,60-i/2*35,526,()=>{
                     if(mouse) { HarborSettings.ToggleAttack(); Settings(2,index,true); return; }
                     if(binding>=0) keyLabels[binding].text=HarborSettings.KeyName(binding);
                     Select(index);
                     binding=id;
                     changedAt=Time.frameCount;
-                    instructions.text="Press a key for "+HarborSettings.Labels[id]+". Esc cancels.";
+                    instructions.text="Press a key for "+caption+". Esc cancels.";
                     instructions.color=Gold;
                     keyLabels[id].text="Press key...";
                 },false,32);
                 row.name=caption;
-                Label(row.transform,caption,-70,0,346,30,17,Cream,TextAnchor.MiddleLeft,true);
-                string key=mouse?(HarborSettings.RightAttack?"RMB / LMB":"LMB / RMB"):HarborSettings.KeyName(id);
-                var text=Label(row.transform,key,174,0,136,30,17,Mint,TextAnchor.MiddleRight,true);
+                row.interactable=!unavailable;
+                Label(row.transform,caption,-70,0,346,30,17,unavailable?Grey:Cream,TextAnchor.MiddleLeft,true);
+                string key=unavailable?(id==7?"Passive":"Hero only"):
+                    mouse?(HarborSettings.RightAttack?"RMB / LMB":"LMB / RMB"):HarborSettings.KeyName(id);
+                var text=Label(row.transform,key,174,0,136,30,17,unavailable?Grey:Mint,TextAnchor.MiddleRight,true);
                 if(!mouse) keyLabels[id]=text;
             }
+            if(!padLayout && !HarborWorld.Solo)
+                Label(body,"Switch weapon    1 / 2, wheel or middle click",270,-185,516,30,17,Mint);
             int swap=buttons.Count;
             ActionButton(body,"Guard   "+HarborSettings.PadGuardHint+"    /    Switch to "+HarborSettings.AlternateGuardHint,
                 -270,-219,526,()=>{HarborSettings.SwapPadGuard();Settings(2,swap,true);},false,35);
@@ -359,6 +414,10 @@ namespace Cinderport
             else if(optionsTab==2 && row==0)
             {
                 if(padLayout!=(dir.x>0)) buttons[focus].onClick.Invoke();
+            }
+            else if(optionsTab==2 && padLayout && row==1 && !HarborWorld.Solo)
+            {
+                if(HarborSettings.DirectSpells!=(dir.x>0)) buttons[focus].onClick.Invoke();
             }
             else Select(AdjacentButton(dir,CategoryCount,buttons.Count));
             return true;

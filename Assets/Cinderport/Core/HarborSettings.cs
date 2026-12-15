@@ -17,6 +17,9 @@ namespace Cinderport
         public static float Music { get; private set; } = 1;
         public static bool Shake { get; private set; } = true;
         public static bool RightAttack { get; private set; }
+        public static bool DirectSpells { get; private set; }
+        // Solo stories have two fixed actions and no weapon inventory.
+        public static bool CycleSpells => !DirectSpells && !HarborWorld.Solo;
         public static bool Flashes { get; private set; } = true;
         public static bool ShowHints { get; private set; } = true;
         public static int Resolution { get; private set; }
@@ -76,6 +79,10 @@ namespace Cinderport
         public static string HeavyHint => PlayStation ? "R2" : "RT";
         public static string PadTabs => PlayStation ? "L1 / R1" : "LB / RB";
         public static string PadSkill(int i) => PlayStation ? (i==0?"Triangle":i==1?"Square":"L1") : (i==0?"Y":i==1?"X":"LB");
+        public static string SwapHint => !UsingPad ? KeyName(9) :
+            DirectSpells ? (PlayStation ? "R3" : "RS click") : PadSkill(0);
+        public static string CastHint => PadSkill(2);
+        public static string NextSpellHint => PadSkill(1);
         public static string ConfirmPad => PlayStation ? "×" : "A";
         public static string CancelPad => PlayStation ? "O" : "B";
         public static Vector2 CampMove()
@@ -98,6 +105,7 @@ namespace Cinderport
             (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame);
 
         public static bool UsingPad { get; private set; }
+        public static int HintDevice => !UsingPad ? 0 : PlayStation ? 2 : 1;
         private static Vector3 lastPointer;
         public static void UpdateDevice()
         {
@@ -127,6 +135,7 @@ namespace Cinderport
             Flashes = Get("flashes", true);
             ShowHints = Get("hints", true);
             RightAttack = Get("right", false);
+            DirectSpells = Get("directSpells", false);
             // Preserve existing guard bindings. New profiles put guard on LT.
             TriggerGuard = Get("triggerGuard", !PlayerPrefs.HasKey(Prefix+"0"));
             for (int i = 0; i < Keys.Length; i++)
@@ -175,6 +184,7 @@ namespace Cinderport
             PlayerPrefs.SetInt(Prefix + "flashes", Flashes ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "hints", ShowHints ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "right", RightAttack ? 1 : 0);
+            PlayerPrefs.SetInt(Prefix + "directSpells", DirectSpells ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "triggerGuard", TriggerGuard ? 1 : 0);
             if (saveDisplay)
             {
@@ -200,9 +210,11 @@ namespace Cinderport
         public static void ToggleHints() => ShowHints = !ShowHints;
         public static void ToggleAttack() { RightAttack = !RightAttack; Refresh(); }
         public static void SwapPadGuard() => TriggerGuard = !TriggerGuard;
+        public static void ToggleDirectSpells() => DirectSpells = !DirectSpells;
         public static void ResetKeys()
         {
             RightAttack = false;
+            DirectSpells = false;
             TriggerGuard = true;
             Array.Copy(Defaults, Keys, Keys.Length);
             Refresh();

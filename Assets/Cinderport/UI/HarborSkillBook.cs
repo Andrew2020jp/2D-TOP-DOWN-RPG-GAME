@@ -6,8 +6,21 @@ namespace Cinderport
 {
     public sealed partial class HarborUI
     {
-        static string SkillKey(int slot) => HarborSettings.UsingPad ?
-            HarborSettings.PadSkill(slot) : HarborSettings.KeyName(slot + 5);
+        static string SkillKey(int slot) => !HarborSettings.UsingPad ? HarborSettings.KeyName(slot + 5) :
+            HarborSettings.CycleSpells ? "Slot "+(slot+1) : HarborSettings.PadSkill(slot);
+        static string SpellControls => HarborSettings.NextSpellHint+"  Next    "+HarborSettings.CastHint+"  Cast";
+        readonly TMPro.TMP_Text[] bookKeys = new TMPro.TMP_Text[6];
+        TMPro.TMP_Text bookControls;
+        int bookDevice;
+
+        void RefreshBookHints()
+        {
+            if(bookDevice==HarborSettings.HintDevice) return;
+            bookDevice=HarborSettings.HintDevice;
+            bookControls.text=HarborSettings.UsingPad && HarborSettings.CycleSpells ? SpellControls : "";
+            for(int i=0;i<bookKeys.Length;i++)
+                if(bookKeys[i]) bookKeys[i].text=SkillKey(i%3);
+        }
 
         void ChooseSkill(Action close,int id)
         {
@@ -39,6 +52,8 @@ namespace Cinderport
             var player = PlayerController.Instance;
             var frame = Frame(root, 0, 0, 1010, 626);
             Label(frame,"Skill book",-270,254,380,54,36,Gold,TextAnchor.MiddleLeft,true);
+            Array.Clear(bookKeys,0,bookKeys.Length);
+            bookControls=Label(frame,"",14,256,296,32,17,Cream,TextAnchor.MiddleCenter,true);
             Label(frame,"FURY    " + player.Fury + " / 100",310,256,296,32,18,Mint,TextAnchor.MiddleRight,true);
             Panel(frame,0,211,920,2,Edge);
             for (int i=0;i<HarborSkills.All.Length;i++)
@@ -57,7 +72,7 @@ namespace Cinderport
                 Panel(card,0,13,70,70,Color.white,HarborArt.SkillIcon(i));
                 Label(card,HarborSkills.All[i].name,0,-37,138,26,17,Cream,TextAnchor.MiddleCenter,true);
                 for(int s=0;s<3;s++)
-                    if(p.Skill(s)==i) Label(card,SkillKey(s),-41,38,62,22,13,Mint,TextAnchor.MiddleCenter,true);
+                    if(p.Skill(s)==i) bookKeys[s]=Label(card,"",-41,38,62,22,13,Mint,TextAnchor.MiddleCenter,true);
             }
             var panel=Panel(frame,252,-2,414,382,Blue).rectTransform;
             var skill=HarborSkills.All[preview];
@@ -85,7 +100,7 @@ namespace Cinderport
                     cell.interactable=allowed;
                     Panel(cell.transform,0,0,102,92,Ink);
                     if(current!=HarborProgress.EmptySkill) Panel(cell.transform,0,11,52,52,allowed?Color.white:Grey*.55f,HarborArt.SkillIcon(current));
-                    Label(cell.transform,SkillKey(slot),0,-28,95,22,16,allowed?Mint:Grey,TextAnchor.MiddleCenter,true);
+                    bookKeys[3+i]=Label(cell.transform,"",0,-28,95,22,16,allowed?Mint:Grey,TextAnchor.MiddleCenter,true);
                 }
             }
             else
@@ -97,7 +112,7 @@ namespace Cinderport
                     int current=p.Skill(i);
                     var slot=Panel(panel,(i-1)*122,-27,110,92,Ink).transform;
                     if(current!=HarborProgress.EmptySkill) Panel(slot,0,11,50,50,Color.white,HarborArt.SkillIcon(current));
-                    Label(slot,SkillKey(i),0,-28,95,22,16,Mint,TextAnchor.MiddleCenter,true);
+                    bookKeys[3+i]=Label(slot,"",0,-28,95,22,16,Mint,TextAnchor.MiddleCenter,true);
                 }
                 int stories=buttons.Count;
                 ActionButton(panel,"Browse side stories",0,-122,327,()=>OpenTales(4,()=>SkillBook(close,preview,stories)));
@@ -105,6 +120,8 @@ namespace Cinderport
             Label(frame,note??(!open?"After learning a skill, choose its icon and a slot to equip it.":preview>=7?"Use slot 3. Hits and perfect guards build Fury.":"Choose a slot to equip or swap. Select the same slot to clear it."),
                 -117,-249,680,54,17,note==null?Grey:Mint,TextAnchor.MiddleLeft);
             ActionButton(frame,"Back",354,-249,208,close,false,46);
+            bookDevice=-1;
+            RefreshBookHints();
             Select(selected<0?preview:selected);
         }
     }

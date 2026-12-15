@@ -148,6 +148,15 @@ class Checks
     static void SkillLoadout()
     {
         var novice = new HarborProgress { journey=true, apprentice=true };
+        var spells = new HarborProgress();
+        Assert(spells.FindSpellSlot(0,true)==-1);
+        Assert(spells.EquipSkill(2,7,true) && spells.FindSpellSlot(0,true)==2 && spells.FindSpellSlot(3,true)==2);
+        Assert(spells.EquipSkill(0,3,true) && spells.FindSpellSlot(1,true)==2 && spells.FindSpellSlot(3,true)==0);
+        Assert(spells.EquipSkill(1,1,true) && spells.FindSpellSlot(1,true)==1);
+        Assert(spells.FindSpellSlot(0)==-1);
+        spells.legacySkills=1<<1;
+        Assert(spells.FindSpellSlot(2)==1 && spells.FindSpellSlot(0)==1);
+        Assert(spells.EquipSkill(1,HarborProgress.EmptySkill) && spells.FindSpellSlot(1)==-1);
         foreach(var fresh in new[]{novice, new HarborProgress()})
         {
             for(int slot=0;slot<3;slot++) Assert(fresh.Skill(slot)==HarborProgress.EmptySkill);
