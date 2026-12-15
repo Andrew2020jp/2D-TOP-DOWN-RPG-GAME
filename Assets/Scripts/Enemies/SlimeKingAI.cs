@@ -25,6 +25,7 @@ public class SlimeKingAI : MonoBehaviour
     // public int explosionDamage = 10;
     public float teleportAnimationDuration = 0.8f;   // Time it takes for slime king to teleport to the player(animation duration)
     private float lastTeleportTime = 0f;
+    private float retryLandingAt;
     private float nextAttackTime = 0f;  // Timer for the attack cooldown
 
     private bool isTeleporting = false; // flag to check if slimeking is teleporting
@@ -139,7 +140,8 @@ public class SlimeKingAI : MonoBehaviour
     void HandleTeleportation()
     {
         // Check if health fall below the threshold for teleportation skill to be activated(and if time has passed enough)
-        if (currentHealth <= TeleportThreshold && Time.time >= lastTeleportTime + teleportCooldown)
+        if (currentHealth <= TeleportThreshold && Time.time >= lastTeleportTime + teleportCooldown &&
+            Time.time >= retryLandingAt)
         {
             StartCoroutine(TeleportAnimation());
         }
@@ -147,12 +149,10 @@ public class SlimeKingAI : MonoBehaviour
 
     IEnumerator TeleportAnimation()
     {
-        isTeleporting = true;
         Vector3 target = player.position;
         target.z = transform.position.z;
         if (TryGetComponent<Cinderport.InlandBoss>(out var encounter))
         {
-            encounter.MarkAttack();
             // Land beside the ring so the growing body can't shove a stationary
             // player out of the strike, or pin a dodging player against a wall.
             if (footprint)
@@ -162,19 +162,35 @@ public class SlimeKingAI : MonoBehaviour
                 Vector2 towardKing = (transform.position - target).normalized;
                 if (towardKing.sqrMagnitude < .01f) towardKing = Vector2.up;
                 Vector2 centre = target;
-                target = transform.position;
-                for (int i = 0; i < 8; i++)
+                Vector2 offset = footprint.bounds.center - transform.position;
+                bool found = false;
+                for (int i = 0; i < 16; i++)
                 {
-                    Vector2 direction = Quaternion.Euler(0, 0, i * 45) * towardKing;
+                    Vector2 direction = Quaternion.Euler(0, 0, i * 22.5f) * towardKing;
                     Vector2 landing = centre + direction * (radius + .8f);
-                    if (!Cinderport.InlandCombat.Clear(landing, radius, transform)) continue;
-                    target = new Vector3(landing.x, landing.y, target.z);
+                    // Don't offer a counterattack from across a wall or on the opposite bank.
+                    if (!Cinderport.InlandCombat.LineOfSight(centre, landing, transform)) continue;
+                    bool clear = footprint is CapsuleCollider2D capsule
+                        ? Cinderport.InlandCombat.ClearLanding(landing, capsule)
+                        : Cinderport.InlandCombat.Clear(landing, radius, transform);
+                    if (!clear) continue;
+                    target = new Vector3(landing.x - offset.x, landing.y - offset.y, target.z);
+                    found = true;
                     break;
                 }
+                // A narrow bridge may not fit the king. Keep approaching instead of
+                // hitting the player from the other bank and advertising a false opening.
+                if (!found)
+                {
+                    retryLandingAt = Time.time + .45f;
+                    yield break;
+                }
             }
+            encounter.MarkAttack();
             nextAttackTime = Time.time + attackCooldown;
         }
 
+        isTeleporting = true;
         // Shrink
         float elapsedTime = 0f;
         Vector3 originalScale = transform.localScale;
@@ -252,7 +268,8 @@ public class SlimeKingAI : MonoBehaviour
             float gap = encounter && footprint
                 ? Vector2.Distance(footprint.ClosestPoint(player.position), player.position)
                 : distanceToPlayer;
-            if (gap > attackRange)
+            if (gap > attackRange || (encounter && !Cinderport.InlandCombat.LineOfSight(
+                player.position, transform.position, transform)))
             {
                 MoveTowardsPlayer();
             }

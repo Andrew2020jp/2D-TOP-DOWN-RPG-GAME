@@ -31,7 +31,8 @@ namespace Cinderport
         }
 
         internal static bool FindTarget(Vector2 from, Vector2 heroFeet, float maxFromSelf, float maxFromHero,
-            bool requireLos, out Component bestTarget, out Vector2 bestPoint, Vector2 preferred = default)
+            bool requireLos, out Component bestTarget, out Vector2 bestPoint, Vector2 preferred = default,
+            bool melee = false)
         {
             bestTarget = null;
             bestPoint = Vector2.zero;
@@ -44,11 +45,14 @@ namespace Cinderport
                 var col = ScanHits[i];
                 if (!col || !col.enabled) continue;
                 var target = ArmoryStrike.Target(col);
-                if (!target || !Seen.Add(target) || !IsValidHostile(target)) continue;
+                if (!target || (!melee && !Seen.Add(target)) || !IsValidHostile(target)) continue;
                 Vector2 pt = col.bounds.center;
-                float dHeroSq = (pt - heroFeet).sqrMagnitude;
+                // A blade can reach the near side of a large body. Aim through its centre
+                // so the direction remains stable even when the two colliders touch.
+                Vector2 contact = melee ? col.ClosestPoint(from) : pt;
+                float dHeroSq = (contact - heroFeet).sqrMagnitude;
                 if (dHeroSq > maxFromHero * maxFromHero) continue;
-                float dSelfSq = (pt - from).sqrMagnitude;
+                float dSelfSq = (contact - from).sqrMagnitude;
                 if (dSelfSq > maxFromSelf * maxFromSelf) continue;
                 if (requireLos && !ArmoryStrike.Visible(from, col, target)) continue;
                 bool aligned = preferred != Vector2.zero && Vector2.Dot(preferred, (pt-from).normalized) > .985f;

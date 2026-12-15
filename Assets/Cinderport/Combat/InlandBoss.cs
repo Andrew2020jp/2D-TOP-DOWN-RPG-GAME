@@ -21,6 +21,15 @@ namespace Cinderport
         float stationaryTime, nextPunish;
         bool secondLanding;
         internal bool Committed => king && Time.time < recoveryUntil;
+        internal bool Recovering => !secondLanding && Time.time >= impactAt && Time.time < recoveryUntil;
+        internal bool PausedAfterLeap => spider && Time.time < recoveryUntil;
+
+        internal void OpenAfterAttack(float seconds)
+        {
+            if (defeated || king || grape || knight) return;
+            recoveryUntil = Mathf.Max(Time.time, impactAt) + seconds;
+            stationaryTime = 0;
+        }
 
         internal static Color ThemeMain(int id) => id switch
         {
@@ -55,7 +64,7 @@ namespace Cinderport
         public bool IsDefeated => defeated;
         // The king deals damage on impact only, including when the player
         // steps into melee reach during the recovery.
-        internal bool SuppressContact => defeated || Health == 0 || king;
+        internal bool SuppressContact => defeated || Health == 0 || king || Recovering || (knight && knight.IsResting);
 
         internal void MarkAttack()
         {
@@ -68,11 +77,12 @@ namespace Cinderport
                 mark = InlandStrike.Circle(InlandCombat.FxRoot, null, point, late ? 1.75f : 1.45f,
                     windup, late ? 3 : 2, ThemeMain(0));
                 impactAt = Time.time + windup;
-                recoveryUntil = impactAt + 1.1f;
+                recoveryUntil = impactAt + 1.55f;
                 secondLanding = late;
             }
             else if (late && bossId == 1)
             {
+                impactAt = Time.time + 1.05f;
                 // Cut across the player's path. Moving towards the ghost clears the lane.
                 Vector2 across = Vector2.Perpendicular(point - (Vector2)transform.position).normalized;
                 mark = InlandStrike.Line(InlandCombat.FxRoot, null, point - across * 4,
@@ -97,13 +107,13 @@ namespace Cinderport
                 secondLanding=false;
                 mark=InlandStrike.Circle(InlandCombat.FxRoot,null,point,1.6f,.9f,3,ThemeMain(0));
                 impactAt=Time.time+.9f;
-                recoveryUntil=impactAt+1.1f;
+                recoveryUntil=impactAt+1.75f;
                 InlandCombat.Play("blip",.5f);
                 return;
             }
 
             // Only pressure a stationary player after combat begins. The warning never homes.
-            if (Health==MaxHealth || mark || Time.time<nextPunish || (knight && knight.IsResting) ||
+            if (Health==MaxHealth || mark || Recovering || Time.time<nextPunish || (knight && knight.IsResting) ||
                 (point-(Vector2)transform.position).sqrMagnitude>121 || (point-watchedPoint).sqrMagnitude>1.44f)
             {
                 watchedPoint=point;
@@ -124,6 +134,7 @@ namespace Cinderport
                 mark=InlandStrike.Circle(InlandCombat.FxRoot,null,point,spider?1.85f:1.6f,
                     1.05f,late?3:2,ThemeMain(bossId),falling:knight);
             InlandCombat.Play("blip",.45f);
+            impactAt=Time.time+(bossId==1 ? 1f : 1.05f);
             nextPunish=Time.time+4;
             stationaryTime=0;
         }
@@ -154,6 +165,8 @@ namespace Cinderport
                     "[ "+HarborSettings.AttackHint+" ]   Strike while the king recovers!";
                 if (mark && !king) return "[ "+HarborSettings.MoveHint+" ]   "+(spider ? "Leave the venom ring." : knight ?
                     "Move clear of the falling crystal." : "Step out of the ghost lane.");
+                if (Recovering) return "[ "+HarborSettings.AttackHint+" ]   "+(spider ?
+                    "The spider landed! Strike now." : "The ghost is resting. Strike now.");
                 if (grape)
                 {
                     if (grape.IsChanneling) return "[ "+HarborSettings.AttackHint+" ]   Break the glowing bud to stop the spell.";
@@ -202,7 +215,7 @@ namespace Cinderport
                 mark.gameObject.SetActive(false);
                 Destroy(mark.gameObject);
             }
-            recoveryUntil = 0;
+            recoveryUntil = impactAt = 0;
             secondLanding=false;
             stationaryTime=0;
             var game = HarborGame.Instance;

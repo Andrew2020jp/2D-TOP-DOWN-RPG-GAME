@@ -335,16 +335,16 @@ namespace Cinderport
                 string next = PickAttack();
                 lastAttack = next;
                 yield return RunInterruptible(AttackRoutine(next));
-                if (index == 0 && !interrupted && !dead && pendingPhase <= phase)
-                    yield return RunInterruptible(CoolFurnace());
+                if (!interrupted && !dead && pendingPhase <= phase)
+                    yield return RunInterruptible(Recovery());
             }
         }
 
-        private IEnumerator CoolFurnace()
+        private IEnumerator Recovery()
         {
-            float window = phase == 1 ? 1.4f : phase == 2 ? 1.15f : 1.05f;
+            float window = phase == 1 ? 1.55f : phase == 2 ? 1.4f : 1.25f;
             bodyHurts = false;
-            SetHint("Furnace cooling! Strike now.",window,Cue.Attack);
+            SetHint(index == 0 ? "Furnace cooling! Strike now." : "Tide receding! Strike now.",window,Cue.Attack);
             yield return new WaitForSeconds(window);
             bodyHurts = true;
         }

@@ -338,6 +338,12 @@ public class SpiderBossAI : MonoBehaviour
 
         // Stops the sliding movement
         EndLeap();
+        if (TryGetComponent<Cinderport.InlandBoss>(out var encounter))
+        {
+            StopMovement();
+            encounter.OpenAfterAttack(1.25f);
+            while (encounter && encounter.PausedAfterLeap) yield return null;
+        }
 
         currentState = BossState.Chase;
     }

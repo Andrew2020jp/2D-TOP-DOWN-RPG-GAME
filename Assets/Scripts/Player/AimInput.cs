@@ -27,7 +27,7 @@ public static class AimInput
             cursor = ((Vector2)Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue()) - from).normalized;
 
         float radius = Mathf.Min(8f, reach + (melee ? .55f : 0f));
-        if (HarborCompanionCombat.FindTarget(from, from, radius, radius, true, out _, out var point, cursor))
+        if (HarborCompanionCombat.FindTarget(from, from, radius, radius, true, out _, out var point, cursor, melee))
         {
             Vector2 toFoe = (point - from).normalized;
             if (toFoe != Vector2.zero && (melee || cursor == Vector2.zero || Vector2.Dot(cursor,toFoe) > .985f))

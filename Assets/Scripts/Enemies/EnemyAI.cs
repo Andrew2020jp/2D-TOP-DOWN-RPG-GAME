@@ -38,6 +38,11 @@ public class EnemyAI : MonoBehaviour
     private void Update()
     {
         if (!enemyPathfinding || !Cinderport.InlandCombat.CanAct || Cinderport.EnemyStatus.StunnedOn(this)) return;
+        if (TryGetComponent<Cinderport.InlandBoss>(out var boss) && boss.Recovering)
+        {
+            enemyPathfinding.StopMoving();
+            return;
+        }
         MovementStateControl();
     }
 

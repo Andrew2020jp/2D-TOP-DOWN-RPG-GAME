@@ -18,6 +18,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     private EquippedItem active;
     internal int AttacksStarted { get; private set; }
     public MonoBehaviour CurrentActiveWeapon => active?.actor;
+    static float ReachOf(WeaponInfo info) => info.Reach > 0 ? info.Reach : HarborArmory.Catalog[HarborArmory.Sword].range;
     private PlayerControls controls;
     private bool held, padAttack;
     private Vector2 strike;
@@ -138,6 +139,19 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         // animation's closing event will not run after an interrupted swing.
         meleeContact = PlayerController.Instance.GetWeaponCollider();
         if (meleeContact) meleeContact.gameObject.SetActive(false);
+        if (meleeContact && (next.actor is Sword || next.actor is BroadSword) &&
+            meleeContact.TryGetComponent<PolygonCollider2D>(out var blade))
+        {
+            // Swing along local +X. Both directions of the animation use the same arc.
+            float reach = ReachOf(info);
+            var arc = new Vector2[10];
+            for (int i = 0; i <= 8; i++)
+            {
+                float angle = (i - 4) * 15 * Mathf.Deg2Rad;
+                arc[i + 1] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * reach;
+            }
+            blade.SetPath(0, arc);
+        }
         strikeUntil = 0;
         ClearSwordChain();
         active = next;
@@ -307,8 +321,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         ReleasePose();
         bool melee = CurrentActiveWeapon is Sword || CurrentActiveWeapon is BroadSword ||
             info.Id == HarborArmory.Spear || info.Id == HarborArmory.TwinDaggers || info.Id == HarborArmory.KilnHammer;
-        float reach = info.Reach > 0 ? info.Reach : HarborArmory.Catalog[HarborArmory.Sword].range;
-        strike = AimInput.AttackDirection(transform.position, reach, melee, padAttack);
+        strike = AimInput.AttackDirection(transform.position, ReachOf(info), melee, padAttack);
         strikeUntil = Time.time + Mathf.Min(.32f, active.cooldown);
         PointWeapon(strike);
         PlayerController.Instance.FaceAttack(strike);

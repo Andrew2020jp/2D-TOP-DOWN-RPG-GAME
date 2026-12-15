@@ -6,6 +6,7 @@ public class DamageSource : MonoBehaviour
 {
     private int damage;
     private HitKind kind;
+    private bool blade;
     private readonly HashSet<Component> struck = new HashSet<Component>();
 
     private void OnEnable()
@@ -13,22 +14,33 @@ public class DamageSource : MonoBehaviour
         // Projectiles keep their launch stats. The reusable blade reads them each time it opens.
         struck.Clear();
         damage = 0;
+        blade = PlayerController.Instance && PlayerController.Instance.GetWeaponCollider() == transform;
         kind = HitKind.Normal;
         var active = ActiveWeapon.Instance;
         if (!active || !(active.CurrentActiveWeapon is IWeapon weapon)) return;
         damage = weapon.GetWeaponInfo().Damage;
-        if (active.SwordComboStep == 3 && !GetComponent<Projectile>() && !GetComponent<MagicLaser>())
+        if (blade && active.SwordComboStep == 3)
         {
             damage += Mathf.Max(1, damage / 2);
             kind = HitKind.Slam;
         }
     }
 
-    private void OnTriggerEnter2D(Collider2D other)
+    private void OnTriggerEnter2D(Collider2D other) => Hit(other);
+
+    private void Hit(Collider2D other)
     {
-        if (damage <= 0 || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
+        if (!isActiveAndEnabled || damage <= 0 || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
         var target = ArmoryStrike.Target(other);
-        if (!target || !struck.Add(target)) return;
+        if (!target || struck.Contains(target)) return;
+        if (blade && !ArmoryStrike.Visible(transform.position, other, target)) return;
+        struck.Add(target);
         ArmoryStrike.Apply(target, damage, kind, kind == HitKind.Slam ? 7f : -1f);
+    }
+
+    // Consecutive swings can reopen before physics observes a trigger exit.
+    private void OnTriggerStay2D(Collider2D other)
+    {
+        if (blade) Hit(other);
     }
 }

@@ -120,6 +120,7 @@ public class Shooter : MonoBehaviour, IEnemy
             }
         }
 
+        if (TryGetComponent<Cinderport.InlandBoss>(out var encounter)) encounter.OpenAfterAttack(1.25f);
         yield return new WaitForSeconds(restTime);
         isShooting = false;
     }

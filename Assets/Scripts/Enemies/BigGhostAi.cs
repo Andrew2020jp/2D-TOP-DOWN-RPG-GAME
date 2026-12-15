@@ -44,7 +44,11 @@ public class BigGhostAi : MonoBehaviour, IEnemy
         else
         {
             SummonMinions();
-            if (TryGetComponent<Cinderport.InlandBoss>(out var encounter)) encounter.MarkAttack();
+            if (TryGetComponent<Cinderport.InlandBoss>(out var encounter))
+            {
+                encounter.MarkAttack();
+                encounter.OpenAfterAttack(1.45f);
+            }
         }
     }
 
@@ -61,6 +65,7 @@ public class BigGhostAi : MonoBehaviour, IEnemy
         Vector2 dir = (PlayerController.Instance.transform.position - from.position).normalized;
         float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
         GameObject proj = Instantiate(projectilePrefab, from.position, Quaternion.AngleAxis(angle, Vector3.forward));
+        if (TryGetComponent<Cinderport.InlandBoss>(out var encounter)) encounter.OpenAfterAttack(1.25f);
         // The game's Projectile script flies along its own right axis; only plain bodies need a push.
         if (proj.GetComponent<Projectile>() == null)
         {

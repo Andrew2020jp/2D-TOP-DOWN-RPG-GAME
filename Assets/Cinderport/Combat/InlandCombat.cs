@@ -326,6 +326,15 @@ namespace Cinderport
             return true;
         }
 
+        internal static bool ClearLanding(Vector2 center, CapsuleCollider2D body)
+        {
+            int count = Physics2D.OverlapCapsuleNonAlloc(center, body.bounds.size, body.direction,
+                0, overlapHits);
+            for (int i = 0; i < count; i++)
+                if (IsWall(overlapHits[i], body.transform)) return false;
+            return count < overlapHits.Length;
+        }
+
         internal static void ClearChildren(Transform root)
         {
             if (root == null) return;

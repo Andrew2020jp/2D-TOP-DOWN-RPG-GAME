@@ -165,7 +165,8 @@ namespace Cinderport
             int phase=TrialPhase-1;
             if(!aiming)
             {
-                if((at-p).sqrMagnitude>5) transform.position=Vector2.MoveTowards(at,p,dt*speed*(1.2f+phase*.45f));
+                if(ready<=.35f) OpenToCounter=false;
+                if(!OpenToCounter && (at-p).sqrMagnitude>5) transform.position=Vector2.MoveTowards(at,p,dt*speed*(1.2f+phase*.45f));
                 ready-=dt;
                 if(ready>0) return;
                 aiming=true; cast++; zoneCount=0;
@@ -217,7 +218,8 @@ namespace Cinderport
             if(dash) transform.position=impact;
             if(hit) PlayerHealth.Instance.TakeDamage(phase==2?3:2,transform);
             voice.PlayOneShot(BossArt.Synth(trial==0?"splash":"thud"),.48f);
-            ready=phase==2 ? (cast%2==1 ? .32f : 1.15f) : 1.15f-phase*.22f;
+            OpenToCounter=phase!=2 || cast%2==0;
+            ready=OpenToCounter ? 1.35f : .32f;
             aiming=false;
         }
     }

@@ -17,6 +17,7 @@ namespace Cinderport
         internal string EncounterName => trial >= 0 ? HarborDepths.Bosses[trial] : HarborWorld.Guardians[guardian];
         internal int EncounterPhase => trial >= 0 ? TrialPhase : health * 2 <= maximum ? 2 : 1;
         internal int MaxHealth => maximum;
+        internal bool OpenToCounter { get; private set; }
         internal string AttackCue
         {
             get
@@ -65,9 +66,10 @@ namespace Cinderport
             bool major=guardian<2;
             if(!aiming)
             {
+                if(ready<=.35f) OpenToCounter=false;
                 safeRing.enabled=false;
                 Vector2 delta=p-at;
-                if(delta.magnitude>(guardian==0 ? 2.05f : flowing ? 3.6f : 1.6f))
+                if(!OpenToCounter && delta.magnitude>(guardian==0 ? 2.05f : flowing ? 3.6f : 1.6f))
                     transform.position=Vector2.MoveTowards(at,p,dt*speed*(furious?2.9f:2));
                 ready-=dt;
                 if(ready>0) return;
@@ -114,7 +116,8 @@ namespace Cinderport
             BossArt.Burst(transform.parent,impact,hue,Color.white,20,1,4,.08f,.14f,.4f,0,radius*.65f);
             if(sanctuary?!hit:hit) PlayerHealth.Instance.TakeDamage(major?(furious?3:2):1,transform);
             // Chain a second marked attack, then leave a longer opening.
-            ready=major && furious ? (cast%2==1 ? .24f : 1.05f) : furious ? .82f : major ? 1.02f : 1.34f;
+            OpenToCounter=major && (!furious || cast%2==0);
+            ready=major ? (OpenToCounter ? 1.35f : .24f) : furious ? .82f : 1.34f;
         }
     }
 }
