@@ -36,7 +36,7 @@ namespace Cinderport
             {
                 var at=Thresholds[i];
                 HarborArt.Place(transform,RoomNames[i+5],i==0 ? HarborArt.Supply(2) :
-                    i==1 ? HarborArt.Prop(2) : i==2 ? HarborArt.Trail(10) : HarborArt.Market(9),at,1.28f,-6);
+                    i==1 ? WharfDetails.Launch : i==2 ? HarborArt.Trail(10) : HarborArt.Market(9),at,1.28f,-6);
                 if(i==1) TownBlock(at.x,at.y+.52f,.85f,.59f);
                 Glow(at,1.65f,new Color(.4f,.9f,1,.5f));
             }

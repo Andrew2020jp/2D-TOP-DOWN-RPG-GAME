@@ -28,6 +28,7 @@ namespace Cinderport
             if(wildRoot){wildRoot.SetActive(false);Destroy(wildRoot);}
             if(WildMap){Destroy(WildMap.texture);Destroy(WildMap);}
             wildLights.Clear();
+            fishingPools.Clear();
             wildGround=null;
             Wild=null; wildMarkers=null;
         }
@@ -76,7 +77,7 @@ namespace Cinderport
                 }
                 Sprite art=s.kind switch {
                     Kind.Camp=>CampArt.Fire, Kind.Secret=>HarborArt.Prop(0), Kind.Gate=>HarborArt.Prop(1),
-                    Kind.Fish=>HarborArt.Prop(2), Kind.Ore=>HarborRebirthArt.CrystalVeinFull,
+                    Kind.Fish=>WharfDetails.Creel, Kind.Ore=>HarborRebirthArt.CrystalVeinFull,
                     Kind.Elder=>HarborArt.Resident(s.id==0?15:27), Kind.Trader=>HarborArt.Resident(42),
                     Kind.Rest=>HarborArt.Resident(31), Kind.Cache=>HarborArt.Trail(8),
                     Kind.Switch=>HarborArt.Trail(zone==3?4:5), _=>HarborArt.Trail(10)
@@ -86,6 +87,7 @@ namespace Cinderport
                 wildMarkers[i]=WildPlace(s.name,art,at+Vector2.down*.32f,size,-6);
                 var halo=WildPlace("Beacon",BossArt.SoftDisc,at,2.7f,-13);
                 halo.color=new Color(.96f,.8f,.36f,.39f);
+                if(s.kind==Kind.Fish) MarkPool(s,wildMarkers[i],halo);
                 WildBlock(at+Vector2.up*.18f,Mathf.Min(size,1.8f),.68f);
             }
             var spawn=WildPoint(entry);
@@ -113,6 +115,7 @@ namespace Cinderport
             if(Wild.zone<3) wildGround.color=Color.Lerp(Color.white,new Color(.55f,.69f,.99f),strength);
             foreach(var light in wildLights)
                 light.color=new Color(1,.68f,.26f,strength*(.55f+.055f*Mathf.Sin(Time.time*3+light.transform.position.x)));
+            UpdatePools(p);
             nearest=-1; best=1.95f;
             for(int i=0;i<wildMarkers.Length;i++)
             {

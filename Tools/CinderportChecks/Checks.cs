@@ -718,7 +718,11 @@ class Checks
                 Assert(seen[x,y]);
                 Assert(seen[x,y+1] || seen[x,y-1]);
                 if(site.kind==Frontier.Kind.Fish)
-                    Assert(map.terrain[x-1,y]==Frontier.Ground.Water || map.terrain[x+1,y]==Frontier.Ground.Water);
+                {
+                    Assert(map.FishingBank(site,out int side) && Math.Abs(side)==1);
+                    Assert(map.terrain[x+side,y]==Frontier.Ground.Water);
+                }
+                else Assert(!map.FishingBank(site,out _));
             }
         }
         var p=new HarborProgress();

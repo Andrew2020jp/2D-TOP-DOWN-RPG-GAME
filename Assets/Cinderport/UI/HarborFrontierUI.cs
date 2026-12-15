@@ -7,7 +7,9 @@ namespace Cinderport
     public sealed partial class HarborUI
     {
         RectTransform fishingNeedle;
-        float castTime;
+        float castTime, castTarget, castMissUntil;
+        TMPro.TMP_Text castHint, castButton, castKeys;
+        UnityEngine.UI.Image castBand;
 
         static string ArchHint(HarborProgress p)=>p.chartPieces switch {
             0=>"Fish a pool and mine a seam to recover two scraps of a chart.",
@@ -130,27 +132,44 @@ namespace Cinderport
         {
             float x=Mathf.PingPong((Time.unscaledTime-castTime)*.77f,1f);
             fishingNeedle.anchoredPosition=new Vector2((x-.5f)*540,0);
+            bool bite=Mathf.Abs(fishingNeedle.anchoredPosition.x-castTarget)<=62;
+            bool pad=HarborSettings.UsingPad;
+            castBand.color=bite ? Mint : Hex(0x397564);
+            castHint.color=bite ? Gold : Cream;
+            castHint.text=bite ? "Reel in now!" : Time.unscaledTime<castMissUntil ?
+                "It slipped! Wait for the next pass." : "Reel in when the white line crosses the green band.";
+            castButton.text="Reel in   /   "+HarborSettings.UseHint;
+            castKeys.text=pad ? HarborSettings.CancelPad+"   Leave" : "Enter   Reel in      Esc   Leave";
         }
         internal void WildGather(Frontier.Site spot,int strike=0)
         {
             Begin(Page.People,Play);
             bool fish=spot.kind==Kind.Fish;
             var f=Frame(root,0,0,808,408);
-            string key=HarborSettings.UsingPad?HarborSettings.ConfirmPad:"Enter";
             Label(f,spot.name+"    /    "+(fish?"Silverfin":"Iron ore"),0,141,708,52,29,Gold);
             if(fish)
             {
-                Label(f,"Reel in when the white line crosses the green band.",0,81,715,52,21,Cream);
+                castHint=Label(f,"",0,81,715,52,21,Cream);
                 var bar=Panel(f,0,9,540,38,Ink).transform;
-                float target=spot.id%2==0?92:-94;
-                Panel(bar,target,0,124,34,Hex(0x429775));
+                castTarget=spot.id%2==0?92:-94;
+                castBand=Panel(bar,castTarget,0,124,34,Mint);
+                for(int k=-4;k<=4;k++) Panel(bar,54*k,-13,2,8,Hex(0xe1fffa,.62f));
                 fishingNeedle=Panel(bar,-270,0,7,54,Color.white).rectTransform;
+                Panel(fishingNeedle,0,37,25,35,Color.white,WharfDetails.Bobber);
                 castTime=Time.unscaledTime;
-                ActionButton(f,"Reel in   /   "+key,0,-91,311,()=>{
+                castMissUntil=0;
+                var reel=ActionButton(f,"",0,-91,311,()=>{
                     if(!fishingNeedle) return;
-                    if(Mathf.Abs(fishingNeedle.anchoredPosition.x-target)<=62) CollectWild(spot);
-                    else {Play(); Notify("The line slipped. Cast again.");}
+                    if(Mathf.Abs(fishingNeedle.anchoredPosition.x-castTarget)<=62)
+                    {
+                        PlayChime();
+                        CollectWild(spot);
+                    }
+                    else castMissUntil=Time.unscaledTime+1.15f;
                 },true);
+                castButton=reel.GetComponentInChildren<TMPro.TMP_Text>();
+                castKeys=Label(f,"",0,-150,732,40,17,Mint);
+                UpdateFishing();
             }
             else
             {
@@ -167,7 +186,7 @@ namespace Cinderport
                     });
                 }
             }
-            Label(f,HarborSettings.UsingPad?"D-pad   Select      "+HarborSettings.ConfirmPad+"   Confirm      "+HarborSettings.CancelPad+"   Leave":"Arrows   Select      Enter   Confirm      Esc   Leave",0,-150,732,40,17,Mint);
+            if(!fish) Label(f,HarborSettings.UsingPad?"D-pad   Select      "+HarborSettings.ConfirmPad+"   Confirm      "+HarborSettings.CancelPad+"   Leave":"Arrows   Select      Enter   Confirm      Esc   Leave",0,-150,732,40,17,Mint);
             Select(0);
         }
         void CollectWild(Frontier.Site spot)

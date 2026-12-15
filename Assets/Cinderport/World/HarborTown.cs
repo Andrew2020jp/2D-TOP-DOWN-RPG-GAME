@@ -188,6 +188,13 @@ namespace Cinderport
             }
         }
 
+        void MoorSkiff(float x,float y,float height)
+        {
+            var at=new Vector2(x,y);
+            sails.Add(Prop(2,at,height,-20));
+            moorings.Add(at);
+        }
+
         void PlaceStreets()
         {
             // Bell Square and its two reading rooms.
@@ -253,7 +260,7 @@ namespace Cinderport
                 Bazaar(10,s*10.17f,-22.32f,2.06f);
                 Bazaar(11,s*8.88f,-32.48f,4.68f);
                 Cargo(s*8.05f,-26.54f); Cargo(s*9.11f,-26.39f,1.09f);
-                Prop(2,new Vector2(s*4.61f,-30.31f),1.96f,-20);
+                MoorSkiff(s*4.61f,-30.31f,1.96f);
                 Cargo(s*23.1f,-13.05f); Cargo(s*24.23f,-12.71f,.96f);
                 TownTree(s*22.11f,8.24f,3.85f,s<0);
                 TownTree(s*35.26f,8.13f,4.11f,s<0);
@@ -294,7 +301,7 @@ namespace Cinderport
             // Shipyard, foundry and fruit market.
             Bazaar(4,-40.6f,-27.51f,4.09f,2.45f); Bazaar(4,-26.2f,-27.91f,3.74f,2.75f);
             Bazaar(11,-34.41f,-33.47f,5.68f); Bazaar(11,-21.61f,-33.07f,4.74f);
-            Prop(2,new Vector2(-41,-32.11f),2.27f,-20);
+            MoorSkiff(-41,-32.11f,2.27f);
             Cargo(-42.17f,-21.61f,1.69f); Cargo(-35.11f,-27.53f,1.72f); Cargo(-33.37f,-27.08f,1.13f);
             Cargo(-21.61f,-26.73f,1.76f); Bazaar(5,-23f,-27.28f,1.44f);
             Bazaar(4,-35.48f,-3.8f,3.28f,2.36f); Cargo(-33.8f,-4.28f);

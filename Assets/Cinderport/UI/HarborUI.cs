@@ -189,7 +189,7 @@ namespace Cinderport
                 }
                 if(previous != next) Select(focus+(next ? 1 : -1));
             }
-            if((page==Page.Waylight && !HarborSettings.UsingPad && HarborSettings.Interact) ||
+            if(((page==Page.Waylight || fishingNeedle) && !HarborSettings.UsingPad && HarborSettings.Interact) ||
                 (keyboard!=null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)) ||
                 Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) ||
                 (pad!=null && pad.buttonSouth.wasPressedThisFrame)) buttons[focus].onClick.Invoke();

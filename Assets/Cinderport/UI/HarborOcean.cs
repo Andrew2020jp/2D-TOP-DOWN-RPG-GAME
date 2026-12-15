@@ -23,14 +23,21 @@ namespace Cinderport
         static readonly string[] LampNames={"Dawn","Noon","Dusk"};
         readonly Image[] seaLights=new Image[3];
         readonly RectTransform[] seaShimmer=new RectTransform[24];
-        RectTransform seaBoard,seaTrail,seaLeviathan,seaDanger,seaNeedle,seaPearl;
+        RectTransform seaBoard,seaLeviathan,seaDanger,seaNeedle,seaPearl;
+        readonly Image[] wakeMarks=new Image[14];
+        readonly float[] wakeTimes=new float[14];
+        readonly TMP_Text[] shoreTags=new TMP_Text[3];
+        Image seaRipple, boostMeter;
+        float wakeDistance;
+        int wakeIndex;
         Image seaPawn;
         TMP_Text seaTitle,seaHint,seaControls;
         TravelerGait seaGait;
         Vector2 seaBoat,seaFeet,seaBuried;
         int seaLanding,seaLit,seaHauls,seaSide;
         float seaClock,seaCharge,seaLane,seaRecovery,seaPull,seaBoost,seaToastUntil;
-        RectTransform seaZone;
+        Image seaZone;
+        float pullTime;
         string seaToast;
         bool seaFound;
 
@@ -60,6 +67,14 @@ namespace Cinderport
             for(int i=0;i<seaShimmer.Length;i++)
                 seaShimmer[i]=Panel(seaBoard,0,0,11+4*(i%3),3,Hex(0xbafbf7,.57f)).rectTransform;
 
+            // Draw foam below the islands, the wreck and the danger stripe.
+            wakeDistance=0;
+            for(int i=0;i<wakeMarks.Length;i++)
+            {
+                wakeMarks[i]=Panel(seaBoard,0,0,36,12,Color.white,WharfDetails.Wake);
+                wakeMarks[i].enabled=false;
+            }
+            seaRipple=Panel(seaBoard,0,0,75,26,Color.white,WharfDetails.Ripple);
             for(int i=0;i<SeaStops.Length;i++)
             {
                 var at=SeaStops[i];
@@ -77,7 +92,7 @@ namespace Cinderport
                     SeaPicture(HarborArt.Prop(5),at+new Vector2(-11,-13),38,Color.white);
                 }
                 var tag=Panel(seaBoard,at.x,at.y+(i==1?82:103),200,32,Hex(0x0e1b34,.9f));
-                Label(tag.transform,SeaNames[i],0,0,194,30,17,SeaMark(i)?Mint:Gold,TextAnchor.MiddleCenter,true);
+                shoreTags[i]=Label(tag.transform,SeaNames[i],0,0,194,30,17,SeaMark(i)?Mint:Gold,TextAnchor.MiddleCenter,true);
             }
             SeaPicture(HarborArt.Market(9),new Vector2(-566,-163),90,Color.white);
             var port=Panel(seaBoard,-520,-241,182,32,Hex(0x0e1b34,.9f));
@@ -90,9 +105,12 @@ namespace Cinderport
             seaLeviathan.gameObject.SetActive(false);
             seaPearl=SeaPicture(HarborArt.Supply(8),Vector2.zero,53,Color.white).rectTransform;
             seaPearl.gameObject.SetActive(false);
-            seaTrail=Panel(seaBoard,0,0,30,86,Hex(0xbbfffa,.50f),BossArt.Ellipse).rectTransform;
             seaPawn=SeaPicture(HarborArt.Prop(2),seaBoat,67,Color.white);
             SeaBars("The Sounding Sea");
+            var oars=Panel(seaBoard,0,-260,210,6,Ink);
+            boostMeter=Panel(oars.transform,0,0,210,4,Mint);
+            boostMeter.rectTransform.pivot=new Vector2(0,.5f);
+            boostMeter.rectTransform.anchoredPosition=Vector2.left*105;
             SeaNotice("Search the two islands and the wreck. Watch for a red wake in deep water.",4);
             DrawOcean(Vector2.zero);
         }
@@ -124,14 +142,17 @@ namespace Cinderport
         {
             seaFound=true;
             bool first=!SeaMark(i);
+            var p=game.Progress;
+            int dust=p.skillDust;
             if(first)
             {
-                game.Progress.oceanFinds|=1<<i;
-                game.Progress.AddDust(2);
+                p.oceanFinds|=1<<i;
+                p.AddDust(2);
+                if(i<shoreTags.Length) shoreTags[i].color=Mint;
                 game.Save();
             }
             PlayChime();
-            SeaNotice(story+(first?"    +2 skill dust":""),5);
+            SeaNotice(story+(p.skillDust>dust ? "    +"+(p.skillDust-dust)+" skill dust" : ""),5);
         }
 
         int NearShore()
@@ -154,7 +175,17 @@ namespace Cinderport
             p.x=Mathf.Clamp(p.x,-582,582);
             p.y=Mathf.Clamp(p.y,-223,246);
             for(int i=0;i<SeaStops.Length;i++)
-                if(SeaDistance(p,SeaStops[i])<(i==1?87:113)) return;
+            {
+                float radius=i==1 ? 87 : 113;
+                float distance=SeaDistance(p,SeaStops[i]);
+                if(distance<radius)
+                {
+                    // Project the attempted step onto the shore ellipse, keeping tangential travel.
+                    var outward=(p-SeaStops[i])*(radius/Mathf.Max(.001f,distance));
+                    p=SeaStops[i]+outward;
+                    if(p.y< -223 || p.y>246) return;
+                }
+            }
             seaBoat=p;
         }
 
@@ -183,6 +214,8 @@ namespace Cinderport
             {
                 seaBoat=SeaMooring;
                 seaCharge=0;
+                ClearWake();
+                seaPawn.rectTransform.up=Vector2.up;
                 SeaNotice("The undertow carried you back to the pier. Cross the red band at right angles.",4);
             }
             else if(seaCharge<=0)
@@ -201,7 +234,49 @@ namespace Cinderport
             seaLeviathan.gameObject.SetActive(false);
         }
 
-        void DrawOcean(Vector2 move)
+        void ClearWake()
+        {
+            seaBoost=wakeDistance=0;
+            foreach(var mark in wakeMarks) mark.enabled=false;
+        }
+
+        void DrawWake(Vector2 movement)
+        {
+            float travel=movement.magnitude;
+            if(travel>.01f)
+            {
+                var heading=movement/travel;
+                seaPawn.rectTransform.up=heading;
+                // Space each crest by distance so turns leave a curved trail, even at low FPS.
+                wakeDistance+=travel;
+                while(wakeDistance>=18)
+                {
+                    wakeDistance-=18;
+                    var mark=wakeMarks[wakeIndex];
+                    mark.enabled=true;
+                    mark.rectTransform.up=heading;
+                    // Emit under the hull so a sharp turn never paints foam off the sailed path.
+                    mark.rectTransform.anchoredPosition=seaBoat-heading*wakeDistance;
+                    wakeTimes[wakeIndex]=seaClock;
+                    wakeIndex=(wakeIndex+1)%wakeMarks.Length;
+                }
+            }
+            for(int i=0;i<wakeMarks.Length;i++)
+            {
+                var mark=wakeMarks[i];
+                if(!mark.enabled) continue;
+                float age=(seaClock-wakeTimes[i])/.56f;
+                if(age>=1) { mark.enabled=false; continue; }
+                mark.rectTransform.sizeDelta=new Vector2(25+51*age,10+10*age);
+                mark.color=new Color(1,1,1,(1-age)*.86f);
+            }
+            float ripple=Mathf.Repeat(seaClock*.77f,1);
+            seaRipple.rectTransform.anchoredPosition=seaBoat;
+            seaRipple.rectTransform.localScale=Vector3.one*(.65f+ripple*.64f);
+            seaRipple.color=new Color(1,1,1,travel>.01f ? 0 : .72f*Mathf.Sin(ripple*Mathf.PI));
+        }
+
+        void DrawOcean(Vector2 movement)
         {
             for(int i=0;i<seaShimmer.Length;i++)
             {
@@ -209,28 +284,28 @@ namespace Cinderport
                 seaShimmer[i].anchoredPosition=new Vector2(x,(i*91)%546-246);
                 seaShimmer[i].localScale=Vector3.one*(.58f+.54f*Mathf.Sin(i+seaClock*2.3f));
             }
-            if(move.sqrMagnitude>.01f) seaPawn.rectTransform.up=move;
-            var heading=(Vector2)seaPawn.rectTransform.up;
+            DrawWake(movement);
             seaPawn.rectTransform.anchoredPosition=seaBoat+Vector2.up*Mathf.Sin(seaClock*4)*3;
-            seaTrail.gameObject.SetActive(move.sqrMagnitude>.01f);
-            seaTrail.anchoredPosition=seaBoat-heading*39;
-            seaTrail.up=heading;
+            boostMeter.color=seaBoost>1 ? Gold : Mint;
+            boostMeter.rectTransform.sizeDelta=new Vector2(210*(seaBoost>1 ? (seaBoost-1)*2 : 1-seaBoost),4);
             int count=game.Progress.CoastalSecrets;
             seaTitle.text=count==4?"4 / 4   •   All coastal secrets found":count+" / 4   •   Coastal secrets";
             int shore=NearShore();
-            string action=seaCharge>0 || shore<0?(seaBoost>1?"Rowing fast":seaBoost>0?"Recovering":"Row fast"):shore==1?"Salvage":"Land";
+            bool sailing=seaCharge>0 || shore<0;
+            string action=sailing ? "Row fast while moving" : shore==1 ? "Salvage" : "Land";
             seaHint.text=seaCharge>0?"Leviathan! Steer above or below the red wake.":
                 seaClock<seaToastUntil?seaToast:shore>=0?SeaNames[shore]+(SeaMark(shore)?"     /     Revisit":"     /     Explore"):
                 seaPearl.gameObject.activeSelf?"A pearl glows in the middle of the channel.":
                 "Approach a shore to land or the listing ship to salvage its hold.";
-            ShowSeaKeys("Sail",action,"Return to port");
+            string status=sailing && seaBoost>0 ? (seaBoost>1 ? "Rowing fast" : "Recovering") : null;
+            ShowSeaKeys("Sail",action,"Return to port",status);
         }
 
-        void ShowSeaKeys(string move,string action,string leave)
+        void ShowSeaKeys(string move,string action,string leave,string status=null)
         {
             string exit=HarborSettings.UsingPad?HarborSettings.CancelPad:"Esc";
             seaControls.text=(move==null?"":HarborSettings.MoveHint+"    "+move+"        ")+
-                "[ "+HarborSettings.UseHint+" ]    "+action+"        [ "+exit+" ]    "+leave;
+                (status ?? "[ "+HarborSettings.UseHint+" ]    "+action)+"        [ "+exit+" ]    "+leave;
         }
 
         RectTransform seaChart;
@@ -255,8 +330,9 @@ namespace Cinderport
                 SeaPicture(HarborArt.Trail(8),new Vector2(0,-60),64,Color.white);
                 Panel(seaBoard,0,-161,646,40,Ink);
                 Panel(seaBoard,0,-161,620,10,Edge);
+                pullTime=0;
                 seaPull=UnityEngine.Random.Range(-120f,120f);
-                seaZone=Panel(seaBoard,seaPull,-161,128,29,Mint).rectTransform;
+                seaZone=Panel(seaBoard,seaPull,-161,128,29,Mint);
                 seaNeedle=Panel(seaBoard,-305,-161,10,51,Gold).rectTransform;
             }
             else
@@ -296,6 +372,7 @@ namespace Cinderport
             seaPawn=seaBoatImage;
             seaToastUntil=seaClock;
             seaRecovery=2;
+            ClearWake();
             DrawOcean(Vector2.zero);
         }
 
@@ -304,27 +381,34 @@ namespace Cinderport
             if(seaFound)
             {
                 seaHint.text=seaToast;
-                ShowSeaKeys(null,"Board boat","Board boat");
+                seaControls.text="[ "+HarborSettings.UseHint+" ]    Board boat";
                 if(interact) LeaveShore();
                 return;
             }
             if(seaLanding==1)
             {
-                float x=Mathf.PingPong(seaClock*(332+seaHauls*70),610)-305;
+                ShowSeaKeys(null,"Pull","Board boat");
+                pullTime+=dt*(332+seaHauls*70);
+                float x=Mathf.PingPong(pullTime,610)-305;
                 seaNeedle.anchoredPosition=new Vector2(x,-161);
+                bool aligned=Mathf.Abs(x-seaPull)<=64;
+                seaZone.color=aligned ? Mint : Hex(0x397564);
                 if(interact)
                 {
-                    if(Mathf.Abs(x-seaPull)<=64)
+                    if(aligned)
                     {
+                        seaToastUntil=seaClock;
                         if(++seaHauls==3) SeaReward(1,"The chest holds a ship's log. Every page records the same tide.");
-                        else { seaPull=-Mathf.Sign(seaPull)*UnityEngine.Random.Range(80f,229f);seaZone.anchoredPosition=new Vector2(seaPull,-161);PlayChime(); }
+                        else { seaPull=-Mathf.Sign(seaPull)*UnityEngine.Random.Range(80f,229f);seaZone.rectTransform.anchoredPosition=new Vector2(seaPull,-161);PlayChime(); }
                     }
                     else SeaNotice("The line slipped. Wait until the gold mark crosses the jade bar.",1.2f);
                 }
-                seaHint.text=seaClock<seaToastUntil?seaToast:"Lift the captain's chest     /     "+seaHauls+" of 3 pulls";
+                seaHint.text=aligned && !interact ? "Pull now!     /     "+seaHauls+" of 3 pulls" :
+                    seaClock<seaToastUntil ? seaToast : "Lift the captain's chest     /     "+seaHauls+" of 3 pulls";
                 return;
             }
 
+            ShowSeaKeys("Walk",seaLanding==2?"Light":"Dig","Board boat");
             Vector2 old=seaFeet;
             Vector2 p=old+move*(dt*239);
             var norm=new Vector2(p.x/335,p.y/165);
@@ -392,10 +476,10 @@ namespace Cinderport
             int shore=NearShore();
             if(interact && shore>=0 && seaCharge<=0) { EnterShore(shore); return; }
             if(interact && seaBoost<=0 && move.sqrMagnitude>.01f) seaBoost=1.5f;
-            seaBoost-=dt;
-            Vector2 delta=move*(dt*(seaBoost>1?337:171));
-            SailStep(new Vector2(delta.x,0));
-            SailStep(new Vector2(0,delta.y));
+            seaBoost=Mathf.Max(0,seaBoost-dt);
+            var before=seaBoat;
+            SailStep(move*(dt*(seaBoost>1?337:171)));
+            Vector2 movement=seaBoat-before;
             WhaleStep(dt);
             if(seaPearl.gameObject.activeSelf && Vector2.Distance(seaBoat,seaPearl.anchoredPosition)<57)
             {
@@ -403,7 +487,7 @@ namespace Cinderport
                 SeaReward(3,"A pearl from the leviathan! You can hear the ocean inside.");
                 seaRecovery=7;
             }
-            DrawOcean(move);
+            DrawOcean(seaBoat==SeaMooring ? Vector2.zero : movement);
         }
     }
     internal static class OceanArt

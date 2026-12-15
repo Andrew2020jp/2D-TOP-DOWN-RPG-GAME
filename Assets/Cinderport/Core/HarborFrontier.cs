@@ -126,6 +126,17 @@ namespace Cinderport
                     terrain[x+halfX,y+halfY]=Tile(x,y);
         }
         public static bool Open(Ground g)=>g==Ground.Grass || g==Ground.Road || g==Ground.Bridge;
+        // A fishing spot is usable from shore. Place the float in the adjacent water cell.
+        public bool FishingBank(Site site,out int side)
+        {
+            side=0;
+            int x=site.x+halfX, y=site.y+halfY;
+            if(site.kind!=Kind.Fish || (uint)x>=Width || (uint)y>=Height) return false;
+            if(x>0 && terrain[x-1,y]==Ground.Water) side=-1;
+            else if(x+1<Width && terrain[x+1,y]==Ground.Water) side=1;
+            return side!=0;
+        }
+
         Ground Tile(int x,int y)
         {
             int a=Math.Abs(x), b=Math.Abs(y);
