@@ -12,6 +12,7 @@ class Checks
     static void Main()
     {
         Depths();
+        Trails();
         // Five first gathers give 20 XP plus 8 for the ferry. Waiting for
         // wood or ore to regrow must also unlock the first lesson.
         foreach(int initial in new[]{20,24,28,32,40})
@@ -655,6 +656,57 @@ class Checks
             Assert(copy.FoldWish(choice) && !copy.FoldWish(1) && copy.wish==choice && copy.Valid);
         }
         Assert(!p.FoldWish(0) && !p.FoldWish(4) && p.wish==0);
+    }
+
+    static void Trails()
+    {
+        for(int zone=0;zone<Frontier.Sites.Length;zone++)
+        {
+            var map=new Frontier(zone);
+            var seen=new bool[map.Width,map.Height];
+            var pending=new System.Collections.Generic.Queue<(int x,int y)>();
+            void Visit(int x,int y)
+            {
+                if(seen[x,y] || !Frontier.Open(map.terrain[x,y])) return;
+                seen[x,y]=true;
+                pending.Enqueue((x,y));
+            }
+            var sites=Frontier.Sites[zone];
+            Visit(sites[0].x+map.halfX,sites[0].y+map.halfY);
+            while(pending.Count!=0)
+            {
+                var (x,y)=pending.Dequeue();
+                Visit(x+1,y); Visit(x-1,y); Visit(x,y+1); Visit(x,y-1);
+            }
+            foreach(var site in sites)
+            {
+                int x=site.x+map.halfX,y=site.y+map.halfY;
+                if(!seen[x,y] || !seen[x,y+1] && !seen[x,y-1]) Console.WriteLine("Blocked "+zone+" "+site.name);
+                Assert(seen[x,y]);
+                Assert(seen[x,y+1] || seen[x,y-1]);
+                if(site.kind==Frontier.Kind.Fish)
+                    Assert(map.terrain[x-1,y]==Frontier.Ground.Water || map.terrain[x+1,y]==Frontier.Ground.Water);
+            }
+        }
+        var p=new HarborProgress();
+        Assert(p.ValidFrontier && !p.AdvanceWild(1,0) && !p.WinWild(2));
+        Assert(p.HarvestWild(0)==1 && p.chartPieces==1 && p.HarvestWild(0)==0);
+        Assert(p.HarvestWild(7)==3 && p.chartPieces==3 && p.ValidFrontier);
+        p.AdvanceHours(1);
+        Assert(p.CanHarvestWild(0) && p.CanHarvestWild(7));
+        for(int q=0;q<2;q++)
+        {
+            Assert(p.WinWild(q) && !p.WinWild(q) && p.AdvanceWild(q,0));
+            Assert(!p.AdvanceWild(q,1) && !p.AdvanceWild(q,5));
+            foreach(int station in Frontier.Order[q]) Assert(p.AdvanceWild(q,station) && p.ValidFrontier);
+            Assert(!p.AdvanceWild(q,4) && p.WinWild(q+2) && p.AdvanceWild(q,4));
+            Assert(p.AdvanceWild(q,5) && !p.AdvanceWild(q,5) && p.ValidFrontier);
+        }
+        Assert(p.HarvestWild(0)==2 && p.wildElites==15 && p.ValidFrontier);
+        Assert(!new HarborProgress{shoalQuest=6}.ValidFrontier);
+        Assert(!new HarborProgress{chartPieces=3,ridgeQuest=5}.ValidFrontier);
+        Assert(!new HarborProgress{silverFish=-1}.ValidFrontier);
+        Assert(!new HarborProgress{wildHarvests=256}.ValidFrontier);
     }
 
     static void Depths()

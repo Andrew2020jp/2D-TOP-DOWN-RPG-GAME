@@ -242,6 +242,7 @@ namespace Cinderport
             if(HarborCampWorld.IsSite(id)) return HarborCampWorld.SiteLabel(id);
             if(game.World.IsRebirth(id)) return game.World.RebirthLabel(id);
             if(game.World.IsCrossingAction(id)) return game.World.CrossingLabel(id);
+            if(HarborWorld.IsFrontier(id)) return game.World.FrontierLabel(id);
             if(HarborWorld.IsDepth(id)) return game.World.DepthLabel(id);
             if(game.World.IsSeasonAction(id)) return game.World.SeasonLabel(id);
             if(HarborWorld.IsExpedition(id)) return game.World.ExpeditionLabel(id);

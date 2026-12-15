@@ -70,7 +70,7 @@ namespace Cinderport
                 reason = "Cannot make camp inside a boss arena.";
                 return false;
             }
-            if (game.World && game.World.Inside)
+            if (game.World && game.World.Inside && game.World.IsSheltered)
             {
                 reason = "Step outside before pitching camp.";
                 return false;

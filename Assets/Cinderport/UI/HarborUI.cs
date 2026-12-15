@@ -23,6 +23,7 @@ namespace Cinderport
         internal void Clear()
         {
             if (titleScreen) titleScreen.gameObject.SetActive(false);
+            fishingNeedle=null;
             drill = 0;
             prompt=objective=bossName=hint=toast=null;
             page=Page.None;
@@ -61,6 +62,7 @@ namespace Cinderport
             var pad=Gamepad.current;
             bool escape=Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
             bool journal=Input.GetKeyDown(KeyCode.Tab);
+            if(fishingNeedle) UpdateFishing();
             if(page==Page.Story) AnimateStory();
             if(page==Page.Main) AnimateTitle();
             bool level=HarborSettings.LevelShortcut;
@@ -168,7 +170,6 @@ namespace Cinderport
                     prompt.transform.parent.gameObject.SetActive(false);
                 }
                 objective=HudText(0,315,498,44,17,Cream);
-                weatherClock=HudText(0,276,314,28,15,Gold);
                 objective.transform.parent.gameObject.SetActive(false);
             }
             else
@@ -208,7 +209,6 @@ namespace Cinderport
         }
 
         TMP_Text counterPrompt;
-        TMP_Text weatherClock;
 
         void UpdateHud()
         {
@@ -238,13 +238,12 @@ namespace Cinderport
                 objective.transform.parent.gameObject.SetActive(show);
                 var p=game.Progress;
                 var lead=game.Area==0 ? HarborTales.Current(p) : null;
-                if(show) objective.text=world && world.InDepth ? world.DepthTitle :
+                if(show) objective.text=world && world.InFrontier ? world.WildTitle :
+                    world && world.InDepth ? world.DepthTitle :
                     game.Area==0 && world && !world.Inside && PinnedTownPoint(world,out _,out string pin) ? "Pin   /   "+pin :
                     world && world.ChronicleTarget(out _,out string chapter) ? chapter :
                     lead!=null && world && !world.FightingGuardian ? BeatHint(lead,world.RoomIndex) :
                     world && world.Inside ? HarborWorld.RoomNames[world.RoomIndex]+"     /     Exit south" : game.Objective;
-                weatherClock.transform.parent.gameObject.SetActive(show && p.basicsStep==0);
-                if(show) weatherClock.text="Day "+p.Day+"    "+p.ClockLabel+"    "+p.PhaseName+(p.Raining?"   /   Rain":"");
             }
             if(bossName && world && world.Boss)
             {

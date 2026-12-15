@@ -124,7 +124,7 @@ namespace Cinderport
             var p=HarborGame.Instance.Progress;
             int id=p.trackedChronicle-1;
             at=default;label=null;
-            if(id<0 || area!=0 || InDepth) return false;
+            if(id<0 || area!=0 || InFrontier || InDepth) return false;
             var beat=HarborCrossings.At(p,id);
             bool archive=beat.room==ArchiveRoom;
             at=RoomIndex==beat.room ? beat.Point : RoomIndex==1 && archive ? HiddenShelf : Inside ? RoomExit : DoorPoint(beat.room);
@@ -155,7 +155,7 @@ namespace Cinderport
                 chronicler.enabled=id>=0;
                 if(id>=0) chronicler.transform.position=HarborCrossings.At(p,id).Point;
             }
-            if(!Inside || InDepth || FightingGuardian) return;
+            if(!Inside || InFrontier || InDepth || FightingGuardian) return;
             if(chronicler.enabled) ConsiderGuest(chronicler,LetterLead,ref best,ref nearest);
             for(int i=0;i<3;i++)
             {

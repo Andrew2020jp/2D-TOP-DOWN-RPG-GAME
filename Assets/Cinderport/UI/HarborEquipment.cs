@@ -122,10 +122,12 @@ namespace Cinderport
                 var tile = ArmoryTile(panel, "Target slot " + (i+1), -400, 138 - i * 76, 285, 68,
                     target == i, () => Equipment(close, smith, slot, preview, null, slot));
                 Label(tile, (i+1).ToString(), -120, 0, 33, 32, 21, target == i ? Mint : Grey, TextAnchor.MiddleCenter, true);
+                // A reserved catalogue ID is not gear the player can use yet.
+                if (!game.CanWield(id) || !item) continue;
                 if (inventory.Icon(i)) Panel(tile, -79, 0, 46, 46, Color.white, inventory.Icon(i)).preserveAspect = true;
-                Label(tile, item ? item.Title : "Empty", 43, 11, 178, 26, 18, Cream, TextAnchor.MiddleLeft, true);
+                Label(tile, item.Title, 43, 11, 178, 26, 18, Cream, TextAnchor.MiddleLeft, true);
                 int level = data.RefineLevel(id);
-                string tag = !game.CanWield(id) ? "Locked" : active ? "In hand" : slot == inventory.PreviousSlot ? "Quick swap" : "Ready";
+                string tag = active ? "In hand" : slot == inventory.PreviousSlot ? "Quick swap" : "Ready";
                 Label(tile, tag + (level > 0 ? "   +" + level : ""), 43, -13, 178, 22, 15, active ? Mint : Grey, TextAnchor.MiddleLeft);
             }
 
@@ -138,7 +140,7 @@ namespace Cinderport
                     id == preview, () => Equipment(close, smith, target, id));
                 var icon = inventory.CatalogIcon(id);
                 if (icon) Panel(card, 0, 13, 48, 48, open ? Color.white : Hex(0x8999b2), icon).preserveAspect = true;
-                if (slot >= 0) Label(card, (slot + 1).ToString(), -45, 27, 22, 20, 15, Mint, TextAnchor.MiddleCenter, true);
+                if (open && slot >= 0) Label(card, (slot + 1).ToString(), -45, 27, 22, 20, 15, Mint, TextAnchor.MiddleCenter, true);
                 if (!open)
                 {
                     Panel(card, 43, 26, 15, 12, Gold);

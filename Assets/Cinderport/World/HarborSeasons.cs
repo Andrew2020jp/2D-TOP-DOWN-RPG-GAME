@@ -25,7 +25,7 @@ namespace Cinderport
         const float RainHerbReach = 1.68f;
 
         internal bool IsSheltered =>
-            Inside || (area < 0 && (field == HarborPlaces.ClockHouse || field == HarborPlaces.WaystoneHall));
+            (Inside && (!InFrontier || Wild.zone>=3)) || (area < 0 && (field == HarborPlaces.ClockHouse || field == HarborPlaces.WaystoneHall));
 
         readonly struct RainSpot
         {
@@ -298,8 +298,6 @@ namespace Cinderport
             if (isNight != trackedNight || isFullMoon != trackedFullMoon || isRaining != trackedRaining)
             {
                 bool nightChanged = isNight != trackedNight;
-                bool rainChanged = isRaining != trackedRaining;
-                bool moonRose = isFullMoon && !trackedFullMoon;
                 trackedNight = isNight;
                 trackedFullMoon = isFullMoon;
                 trackedRaining = isRaining;
@@ -307,30 +305,8 @@ namespace Cinderport
                 if (area == 0) SyncTownSchedule(p);
                 if (nightChanged)
                 {
-                    if (isNight)
-                    {
-                        spawnedNightWave = false;
-                        if (moonRose)
-                            g.Notify("A Full Moon rises!   /   Night Market & wild phantoms awaken.");
-                        else
-                            g.Notify(area == 0
-                                ? "Night falls   /   Vesper's Night Market is now open in Bell Square."
-                                : "Night falls   /   Special monsters prowl the wild roads.");
-                    }
-                    else
-                    {
-                        DespawnNightMonsters();
-                        spawnedNightWave = false;
-                        g.Notify(area == 0
-                            ? "Dawn breaks   /   Daytime stalls and townsfolk are out."
-                            : "Dawn breaks   /   The night monsters fade with the mist.");
-                    }
-                }
-                else if (rainChanged && !IsSheltered)
-                {
-                    g.Notify(isRaining
-                        ? "Rain begins   /   Rare Rainbloom herbs open outdoors!"
-                        : "The rain clears.");
+                    if (!isNight) DespawnNightMonsters();
+                    spawnedNightWave = false;
                 }
             }
 
@@ -593,12 +569,12 @@ namespace Cinderport
             if (p == null || !IsSeasonAction(id)) return "";
 
             if (id == DayStallAction)
-                return p.IsNight ? "Sunlit Herb Stall   /   Closed until 05:00" : "Clara's Sunlit Herb Stall   /   Daytime shop";
+                return p.IsNight ? "Sunlit Herb Stall   /   Closed until dawn" : "Clara's Sunlit Herb Stall   /   Daytime shop";
 
             if (id == NightMarketAction)
                 return p.IsNight
                     ? (p.FullMoon ? "Vesper's Night Market   /   Full Moon wares" : "Vesper's Night Market   /   Curios & herbs")
-                    : "Night Market   /   Opens at 20:00";
+                    : "Night Market   /   Opens at dusk";
 
             if (id >= DayFolkBase && id < DayFolkBase + DayTownsfolk.Length)
             {
@@ -622,7 +598,7 @@ namespace Cinderport
             {
                 if (p.IsNight)
                 {
-                    g.Notify("Clara's Sunlit Stall is closed for the night (open 05:00 - 19:59). Bram & Sera stay open.");
+                    g.Notify("Clara's Sunlit Stall is closed for the night. Bram & Sera stay open.");
                     return;
                 }
                 g.Interface.OpenDayStall();
@@ -633,7 +609,7 @@ namespace Cinderport
             {
                 if (!p.IsNight)
                 {
-                    g.Notify("Vesper's Night Market sets up in Bell Square after dusk (20:00 - 04:59).");
+                    g.Notify("Vesper's Night Market sets up in Bell Square after dusk.");
                     return;
                 }
                 g.Interface.OpenNightMarket();
@@ -669,7 +645,7 @@ namespace Cinderport
                     return new[]
                     {
                         "Bram's forge and Sera's apothecary never close, bless them. The rest of us pack up before twenty bells.",
-                        "If you stay up past 20:00, look east of Bell Square fountain — Vesper hangs the Night Market lanterns."
+                        "When the lanterns light up, look east of Bell Square fountain — Vesper hangs the Night Market lanterns."
                     };
                 case 1: // Toby
                     if (p.Raining)

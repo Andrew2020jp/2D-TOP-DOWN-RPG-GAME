@@ -1,0 +1,193 @@
+using System;
+using UnityEngine;
+using Kind=Cinderport.Frontier.Kind;
+
+namespace Cinderport
+{
+    public sealed partial class HarborUI
+    {
+        RectTransform fishingNeedle;
+        float castTime;
+
+        static string ArchHint(HarborProgress p)=>p.chartPieces switch {
+            0=>"Fish a pool and mine a seam to recover two scraps of a chart.",
+            1=>"The wet scrap shows a pick. Mine any seam for its other half.",
+            2=>"The stone scrap shows a hook. Try fishing in a pool.",
+            _=>"The chart points to the moss arch in the northwest of Reedwater Coast."
+        };
+        internal static string WildHint(HarborProgress p,int quest)
+        {
+            bool coast=quest==0;
+            int step=p.WildStep(quest);
+            string owner=coast?"Nell":"Orrin";
+            if(step==0) return "Speak to "+owner+" in Hushwick.";
+            if(step==6) return coast?"Braided line earned. Catch an extra fish.":"Tempered pick earned. Mine a Cinder Shard with every seam.";
+            if(step==5) return "Bring the "+(coast?"songbook":"brass gauge")+" to "+owner+" in Hushwick.";
+            if(step==4) return p.WildDefeated(quest+2)? "Open the chest at the north end." :
+                "Defeat "+Frontier.Sites[quest+3][5].name+" near the north chest.";
+            var station=Frontier.Sites[quest+3][Frontier.Order[quest][step-1]];
+            return (coast?"Ring the ":"Turn the ")+station.name+"   /   "+(step-1)+" of 3";
+        }
+        void FrontierLog(Action close)
+        {
+            Begin(Page.People,close);
+            var p=game.Progress;
+            var f=Frame(root,0,0,944,590);
+            Label(f,"Reedwater trails",0,230,820,48,32,Gold);
+            Label(f,"Read the chart in the southwest corner of the Chart Library.",0,173,852,41,21,Cream);
+            Label(f,ArchHint(p),0,118,845,64,20,Mint);
+            for(int q=0;q<2;q++)
+            {
+                var row=Panel(f,0,26-104*q,836,94,Ink).transform;
+                Label(row,Frontier.Names[q+3]+"    /    "+Frontier.Names[q],0,20,778,40,22,Gold,TextAnchor.MiddleLeft,true);
+                Label(row,WildHint(p,q),0,-20,778,36,19,Cream,TextAnchor.MiddleLeft);
+            }
+            Label(f,"Silverfin in creel    "+p.silverFish+" / 99     ·     Trade with Finch in Hushwick",0,-166,834,40,19,Mint);
+            ActionButton(f,"Back",0,-232,220,close);
+            Select(0);
+        }
+
+        void FrontierChart(Action close)
+        {
+            Begin(Page.Map,close);
+            var w=game.World;
+            var map=w.Wild;
+            int zone=map.zone;
+            var p=game.Progress;
+            var f=Frame(root,0,0,1090,640);
+            Label(f,Frontier.Names[zone],-194,258,620,54,31,Gold);
+            Label(f,"Silverfin    "+p.silverFish+" / 99",321,258,339,48,21,Mint);
+            float unit=Mathf.Min(620f/map.Width,421f/map.Height);
+            var chart=Panel(f,-188,14,map.Width*unit,map.Height*unit,Color.white,w.WildMap).transform;
+            var sites=Frontier.Sites[zone];
+            for(int i=0;i<sites.Length;i++)
+            {
+                var s=sites[i];
+                if(s.kind==Kind.Patrol) continue;
+                bool spent=s.kind==Kind.Elite && p.WildDefeated(s.id) ||
+                    (s.kind==Kind.Fish || s.kind==Kind.Ore) && !p.CanHarvestWild(s.id);
+                var tint=spent?Grey:s.kind==Kind.Elite?Hex(0xff9470):s.kind==Kind.Fish?Mint:Gold;
+                string n=(i+1).ToString();
+                var mark=Panel(chart,s.x*unit,s.y*unit,24,24,Ink).transform;
+                Label(mark,n,0,0,24,24,16,tint,TextAnchor.MiddleCenter,true);
+                Label(f,n+"    "+s.name,330,188-i*43,320,38,20,tint,TextAnchor.MiddleLeft,true);
+            }
+            var you=unit*w.WildOffset;
+            Panel(chart,you.x,you.y,14,14,Color.white,BossArt.Ring);
+            Label(f,"White circle   /   You",316,-192,328,35,16,Cream);
+            string hint=zone>=3?WildHint(p,zone-3):zone==2?"Visit Nell and Orrin by the cottages. Finch trades for Silverfin." :
+                p.chartPieces==3 && p.WildStep(zone)>0 && p.WildStep(zone)<6 ? WildHint(p,zone) : ArchHint(p);
+            Label(f,hint,-132,-253,739,65,19,Cream,TextAnchor.MiddleLeft);
+            ActionButton(f,"Back",365,-251,245,close);
+            Select(0);
+        }
+
+        internal void WildTalk(Frontier.Site s)
+        {
+            var p=game.Progress;
+            void Finish(string text){game.Save();Play();Notify(text);}
+            if(s.kind==Kind.Trader)
+            {
+                StoryBox("Finch    /    Fishmonger","The boats can't get upriver. I'll smoke your Silverfin for the families here. You've got "+p.silverFish+" in the creel.",
+                    "Sell one for 12 G","Trade two for 1 Skill Dust",trade=>{
+                        int cost=trade?2:1;
+                        if(p.silverFish<cost){Play();Notify("Bring more Silverfin.");return;}
+                        p.silverFish-=cost;
+                        if(trade) p.AddDust(1); else EconomyManager.Instance.AddGold(12);
+                        Finish(trade?"+1 Skill Dust":"+12 G");
+                    },Play);
+                return;
+            }
+            if(s.kind==Kind.Rest)
+            {
+                StoryBox("June    /    The Bent Reed","Leave your muddy boots by the stove. I've kept a bowl of soup warm for you.",
+                    "Rest here","Keep walking",leave=>{
+                        if(leave){Play();return;}
+                        HarborGame.RestoreStatus(false);
+                        Finish("Health, mana and stamina restored.");
+                    },Play);
+                return;
+            }
+            int q=s.id,step=p.WildStep(q);
+            if(step!=0 && step!=5)
+            {
+                StoryBox(s.name+"    /    "+Frontier.Names[q+3],WildHint(p,q),null,null,_=>Play(),Play);
+                return;
+            }
+            string line=step==0 ? q==0 ?
+                "We lost our ferry choir in the flood. Their songbook is still in the loft on the northeast coast. Play the old call to open it. Wave, gull, moon." :
+                "Our well runs red. I need the gauge from the aqueduct in the northeast of Copperpine Ridge. Open the wheels from spring to mill to forge."
+                : q==0 ? "My mother wrote smaller notes between the verses. They were teaching the children to sing! Take her braided line. I'll teach them the rest." :
+                "See the red line? The forge has been drawing from the well. I'll close that pipe. Here, a tempered pick to split the glass inside the ore.";
+            StoryBox(s.name+"    /    "+Frontier.Names[q+3],line,step==0?"I'll help":"Hand it over","Later",later=>{
+                if(later || !p.AdvanceWild(q,step)){Play();return;}
+                if(step==5){HarborGame.AwardExperience(95);p.AddDust(4);}
+                Finish(step==0 ? Frontier.Names[q+3]+"    /    "+Frontier.Names[q] : WildHint(p,q));
+            },Play);
+        }
+
+        void UpdateFishing()
+        {
+            float x=Mathf.PingPong((Time.unscaledTime-castTime)*.77f,1f);
+            fishingNeedle.anchoredPosition=new Vector2((x-.5f)*540,0);
+        }
+        internal void WildGather(Frontier.Site spot,int strike=0)
+        {
+            Begin(Page.People,Play);
+            bool fish=spot.kind==Kind.Fish;
+            var f=Frame(root,0,0,808,408);
+            string key=HarborSettings.UsingPad?"A":"Enter";
+            Label(f,spot.name+"    /    "+(fish?"Silverfin":"Iron ore"),0,141,708,52,29,Gold);
+            if(fish)
+            {
+                Label(f,"Reel in when the white line crosses the green band.",0,81,715,52,21,Cream);
+                var bar=Panel(f,0,9,540,38,Ink).transform;
+                float target=spot.id%2==0?92:-94;
+                Panel(bar,target,0,124,34,Hex(0x429775));
+                fishingNeedle=Panel(bar,-270,0,7,54,Color.white).rectTransform;
+                castTime=Time.unscaledTime;
+                ActionButton(f,"Reel in   /   "+key,0,-91,311,()=>{
+                    if(!fishingNeedle) return;
+                    if(Mathf.Abs(fishingNeedle.anchoredPosition.x-target)<=62) CollectWild(spot);
+                    else {Play(); Notify("The line slipped. Cast again.");}
+                },true);
+            }
+            else
+            {
+                Label(f,"Strike the glowing fracture twice.    "+strike+" / 2",0,78,695,49,21,Cream);
+                int seam=(spot.id+strike+game.Progress.Day)%3;
+                for(int k=0;k<3;k++)
+                {
+                    int index=k;
+                    float x=(k-1)*209;
+                    Panel(f,x,0,116,83,k==seam?Gold:Grey,HarborRebirthArt.CrystalVeinFull).preserveAspect=true;
+                    ActionButton(f,new[]{"Left","Center","Right"}[k],x,-83,188,()=>{
+                        if(index!=seam){Play();Notify("The vein shifted. Try again.");return;}
+                        if(strike==0) WildGather(spot,1); else CollectWild(spot);
+                    });
+                }
+            }
+            Label(f,HarborSettings.UsingPad?"D-pad   Select      A   Confirm      B   Leave":"Arrows   Select      Enter   Confirm      Esc   Leave",0,-150,732,40,17,Mint);
+            Select(0);
+        }
+        void CollectWild(Frontier.Site spot)
+        {
+            var p=game.Progress;
+            int old=p.chartPieces,have=p.silverFish;
+            int amount=p.HarvestWild(spot.id);
+            Play();
+            if(amount==0) return;
+            string msg;
+            if(spot.kind==Kind.Fish) msg="+"+(p.silverFish-have)+" Silverfin";
+            else
+            {
+                int ore=game.Bag.Add(2,amount);
+                msg=ore>0?"+"+ore+" Iron Ore":"Ore pouch full";
+                if(p.ridgeQuest==6 && game.Bag.AddMaterial(HarborArmory.Shard,1)>0) msg+="    +1 Cinder Shard";
+            }
+            game.Save();
+            if(p.chartPieces!=old) StoryBox(msg+"    /    Chart scrap",ArchHint(p),null,null,_=>Play(),Play);
+            else Notify(msg);
+        }
+    }
+}

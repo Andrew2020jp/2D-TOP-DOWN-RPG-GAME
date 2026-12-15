@@ -69,8 +69,7 @@ namespace Cinderport
                     },current==preview,100);
                     cell.interactable=allowed;
                     Panel(cell.transform,0,0,102,92,Ink);
-                    if(current==HarborProgress.EmptySkill) Label(cell.transform,"Empty",0,11,96,32,16,Grey);
-                    else Panel(cell.transform,0,11,52,52,allowed?Color.white:Grey*.55f,HarborArt.SkillIcon(current));
+                    if(current!=HarborProgress.EmptySkill) Panel(cell.transform,0,11,52,52,allowed?Color.white:Grey*.55f,HarborArt.SkillIcon(current));
                     Label(cell.transform,SkillKey(slot),0,-28,95,22,16,allowed?Mint:Grey,TextAnchor.MiddleCenter,true);
                 }
             }
@@ -82,8 +81,7 @@ namespace Cinderport
                 {
                     int current=p.Skill(i);
                     var slot=Panel(panel,(i-1)*122,-27,110,92,Ink).transform;
-                    if(current==HarborProgress.EmptySkill) Label(slot,"Empty",0,11,96,32,16,Grey);
-                    else Panel(slot,0,11,50,50,Color.white,HarborArt.SkillIcon(current));
+                    if(current!=HarborProgress.EmptySkill) Panel(slot,0,11,50,50,Color.white,HarborArt.SkillIcon(current));
                     Label(slot,SkillKey(i),0,-28,95,22,16,Mint,TextAnchor.MiddleCenter,true);
                 }
                 ActionButton(panel,"Browse side stories",0,-122,327,()=>Tales(4));

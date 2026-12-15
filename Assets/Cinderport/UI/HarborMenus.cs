@@ -7,7 +7,8 @@ namespace Cinderport
     {
         void OpenAtlas(Action close)
         {
-            if(game.World && game.World.InDepth && game.World.Maze!=null) DepthChart(close);
+            if(game.World && game.World.InFrontier) FrontierChart(close);
+            else if(game.World && game.World.InDepth && game.World.Maze!=null) DepthChart(close);
             else if (game.Area < 0) FieldMap(close);
             else Map(close);
         }
@@ -48,7 +49,7 @@ namespace Cinderport
             bool canReturn = game.Area>0 || game.Area<0 && p.journey && !p.NeedsChart && game.World;
             if(canReturn) ActionButton(frame,game.Area>0 ? "Retreat to Cinderport" : "Return to Cinderport",x,y,w,
                 ()=>game.Sail(HarborWorld.Names[0]),false,h);
-            else if(game.Area==0 && game.World.Inside) ActionButton(frame,"Step outside",x,y,w,
+            else if(game.Area==0 && game.World.Inside) ActionButton(frame,game.World.InFrontier?"Return to port":"Step outside",x,y,w,
                 ()=>{ game.World.Outside(); Play(); },false,h);
             else if(game.Area==0) ActionButton(frame,"Board ferry",x,y,w,
                 ()=>Sailing(Pause),false,h);

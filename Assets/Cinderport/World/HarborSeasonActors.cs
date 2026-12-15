@@ -447,7 +447,7 @@ namespace Cinderport
             veil.enabled = false;
             veilT = veil.transform;
 
-            heroGlow = BossArt.NewSprite(outdoorRoot, "Night Lantern", BossArt.SoftDisc, Color.clear, OrderHeroGlow);
+            heroGlow = BossArt.NewSprite(outdoorRoot, "Night Lantern", BossArt.SoftDisc, Color.clear, world.area==0 ? -7 : OrderHeroGlow);
             heroGlow.enabled = false;
             heroGlowT = heroGlow.transform;
             heroGlowT.localScale = Vector3.one * 4.4f;
@@ -553,7 +553,7 @@ namespace Cinderport
             }
 
             // Story storm in Cinderport already renders its own HarborFestival rain and veil.
-            bool harborStoryStorm = world.area == 0 && p.journey && p.sawStorm && p.stage < HarborProgress.Complete;
+            bool harborStoryStorm = world.area == 0 && !world.InFrontier && p.journey && p.sawStorm && p.stage < HarborProgress.Complete;
             bool festivalRaining = harborStoryStorm && p.stage <= HarborProgress.Shrine;
 
             float h = p.Hour + p.Minute / 60f;
@@ -610,6 +610,13 @@ namespace Cinderport
                 glow = .44f;
             }
 
+            // Port sprites are mostly unlit. Carry dusk into their colour through the sky layer.
+            if (world.area==0 && !harborStoryStorm)
+            {
+                float darkness = h>=17 ? Mathf.Clamp01((h-17)/3) : Mathf.Clamp01((7-h)/2);
+                veilColor = Color.Lerp(veilColor, fullMoon ? new Color(.12f,.23f,.52f,.34f)
+                    : new Color(.025f,.055f,.24f,.51f), darkness);
+            }
             if (harborStoryStorm) veilColor.a *= .55f;
 
             if (p.Raining)

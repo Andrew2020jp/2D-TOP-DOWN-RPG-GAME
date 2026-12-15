@@ -23,7 +23,7 @@ namespace Cinderport
         bool hasTownMarkers;
         internal Vector2 PostPoint(int id) => hasTownMarkers && (uint)id < postPoints.Length ? postPoints[id] : Posts[id];
         internal static Vector2 ActivePost(int id) => Current && Current.area == 0 ? Current.PostPoint(id) : Posts[id];
-        Vector2 DoorPoint(int id) => id==DepthRoom ? DoorPoint(DepthRooms[Floor/4]) : id>=5 ? Thresholds[id-5] : id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
+        Vector2 DoorPoint(int id) => id==WildRoom ? DoorPoint(1) : id==DepthRoom ? DoorPoint(DepthRooms[Floor/4]) : id>=5 ? Thresholds[id-5] : id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
         internal static Vector2 RoomCentre(int id) => new Vector2(128+id*54,0);
         internal Vector2 RoomExit => RoomCentre(RoomIndex)+Vector2.down*4.35f;
         readonly List<SpriteRenderer> sails=new List<SpriteRenderer>();
@@ -351,6 +351,12 @@ namespace Cinderport
             }
         }
 
+        static float LanternStrength(HarborProgress p)
+        {
+            float hour=p.MinuteOfDay/60f;
+            return hour>=17 ? Mathf.Clamp01((hour-17)/2) : Mathf.Clamp01((7-hour)/2);
+        }
+
         void UpdateTown()
         {
             if(Inside) return;
@@ -358,10 +364,11 @@ namespace Cinderport
             float t=Time.time;
             for(int i=0;i<sails.Count;i++)
                 sails[i].transform.position=moorings[i]+Vector2.up*(Mathf.Sin(t*1.91f+i)*.073f);
+            float lamplight=LanternStrength(HarborGame.Instance.Progress);
             for(int i=0;i<lamps.Count;i++)
             {
                 var c=lamps[i].color;
-                c.a=.29f+.061f*Mathf.Sin(t*3.13f+i*12);
+                c.a=lamplight*(.63f+.061f*Mathf.Sin(t*3.13f+i*12));
                 lamps[i].color=c;
             }
             if(t<nextLook) return;
@@ -399,7 +406,7 @@ namespace Cinderport
             Vector2 here=player.position;
             if(Inside)
             {
-                if(InDepth) return;
+                if(InDepth || InFrontier) return;
                 if (RoomIndex==1 && Vector2.Distance(here,HiddenShelf)<1.35f)
                 {
                     nearest=ArchiveDoor;

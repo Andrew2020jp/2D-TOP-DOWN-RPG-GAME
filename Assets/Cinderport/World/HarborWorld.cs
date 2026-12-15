@@ -234,6 +234,12 @@ namespace Cinderport
                 {
                     view.orthographicSize=Mathf.Max(5.8f,9.35f/aspect);
                     centre=InDepth && Maze!=null ? p : RoomCentre(RoomIndex);
+                    if(InFrontier)
+                    {
+                        float dx=Mathf.Max(0,Wild.Width-view.orthographicSize*aspect);
+                        float dy=Mathf.Max(0,Wild.Height-view.orthographicSize);
+                        centre+=new Vector2(Mathf.Clamp(p.x-centre.x,-dx,dx),Mathf.Clamp(p.y,-dy,dy));
+                    }
                 }
                 else
                 {
@@ -334,6 +340,6 @@ namespace Cinderport
             }
         }
 
-        void OnDestroy() { ClearDepth(); if (Current==this) Current=null; }
+        void OnDestroy() { ClearFrontier(); ClearDepth(); if (Current==this) Current=null; }
     }
 }

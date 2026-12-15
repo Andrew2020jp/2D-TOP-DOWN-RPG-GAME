@@ -49,7 +49,7 @@ namespace Cinderport
             if (p.IsNight)
             {
                 Play();
-                Notify("Clara's Sunlit Stall is closed for the night (open 05:00 - 19:59).");
+                Notify("Clara's Sunlit Stall is closed for the night.");
                 return;
             }
 
@@ -64,7 +64,7 @@ namespace Cinderport
 
             string flavor = p.Raining
                 ? "Rain is falling! Fresh Rainblooms open outdoors across the coast — bring them here."
-                : "Daytime market (05:00 - 19:59). Bram's Forge and Sera's Apothecary stay open all night.";
+                : "Daytime market. Bram's Forge and Sera's Apothecary stay open all night.";
             Label(frame, message ?? flavor, 0, 197, 880, 34, 18, message == null ? Gold : Mint, TextAnchor.MiddleCenter, true);
 
             void Row(float y, Sprite icon, string title, string sub, string effect, string btn, Func<string> act, bool highlight = false)
@@ -142,7 +142,6 @@ namespace Cinderport
             Panel(frame, 0, -196, 900, 2, Edge);
             int packSlot = buttons.Count;
             ActionButton(frame, "Open backpack", -300, -248, 280, () => Pack(() => OpenDayStall(packSlot)), false, 46);
-            Label(frame, "Day " + p.Day + "   /   " + p.ClockLabel + "   (" + p.PhaseName + ")", 0, -248, 300, 40, 17, Grey);
             ActionButton(frame, "Leave", 300, -248, 280, Play, true, 46);
             Select(Mathf.Clamp(selected, 0, buttons.Count - 1));
         }
@@ -154,7 +153,7 @@ namespace Cinderport
             if (!p.IsNight)
             {
                 Play();
-                Notify("Vesper's Night Market opens at dusk (20:00 - 04:59).");
+                Notify("Vesper's Night Market opens at dusk.");
                 return;
             }
 
@@ -171,7 +170,7 @@ namespace Cinderport
 
             string flavor = fullMoon
                 ? "The Full Moon hangs bright! Rare lunar wares are on the table, and Moonlit Phantoms roam the wilds."
-                : "Open 20:00 - 04:59. Trade Rainbloom herbs, stock night curios, or claim bounties on night monsters.";
+                : "Open after dusk. Trade Rainbloom herbs, stock night curios, or claim bounties on night monsters.";
             Label(frame, message ?? flavor, 0, 207, 900, 34, 18, message == null ? (fullMoon ? Mint : Gold) : Mint, TextAnchor.MiddleCenter, true);
 
             void Row(float y, Sprite icon, string itemTitle, string sub, string effect, string btn, Func<string> act, bool highlight = false)
@@ -293,7 +292,7 @@ namespace Cinderport
                     allDone ? "Claimed" : (p.nightHunts >= need ? "Claim bounty" : "Hunt at night"), () =>
                     {
                         if (allDone) return "All night hunt bounties have been claimed.";
-                        if (p.nightHunts < need) return "Hunt night monsters in wild inland maps after 20:00 (" + p.nightHunts + " / " + need + ").";
+                        if (p.nightHunts < need) return "Hunt night monsters in wild inland maps after dark (" + p.nightHunts + " / " + need + ").";
                         if (!bounty1Done)
                         {
                             p.ClaimNightCurio(1);
@@ -315,7 +314,6 @@ namespace Cinderport
             Panel(frame, 0, -212, 920, 2, Edge);
             int packSlot = buttons.Count;
             ActionButton(frame, "Open backpack", -310, -260, 280, () => Pack(() => OpenNightMarket(packSlot)), false, 46);
-            Label(frame, "Day " + p.Day + "   /   " + p.ClockLabel + "   /   " + (fullMoon ? "Full Moon" : "Night"), 0, -260, 320, 40, 17, fullMoon ? Mint : Grey);
             ActionButton(frame, "Leave", 310, -260, 280, Play, true, 46);
             Select(Mathf.Clamp(selected, 0, buttons.Count - 1));
         }

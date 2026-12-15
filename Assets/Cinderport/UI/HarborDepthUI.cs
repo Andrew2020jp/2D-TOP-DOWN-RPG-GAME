@@ -25,7 +25,8 @@ namespace Cinderport
             }
             ActionButton(f,"Chronicles",-208,-195,380,()=>Chronicles(()=>Adventures(arc)),true);
             ActionButton(f,"Road encounters",208,-195,380,()=>IncidentLog(()=>Adventures(arc)));
-            ActionButton(f,"Back",0,-258,204,Close,false,43);
+            ActionButton(f,"Reedwater trails",-208,-258,380,()=>FrontierLog(()=>Adventures(arc)),false,43);
+            ActionButton(f,"Back",208,-258,380,Close,false,43);
             Select(0);
         }
         internal void DepthSelect(int id)

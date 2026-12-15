@@ -58,6 +58,21 @@ namespace Cinderport
             ready=scout ? 1.35f : .64f;
         }
 
+        bool elite;
+        internal void BeginElite(int rank,Vector2 point,Transform target,System.Action won)
+        {
+            BeginKeeper(new[]{2,3,0,1}[rank],point,target,won);
+            elite=true;
+            scout=false;
+            maximum=health=72+rank*16;
+            body.transform.localScale=Vector3.one*2.05f;
+            life.transform.localPosition=Vector3.up*1.54f;
+            life.transform.localScale=new Vector3(2.15f,.19f,1);
+            hue=fill.color=new Color(1,.65f,.2f);
+            GetComponent<CircleCollider2D>().radius=.84f;
+            SetLife();
+        }
+
         void SetLife()
         {
             float amount=(float)health/maximum;
@@ -116,7 +131,8 @@ namespace Cinderport
             if (HarborGame.Blocked || !hero || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
             float dt=Time.deltaTime;
             blink-=dt;
-            body.color=blink>0 && HarborSettings.Flashes ? hue : Color.white;
+            bool enraged=elite && health*2<=maximum;
+            body.color=blink>0 && HarborSettings.Flashes ? hue : enraged ? new Color(1,.52f,.43f) : Color.white;
             TryGetComponent(out EnemyStatus status);
             if (status && status.Stunned) return;
             float t=Time.time*3f+id;
@@ -145,6 +161,7 @@ namespace Cinderport
                 aiming=true;
                 windup=WindTime;
                 radius = scout ? 1f : id==0 ? 1.12f : id==1 ? 1.39f : id==2 ? 1.55f : 1.95f;
+                if(elite) radius+=enraged?.82f:.43f;
                 warning.enabled=dial.enabled=true;
                 warning.transform.localScale=Vector3.one*radius*2;
                 voice.PlayOneShot(BossArt.Synth("blip"),.32f);
@@ -152,7 +169,10 @@ namespace Cinderport
             windup-=dt;
             if (windup>(id==2 || id==3 ? .49f : .68f)) impact=p;
             if (!flowing && windup < .24f)
-                transform.position=Vector2.Lerp(origin,impact,1f-windup/.24f);
+            {
+                var dashPoint=Vector2.Lerp(origin,impact,1f-windup/.24f);
+                transform.position=elite ? InlandCombat.Sweep(at,dashPoint,.48f,transform) : dashPoint;
+            }
             warning.transform.position=dial.transform.position=impact;
             dial.transform.localScale=Vector3.one*(radius*2f*Mathf.Clamp01(windup/WindTime)+.25f);
             dial.color=windup<.2f ? Color.white : hue;
@@ -160,9 +180,9 @@ namespace Cinderport
             aiming=warning.enabled=dial.enabled=false;
             voice.PlayOneShot(BossArt.Synth(scout?"thud":id<2?"boom":"splash"),.45f);
             BossArt.Burst(transform.parent,impact,hue,Color.white,14,1.8f,4.2f,.08f,.14f,.38f,0,radius*.4f);
-            if (Vector2.Distance(p,impact)<radius+.16f)
+            if (Vector2.Distance(p,impact)<radius+.16f && (!elite || InlandCombat.LineOfSight(transform.position,p,transform)))
                 PlayerHealth.Instance.TakeDamage(scout || flowing?1:2,transform);
-            ready=scout ? 2.1f : id==3 ? 1.1f : 1.52f;
+            ready=enraged ? .73f : scout ? 2.1f : id==3 ? 1.1f : 1.52f;
         }
     }
 }

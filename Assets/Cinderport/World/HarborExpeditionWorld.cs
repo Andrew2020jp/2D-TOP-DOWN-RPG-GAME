@@ -233,6 +233,7 @@ namespace Cinderport
 
         void LeaveEncounter()
         {
+            ClearFrontier();
             ClearDepth();
             if(!sentinel) return;
             sentinel.gameObject.SetActive(false);

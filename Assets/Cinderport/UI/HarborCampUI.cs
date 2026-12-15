@@ -35,7 +35,7 @@ namespace Cinderport
             var frame = Frame(root, 0, 0, 1060, 640);
 
             Label(frame, "Chapter 1 Camp", -310, 272, 340, 46, 32, Gold, TextAnchor.MiddleLeft, true);
-            Label(frame, HarborPlaces.Name(game.SceneName) + "   /   " + p.ClockLabel + "  /  " + p.PhaseName,
+            Label(frame, HarborPlaces.Name(game.SceneName),
                 -20, 274, 420, 32, 18, Mint, TextAnchor.MiddleCenter, true);
             Label(frame, VitalsLine(), 315, 282, 360, 26, 16, Cream, TextAnchor.MiddleRight, true);
             string mealStatus = p.HasActiveMeal
@@ -133,7 +133,7 @@ namespace Cinderport
                 0, 28, 920, 26, 17, Gold, TextAnchor.MiddleCenter, true);
 
             int shortIdx = buttons.Count;
-            ActionButton(restBar, "Short Rest  (+3h  /  50%)", -312, -16, 290, () =>
+            ActionButton(restBar, "Short rest  /  50%", -312, -16, 290, () =>
             {
                 PerformCampRest(false, 3, out string msg);
                 CampPage(close, CampTabFire, shortIdx, msg);
@@ -141,7 +141,7 @@ namespace Cinderport
 
             int dawnHours = HarborCamp.HoursUntil(p.Hour, 7);
             int dawnIdx = buttons.Count;
-            ActionButton(restBar, "Rest until 07:00", 0, -16, 298, () =>
+            ActionButton(restBar, "Rest until morning", 0, -16, 298, () =>
             {
                 PerformCampRest(true, dawnHours, out string msg);
                 CampPage(close, CampTabFire, dawnIdx, msg);
@@ -149,7 +149,7 @@ namespace Cinderport
 
             int nightHours = HarborCamp.HoursUntil(p.Hour, 20);
             int nightIdx = buttons.Count;
-            ActionButton(restBar, "Rest until 20:00", 312, -16, 290, () =>
+            ActionButton(restBar, "Rest until night", 312, -16, 290, () =>
             {
                 PerformCampRest(true, nightHours, out string msg);
                 CampPage(close, CampTabFire, nightIdx, msg);
@@ -427,7 +427,7 @@ namespace Cinderport
             int bond = p.OnCampRest(fullRest);
             game.Save();
             PlayChime();
-            message = (fullRest ? "Rested until " : "Short rest until ") + p.ClockLabel + "  /  " + p.PhaseName +
+            message = (fullRest ? "Full rest" : "Short rest") +
                 (fullRest ? "  /  Full HP, MP & Stamina" : "  /  50% restored") +
                 (bond > 0 ? "  /  +" + bond + " party Bond" : "");
         }
