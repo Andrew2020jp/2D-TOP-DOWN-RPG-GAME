@@ -51,7 +51,7 @@ namespace Cinderport
             public Vector2 combatDir = Vector2.right;
             public Component combatTarget, focus;
             public SpriteRenderer healthBar, healthFill;
-            public float hurtUntil;
+            public float hurtUntil, passiveReady;
             public Vector2 castPoint;
 
             public Actor(int id, Transform root, Rigidbody2D rb, CircleCollider2D collider,
@@ -637,13 +637,18 @@ namespace Cinderport
             {
                 var actor = actors[i];
                 Vector2 cur = actor.root.position;
+                Vector2 offset = Vector2.zero;
                 if (actor.combatState != CombatState.None && actor.attackFrames != null && actor.attackFrames.Length >= 3)
                 {
                     int pose = actor.combatState == CombatState.Windup ? 0 :
                         actor.combatState == CombatState.Active ? 1 : 2;
                     var timing = HarborCompanions.Combat[actor.id];
                     float duration = pose == 0 ? timing.windup : pose == 1 ? timing.active : timing.recover;
-                    actor.body.sprite = AttackPose(actor.attackFrames, pose, 1 - actor.stateTimer / duration);
+                    float part = Mathf.Clamp01(1 - actor.stateTimer / duration);
+                    int slot = actor.secondary ? 1 : 0;
+                    int rank = HarborGame.Instance.Progress.CompanionRank(actor.id, slot);
+                    offset = CompanionSkillFx.Pose(actor.id * 3 + slot, rank, pose + part, actor.combatDir);
+                    actor.body.sprite = AttackPose(actor.attackFrames, pose, part);
                     actor.body.flipX = actor.combatDir.x < -.02f;
                 }
                 else if (actor.frames.Length >= 9)
@@ -667,6 +672,7 @@ namespace Cinderport
                         : .009f * Mathf.Sin(Time.time * (2.4f + .11f * actor.id) + actor.id * 2f);
                 }
                 Transform poseTransform = actor.body.transform;
+                poseTransform.localPosition = offset;
                 float height = Mathf.MoveTowards(poseTransform.localScale.y, 1 + motion, .38f * Time.deltaTime);
                 poseTransform.localScale = new Vector3(1, height, 1);
 
@@ -691,7 +697,8 @@ namespace Cinderport
             {
                 if(actor.combatState==CombatState.Windup && actor.stateTimer==spec.windup)
                     CompanionFlourish.Play(InlandCombat.FxRoot,actor.id,pos+Vector2.up*.48f,
-                        actor.id==HarborCompanions.Luna ? actor.combatDir*.6f : actor.combatDir);
+                        actor.id==HarborCompanions.Luna ? actor.combatDir*.6f : actor.combatDir,
+                        actor.secondary ? 1 : 0);
                 actor.stateTimer -= dt;
                 if (actor.combatState == CombatState.Windup)
                 {

@@ -6,6 +6,7 @@ public class Stamina : Singleton<Stamina>
     public const int RollCost = 28, HealCost = 24;
     int capacity = HeroGrowth.StartStamina;
     float energy, recoverAt;
+    bool recovering;
     int Bonus => HarborGame.Instance ? HarborGame.Instance.Growth.StaminaBonus : 0;
     public int CurrentStamina => Mathf.FloorToInt(energy);
     public int MaxStamina => capacity + Bonus;
@@ -21,10 +22,16 @@ public class Stamina : Singleton<Stamina>
         if (energy < MaxStamina && Time.time >= recoverAt && !HarborGame.Blocked &&
             !(HeroDefense.Instance && HeroDefense.Instance.Guarding))
         {
+            if (!recovering && Time.deltaTime > 0)
+            {
+                HarborParty.Passive(HarborCompanions.Kael);
+                recovering = true;
+            }
             var game = HarborGame.Instance;
             float bonus = game ? game.Progress.ExtraEnergyRegen : 0;
             energy = Mathf.Min(MaxStamina, energy + (34f + bonus) * Time.deltaTime);
         }
+        else if (!HarborGame.Blocked) recovering = false;
     }
 
     // Spending the last visible point also breaks the guard, even during fractional regen.

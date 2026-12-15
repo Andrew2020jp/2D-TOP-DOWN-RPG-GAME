@@ -172,7 +172,37 @@ namespace Cinderport
             }
         }
 
-        void CompanionSkills(int id, Action back, int selected=0)
+        System.Collections.IEnumerator CelebrateSkill(RectTransform icon, int key, int rank)
+        {
+            var color = CompanionSkillFx.Tint(key);
+            var ring = Panel(icon,0,0,1,1,color,BossArt.Ring);
+            var sparks = new UnityEngine.UI.Image[rank * 2];
+            for (int i=0; i<sparks.Length; i++)
+                sparks[i] = Panel(icon,0,0,16,16,color,CompanionSkillFx.Mark(key));
+            PlayChime();
+            // This menu stops the simulation. Let the reward finish on UI time.
+            for (float t=0; t<1 && icon; t+=Time.unscaledDeltaTime/.8f)
+            {
+                float k = 1 - (1-t)*(1-t);
+                float shine = HarborSettings.Flashes ? 1 : .4f;
+                icon.localScale = Vector3.one * (1 + .14f * Mathf.Sin(Mathf.PI * Mathf.Min(1,t*2)));
+                ring.rectTransform.sizeDelta = Vector2.one * Mathf.Lerp(56,108,k);
+                ring.color = InlandCombat.A(color, (1-k) * shine);
+                for (int i=0; i<sparks.Length; i++)
+                {
+                    float angle = Mathf.PI*2*i/sparks.Length + k*.7f;
+                    sparks[i].rectTransform.anchoredPosition = new Vector2(Mathf.Cos(angle),Mathf.Sin(angle)) * (26 + k*25);
+                    sparks[i].color = InlandCombat.A(Color.Lerp(color,Color.white,shine*.5f), 1-t*t);
+                }
+                yield return null;
+            }
+            if (!icon) yield break;
+            icon.localScale = Vector3.one;
+            Destroy(ring.gameObject);
+            foreach (var spark in sparks) Destroy(spark.gameObject);
+        }
+
+        void CompanionSkills(int id, Action back, int selected=0, int upgraded=-1)
         {
             Begin(Page.People,back);
             var p=game.Progress;
@@ -201,7 +231,12 @@ namespace Cinderport
                 string title=HarborCompanions.SkillNames[key];
                 int cost=HarborProgress.TrainingCost(rank);
                 var row=Panel(frame,0,121-j*133,876,120,Blue).transform;
-                Panel(row,-374,0,88,88,Color.white,HarborArt.CompanionSkillIcon(key));
+                Color tone = CompanionSkillFx.Tint(key);
+                if (rank > 1) Panel(row,-374,4,121,110,InlandCombat.A(tone, rank == 3 ? .57f : .32f),BossArt.SoftDisc);
+                var icon = Panel(row,-374,5,82,82,Color.white,HarborArt.CompanionSkillIcon(key));
+                for (int pip=0; pip<3; pip++)
+                    Panel(row,-390+16*pip,-44,8,8,pip<rank ? tone : Edge).rectTransform.localRotation = Quaternion.Euler(0,0,45);
+                if (upgraded == slot) StartCoroutine(CelebrateSkill(icon.rectTransform,key,rank));
                 Label(row,title+"    Lv. "+rank+" / 3",-65,31,500,35,23,Cream,TextAnchor.MiddleLeft,true);
                 Label(row,CompanionEffect(key,rank),-65,-3,500,30,18,Cream,TextAnchor.MiddleLeft);
                 float cooldown=slot==0?HarborCompanions.ActionCooldown(id,lv):HarborCompanions.SecondaryCooldown;
@@ -218,8 +253,12 @@ namespace Cinderport
                 ActionButton(row,price,317,0,202,()=>{
                     Confirm(title+"   Lv. "+(rank+1),CompanionEffect(key,rank+1)+"\nCost: "+price,"Upgrade",()=>{
                         var bank=EconomyManager.Instance;
-                        if(bank && p==game.Progress && p.Train(id,slot,rank,bank.SpendGold)) game.Save();
-                        refresh();
+                        if (bank && p==game.Progress && p.Train(id,slot,rank,bank.SpendGold))
+                        {
+                            game.Save();
+                            CompanionSkills(id,back,focusIndex,slot);
+                        }
+                        else refresh();
                     },refresh);
                 },true).name="Train "+slot;
             }

@@ -124,7 +124,11 @@ namespace Cinderport
             if (attackBuffLeft > 0) attackBuffLeft = Mathf.Max(0, attackBuffLeft - dt);
             if (guardBuffLeft > 0) guardBuffLeft = Mathf.Max(0, guardBuffLeft - dt);
             if (speedBuffLeft > 0) speedBuffLeft = Mathf.Max(0, speedBuffLeft - dt);
-            if (regenDelay > 0) regenDelay -= dt;
+            if (regenDelay > 0)
+            {
+                regenDelay -= dt;
+                if (regenDelay <= 0 && Mana < Growth.MaxMana) HarborParty.Passive(HarborCompanions.Luna);
+            }
             else Mana = Mathf.Min(Growth.MaxMana, Mana + (Growth.Regen + Progress.ExtraManaRegen) * dt);
         }
 

@@ -13,7 +13,7 @@ namespace Cinderport
         private static Material spriteMat;
         private static Material softParticleMat;
         private static Material pixelParticleMat;
-        private static Sprite disc, softDisc, ring, square, ellipse, counterWave;
+        private static Sprite disc, softDisc, ring, fineRing, square, ellipse, counterWave;
         private static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         private static readonly Dictionary<string, AudioClip> loaded = new Dictionary<string, AudioClip>();
 
@@ -72,6 +72,9 @@ namespace Cinderport
             float d = Dist(x, y, n);
             return d <= 1f && d >= 0.86f ? 1f : 0f;
         }));
+
+        public static Sprite FineRing => fineRing ? fineRing : (fineRing = MakeSprite("fine ring", 96, (x, y, n) =>
+            Mathf.Clamp01((.029f - Mathf.Abs(Dist(x,y,n) - .966f)) * 48f), FilterMode.Bilinear));
 
         public static Sprite Square => square != null ? square : (square = MakeSprite("square", 4, (x, y, n) => 1f));
 

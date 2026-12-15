@@ -12,10 +12,10 @@ namespace Cinderport
         static Sprite star, note, arc;
         readonly SpriteRenderer[] parts = new SpriteRenderer[Count];
         Vector2 path;
-        int id;
+        int id, skillKey, rank;
         float age;
 
-        static Sprite Glyph(string name, params string[] rows)
+        internal static Sprite Glyph(string name, params string[] rows)
         {
             int n=rows.Length;
             var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){filterMode=FilterMode.Point, name=name};
@@ -98,15 +98,22 @@ namespace Cinderport
             }
         }
 
-        internal static void Play(Transform parent,int hero,Vector2 origin,Vector2 delta)
+        internal static void Play(Transform parent,int hero,Vector2 origin,Vector2 delta,int slot=-1)
         {
             var fx=new GameObject("Companion flourish").AddComponent<CompanionFlourish>();
             fx.transform.SetParent(parent,false);
             fx.transform.position=origin;
             fx.path=delta;
             fx.id=hero;
+            fx.skillKey=hero*3+slot;
+            fx.rank=slot<0 ? 1 : HarborGame.Instance.Progress.CompanionRank(hero,slot);
             for(int i=0;i<Count;i++)
-                fx.parts[i]=BossArt.NewSprite(fx.transform,"Accent",Art(hero,i),Color.white,12);
+            {
+                Sprite sprite = Art(hero,i);
+                if (slot == 1 && hero == HarborCompanions.Kael) sprite = BossArt.Square;
+                if (slot == 1 && hero == HarborCompanions.Luna && i > 0) sprite = CompanionSkillFx.Mark(4);
+                fx.parts[i]=BossArt.NewSprite(fx.transform,"Accent",sprite,Color.white,12);
+            }
             fx.Draw();
         }
 
@@ -122,6 +129,32 @@ namespace Cinderport
             for(int i=0;i<Count;i++)
             {
                 Sample(id,i,age,path,out var at,out var size,out float angle,out var tint);
+                if (skillKey == 1)
+                {
+                    // Ground Slam drops into the floor, then throws sparks out to both sides.
+                    float u = Mathf.Clamp01((age - .12f) / .32f);
+                    float x = (i-3) / 3f;
+                    at = new Vector2(x * (.22f + u * 1.45f),
+                        -.44f + .52f * Mathf.Clamp01(1-age/.12f) + .46f * Mathf.Sin(u*Mathf.PI));
+                    size = new Vector2(.067f,.27f * (1-u) + .04f);
+                    angle = -x * u * 100;
+                }
+                else if (skillKey == 4 && i > 0)
+                {
+                    float a = i * Mathf.PI / 3 + age * 6;
+                    at = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (.65f + age * 1.5f);
+                    size = Vector2.one * .21f;
+                }
+                if (rank > 1)
+                {
+                    float power = rank == 3 ? 1 : .5f;
+                    float brightness = HarborSettings.Flashes ? power : power * .35f;
+                    Color accent = Color.Lerp(CompanionSkillFx.Tint(skillKey), Color.white, .48f * brightness);
+                    float opacity = Mathf.Min(1, tint.a * (1 + brightness * .36f));
+                    tint = Color.Lerp(tint, accent, i % 2 == 0 ? .72f : .28f);
+                    tint.a = opacity;
+                    size *= 1 + power * .2f;
+                }
                 var sr=parts[i];
                 sr.transform.localPosition=at;
                 sr.transform.localScale=new Vector3(size.x,size.y,1);

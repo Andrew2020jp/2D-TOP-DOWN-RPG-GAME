@@ -15,9 +15,10 @@ namespace Cinderport
         CompanionGait soloGait;
         Sprite[] soloWalk, soloStrike;
         Vector2 lastSoloPosition;
-        float swingUntil, nextSwing, hurtUntil;
+        float swingUntil, nextSwing, hurtUntil, soloPassiveReady;
         bool facingLeft;
         Vector2 bashDirection;
+        int poseSlot, poseRank;
         HarborParty restingParty;
         AudioSource soloSound;
         int rescueWave;
@@ -47,7 +48,7 @@ namespace Cinderport
             lastSoloPosition = player.position;
             soloGait = default;
             SoloLife = SoloMax;
-            SoloReady[0] = SoloReady[1] = swingUntil = nextSwing = hurtUntil = 0;
+            SoloReady[0] = SoloReady[1] = swingUntil = nextSwing = hurtUntil = soloPassiveReady = 0;
             UpdateSolo();
         }
 
@@ -73,6 +74,9 @@ namespace Cinderport
             bool striking = Time.time < swingUntil && soloStrike.Length >= 3;
             if (striking && SoloId == HarborCompanions.Kael)
                 soloBody.transform.position += (Vector3)(bashDirection * CompanionFlourish.Dash(.3f - (swingUntil-Time.time)));
+            if (striking && poseSlot >= 0)
+                soloBody.transform.position += (Vector3)CompanionSkillFx.Pose(SoloId * 3 + poseSlot, poseRank,
+                    3 * Mathf.Clamp01(1 - (swingUntil-Time.time)/.3f), bashDirection);
             soloBody.sprite = striking ? HarborParty.AttackPose(soloStrike, 1 - (swingUntil-Time.time)/.3f)
                 : soloWalk[soloGait.Frame % soloWalk.Length];
             soloBody.flipX = striking ? facingLeft : soloGait.FlipX;
@@ -118,7 +122,21 @@ namespace Cinderport
             nextSwing = Time.time + (id == 0 ? .43f : .52f);
             swingUntil = Time.time + .3f;
             facingLeft = nearest ? nearest.transform.position.x < at.x : soloGait.FlipX;
-            if (nearest && id == 0 && Stamina.Instance) Stamina.Instance.RefreshStamina(2 * passive);
+            // Solo trials use the same three icons, but give different benefits.
+            bool bonus = id == HarborCompanions.Luna && slot >= 0 ||
+                         heal && SoloLife + 3 + rank < SoloMax;
+            if (nearest && id == HarborCompanions.Kael && Stamina.Instance)
+            {
+                bonus = Stamina.Instance.CurrentStamina < Stamina.Instance.MaxStamina;
+                Stamina.Instance.RefreshStamina(2 * passive);
+            }
+            if (bonus && passive > 0 && Time.time >= soloPassiveReady)
+            {
+                soloPassiveReady = Time.time + 3f;
+                CompanionSkillFx.Play(soloBody.transform, id * 3 + 2, passive, at + Vector2.up * .62f);
+            }
+            poseSlot = slot;
+            poseRank = rank;
             SoloFeedback(at,nearest,slot,heal);
             if (heal)
             {
@@ -133,7 +151,7 @@ namespace Cinderport
             if (id == 1 && slot == 0)
             {
                 Vector2 dir = ((Vector2)nearest.transform.position-at).normalized;
-                var bolt = CompanionStarBolt.Launch(at,dir,nearest,power,HarborCompanions.BoltSpeed(level));
+                var bolt = CompanionStarBolt.Launch(at,dir,nearest,power,HarborCompanions.BoltSpeed(level),rank);
                 bolt.transform.SetParent(depthRoot.transform,true);
                 return;
             }
@@ -157,7 +175,10 @@ namespace Cinderport
             if(dir==Vector2.zero) dir=facingLeft?Vector2.left:Vector2.right;
             bashDirection=dir;
             Vector2 path=id==1 && slot==0 ? dir*.6f : hit-at;
-            CompanionFlourish.Play(root,id,at,path.sqrMagnitude>.001f?path:dir);
+            CompanionFlourish.Play(root,id,at,path.sqrMagnitude>.001f?path:dir,slot);
+            if (slot >= 0 && !(id == 1 && slot == 0))
+                CompanionSkillFx.Play(root, id * 3 + slot, poseRank, slot == 1 || heal ? at : at + dir*.72f,
+                    slot == 1 ? 4.4f : 1f, dir);
             var color=Lamps[id];
             float angle=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;
             string cue=id==0 ? "buckler" : id==1 ? "starlight" : "handbell";

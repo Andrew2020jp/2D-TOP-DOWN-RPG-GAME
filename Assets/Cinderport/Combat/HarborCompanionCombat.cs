@@ -75,14 +75,16 @@ namespace Cinderport
             int compId = frost ? HarborCompanions.Luna : HarborCompanions.Kael;
             bool relic = progress != null && progress.HasCompanionRelic(compId);
             float radius = relic ? 2.95f : 2.2f;
+            CompanionSkillFx.Play(InlandCombat.FxRoot, compId * 3 + 1,
+                progress?.CompanionRank(compId, 1) ?? 1, at, radius);
             int dmg = rank + (relic ? 1 : 0) + (progress != null ? progress.CampMealAttackBonus : 0);
             float force = (relic ? (frost ? 4.5f : 5.5f) : 3f) + (progress != null ? progress.CampMealKnockbackBonus : 0f);
             var color = frost ? new Color(.5f, .84f, 1f) : new Color(1f, .63f, .21f);
             InlandCombat.Play(frost ? "chime" : "thud", relic ? .4f : .32f);
-            InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, at, Vector3.one * .35f,
+            InlandFade.Create(InlandCombat.FxRoot, BossArt.FineRing, at, Vector3.one * .35f,
                 Vector3.one * radius * 2, color, .9f, .3f, 11);
             if (relic)
-                InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, at, Vector3.one * .25f,
+                InlandFade.Create(InlandCombat.FxRoot, BossArt.FineRing, at, Vector3.one * .25f,
                     Vector3.one * radius * 1.45f, Color.white, .75f, .24f, 12);
             BossArt.Burst(InlandCombat.FxRoot, at, color, Color.white, relic ? 16 : 12, 1, radius * 2, .04f, .13f, .4f, order:12);
             int count = Physics2D.OverlapCircleNonAlloc(at, radius, ScanHits);
@@ -138,6 +140,8 @@ namespace Cinderport
                     Vector3.one * .25f, Vector3.one * 2.25f, new Color(.62f, .92f, 1f), .7f, .28f, 11);
             BossArt.Burst(InlandCombat.FxRoot, hitCenter, new Color(1f, .84f, .36f), new Color(.92f, .48f, .18f),
                 relic ? 11 : 7, 1.2f, relic ? 3.3f : 2.8f, .05f, .09f, .30f, order: 13);
+            if (totalDealt > 0)
+                CompanionSkillFx.Play(InlandCombat.FxRoot, 0, progress?.CompanionRank(0, 0) ?? 1, hitCenter, radius, dir);
             return totalDealt;
         }
 
@@ -149,6 +153,7 @@ namespace Cinderport
             bool relic = progress != null && progress.HasCompanionRelic(HarborCompanions.Luna);
             int dmg = HarborCompanions.AttackDamage(HarborCompanions.Luna, companionLevel) + rank - 1
                 + (relic ? 1 : 0) + (progress != null ? progress.CampMealAttackBonus : 0);
+            int visualRank = progress?.CompanionRank(HarborCompanions.Luna, 0) ?? 1;
             float speed = HarborCompanions.BoltSpeed(companionLevel) + (relic ? 2.2f : 0f);
             Vector2 muzzle = origin + dir * .46f + Vector2.up * .36f;
             if (sfx)
@@ -161,9 +166,9 @@ namespace Cinderport
             if (relic)
             {
                 Vector2 sideDir = Quaternion.Euler(0, 0, 16f) * dir;
-                CompanionStarBolt.Launch(muzzle, sideDir, lockTarget, Mathf.Max(1, dmg - 1), speed * .94f);
+                CompanionStarBolt.Launch(muzzle, sideDir, lockTarget, Mathf.Max(1, dmg - 1), speed * .94f, visualRank);
             }
-            return CompanionStarBolt.Launch(muzzle, dir, lockTarget, dmg, speed);
+            return CompanionStarBolt.Launch(muzzle, dir, lockTarget, dmg, speed, visualRank);
         }
 
         internal static bool ExecuteAriaChime(Vector2 origin, Vector2 heroFeet, bool healHero, int companionLevel, AudioSource sfx, int rank)
@@ -195,6 +200,7 @@ namespace Cinderport
                 if (game) game.RestoreMana(HarborCompanions.AriaManaRestore(companionLevel) + (relic ? 4f : 0f));
                 if (relic && Stamina.Instance) Stamina.Instance.RefreshStamina(15);
                 Vector2 heroPos = heroFeet + Vector2.up * .40f;
+                CompanionSkillFx.Play(InlandCombat.FxRoot, 6, progress?.CompanionRank(2, 0) ?? 1, heroPos);
                 InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, heroPos,
                     Vector3.one * .3f, Vector3.one * (relic ? 1.85f : 1.45f), new Color(.52f, 1f, .68f), .88f, .34f, 12);
                 BossArt.Burst(InlandCombat.FxRoot, heroPos, new Color(.6f, 1f, .74f), Color.white,
@@ -216,6 +222,7 @@ namespace Cinderport
                 int dmg = HarborCompanions.AttackDamage(HarborCompanions.Aria, companionLevel) + rank - 1
                     + (relic ? 1 : 0) + (progress != null ? progress.CampMealAttackBonus : 0);
                 float radius = relic ? 3.05f : 2.25f;
+                CompanionSkillFx.Play(InlandCombat.FxRoot, 7, progress?.CompanionRank(2, 1) ?? 1, bellPos, radius);
                 float force = (relic ? 8.5f : 6.5f) + (progress != null ? progress.CampMealKnockbackBonus : 0f);
                 int n = Physics2D.OverlapCircleNonAlloc(bellPos, radius, ScanHits);
                 Seen.Clear();
@@ -239,27 +246,29 @@ namespace Cinderport
         static readonly Collider2D[] Hits = new Collider2D[16];
         Vector2 dir;
         Component lockTarget;
-        int damage;
+        int damage, rank;
         float speed, life, nextSpark;
 
-        internal static CompanionStarBolt Launch(Vector2 start, Vector2 direction, Component target, int dmg, float speed)
+        internal static CompanionStarBolt Launch(Vector2 start, Vector2 direction, Component target, int dmg, float speed, int rank)
         {
             var go = new GameObject("Companion Starlight Bolt");
             go.transform.SetParent(InlandCombat.FxRoot, false);
             go.transform.position = new Vector3(start.x, start.y, 0);
 
             var halo = BossArt.NewSprite(go.transform, "Halo", BossArt.SoftDisc, new Color(.45f, .92f, 1f, .55f), 11);
-            halo.transform.localScale = Vector3.one * .56f;
+            float power = (rank - 1) * .5f;
+            halo.transform.localScale = Vector3.one * (.56f + power * (HarborSettings.Flashes ? .55f : .22f));
             var core = BossArt.NewSprite(go.transform, "Core", BossArt.Square, new Color(1f, .97f, .75f), 12);
-            core.transform.localScale = Vector3.one * .18f;
+            if (rank > 1) core.sprite = CompanionSkillFx.Mark(3);
+            core.transform.localScale = Vector3.one * (.18f + power * .27f);
             core.transform.localRotation = Quaternion.Euler(0, 0, 45);
 
             var trail = go.AddComponent<TrailRenderer>();
             trail.sharedMaterial = core.sharedMaterial;
             trail.sortingOrder = 10;
-            trail.time = .16f;
+            trail.time = .16f + power * .12f;
             trail.minVertexDistance = .045f;
-            trail.startWidth = .14f;
+            trail.startWidth = .14f + power * .09f;
             trail.endWidth = 0;
             trail.startColor = new Color(.56f,.98f,1f,.92f);
             trail.endColor = new Color(.55f,.27f,1f,0);
@@ -267,6 +276,7 @@ namespace Cinderport
             bolt.dir = direction.normalized;
             bolt.lockTarget = target;
             bolt.damage = dmg;
+            bolt.rank = rank;
             bolt.speed = speed;
             bolt.life = 1.2f;
             return bolt;
@@ -327,6 +337,7 @@ namespace Cinderport
 
         void Burst(Vector2 at)
         {
+            CompanionSkillFx.Play(transform.parent, 3, rank, at);
             InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, at,
                 Vector3.one * .2f, Vector3.one * 1.15f, new Color(.55f, .95f, 1f), .88f, .2f, 12);
             BossArt.Burst(InlandCombat.FxRoot, at, new Color(.55f, .95f, 1f), new Color(1f, .92f, .52f),

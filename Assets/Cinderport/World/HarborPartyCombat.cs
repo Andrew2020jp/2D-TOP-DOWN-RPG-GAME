@@ -48,6 +48,23 @@ namespace Cinderport
             if (party) party.ClearOrders();
         }
 
+        // Regeneration is continuous. Show its source once when it resumes,
+        // instead of spawning a particle every tick or lighting the hero permanently.
+        internal static void Passive(int id)
+        {
+            var party = Active;
+            if (!party) return;
+            int rank = HarborGame.Instance.Progress.PassiveRank(id);
+            if (rank == 0) return;
+            foreach (var actor in party.actors)
+            {
+                if (actor.id != id || Time.time < actor.passiveReady) continue;
+                actor.passiveReady = Time.time + 3f;
+                CompanionSkillFx.Play(actor.root, id * 3 + 2, rank,
+                    (Vector2)actor.root.position + Vector2.up * 1.06f);
+            }
+        }
+
         static void CancelCombat(Actor actor)
         {
             actor.combatState = CombatState.None;
@@ -123,7 +140,12 @@ namespace Cinderport
             Actor patient = WoundedAlly();
             if (patient == null) return false;
             int healed = HarborGame.Instance.Progress.HealCompanion(patient.id, amount);
-            if (healed > 0) CombatJuice.Heal(patient.rb.position + Vector2.up, healed);
+            if (healed > 0)
+            {
+                CombatJuice.Heal(patient.rb.position + Vector2.up, healed);
+                CompanionSkillFx.Play(InlandCombat.FxRoot, 6, HarborGame.Instance.Progress.CompanionRank(2, 0),
+                    patient.rb.position + Vector2.up * .4f);
+            }
             return healed > 0;
         }
 
