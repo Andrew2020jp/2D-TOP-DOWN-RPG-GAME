@@ -11,6 +11,7 @@ namespace Cinderport
 
         static Sprite[] sideFrames;
         static Sprite[] verticalFrames;
+        static Sprite[] breakFrames;
         SpriteRenderer body, footprint;
         PlayerController controller;
         HeroDefense defense;
@@ -19,6 +20,7 @@ namespace Cinderport
         TravelerGait gait;
         float blinkAt;
         int pose;
+        int breakPose = -1;
         SpriteRenderer[] stars;
         bool useVertical;
 
@@ -54,6 +56,35 @@ namespace Cinderport
             VFrame(7,  965, 378, 196, 282, 1069, 655)  // up scarf breeze
         };
 
+        // Keep each planted foot at the same height. The last three entries are
+        // small pivot variations on the kneel and rise, never shifts to the body.
+        static Sprite[] BreakFrames()
+        {
+            int[] tops = { 60,65,69,94,435,449,475,508,841,789,784,765 };
+            Sprite At(int id,int cell,int centre,int sole) =>
+                HarborArt.TravelerBreakFrame(id,new RectInt(cell%4*362,tops[cell],362,sole+10-tops[cell]),centre,sole);
+            return new[] {
+                At(0,0,190,340), At(1,1,577,340), At(2,2,919,340), At(3,3,1248,340),
+                At(4,4,175,684), At(5,5,532,686), At(6,6,889,686), At(7,7,1253,685),
+                At(8,8,187,1049), At(9,9,532,1047), At(10,10,899,1049), At(11,11,1262,1048),
+                At(12,5,537,685), At(13,5,529,687), At(14,10,908,1049)
+            };
+        }
+
+        // Normalized timing keeps hit stop, pause and recovery tied to combat time.
+        static readonly (float until,int frame)[] BreakSequence = {
+            (.045f,0), (.105f,1), (.16f,2), (.21f,3), (.25f,4), (.29f,5), (.33f,6),
+            (.44f,7), (.49f,8), (.54f,5), (.60f,4), (.64f,12), (.68f,13), (.73f,5),
+            (.79f,9), (.85f,10), (.89f,14), (.94f,10), (1f,11)
+        };
+
+        static int StaggerFrame(float progress)
+        {
+            foreach (var step in BreakSequence)
+                if (progress < step.until) return step.frame;
+            return 11;
+        }
+
         internal static Sprite CampFrame(bool vertical,int index)
         {
             if(vertical) return (verticalFrames ??= VerticalFrames())[index];
@@ -68,6 +99,7 @@ namespace Cinderport
             health = GetComponent<PlayerHealth>();
             if (sideFrames == null || !sideFrames[0]) sideFrames = SideFrames();
             if (verticalFrames == null || !verticalFrames[0]) verticalFrames = VerticalFrames();
+            if (breakFrames == null || !breakFrames[0]) breakFrames = BreakFrames();
             body.sprite = sideFrames[0];
             footprint = BossArt.NewSprite(transform, "Traveler shadow", BossArt.Ellipse,
                 new Color(.07f,.04f,.16f,.48f), body.sortingOrder - 1);
@@ -94,12 +126,11 @@ namespace Cinderport
             gait.Advance(input.x, input.y, rolling ? 0 : distance, Time.time);
 
             useVertical = false;
+            breakPose = -1;
             if (health && health.isDead) { pose = 11; return; }
             if (defense && defense.Staggered)
             {
-                // Brace, crumple, fall, then rise in two steps. Never rotate the collider.
-                float t=defense.StaggerProgress;
-                pose=t<.08f ? 3 : t<.18f ? 10 : t<.72f ? 11 : t<.86f ? 10 : 3;
+                breakPose = StaggerFrame(defense.StaggerProgress);
                 return;
             }
             if (rolling) { pose = 10; return; }
@@ -145,7 +176,7 @@ namespace Cinderport
 
         void StaggerStars()
         {
-            bool show=defense && defense.Staggered && !health.isDead && !HarborWorld.Solo;
+            bool show=breakPose>=0 && defense && defense.Staggered && !health.isDead && !HarborWorld.Solo;
             if(!show && stars==null) return;
             if(stars==null) stars=new SpriteRenderer[4];
             for(int i=0;i<stars.Length;i++)
@@ -158,8 +189,9 @@ namespace Cinderport
                 float t=defense.StaggerProgress, angle=Time.time*6+i*1.571f;
                 star.sortingLayerID=body.sortingLayerID;
                 star.sortingOrder=body.sortingOrder+2;
-                star.transform.localPosition=new Vector3(.38f*Mathf.Cos(angle),
-                    (pose==11?.62f:.91f)+.082f*Mathf.Sin(angle),0);
+                float lean=breakPose==7 || breakPose==8 ? .29f : .12f;
+                star.transform.localPosition=new Vector3((body.flipX?-lean:lean)+.38f*Mathf.Cos(angle),
+                    body.sprite.bounds.max.y+.10f+.082f*Mathf.Sin(angle),0);
                 star.transform.localRotation=Quaternion.Euler(0,0,45);
                 star.transform.localScale=Vector3.one*(.095f+.023f*Mathf.Sin(angle))*Mathf.Clamp01((1-t)*7);
             }
@@ -168,13 +200,20 @@ namespace Cinderport
         void LateUpdate()
         {
             if (Time.timeScale > 0) UpdatePose();
-            body.sprite = useVertical ? verticalFrames[pose] : sideFrames[pose];
+            body.sprite = breakPose>=0 ? breakFrames[breakPose] : useVertical ? verticalFrames[pose] : sideFrames[pose];
             bool combatPose = !useVertical && (pose == 3 || pose == 10 || pose == 11);
-            body.flipX = combatPose && controller ? controller.FacingLeft : gait.Left;
+            body.flipX = breakPose>=0 ? defense.BreakFacingLeft : combatPose && controller ? controller.FacingLeft : gait.Left;
             StaggerStars();
             footprint.sortingLayerID = body.sortingLayerID;
             footprint.sortingOrder = body.sortingOrder - 1;
             float shadowW = !useVertical && pose == 11 ? 1.2f : !useVertical && pose == 10 ? .68f : .84f;
+            if (breakPose>=0)
+            {
+                // Keep the shadow planted through the breathing and tremor frames.
+                float t = defense.StaggerProgress;
+                float kneel = Mathf.InverseLerp(.16f,.29f,t) * Mathf.InverseLerp(.85f,.73f,t);
+                shadowW = Mathf.Lerp(.84f,1.16f,kneel);
+            }
             footprint.transform.localScale = new Vector3(shadowW, .22f, 1);
         }
     }

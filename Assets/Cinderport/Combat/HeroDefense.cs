@@ -49,6 +49,7 @@ namespace Cinderport
         public bool Rolling => rolling;
         public bool Guarding => guarding;
         bool releaseGuard;
+        internal bool BreakFacingLeft { get; private set; }
         internal bool Staggered => Time.time < guardBrokenUntil;
         internal float StaggerProgress => Mathf.Clamp01(1-(guardBrokenUntil-Time.time)/GuardBreakTime);
         public bool CounterReady => counterUntil > Time.time && Alive;
@@ -113,6 +114,7 @@ namespace Cinderport
             internal Quaternion rotation;
             internal Color color;
             internal bool fadeSlow;
+            internal float fragmentSpin;
         }
 
         bool Alive => life && !life.isDead;
@@ -427,14 +429,78 @@ namespace Cinderport
             counterUntil = 0;
             InterruptDrink();
             guardBrokenUntil = Time.time + GuardBreakTime;
+            BreakFacingLeft = controller && controller.FacingLeft;
             EnsureFx();
             Vector2 centre = Centre;
+            ShatterGuard(centre + new Vector2(BreakFacingLeft ? -.46f : .46f, .14f));
             Spawn(BossArt.Ring, centre, 1.35f, 2f, EmptyColor, Bright ? .8f : .45f, .3f, 4);
             BossArt.Burst(fxRoot.transform, Contact(source, centre), EmptyColor, new Color(.5f, .2f, .2f),
                 6, .8f, 2.2f, .05f, .09f, .3f, 0, .1f, false, SortOrder + 5);
             Popup("GUARD BREAK", EmptyColor);
             Play("thud", .6f, .7f);
+            Play("buckler", .37f, 1.32f);
             Tell("Guard broken! Release guard, then brace again.", ref nextBreakNote, 8);
+        }
+
+        // All six facets start on the same pixel grid. Hold the cracked crest for
+        // a beat before the pieces spin out, leaving the body readable underneath.
+        static readonly Sprite[] facets = new Sprite[6];
+        void ShatterGuard(Vector2 at)
+        {
+            if (!facets[0])
+            {
+                string[] shield = {
+                    "       ###       ",
+                    "    ###www###    ",
+                    " ###wwwcccwww### ",
+                    "#wwwcccaaccccwww#",
+                    "#wccaaabbaaacccw#",
+                    "#wcaaabbbaaabbcw#",
+                    "#wcaaabbbbbbbbcw#",
+                    "#wcaaaawbbbbbbcw#",
+                    "#wcaaawwwbbbbbcw#",
+                    "#wcawwwwwwwbbbcw#",
+                    "#wcbaawwwbbbbbcw#",
+                    " #wcbbbwbbbbbcw# ",
+                    " #wcbbbbbbbbbcw# ",
+                    "  #wcbbbbbbbcw#  ",
+                    "   #wcbbbbbcw#   ",
+                    "    #wcbbbcw#    ",
+                    "     #wcbcw#     ",
+                    "      #wcw#      ",
+                    "       #w#       ",
+                    "        #        "
+                };
+                Color32[] colors = { new Color32(21,50,94,255), new Color32(235,255,255,255),
+                    new Color32(96,226,255,255), new Color32(43,166,225,235), new Color32(49,94,186,230) };
+                int[] crack = { 10,10,9,9,8,7,8,9,10,9,8,7,6,7,8,9,8,8,7,7 };
+                for (int i=0;i<facets.Length;i++)
+                {
+                    var rows = new string[shield.Length];
+                    for (int y=0;y<rows.Length;y++)
+                    {
+                        var row = shield[y].ToCharArray();
+                        for (int x=0;x<row.Length;x++)
+                        {
+                            int cut = 9-Mathf.Abs(8-x)/2 + x%2;
+                            int band = y<cut ? 0 : y<18-cut ? 1 : 2;
+                            if (band*2+(x<crack[y]?0:1)!=i) row[x]=' ';
+                            else if (row[x]!=' ' && (x==crack[y] || y==cut || y==18-cut)) row[x]='#';
+                        }
+                        rows[y]=new string(row);
+                    }
+                    facets[i]=SeasonArt.Paint("Guard facet "+i,rows,"#wcab",colors,.5f,21);
+                }
+            }
+            for (int i=0;i<facets.Length;i++)
+            {
+                int sign = i%2==0 ? -1 : 1;
+                Vector2 end = at + new Vector2(sign*(i/2==1 ? 1.12f : .68f), .42f-.4f*(i/2));
+                var piece=Spawn(facets[i],at,end,Vector3.one,Vector3.one*.72f,Quaternion.identity,
+                    Color.white,Bright ? 1f : .78f,.46f+i*.018f,6);
+                piece.fragmentSpin=sign*(i/2==1 ? -95 : 72);
+                piece.fadeSlow=true;
+            }
         }
 
         // =====================================================================
@@ -602,10 +668,17 @@ namespace Cinderport
                 if (!p.sr || !p.sr.enabled) continue;
                 float u = (now - p.born) / p.life;
                 if (u >= 1) { p.sr.enabled = false; continue; }
+                if (p.fragmentSpin!=0) u=Mathf.InverseLerp(.14f,1,u);
                 float ease = 1 - (1 - u) * (1 - u);
-                p.sr.transform.position = Vector3.Lerp(p.posA, p.posB, ease);
+                var position = Vector3.Lerp(p.posA, p.posB, ease);
                 p.sr.transform.localScale = Vector3.Lerp(p.scaleA, p.scaleB, ease);
-                p.sr.transform.rotation = p.rotation;
+                if (p.fragmentSpin!=0)
+                {
+                    position.y+=u*(1.05f-2f*u);
+                    p.sr.transform.rotation=Quaternion.Euler(0,0,p.fragmentSpin*u);
+                }
+                else p.sr.transform.rotation = p.rotation;
+                p.sr.transform.position = position;
                 var c = p.color;
                 c.a = p.alpha * (p.fadeSlow ? 1 - u * u : (1 - u) * (1 - u));
                 p.sr.color = c;
@@ -758,6 +831,7 @@ namespace Cinderport
             p.scaleA = scaleA;
             p.scaleB = scaleB;
             p.rotation = rotation;
+            p.fragmentSpin = 0;
             p.color = color;
             p.fadeSlow = sprite == BossArt.Ring;
             var c = color;
