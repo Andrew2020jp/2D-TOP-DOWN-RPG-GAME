@@ -64,9 +64,17 @@ namespace Cinderport
                 FillPassages();
                 for(int i=0;i<6;i++)
                 {
-                    var art=i==0 ? HarborPaving.FerrySign() : i==4 ? HarborArt.Trail(8) :
+                    var art=i==2 && SoloId!=1 ? HarborArt.Citizen(SoloId) : i==0 ? HarborPaving.FerrySign() : i==4 ? HarborArt.Trail(8) :
                         i==1 ? HarborArt.Market(9) : i==2 ? HarborArt.Prop(6) : i==3 ? HarborArt.Trail(1) : HarborArt.Trail(10);
                     markers[i]=HarborArt.Place(depthRoot.transform,SiteLabels[i],art,DepthPoint(i)+Vector2.down*.38f,1.25f,-6);
+                    if (i==2 && SoloId!=1)
+                    {
+                        // Leave the middle of the path open for the rescuer.
+                        markers[i].transform.position += Vector3.right*.88f;
+                        var feet=markers[i].gameObject.AddComponent<CircleCollider2D>();
+                        feet.radius=.23f;
+                        feet.offset=Vector2.up*.18f;
+                    }
                     var halo=HarborArt.Place(depthRoot.transform,"Lantern",BossArt.SoftDisc,DepthPoint(i),2.3f,-12);
                     halo.color=Lamps[floor/4]*.65f;
                 }
@@ -74,6 +82,7 @@ namespace Cinderport
             var start=DepthPoint(0);
             if(!arena) start+=Maze.path[Maze.sites[0]+1]?Vector2.right*1.8f:Vector2.up*1.8f;
             game.Position(arena?centre+Vector2.down*2.4f:start);
+            BeginSolo();
             Nearby=-1;SetCamera(player.position);game.SuppressInput();game.Save();
             game.Interface.Play();
             if(!arena) game.Interface.Notify(HarborDepths.Floors[floor]+"    /    "+HarborSettings.MapHint+"   Chart");
@@ -84,6 +93,7 @@ namespace Cinderport
         }
         void ClearDepth()
         {
+            EndSolo();
             if(depthRoot){ depthRoot.SetActive(false);Destroy(depthRoot); }
             if(depthSurface){ Destroy(depthSurface.texture);Destroy(depthSurface); }
             Maze=null;
@@ -197,7 +207,8 @@ namespace Cinderport
             var p=HarborGame.Instance.Progress;
             return site==4 ? (p.depthCaches&1<<Floor)!=0 : site>=1 && site<=3 && (p.Seals(Floor)&1<<(site-1))!=0;
         }
-        internal string DepthTitle => Maze==null ? HarborDepths.Bosses[Floor/4]+(sentinel ? "    /    Phase "+sentinel.TrialPhase+"    /    "+sentinel.TrialHealth+" HP" : "") :
+        internal string DepthTitle => Rescuing ? (SoloId==0 ? "Protect the crew    /    Wave "+rescueWave+" of 2" :
+            "Mending Chime by the patient    /    "+(rescueWave-1)+" of 2") : Maze==null ? HarborDepths.Bosses[Floor/4]+(sentinel ? "    /    Phase "+sentinel.TrialPhase+"    /    "+sentinel.TrialHealth+" HP" : "") :
             HarborDepths.Floors[Floor]+"    /    "+( (DepthChecked(1)?1:0)+(DepthChecked(2)?1:0)+(DepthChecked(3)?1:0))+" of 3 seals    /    "+HarborSettings.MapHint+"  Map";
         void CheckDepth(ref float best,ref int nearest)
         {
@@ -212,14 +223,14 @@ namespace Cinderport
             for(int i=0;i<(Maze==null ? 1:6);i++)
             {
                 if(Maze!=null) markers[i].color=DepthChecked(i)?Color.gray:Color.white;
-                if(DepthChecked(i) || (FightingGuardian && i!=0)) continue;
+                if(DepthChecked(i) || (Rescuing && i!=0) || (FightingGuardian && i!=0)) continue;
                 float d=Vector2.Distance(player.position,DepthPoint(i));
                 if(d<best){best=d;nearest=DepthSite+i;}
             }
         }
         internal static bool IsDepth(int id)=>id>=DepthDoor && id<DepthSite+6;
         internal string DepthLabel(int id)=>id<DepthSite ? HarborDepths.Names[id-DepthDoor] :
-            id==DepthSite+5 && Floor%4==3 ? "Enter the sanctum" : SiteLabels[id-DepthSite];
+            id==DepthSite+2 ? SoloTask : id==DepthSite+5 && Floor%4==3 ? "Enter the sanctum" : SiteLabels[id-DepthSite];
         internal void DepthAction(int id)
         {
             if(Nearby!=id) return;
@@ -227,9 +238,10 @@ namespace Cinderport
             if(id<DepthSite){g.Interface.DepthSelect(id-DepthDoor);return;}
             int site=id-DepthSite;
             if(!InDepth || DepthChecked(site)) return;
-            if(site==0){Outside();return;}
-            if(FightingGuardian || Maze==null) return;
-            if(site==1 || site==2) g.Interface.DepthTest(Floor,site);
+            if(site==0){Outside();g.Interface.Play();return;}
+            if(FightingGuardian || Rescuing || Maze==null) return;
+            if(site==2 && SoloId!=1) AdvanceRescue();
+            else if(site==1 || site==2) g.Interface.DepthTest(Floor,site);
             if(site==3)
             {
                 var obj=new GameObject("Seal keeper");obj.transform.SetParent(depthRoot.transform,false);
@@ -246,7 +258,7 @@ namespace Cinderport
             {
                 if(g.Progress.Seals(Floor)!=7){g.Interface.Notify("Find all three seals. Open the chart with "+HarborSettings.MapHint+".");return;}
                 if(Floor%4!=3) EnterDepth(Floor+1);
-                else if(g.Progress.WonDepth(Floor/4)) Outside();
+                else if(g.Progress.WonDepth(Floor/4)) { Outside();g.Interface.Play(); }
                 else EnterDepth(Floor,true);
             }
         }
@@ -254,17 +266,17 @@ namespace Cinderport
         {
             var g=HarborGame.Instance;
             if(!InDepth || !g.Progress.ClaimSeal(Floor,site-1)) return;
-            HarborGame.AwardExperience(20);g.Save();
+            g.Progress.SoloXp(SoloId,20);g.Save();
             g.Interface.Notify(g.Progress.Seals(Floor)==7?"Stairs open!    /    +20 XP":"Seal lit    /    +20 XP");
         }
         void TrialWon(int id)
         {
             var g=HarborGame.Instance;
             if(!g.Progress.FinishDepth(id)) return;
-            HarborGame.AwardExperience(150);g.Progress.AddDust(12);
+            g.Progress.SoloXp(id,150);g.Progress.AddDust(12);
             g.CollectForgeLoot(HarborArmory.Spark,true);g.Save();
             g.Interface.ShowAftermath(HarborAftermath.TrialOffset+id,()=>{
-                Outside();g.Interface.Play();g.Interface.Notify(HarborCompanions.All[id].name+"    /    +20 bond    +12 skill dust");
+                Outside();g.Interface.Play();g.Interface.Notify(HarborDepths.Gear[id]+" equipped    /    +20 bond    +12 skill dust");
             });
         }
     }

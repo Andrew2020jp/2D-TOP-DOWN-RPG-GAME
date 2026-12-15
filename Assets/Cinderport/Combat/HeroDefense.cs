@@ -569,9 +569,10 @@ namespace Cinderport
         void UpdateRollSprite()
         {
             if (!rollPivot || !main) return;
-            var sprite = main.sprite;
+            var source = HarborWorld.Solo ? HarborWorld.Solo.SoloSprite : main;
+            var sprite = source.sprite;
             rollSprite.sprite = sprite;
-            rollSprite.flipX = main.flipX;
+            rollSprite.flipX = source.flipX;
             rollSprite.flipY = main.flipY;
             rollSprite.color = main.color;
             rollSprite.sharedMaterial = main.sharedMaterial;
@@ -585,11 +586,11 @@ namespace Cinderport
             if (sprite)
             {
                 centre = sprite.bounds.center;
-                if (main.flipX) centre.x = -centre.x;
+                if (source.flipX) centre.x = -centre.x;
                 ppu = sprite.pixelsPerUnit;
             }
             centre = new Vector2(Mathf.Round(centre.x * ppu) / ppu, Mathf.Round(centre.y * ppu) / ppu);
-            rollPivot.localPosition = centre;
+            rollPivot.localPosition = centre + (source == main ? Vector2.zero : Vector2.down * .44f);
             rollSprite.transform.localPosition = -centre;
 
             float u = Mathf.Clamp01((Time.time - rollStart) / RollTime);

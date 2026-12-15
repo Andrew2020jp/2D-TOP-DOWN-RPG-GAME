@@ -12,7 +12,7 @@ namespace Cinderport
             var p=game.Progress;
             var f=Frame(root,0,0,962,636);
             Label(f,"Companion trials",0,256,820,48,31,Gold);
-            Label(f,"Visit the glowing stone inside each house. Recruit its companion first.",0,205,866,37,18,Cream);
+            Label(f,"Recruit each companion, then touch the glowing stone in their house to play solo.",0,205,866,37,18,Cream);
             for(int i=0;i<3;i++)
             {
                 var row=Panel(f,0,124-i*109,856,99,Ink).transform;
@@ -21,7 +21,7 @@ namespace Cinderport
                 Label(row,HarborWorld.RoomNames[HarborWorld.DepthRooms[i]]+"   /   "+HarborDepths.Bosses[i],-80,-19,458,36,17,Cream,TextAnchor.MiddleLeft);
                 int depth=0;
                 while(depth<4 && p.Seals(4*i+depth)==7) depth++;
-                Label(row,p.WonDepth(i)?"Complete":!p.Recruited(i)?"Not recruited":depth==4?"Sanctum open":depth+" / 4 cleared",289,0,219,43,19,Mint);
+                Label(row,p.WonDepth(i)?HarborDepths.Gear[i]+"\nEquipped":!p.Recruited(i)?"Not recruited":depth==4?"Sanctum open":depth+" / 4 cleared",289,0,219,43,19,Mint);
             }
             ActionButton(f,"Chronicles",-208,-195,380,()=>Chronicles(()=>Adventures(arc)),true);
             ActionButton(f,"Road encounters",208,-195,380,()=>IncidentLog(()=>Adventures(arc)));
@@ -38,9 +38,9 @@ namespace Cinderport
             Begin(Page.People,Play);
             var f=Frame(root,0,0,770,570);
             Label(f,companion.name+"   /   "+HarborDepths.Names[id],0,218,680,48,30,Gold);
-            Label(f,new[]{"The ferry came back empty. I still hear him counting heads under the planks.",
-                "A moving star has eaten the north of my chart. Let's follow its shadow.",
-                "The orchard bells have gone quiet. I can hear hooves behind the thorns."}[id],0,145,625,83,20,Cream);
+            Label(f,new[]{"Kael goes alone. Protect the crew with Shield Bash and Ground Slam.",
+                "Luna goes alone. Trace the lost stars and freeze spirits with Moonfrost.",
+                "Aria goes alone. Ring Mending Chime beside the sick and clear the thorns."}[id],0,145,625,83,20,Cream);
             int latest=0;
             for(int j=0;j<4;j++)
             {
@@ -60,35 +60,44 @@ namespace Cinderport
         internal void DepthTest(int floor,int site,int index=-1)
         {
             Begin(Page.People,Play);
-            var f=Frame(root,0,0,760,398);
+            var f=Frame(root,0,0,760,site==1?540:398);
             void Complete(){ Play();game.World.DepthSolved(site); }
             void Retry(){ Play(); Notify("The seal resets. Try again."); }
-            Label(f,HarborDepths.Floors[floor]+(site==1?"    /    Inscription":"    /    Echo"),0,136,670,48,28,Gold);
+            Label(f,HarborDepths.Floors[floor]+(site==1?"    /    Inscription":"    /    Constellation"),0,site==1?207:136,670,48,28,Gold);
             if(site==1)
             {
-                Label(f,HarborDepths.Clues[floor],0,39,625,116,21,Cream);
+                Label(f,HarborDepths.Memories[floor],0,113,646,94,19,Mint);
+                Label(f,HarborDepths.Clues[floor],0,0,625,116,21,Cream);
                 int side=(floor*7+floor/3)%2==0?-1:1;
-                ActionButton(f,HarborDepths.Answers[floor],side*158,-91,298,Complete);
-                ActionButton(f,HarborDepths.Other[floor],-side*158,-91,298,Retry);
+                ActionButton(f,HarborDepths.Answers[floor],side*158,-118,298,Complete);
+                ActionButton(f,HarborDepths.Other[floor],-side*158,-118,298,Retry);
                 Select(side<0?0:1);
             }
             else
             {
-                string[] runes={"Sun","Wave","Leaf"};
+                string[] runes={"North Star","Twin Stars","Red Star"};
                 int n=3+floor%4;
                 var random=new System.Random(579+floor);
                 int[] code=new int[n];
-                string phrase="";
-                for(int i=0;i<n;i++){code[i]=random.Next(3);phrase+=(i>0?"    /    ":"")+runes[code[i]];}
+                for(int i=0;i<n;i++) code[i]=random.Next(3);
                 if(index<0)
                 {
-                    Label(f,"Remember the order",0,67,598,38,19,Cream);
-                    Label(f,phrase,0,7,674,60,23,Mint);
+                    Label(f,"Read the constellation from west to east",0,67,598,38,19,Cream);
+                    var colors=new[]{Mint,Gold,Hex(0xff8678)};
+                    for(int i=0;i<n;i++)
+                    {
+                        float x=(i-(n-1)*.5f)*110;
+                        int star=code[i];
+                        if(i>0) Panel(f,x-55,17,92,2,Grey);
+                        Panel(f,x,17,19,19,colors[star],BossArt.Disc);
+                        Panel(f,x,17,38,38,colors[star],BossArt.SoftDisc);
+                        Label(f,runes[star],x,-22,108,30,16,colors[star]);
+                    }
                     ActionButton(f,"Begin",0,-98,265,()=>DepthTest(floor,site,0),true);
                 }
                 else
                 {
-                    Label(f,"Repeat the echo    "+(index+1)+" / "+n,0,39,600,66,22,Cream);
+                    Label(f,"Trace the stars    "+(index+1)+" / "+n,0,39,600,66,22,Cream);
                     for(int i=0;i<3;i++)
                     {
                         int item=i;
@@ -101,7 +110,7 @@ namespace Cinderport
                 }
                 Select(0);
             }
-            Label(f,HarborSettings.UsingPad?HarborSettings.ConfirmPad+"    Confirm      "+HarborSettings.CancelPad+"    Leave":"Enter    Confirm      Esc    Leave",0,-154,565,32,16,Grey);
+            Label(f,HarborSettings.UsingPad?HarborSettings.ConfirmPad+"    Confirm      "+HarborSettings.CancelPad+"    Leave":"Enter    Confirm      Esc    Leave",0,site==1?-207:-154,565,32,16,Grey);
         }
         void DepthChart(Action close)
         {
@@ -123,7 +132,7 @@ namespace Cinderport
                 Panel(f,at.x+(end-i)*size*.5f,at.y,(end-i+1)*size+.6f,size+.6f,Hex(0x48617b));
                 i=end;
             }
-            string[] names={"Exit","Inscription","Echo","Sentry","Coffer","Stairs","You"};
+            string[] names={"Exit","Inscription",w.SoloId==0?"Crew":w.SoloId==1?"Stars":"Patient","Sentry","Coffer","Stairs","You"};
             for(int i=0;i<7;i++)
             {
                 var at=i==6 ? centre+w.ChartPosition*size : At(m.sites[i]);

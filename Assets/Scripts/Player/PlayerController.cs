@@ -180,6 +180,7 @@ public class PlayerController : Singleton<PlayerController>
     internal void UseSkill(int index)
     {
         if ((uint)index >= 3 || !InlandCombat.CanAct || Acting) return;
+        if (HarborWorld.Solo) { HarborWorld.Solo.SoloCast(index); return; }
         int id = SkillAt(index);
         if (!HarborGame.Instance) return;
         if (!HarborGame.Instance.CanUseSkill(id))

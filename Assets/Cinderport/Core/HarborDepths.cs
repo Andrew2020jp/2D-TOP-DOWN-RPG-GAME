@@ -7,6 +7,15 @@ namespace Cinderport
     {
         public int depthWins, depthCaches, playedSeconds;
         public long depthSeals;
+        internal void SoloXp(int id, int amount)
+        {
+            if (!Recruited(id) || amount <= 0) return;
+            int xp = CompanionXp(id);
+            xp += Math.Min(amount, int.MaxValue - xp);
+            if (id == 0) kaelXp = xp;
+            else if (id == 1) lunaXp = xp;
+            else ariaXp = xp;
+        }
         public bool WonDepth(int id) => (uint)id<3 && (depthWins & 1<<id)!=0;
         public int Seals(int floor) => (uint)floor<12 ? (int)(depthSeals>>(3*floor))&7 : 0;
         public bool DepthOpen(int floor) => (uint)floor<12 && Recruited(floor/4) &&
@@ -48,6 +57,21 @@ namespace Cinderport
     // A spanning tree guarantees a route to every landmark. Extra passages link distant branches.
     internal sealed class HarborDepths
     {
+        internal static readonly string[] Gear={"Pilot’s Knot","Meridian Lens","Rainbell Charm"};
+        internal static readonly string[] Memories={
+            "The ferry came back empty. Under the last bench, a child had scratched a tally of twelve.",
+            "Eleven life belts. The captain gave his own to the smallest passenger.",
+            "His log is dry. He wrapped it in his coat and tied it to the bell rope.",
+            "Eleven voices answer. I ring a twelfth time for the man who stayed behind.",
+            "My teacher marked an empty patch of sky. I thought her hand had slipped.",
+            "The stars move together. Something between the lens and the sky is swallowing their light.",
+            "I turn the lens around. Every missing star is caught in its silver backing.",
+            "The last star is a guide for ships in fog. I have to let it go, even if my chart stays blank.",
+            "The evening rain brought three patients to my door. Each had a thorn under the tongue.",
+            "The orchard smells of medicine. Someone has been boiling the wrong leaves.",
+            "Under the brambles a white hart is calling. Its collar is caught in the roots.",
+            "Each time the hart struggles the thorns tighten. I put down the shears and ring my bell."
+        };
         internal static readonly string[] Names={"Keelgrave","Starfall Vault","Thornheart"};
         internal static readonly string[] Bosses={"Drowned Captain","Star Eater","Thorn Matron"};
         internal static readonly string[] Floors={"Pilgrim Wharf","The Bilge","Salvage Yard","Last Crossing",

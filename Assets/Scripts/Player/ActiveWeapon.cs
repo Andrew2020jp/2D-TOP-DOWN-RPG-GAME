@@ -88,7 +88,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             (SkillCooldownUI.PointerOverBar || SkillCooldownUI.Contains(mouse.position.ReadValue())));
         // Right after a perfect guard the press becomes the counter instead of a swing.
         var defense = HeroDefense.Instance;
-        if (held && defense && defense.TryCounter(padAttack))
+        if (held && !HarborWorld.Solo && defense && defense.TryCounter(padAttack))
         {
             CancelAttack();
             return;
@@ -227,6 +227,20 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         if (HarborGame.Blocked || !PlayerHealth.Instance || PlayerHealth.Instance.isDead)
         {
             CancelAttack();
+            return;
+        }
+        if (HarborWorld.Solo)
+        {
+            if ((held || Time.frameCount <= tapThrough) && !(defense && defense.HoldsAttacks))
+                HarborWorld.Solo.SoloCast(-1);
+            tapThrough = -1;
+            ClearSwordChain();
+            drawUntil = 0;
+            if (active != null && !active.stowed)
+            {
+                active.stowed = true;
+                foreach (var renderer in active.artwork) if (renderer) renderer.forceRenderingOff = true;
+            }
             return;
         }
         bool heldBack = defense && defense.HoldsAttacks;

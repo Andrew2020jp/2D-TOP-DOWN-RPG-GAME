@@ -117,6 +117,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
             if (damageAmount < 0) { return; }
         }
 
+        if (Cinderport.HarborWorld.Solo) { Cinderport.HarborWorld.Solo.SoloHurt(damageAmount); return; }
         // Calculate reduced damage (Rounding to nearest int since your health is int)
         float mult = damageReductionMultiplier * (Cinderport.HarborGame.GuardBuffActive ? Cinderport.HarborMarket.GuardBuffMultiplier : 1f);
         int finalDamage = Mathf.RoundToInt(damageAmount * mult);

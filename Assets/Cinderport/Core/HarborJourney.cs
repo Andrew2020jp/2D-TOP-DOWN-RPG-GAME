@@ -232,6 +232,7 @@ namespace Cinderport
 
         internal void UseQuickBuff()
         {
+            if (HarborWorld.Solo) return;
             if (Blocked) return;
             if (QuickBuff == HarborMarket.Whetstone ? AttackBuffActive :
                 QuickBuff == HarborMarket.Ward ? GuardBuffActive : SpeedBuffActive)
@@ -241,6 +242,7 @@ namespace Cinderport
 
         internal bool TryQuickDrink()
         {
+            if (HarborWorld.Solo) return false;
             var life = PlayerHealth.Instance;
             if (!life || life.isDead || Blocked) return false;
             int pick = QuickDrink;

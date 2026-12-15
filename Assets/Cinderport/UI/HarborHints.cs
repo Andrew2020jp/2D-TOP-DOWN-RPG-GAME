@@ -30,7 +30,7 @@ namespace Cinderport
         void BuildBasics()
         {
             basics=null;
-            if(game.Progress.basicsStep==0 || !game.World || game.InArena) return;
+            if(game.Progress.basicsStep==0 || !game.World || game.InArena || game.World.InDepth) return;
             basics=Panel(root,0,207,510,118,Hex(0x0b142b,.95f)).rectTransform;
             basicsTitle=Label(basics,"",0,36,480,26,16,Gold,TextAnchor.MiddleCenter,true);
             basicsAction=Label(basics,"",0,5,482,34,23,Cream,TextAnchor.MiddleCenter,true);

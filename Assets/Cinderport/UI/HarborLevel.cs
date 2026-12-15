@@ -183,6 +183,8 @@ namespace Cinderport
             return new Gauge { fill=bar, value=Label(parent,"",91,y,80,22,15,Cream,TextAnchor.MiddleRight,true) };
         }
 
+        readonly TMP_Text[] soloLabels = new TMP_Text[3];
+
         void BuildVitals()
         {
             // Older scene copies can still have these panels enabled, with or
@@ -205,7 +207,17 @@ namespace Cinderport
             experienceLabel=Label(panel,"", -1,39,132,27,15,Mint,TextAnchor.MiddleCenter,true);
             Panel(panel,0,23,262,1,Edge);
             hp=Meter(panel,"HP",9,Hex(0xf35c65));
-            mp=Meter(panel,"MP",-15,Hex(0x64baff));
+            if (HarborWorld.Solo)
+            {
+                var stripSolo=Panel(root,0,-295,708,70,Ink).rectTransform;
+                for(int i=0;i<3;i++)
+                {
+                    int x=(i-1)*232;
+                    Panel(stripSolo,x-88,0,46,46,Color.white,HarborArt.CompanionSkillIcon(HarborWorld.Solo.SoloId*3+i));
+                    soloLabels[i]=Label(stripSolo,"",x+26,0,172,62,16,Cream);
+                }
+            }
+            mp=Meter(panel,HarborWorld.Solo?"CD":"MP",-15,Hex(0x64baff));
             stamina=Meter(panel,"STA",-39,Hex(0x81deb3));
             var strip=Panel(root,0,0,294,28,Hex(0x0b1126,.88f)).rectTransform;
             strip.anchorMin=strip.anchorMax=new Vector2(0,1);
@@ -221,6 +233,28 @@ namespace Cinderport
         {
             var life=PlayerHealth.Instance;
             if (!life || hp==null) return;
+            var solo=HarborWorld.Solo;
+            if (solo && soloLabels[0])
+            {
+                int id=solo.SoloId;
+                levelLabel.text=HarborCompanions.All[id].name;
+                experienceLabel.rectTransform.anchoredPosition=new Vector2(-33,39);
+                experienceLabel.text="Lv. "+game.Progress.CompanionLevel(id);
+                goldLabel.text=HarborSettings.AttackHint+"  Attack";
+                hp.Show(solo.SoloLife,solo.SoloMax);
+                stamina.Show(Stamina.Instance.CurrentStamina,Stamina.Instance.MaxStamina);
+                int readyCount=0;
+                for (int i=0;i<3;i++)
+                {
+                    float left=i==2 ? 0 : solo.SoloReady[i]-Time.time;
+                    if (i<2 && left<=0) readyCount++;
+                    string key=i==2 ? "Passive" : HarborSettings.UsingPad ? HarborSettings.PadSkill(i) : HarborSettings.KeyName(i+5);
+                    soloLabels[i].text=HarborCompanions.SkillNames[id*3+i]+"\n"+key+(left>0?"   "+left.ToString("0.0")+"s":"");
+                    soloLabels[i].color=left>0?Grey:i==2?Gold:Mint;
+                }
+                mp.Show(readyCount,2);
+                return;
+            }
             var build=game.Growth;
             hp.Show(life.Life,life.MaxLife);
             mp.Show(Mathf.FloorToInt(game.Mana),build.MaxMana);

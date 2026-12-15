@@ -37,6 +37,7 @@ namespace Cinderport
 
             var hero = PlayerController.Instance;
             var world = game.World;
+            if (HarborWorld.Solo) return;
             if (!hero || !world || !toast || !HarborSettings.ShowHints || HarborGame.Blocked ||
                 game.Progress.following == 0 || game.Progress.basicsStep != 0 || drill != 0)
                 return;

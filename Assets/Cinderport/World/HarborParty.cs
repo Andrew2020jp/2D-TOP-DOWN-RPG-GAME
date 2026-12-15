@@ -670,7 +670,8 @@ namespace Cinderport
                         actor.combatState = CombatState.Active;
                         actor.stateTimer = spec.active;
                         int slot = actor.secondary ? 1 : 0;
-                        int rank = HarborGame.Instance.Progress.CompanionRank(actor.id, slot);
+                        var progress = HarborGame.Instance.Progress;
+                        int rank = progress.CompanionRank(actor.id, slot) + (progress.WonDepth(actor.id) ? 1 : 0);
                         readyAt[actor.id, slot] = Time.time + spec.active + spec.recover +
                             (actor.secondary ? HarborCompanions.SecondaryCooldown : HarborCompanions.ActionCooldown(actor.id, companionLevel));
                         if (actor.secondary && actor.id != HarborCompanions.Aria)

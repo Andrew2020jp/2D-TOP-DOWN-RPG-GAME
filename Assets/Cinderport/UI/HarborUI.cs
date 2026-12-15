@@ -109,6 +109,11 @@ namespace Cinderport
                 if(game.World && game.World.Boss && game.World.Boss.IsDefeated) return;
                 if(escape) { Pause(); return; }
                 if(HarborSettings.Atlas) { OpenAtlas(Play); return; }
+                if(HarborWorld.Solo)
+                {
+                    if(HarborSettings.Interact) game.Interact(game.World.Nearby);
+                    return;
+                }
                 if(journal) { Journal(); return; }
                 if(level) { LevelUp(Play); return; }
                 if(HarborSettings.SkillShortcut) { SkillBook(Play); return; }
@@ -266,7 +271,7 @@ namespace Cinderport
             if(game.Area<0) UpdateFieldCompass(); else UpdateCompass();
             UpdateJourneyHud();
             ShowLevelReady();
-            bool counter=drill==0 && HeroDefense.Instance && HeroDefense.Instance.CounterReady;
+            bool counter=!HarborWorld.Solo && drill==0 && HeroDefense.Instance && HeroDefense.Instance.CounterReady;
             counterPrompt.transform.parent.gameObject.SetActive(counter);
             if(counter) counterPrompt.text="[ "+HarborSettings.AttackHint+" ]    Counter now!";
             var world=game.World;

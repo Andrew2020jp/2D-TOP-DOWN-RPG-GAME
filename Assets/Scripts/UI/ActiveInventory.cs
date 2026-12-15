@@ -121,7 +121,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
 
     private void Update()
     {
-        if (HarborGame.Blocked || !CanEquip) return;
+        if (Cinderport.HarborWorld.Solo || HarborGame.Blocked || !CanEquip) return;
         var keyboard = Keyboard.current;
         var pad = Gamepad.current;
         var mouse = Mouse.current;

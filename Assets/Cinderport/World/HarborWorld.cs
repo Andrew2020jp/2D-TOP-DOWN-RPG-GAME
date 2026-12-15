@@ -220,6 +220,7 @@ namespace Cinderport
         public void Jolt() { if(area>=0 && HarborSettings.Shake) shake = .16f; }
         void LateUpdate()
         {
+            if (soloBody && player) UpdateSolo();
             if(area>=0 && player && view && Time.timeScale>0) SetCamera(player.position);
         }
         void SetCamera(Vector2 p)

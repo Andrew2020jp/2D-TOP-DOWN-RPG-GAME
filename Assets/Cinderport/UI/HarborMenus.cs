@@ -7,6 +7,7 @@ namespace Cinderport
     {
         void OpenAtlas(Action close)
         {
+            if(HarborWorld.Solo && game.World.Maze==null) { Notify("Sanctum   /   Retreat at the south gate."); return; }
             if(game.World && game.World.InFrontier) FrontierChart(close);
             else if(game.World && game.World.InDepth && game.World.Maze!=null) DepthChart(close);
             else if (game.Area < 0) FieldMap(close);
@@ -17,6 +18,21 @@ namespace Cinderport
         void Pause()
         {
             Begin(Page.Pause,Play);
+            if (HarborWorld.Solo)
+            {
+                var trialWorld=game.World;
+                var panel=Frame(root,0,0,760,496);
+                Label(panel,HarborCompanions.All[trialWorld.SoloId].name+"    /    "+HarborDepths.Names[trialWorld.SoloId],0,180,680,48,28,Gold);
+                Label(panel,trialWorld.DepthTitle,0,122,670,44,19,Cream);
+                Label(panel,"Seals are saved. Leaving returns you to the harbor.",0,64,680,40,17,Mint);
+                ActionButton(panel,"Resume",-154,-6,286,Play,true);
+                if(trialWorld.Maze!=null) ActionButton(panel,"Map",154,-6,286,()=>DepthChart(Pause));
+                ActionButton(panel,"Settings",-154,-74,286,()=>Settings(0));
+                ActionButton(panel,"Return to harbor",154,-74,286,()=>{ trialWorld.Outside(); Play(); });
+                ActionButton(panel,"Save and leave",0,-155,290,game.QuitToMenu);
+                Select(0);
+                return;
+            }
             var frame=Frame(root,0,0,837,608);
             var p=game.Progress;
             var growth=game.Growth;

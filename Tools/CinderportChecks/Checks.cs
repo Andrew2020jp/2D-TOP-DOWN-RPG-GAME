@@ -746,9 +746,15 @@ class Checks
         Assert(p.Valid && !p.DepthOpen(0) && !p.ClaimSeal(0,0) && !p.FinishDepth(0));
         for(int id=0;id<3;id++)
         {
+            p.SoloXp(id,20);
+            Assert(p.CompanionXp(id)==0);
             p.Recruit(id);
+            p.SoloXp(id,20);
+            Assert(p.CompanionXp(id)==20 && p.Valid);
+            Assert(HarborDepths.Gear[id].Length>0);
             for(int f=id*4;f<id*4+4;f++)
             {
+                Assert(HarborDepths.Memories[f].Length>0);
                 var m=new HarborDepths(f);
                 var seen=new bool[m.path.Length];
                 var q=new System.Collections.Generic.Queue<int>();
