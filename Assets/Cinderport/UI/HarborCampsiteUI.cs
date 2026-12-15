@@ -34,7 +34,7 @@ namespace Cinderport
         {
             internal Vector2 feet;
             internal int stop;
-            internal float wait, greeting;
+            internal float wait, greeting, idle;
             internal bool close;
             internal CompanionGait gait;
             internal Sprite[] frames;
@@ -80,6 +80,8 @@ namespace Cinderport
             var gait=guest.gait;
             guest.group.anchoredPosition=guest.feet;
             guest.body.sprite=guest.frames.Length>=9 ? guest.frames[gait.Frame] : guest.frames[0];
+            var rest = CompanionMotion.Idle(id,guest.idle-.3f);
+            if (rest) guest.body.sprite=rest;
             guest.body.rectTransform.localScale=new Vector3(gait.FlipX ? -1 : 1,1,1);
             float bob=gait.Walking ? (gait.Column==0 ? 0 : 2) : Mathf.Sin(Time.unscaledTime*2.4f+id*2)*1.15f;
             guest.body.rectTransform.anchoredPosition=Vector2.up*(39+Mathf.Round(bob));
@@ -130,6 +132,7 @@ namespace Cinderport
                 }
                 Vector2 step=guest.feet-before;
                 guest.gait.Advance(step.x,step.y,step.magnitude/36f,Time.unscaledTime);
+                guest.idle = close || guest.gait.Walking ? 0 : guest.idle+dt;
                 PoseCamper(id,guest);
             }
         }

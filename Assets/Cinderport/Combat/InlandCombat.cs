@@ -681,6 +681,16 @@ namespace Cinderport
         float life, age, alpha;
         Vector3 scaleA, scaleB;
 
+        bool companion;
+
+        internal static void Companion(Transform root, Sprite sprite, Vector2 at, Vector3 start, Vector3 end,
+            Color color, float alpha, float life, int order, Quaternion? rotation = null)
+        {
+            var effect = Create(root,sprite,at,start,end,color,alpha,life,order,rotation:rotation);
+            effect.companion = true;
+            effect.sr.color = InlandCombat.A(color, alpha*HarborParty.EffectOpacity);
+        }
+
         public static InlandFade Create(Transform root, Sprite sprite, Vector2 position, Vector3 scaleA, Vector3 scaleB,
                                         Color color, float alpha, float life, int order, bool flipX = false,
                                         Quaternion? rotation = null)
@@ -705,7 +715,7 @@ namespace Cinderport
             float k = Mathf.Clamp01(age / life);
             transform.localScale = Vector3.Lerp(scaleA, scaleB, 1f - (1f - k) * (1f - k));
             Color c = sr.color;
-            c.a = alpha * (1f - k);
+            c.a = alpha * (1f - k) * (companion ? HarborParty.EffectOpacity : 1);
             sr.color = c;
             if (age >= life) Destroy(gameObject);
         }

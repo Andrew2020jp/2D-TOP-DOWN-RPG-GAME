@@ -99,7 +99,8 @@ namespace Cinderport
 
         void Draw(float t)
         {
-            float light = HarborSettings.Flashes ? 1 : .48f;
+            float visibility = HarborParty.EffectOpacity;
+            float light = (HarborSettings.Flashes ? 1 : .48f) * visibility;
             Color hue = Tint(key);
             float fade = Mathf.SmoothStep(0,1,t * 7) * (1 - Mathf.SmoothStep(0,1,(t - .25f) / .75f));
             float travel = 1 - (1-t)*(1-t);
@@ -153,7 +154,7 @@ namespace Cinderport
                 size *= Mathf.Sqrt(Mathf.Max(0,Mathf.Sin(u*Mathf.PI)));
                 sr.transform.localScale = new Vector3(size, size * aspect, 1);
                 sr.color = InlandCombat.A(Color.Lerp(hue, Color.white,
-                    light * (rank == 3 && i%2 == 0 ? .8f : .18f)), fade);
+                    light * (rank == 3 && i%2 == 0 ? .8f : .18f)), fade*visibility);
             }
         }
     }

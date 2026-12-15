@@ -17,13 +17,22 @@ namespace Cinderport
             if (rank == 3) InlandCombat.Play(Cues[key], key%3 == 2 ? .14f : .36f);
         }
 
+        internal static void Burst(Transform root, Vector2 at, Color a, Color b, int count,
+            float minSpeed,float maxSpeed,float minSize,float maxSize,float life,int order)
+        {
+            float opacity = HarborParty.EffectOpacity;
+            a.a *= opacity;
+            b.a *= opacity;
+            BossArt.Burst(root,at,a,b,Mathf.CeilToInt(count*opacity),minSpeed,maxSpeed,minSize,maxSize,life,order:order);
+        }
+
         internal static void Impact(Transform root, Vector2 at, bool slam)
         {
             if (slam) InlandCombat.Shake();
             var dust = new Color(.92f,.67f,.41f);
-            BossArt.Burst(root, at, dust, new Color(1,.93f,.7f), slam ? 10 : 6,
+            CompanionCast.Burst(root, at, dust, new Color(1,.93f,.7f), slam ? 10 : 6,
                 .55f, slam ? 3.25f : 1.85f, .045f, .12f, .23f, order: 10);
-            InlandFade.Create(root, BossArt.FineRing, at, new Vector3(.4f,.15f,1),
+            InlandFade.Companion(root, BossArt.FineRing, at, new Vector3(.4f,.15f,1),
                 new Vector3(slam ? 3.3f : 1.75f,slam ? 1.05f : .48f,1),dust,.85f,.22f,10);
         }
 
@@ -76,7 +85,7 @@ namespace Cinderport
             age += Time.deltaTime;
             if (age >= duration) { Destroy(gameObject); return; }
             float t = age/duration;
-            float alpha = HarborSettings.Flashes ? 1 : .52f;
+            float alpha = (HarborSettings.Flashes ? 1 : .52f) * HarborParty.EffectOpacity;
             if (stars) DrawStars(t,alpha);
             else DrawHeal(t,alpha);
         }

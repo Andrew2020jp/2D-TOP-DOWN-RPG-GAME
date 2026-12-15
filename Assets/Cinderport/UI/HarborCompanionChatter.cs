@@ -6,6 +6,7 @@ namespace Cinderport
     {
         float nextChat, nextChatSafety;
         int nextSpeaker;
+        bool afterFightLine;
         string companionLine;
         readonly int[] companionLines = new int[HarborCompanions.Count];
 
@@ -39,6 +40,26 @@ namespace Cinderport
             if (lastVictory >= 0) nextChat = Time.time + 5f;
         }
 
+        static readonly string[,] AfterFightTalk =
+        {
+            { "All clear. Anyone need a hand?", "That's a new dent in the rim." },
+            { "Give me a breath. I lost count.", "I can hear the birds again." },
+            { "Hold still. Let me check that cut.", "Everyone here? Good." }
+        };
+
+        internal bool AfterFight(int id)
+        {
+            if (!IsPlaying || !toast || !HarborSettings.ShowHints || Time.unscaledTime < toastEnd ||
+                game.Progress.basicsStep != 0 || lastVictory >= 0 || drill != 0 || !game.World ||
+                game.World.Nearby >= 0 || game.InArena || HarborWorld.Solo) return false;
+            companionLine = HarborCompanions.All[id].name+"   /   "+AfterFightTalk[id,companionLines[id]++%2];
+            afterFightLine = true;
+            Notify(companionLine);
+            nextChat = Time.time + 35;
+            nextChatSafety = Time.time + .25f;
+            return true;
+        }
+
         void RoadConversation()
         {
             if (companionLine != null && (!toast || toast.text != companionLine || Time.unscaledTime >= toastEnd))
@@ -57,7 +78,12 @@ namespace Cinderport
             {
                 if (Time.time < nextChatSafety) return;
                 nextChatSafety = Time.time + .22f;
-                if (!HarborEncounterSafety.InCombat(at)) return;
+                // The previous clash can still be inside the attack/damage grace period.
+                if (afterFightLine)
+                {
+                    if (!game.FightingBoss && !HarborEncounterSafety.EnemiesNearby(at,6f)) return;
+                }
+                else if (!HarborEncounterSafety.InCombat(at)) return;
                 companionLine = null;
                 toastEnd = 0;
             }
@@ -78,7 +104,7 @@ namespace Cinderport
             for (int i = 0; i < HarborCompanions.Count; i++)
             {
                 int speaker = (first + i) % HarborCompanions.Count;
-                if (!game.Progress.Following(speaker) || lastVictory >= 0 && (witnesses & (1 << speaker)) == 0) continue;
+                if (!game.Progress.FightingFit(speaker) || lastVictory >= 0 && (witnesses & (1 << speaker)) == 0) continue;
                 nextSpeaker = (speaker + 1) % HarborCompanions.Count;
 
                 var lines = world.area == 0 ? TownTalk : TrailTalk;
@@ -86,6 +112,7 @@ namespace Cinderport
                     (inTavern ? TavernTalk[speaker] : lines[speaker,companionLines[speaker]++ % lines.GetLength(1)]);
                 lastVictory = -1;
                 companionLine = HarborCompanions.All[speaker].name + "   /   " + line;
+                afterFightLine = false;
                 Notify(companionLine);
                 nextChat = Time.time + 47f;
                 nextChatSafety = Time.time + .22f;

@@ -6,16 +6,26 @@ namespace Cinderport
     // never turn a stagger, a shield lunge or a hovering robe into physics.
     internal struct CompanionMotion
     {
-        static readonly Sprite[,] art = new Sprite[3,4];
-        internal static Sprite Frame(int id, int pose)
+        static readonly Sprite[,] art = new Sprite[3,4], rest = new Sprite[3,4];
+        internal static Sprite Rest(int id,int pose) => Drawing(rest,"Idle",id,pose);
+
+        internal static Sprite Idle(int id, float time)
+        {
+            if (time < 0 || time >= 1.65f) return null;
+            return Rest(id,time < .28f ? 0 : time < .62f ? 1 : time < 1.17f ? 2 : time < 1.45f ? 1 : 0);
+        }
+
+        internal static Sprite Frame(int id, int pose) => Drawing(art,"Motion",id,pose);
+
+        static Sprite Drawing(Sprite[,] art, string action, int id, int pose)
         {
             if (!art[id,pose])
             {
-                var sheet = Resources.LoadAll<Sprite>("Companions/CompanionMotion");
+                var sheet = Resources.LoadAll<Sprite>("Companions/Companion"+action);
                 foreach (var sprite in sheet)
                     for (int i=0; i<3; i++)
                         for (int j=0; j<4; j++)
-                            if (sprite.name == HarborCompanions.All[i].key + "Motion_" + j)
+                            if (sprite.name == HarborCompanions.All[i].key + action + "_" + j)
                                 art[i,j] = sprite;
             }
             return art[id,pose];

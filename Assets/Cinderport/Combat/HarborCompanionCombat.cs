@@ -82,12 +82,12 @@ namespace Cinderport
             var color = frost ? new Color(.5f, .84f, 1f) : new Color(1f, .63f, .21f);
             if (!frost) CompanionCast.Impact(InlandCombat.FxRoot,at-Vector2.up*.25f,true);
             InlandCombat.Play(frost ? "chime" : "thud", relic ? .4f : .32f);
-            InlandFade.Create(InlandCombat.FxRoot, BossArt.FineRing, at, Vector3.one * .35f,
+            InlandFade.Companion(InlandCombat.FxRoot, BossArt.FineRing, at, Vector3.one * .35f,
                 Vector3.one * radius * 2, color, .9f, .3f, 11);
             if (relic)
-                InlandFade.Create(InlandCombat.FxRoot, BossArt.FineRing, at, Vector3.one * .25f,
+                InlandFade.Companion(InlandCombat.FxRoot, BossArt.FineRing, at, Vector3.one * .25f,
                     Vector3.one * radius * 1.45f, Color.white, .75f, .24f, 12);
-            BossArt.Burst(InlandCombat.FxRoot, at, color, Color.white, relic ? 16 : 12, 1, radius * 2, .04f, .13f, .4f, order:12);
+            CompanionCast.Burst(InlandCombat.FxRoot, at, color, Color.white, relic ? 16 : 12, 1, radius * 2, .04f, .13f, .4f, order:12);
             int count = Physics2D.OverlapCircleNonAlloc(at, radius, ScanHits);
             Seen.Clear();
             for (int i = 0; i < count; i++)
@@ -133,13 +133,13 @@ namespace Cinderport
                 sfx.PlayOneShot(BossArt.Synth(totalDealt > 0 ? "thud" : "whoosh"), totalDealt > 0 ? (relic ? .52f : .45f) : .32f);
             }
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-            InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, hitCenter,
+            InlandFade.Companion(InlandCombat.FxRoot, BossArt.Ring, hitCenter,
                 Vector3.one * .35f, Vector3.one * (relic ? 1.88f : 1.45f), new Color(1f, .78f, .32f), .9f, .24f, 12,
                 rotation: Quaternion.Euler(0, 0, angle));
             if (relic)
-                InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, hitCenter,
+                InlandFade.Companion(InlandCombat.FxRoot, BossArt.Ring, hitCenter,
                     Vector3.one * .25f, Vector3.one * 2.25f, new Color(.62f, .92f, 1f), .7f, .28f, 11);
-            BossArt.Burst(InlandCombat.FxRoot, hitCenter, new Color(1f, .84f, .36f), new Color(.92f, .48f, .18f),
+            CompanionCast.Burst(InlandCombat.FxRoot, hitCenter, new Color(1f, .84f, .36f), new Color(.92f, .48f, .18f),
                 relic ? 11 : 7, 1.2f, relic ? 3.3f : 2.8f, .05f, .09f, .30f, order: 13);
             if (totalDealt > 0)
             {
@@ -165,7 +165,7 @@ namespace Cinderport
                 sfx.pitch = Random.Range(1.18f, 1.32f);
                 sfx.PlayOneShot(BossArt.Synth("chime"), relic ? .36f : .30f);
             }
-            BossArt.Burst(InlandCombat.FxRoot, muzzle, new Color(.55f, .96f, 1f), new Color(1f, .92f, .52f),
+            CompanionCast.Burst(InlandCombat.FxRoot, muzzle, new Color(.55f, .96f, 1f), new Color(1f, .92f, .52f),
                 relic ? 8 : 5, .6f, 1.9f, .04f, .07f, .24f, order: 13);
             if (relic)
             {
@@ -186,13 +186,13 @@ namespace Cinderport
                 sfx.pitch = healHero ? Random.Range(1.06f, 1.14f) : Random.Range(1.22f, 1.32f);
                 sfx.PlayOneShot(BossArt.Synth("chime"), relic ? .42f : .36f);
             }
-            InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, bellPos,
+            InlandFade.Companion(InlandCombat.FxRoot, BossArt.Ring, bellPos,
                 Vector3.one * .35f, Vector3.one * (relic ? 2.75f : 2.15f),
                 healHero ? new Color(.58f, 1f, .72f) : new Color(1f, .92f, .54f), .85f, .36f, 12);
             if (relic)
-                InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, bellPos,
+                InlandFade.Companion(InlandCombat.FxRoot, BossArt.Ring, bellPos,
                     Vector3.one * .25f, Vector3.one * 1.9f, Color.white, .72f, .28f, 13);
-            BossArt.Burst(InlandCombat.FxRoot, bellPos, new Color(.65f, 1f, .76f), new Color(1f, .93f, .52f),
+            CompanionCast.Burst(InlandCombat.FxRoot, bellPos, new Color(.65f, 1f, .76f), new Color(1f, .93f, .52f),
                 relic ? 12 : 8, .7f, relic ? 2.4f : 1.9f, .04f, .08f, .38f, order: 13);
 
             var life = PlayerHealth.Instance;
@@ -207,9 +207,9 @@ namespace Cinderport
                 int level = progress?.CompanionRank(2, 0) ?? 1;
                 CompanionCast.Heal(InlandCombat.FxRoot,bellPos,life.transform,heroPos,level);
                 CompanionSkillFx.Play(InlandCombat.FxRoot, 6, level, heroPos);
-                InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, heroPos,
+                InlandFade.Companion(InlandCombat.FxRoot, BossArt.Ring, heroPos,
                     Vector3.one * .3f, Vector3.one * (relic ? 1.85f : 1.45f), new Color(.52f, 1f, .68f), .88f, .34f, 12);
-                BossArt.Burst(InlandCombat.FxRoot, heroPos, new Color(.6f, 1f, .74f), Color.white,
+                CompanionCast.Burst(InlandCombat.FxRoot, heroPos, new Color(.6f, 1f, .74f), Color.white,
                     relic ? 9 : 6, .6f, 1.7f, .04f, .07f, .35f, order: 13);
                 helped = true;
             }
@@ -314,7 +314,7 @@ namespace Cinderport
             if (Time.time >= nextSpark)
             {
                 nextSpark = Time.time + .045f;
-                InlandFade.Create(transform.parent, CompanionFlourish.Art(1,1), pos,
+                InlandFade.Companion(transform.parent, CompanionFlourish.Art(1,1), pos,
                     Vector3.one * .2f, Vector3.zero, new Color(.55f, .95f, 1f), .9f, .23f, 11,
                     rotation: Quaternion.Euler(0, 0, 45));
             }
@@ -344,9 +344,9 @@ namespace Cinderport
         void Burst(Vector2 at)
         {
             CompanionSkillFx.Play(transform.parent, 3, rank, at);
-            InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, at,
+            InlandFade.Companion(InlandCombat.FxRoot, BossArt.Ring, at,
                 Vector3.one * .2f, Vector3.one * 1.15f, new Color(.55f, .95f, 1f), .88f, .2f, 12);
-            BossArt.Burst(InlandCombat.FxRoot, at, new Color(.55f, .95f, 1f), new Color(1f, .92f, .52f),
+            CompanionCast.Burst(InlandCombat.FxRoot, at, new Color(.55f, .95f, 1f), new Color(1f, .92f, .52f),
                 7, 1.0f, 2.4f, .04f, .08f, .24f, order: 13);
         }
     }

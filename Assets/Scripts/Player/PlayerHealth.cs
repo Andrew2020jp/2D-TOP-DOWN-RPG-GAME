@@ -135,6 +135,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
             thrust = Mathf.Min(thrust, 4f);
         if (Cinderport.HarborGame.Instance)
             finalDamage = Cinderport.HarborGame.Instance.Growth.Mitigate(finalDamage, ref guardCredit);
+        if (finalDamage > 0 && !blocked && Cinderport.HarborParty.CoverHero(this)) finalDamage--;
         canTakeDamage = false;
         StartCoroutine(DamageRecoveryRoutine());
         if (finalDamage == 0)

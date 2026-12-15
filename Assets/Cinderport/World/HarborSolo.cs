@@ -209,26 +209,26 @@ namespace Cinderport
                     var rot=Quaternion.Euler(0,0,theta);
                     Vector2 axis=rot*Vector3.right;
                     if(id==2)
-                        InlandFade.Create(root,BossArt.FineRing,at,Vector3.one*(.3f+i*.4f),
+                        InlandFade.Companion(root,BossArt.FineRing,at,Vector3.one*(.3f+i*.4f),
                             Vector3.one*((heal?3.6f:8.8f)-i*1.4f),color,.73f,.46f+i*.06f,11);
                     else
-                        InlandFade.Create(root,BossArt.Square,at+axis*.65f,new Vector3(.12f,.11f,1),
+                        InlandFade.Companion(root,BossArt.Square,at+axis*.65f,new Vector3(.12f,.11f,1),
                             new Vector3(id==0?3:2,.025f,1),color,.87f,.24f,11,rotation:rot);
                 }
-                if(id!=2) InlandFade.Create(root,BossArt.Ring,at,Vector3.one*.5f,Vector3.one*8.8f,color,.65f,.35f,11);
+                if(id!=2) InlandFade.Companion(root,BossArt.Ring,at,Vector3.one*.5f,Vector3.one*8.8f,color,.65f,.35f,11);
             }
             else if(id==0)
             {
-                InlandFade.Create(root,BossArt.Ring,at+dir*.72f,new Vector3(.18f,.52f,1),
+                InlandFade.Companion(root,BossArt.Ring,at+dir*.72f,new Vector3(.18f,.52f,1),
                     new Vector3(.68f,1.68f,1),color,.9f,.19f,10,rotation:Quaternion.Euler(0,0,angle));
             }
             else if(slot<0)
             {
-                InlandFade.Create(root,BossArt.Square,(at+hit)*.5f,new Vector3((hit-at).magnitude,.08f,1),
+                InlandFade.Companion(root,BossArt.Square,(at+hit)*.5f,new Vector3((hit-at).magnitude,.08f,1),
                     new Vector3((hit-at).magnitude,.01f,1),color,.84f,.14f,10,rotation:Quaternion.Euler(0,0,angle));
             }
             if(id==1 && slot==0) return; // The bolt owns its impact.
-            BossArt.Burst(root,hit,color,Color.white,slot<0?5:12,.8f,3,.05f,.14f,.29f,order:11);
+            CompanionCast.Burst(root,hit,color,Color.white,slot<0?5:12,.8f,3,.05f,.14f,.29f,order:11);
         }
 
         void AdvanceRescue()

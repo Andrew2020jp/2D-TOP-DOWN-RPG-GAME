@@ -106,6 +106,7 @@ namespace Cinderport
             fx.path=delta;
             fx.id=hero;
             fx.skillKey=hero*3+slot;
+            if (slot >= 0) HarborParty.CastStarted(hero);
             fx.rank=slot<0 ? 1 : HarborGame.Instance.Progress.CompanionRank(hero,slot);
             if (hero == HarborCompanions.Luna && slot >= 0)
                 CompanionCast.Constellation(parent,origin-Vector2.up*.35f,fx.rank);
@@ -162,6 +163,7 @@ namespace Cinderport
                 sr.transform.localPosition=at;
                 sr.transform.localScale=new Vector3(size.x,size.y,1);
                 sr.transform.localRotation=Quaternion.Euler(0,0,angle);
+                tint.a *= HarborParty.EffectOpacity;
                 sr.color=tint;
             }
         }

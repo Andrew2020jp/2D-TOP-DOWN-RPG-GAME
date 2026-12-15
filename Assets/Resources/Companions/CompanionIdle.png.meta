@@ -1,0 +1,378 @@
+fileFormatVersion: 2
+guid: 5e1df688963d4982aa155992f64a3c16
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 265
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 3
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: AriaIdle_0
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 744
+        width: 243
+        height: 340
+      alignment: 9
+      pivot: {x: 0.52263374, y: 0.03529412}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ba7823f4a744f1d8239beb76564e627
+      internalID: 63581322736422956
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AriaIdle_1
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 744
+        width: 229
+        height: 340
+      alignment: 9
+      pivot: {x: 0.55458515, y: 0.03529412}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8221049a226445f08df81ab0d4a490a9
+      internalID: 984963379357012270
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AriaIdle_2
+      rect:
+        serializedVersion: 2
+        x: 770
+        y: 744
+        width: 270
+        height: 340
+      alignment: 9
+      pivot: {x: 0.52222222, y: 0.03529412}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2468fc27ff1543df91abe6ae2c2ceaba
+      internalID: 1008305161405174535
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AriaIdle_3
+      rect:
+        serializedVersion: 2
+        x: 1140
+        y: 744
+        width: 240
+        height: 340
+      alignment: 9
+      pivot: {x: 0.52083333, y: 0.03529412}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40f10aecc9da4a388c6fd36cdf15c16b
+      internalID: 1714006665427357716
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelIdle_0
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 380
+        width: 243
+        height: 351
+      alignment: 9
+      pivot: {x: 0.42798354, y: 0.03418803}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bef179414d1f44b596de5a44e9e2129a
+      internalID: 2291082913687588888
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelIdle_1
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 380
+        width: 249
+        height: 351
+      alignment: 9
+      pivot: {x: 0.44578313, y: 0.03418803}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92f674bc6ebf4a8f9056ae3e2e3db915
+      internalID: 3971198453325173028
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelIdle_2
+      rect:
+        serializedVersion: 2
+        x: 788
+        y: 380
+        width: 258
+        height: 351
+      alignment: 9
+      pivot: {x: 0.42635659, y: 0.03418803}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e376b50ec30e4d718ad2e08192d9356e
+      internalID: 2068987530630156315
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelIdle_3
+      rect:
+        serializedVersion: 2
+        x: 1140
+        y: 380
+        width: 250
+        height: 351
+      alignment: 9
+      pivot: {x: 0.48400000, y: 0.03418803}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f878833f0d143c390e1dcbfd4e39b4d
+      internalID: 3529717312852693656
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaIdle_0
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 16
+        width: 311
+        height: 344
+      alignment: 9
+      pivot: {x: 0.46945338, y: 0.03488372}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48ee5dc32c2f4e7e8054b2da35203825
+      internalID: 3747804319152706543
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaIdle_1
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 16
+        width: 314
+        height: 344
+      alignment: 9
+      pivot: {x: 0.49681529, y: 0.03488372}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 127061a726b0404dadf6ba4897a3a5dd
+      internalID: 3530679049361412202
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaIdle_2
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 16
+        width: 327
+        height: 344
+      alignment: 9
+      pivot: {x: 0.50152905, y: 0.03488372}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8cb046649ab4dd7a1206763d9ee0414
+      internalID: 4309047536828093393
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaIdle_3
+      rect:
+        serializedVersion: 2
+        x: 1110
+        y: 16
+        width: 324
+        height: 344
+      alignment: 9
+      pivot: {x: 0.48765432, y: 0.03488372}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ded3f14f53b4633bee59fc5f2244caa
+      internalID: 2525223784045941535
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    nameFileIdTable:
+      AriaIdle_0: 63581322736422956
+      AriaIdle_1: 984963379357012270
+      AriaIdle_2: 1008305161405174535
+      AriaIdle_3: 1714006665427357716
+      KaelIdle_0: 2291082913687588888
+      KaelIdle_1: 3971198453325173028
+      KaelIdle_2: 2068987530630156315
+      KaelIdle_3: 3529717312852693656
+      LunaIdle_0: 3747804319152706543
+      LunaIdle_1: 3530679049361412202
+      LunaIdle_2: 4309047536828093393
+      LunaIdle_3: 2525223784045941535
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

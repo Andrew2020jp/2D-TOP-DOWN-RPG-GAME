@@ -52,7 +52,8 @@ namespace Cinderport
             public Vector2 combatDir = Vector2.right;
             public Component combatTarget, focus;
             public SpriteRenderer healthBar, healthFill;
-            public float hurtUntil, passiveReady;
+            public float hurtUntil, passiveReady, braceUntil, stillSince;
+            public bool covering;
             public Vector2 castPoint;
 
             public Actor(int id, Transform root, Rigidbody2D rb, CircleCollider2D collider,
@@ -179,6 +180,7 @@ namespace Cinderport
                 sound.playOnAwake = false;
             }
             sharedSpriteMat = playerSprite && playerSprite.sharedMaterial ? playerSprite.sharedMaterial : BossArt.SpriteMat;
+            ResetMood();
             Refresh(-1);
         }
 
@@ -273,6 +275,7 @@ namespace Cinderport
 
                 var attackFrames = LoadAttackFrames(id);
                 var actor = new Actor(id, go.transform, rb, col, body, shadow, frames, attackFrames, spawnPos);
+                actor.stillSince = Time.time;
                 actor.motion = new CompanionMotion(progress.CompanionHp(id));
                 actor.gait.SetFacing(HeroFeet.x - spawnPos.x, HeroFeet.y - spawnPos.y);
                 slotOrder[actors.Count] = actors.Count;
@@ -301,6 +304,7 @@ namespace Cinderport
         {
             if (!player) return;
             ClearOrders();
+            ResetMood();
             Vector2 feet = HeroFeet;
             lastPlayerFeet = feet;
             anchorFeet = feet;
@@ -320,6 +324,9 @@ namespace Cinderport
                 actor.previousFeet = slot;
                 actor.travelVelocity = Vector2.zero;
                 actor.anchorSlot = slot;
+                actor.stillSince = Time.time;
+                actor.covering = false;
+                actor.braceUntil = 0;
                 actor.yieldTimer = 0;
                 actor.focus = null;
                 actor.combatState = CombatState.None;
@@ -489,6 +496,7 @@ namespace Cinderport
             {
                 UpdateOrders(feet, heroDelta, moveIntent, dt);
                 RecoverAllies(game, feet);
+                CheckSurroundings(game, feet, combatAllowed);
             }
             if (combatAllowed && Time.time >= nextContact)
             {
@@ -526,6 +534,7 @@ namespace Cinderport
             {
                 var actor = actors[i];
                 Vector2 pos = positions[i];
+                actor.covering = false;
                 float distToHero = Vector2.Distance(pos, feet);
 
                 // Rescue followers stuck far behind a corner.
@@ -558,7 +567,9 @@ namespace Cinderport
                 Vector2 combatVel = Vector2.zero;
                 if (combatAllowed && !regrouping && game.Progress.FightingFit(actor.id))
                 {
+                    bool protect = actor.id == HarborCompanions.Kael && Critical(life);
                     StepCombat(actor, pos, feet, game.Progress.CompanionLevel(actor.id), dt, ref target, ref overrideVelocity, ref combatVel);
+                    if (protect) GuardHero(actor,feet,ref target);
                 }
                 else CancelCombat(actor);
 
@@ -664,6 +675,15 @@ namespace Cinderport
                     actor.body.flipX = actor.gait.FlipX;
                 }
 
+                bool guarding = actor.covering && (!actor.gait.Walking || Time.time < actor.braceUntil)
+                    && actor.combatState == CombatState.None;
+                if (guarding)
+                {
+                    actor.body.sprite = Time.time < actor.braceUntil ? CompanionMotion.Frame(actor.id,3)
+                        : CompanionMotion.Rest(actor.id,2);
+                    actor.body.flipX = guardDirection.x < 0;
+                }
+                RestPose(actor,actor.combatState != CombatState.None);
                 float motion = 0;
                 if (actor.combatState == CombatState.None)
                 {
@@ -676,7 +696,7 @@ namespace Cinderport
                 Transform poseTransform = actor.body.transform;
                 var progress = HarborGame.Instance.Progress;
                 offset += actor.motion.React(actor.body, actor.id, progress.CompanionHp(actor.id),
-                    progress.CompanionMaxHp(actor.id), actor.gait.Walking, actor.combatState != CombatState.None, Time.time);
+                    progress.CompanionMaxHp(actor.id), actor.gait.Walking, guarding || actor.combatState != CombatState.None, Time.time);
                 poseTransform.localPosition = offset;
                 float height = Mathf.MoveTowards(poseTransform.localScale.y, 1 + motion, .38f * Time.deltaTime);
                 poseTransform.localScale = new Vector3(1, height, 1);
@@ -694,6 +714,14 @@ namespace Cinderport
             ref Vector2 moveTarget, ref bool overrideVelocity, ref Vector2 combatVel)
         {
             var spec = HarborCompanions.Combat[actor.id];
+            // Redirect an uncommitted offensive chime without spending its cooldown.
+            if (actor.id == HarborCompanions.Aria && actor.secondary && actor.combatState == CombatState.Windup &&
+                Critical(PlayerHealth.Instance) && Time.time >= readyAt[actor.id,0])
+            {
+                actor.secondary = false;
+                actor.combatTarget = null;
+                actor.combatDir = (heroFeet-pos).normalized;
+            }
             bool healing = actor.id == HarborCompanions.Aria && !actor.secondary;
             if (actor.combatState == CombatState.Windup && !healing &&
                 !HarborCompanionCombat.IsValidHostile(actor.combatTarget))
@@ -801,7 +829,7 @@ namespace Cinderport
                         overrideVelocity = true;
                         combatVel = Vector2.zero;
                     }
-                    else if (Vector2.Distance(pos, heroFeet) < spec.detectRange + .4f)
+                    else if (!Critical(PlayerHealth.Instance) && Vector2.Distance(pos, heroFeet) < spec.detectRange + .4f)
                     {
                         // Step forward to meet close enemies without running off-screen.
                         moveTarget = targetPt - (delta / d) * .95f;
@@ -842,7 +870,7 @@ namespace Cinderport
                 {
                     bool needMana = game && game.Mana < game.Growth.MaxMana - 1f;
                     bool foeClose = Vector2.Distance(targetPt, pos) < 2.25f;
-                    if (needMana || foeClose)
+                    if ((needMana || foeClose) && !(Critical(life) && readyAt[actor.id,0]-Time.time < .6f))
                     {
                         Vector2 delta = targetPt - pos;
                         actor.combatDir = delta.sqrMagnitude > .01f ? delta.normalized : lastMoveDir;

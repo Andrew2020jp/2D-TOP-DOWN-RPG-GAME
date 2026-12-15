@@ -239,6 +239,7 @@ namespace Cinderport
             int raw = game.FightingBoss ? HarborProgress.BossImpact(damage) : HarborProgress.FieldImpact(damage);
             int lost = p.HurtCompanion(actor.id, raw);
             if (lost == 0) return;
+            Clash();
             actor.hurtUntil = Time.time + .75f;
             safeSince = Time.time;
             bool down = p.CompanionHp(actor.id) == 0;

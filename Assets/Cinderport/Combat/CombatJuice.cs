@@ -15,7 +15,7 @@ namespace Cinderport
         readonly Popup[] pool = new Popup[Capacity];
         RectTransform canvasRect;
         int next;
-        float stopUntil, nextStop;
+        float stopUntil, stopStart, nextStop;
 
         sealed class Popup
         {
@@ -49,6 +49,7 @@ namespace Cinderport
         {
             if (damage <= 0) return;
             if (!HarborWorld.Solo && PlayerController.Instance) PlayerController.Instance.Charge(4);
+            HarborParty.Clash();
             bool critical = kind == HitKind.Critical;
             var color = critical ? new Color(1f, .82f, .19f) :
                 kind == HitKind.Frost ? new Color(.58f, .93f, 1f) : new Color(1f, .97f, .88f);
@@ -66,7 +67,9 @@ namespace Cinderport
                 BossArt.Burst(InlandCombat.FxRoot, pos, spark, HarborSettings.Flashes ? Color.white : spark,
                     critical ? 9 : 4, 1.2f, 3.5f, .035f, .085f, .24f, order: 12);
             }
-            if (critical || kind == HitKind.Slam || damage >= 4) Current.Hitstop();
+            if (kind == HitKind.Slam) Current.Hitstop(.068f);
+            else if (critical) Current.Hitstop(.052f);
+            else if (damage >= 4) Current.Hitstop();
         }
 
         internal static void HitCompanion(Vector2 pos, int lost, bool down)
@@ -77,6 +80,7 @@ namespace Cinderport
         internal static void HitPlayer(Vector2 pos, int damage)
         {
             if (damage <= 0) return;
+            HarborParty.Clash();
             Current.Show(pos, "-" + damage, new Color(1f, .38f, .35f), 26);
             Current.Hitstop();
         }
@@ -115,11 +119,19 @@ namespace Cinderport
             popup.age = 0;
         }
 
-        void Hitstop()
+        void Hitstop(float duration = .035f)
         {
-            if (HarborGame.Blocked || Time.timeScale != 1 || Time.unscaledTime < nextStop) return;
-            nextStop = Time.unscaledTime + .2f;
-            stopUntil = Time.unscaledTime + .035f;
+            if (HarborGame.Blocked) return;
+            // Simultaneous hits share the strongest pause, never add durations.
+            if (stopUntil > 0 && Time.timeScale == FreezeScale)
+            {
+                stopUntil = Mathf.Max(stopUntil,stopStart+duration);
+                return;
+            }
+            if (Time.timeScale != 1 || Time.unscaledTime < nextStop) return;
+            stopStart = Time.unscaledTime;
+            nextStop = stopStart + .24f;
+            stopUntil = Time.unscaledTime + duration;
             Time.timeScale = FreezeScale;
         }
 
