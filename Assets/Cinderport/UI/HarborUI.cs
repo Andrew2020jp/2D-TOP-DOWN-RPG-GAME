@@ -9,7 +9,7 @@ namespace Cinderport
 {
     public sealed partial class HarborUI : MonoBehaviour
     {
-        enum Page { None, Main, Play, Pause, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Pack, Waylight, Shop, Campsite, Ocean, Rescue, Revels, LanternShip }
+        enum Page { None, Main, Play, Pause, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Pack, Waylight, Shop, Campsite, Ocean, Rescue, Revels, LanternShip, Entrance, Defeat }
         Page page;
         internal bool IsPlaying => page == Page.Play;
         HarborGame game => HarborGame.Instance;
@@ -23,6 +23,11 @@ namespace Cinderport
         {
             if (titleScreen) titleScreen.gameObject.SetActive(false);
             eventPause=null;
+            afterEntrance=null;
+            portrait=null;
+            stage=lettering=flourish=null;
+            halo=wings=null;
+            defeatKeys=skipHint=null;
             activityWater=null;
             refreshPauseKeys=null;
             fishingNeedle=null;
@@ -91,6 +96,9 @@ namespace Cinderport
             var pad=Gamepad.current;
             var keyboard=Keyboard.current;
             bool escape=(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
+            if(page==Page.Entrance) { TickEntrance(pad,keyboard,escape); return; }
+            if(page==Page.Defeat) DefeatHints();
+            if(flourish) TickFlourish();
             if((page==Page.Ocean || page==Page.Rescue || page==Page.Revels ||
                 page==Page.LanternShip || page==Page.Campsite) && PauseActivity(pad,keyboard,escape)) return;
             if(activityWater)

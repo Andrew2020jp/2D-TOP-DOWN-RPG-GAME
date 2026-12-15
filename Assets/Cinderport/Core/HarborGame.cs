@@ -232,7 +232,7 @@ namespace Cinderport
                 if (ui && ui.IsPlaying) Notify(message);
                 yield break;
             }
-            ui.ShowAftermath(aftermathId, () => {
+            ui.VictoryScene(aftermathId, () => {
                 if(Progress.stage==HarborProgress.Inland) ui.RelicTravel(message);
                 else { ui.Play(); Notify(message); }
             });
@@ -517,6 +517,7 @@ namespace Cinderport
             ui.Play();
             if (!InArena && !HarborPlaces.IsBoss(SceneName)) Save();
             ui.Arrived();
+            ui.ArenaEntrance();
 #if UNITY_EDITOR
             if(testExplore>=0 && zone==0)
             {
@@ -776,7 +777,7 @@ namespace Cinderport
             if (aftermath >= 0 && ui)
             {
                 if (gold > 0) ui.RememberVictory(aftermath);
-                ui.ShowAftermath(aftermath, () => ui.Won(boss, gold, xp, reward));
+                ui.VictoryScene(aftermath, () => ui.Won(boss, gold, xp, reward));
             }
             else
                 ui.Won(boss,gold,xp,reward);
@@ -785,20 +786,47 @@ namespace Cinderport
         static string Checkpoint(string name) =>
             name == HarborPlaces.Eastwatch && HarborPlaces.CanLoad(name) ? name : Home;
 
-        public static bool Respawn()
+        internal string RespawnScene => Area >= 0 || Progress.NeedsLens ? HarborWorld.Names[0] :
+            Checkpoint(PlayerHealth.Instance.TOWN_TEXT);
+
+        internal enum Recovery { Checkpoint, LoadSave, Leave }
+
+        internal void Recover(Recovery choice)
         {
-            var game = Instance;
-            if (!game || game.busy || game.inMenu) return false;
-            var data = game.Capture();
-            data.life = data.maxLife;
-            data.energy = data.stamina;
-            data.mana = game.Growth.MaxMana;
-            data.scene = game.Area >= 0 || game.Progress.NeedsLens ? HarborWorld.Names[0] : Checkpoint(data.checkpoint);
-            data.useSpawn = true;
-            game.restore = data;
-            game.Travel(data.scene);
-            if (!game.busy) game.Travel(Menu);
-            return game.busy;
+            var hero = PlayerHealth.Instance;
+            var solo = HarborWorld.Solo;
+            if (busy || inMenu || !hero || !(hero.isDead || (solo && solo.SoloLife == 0))) return;
+            if (choice == Recovery.Leave)
+            {
+                // Never overwrite a healthy save with a failed run.
+                Travel(Menu);
+            }
+            else if (choice == Recovery.LoadSave)
+            {
+                if (LastSave == null) return;
+                Continue();
+            }
+            else if (solo && !hero.isDead)
+            {
+                solo.Outside();
+                ui.Play();
+                Notify("Your seals are safe. Retry at the glowing stone.");
+                return;
+            }
+            else
+            {
+                var data = Capture();
+                data.life = data.maxLife;
+                data.energy = data.stamina;
+                data.mana = Growth.MaxMana;
+                data.scene = RespawnScene;
+                data.useSpawn = true;
+                restore = data;
+                Travel(data.scene);
+            }
+            // A dead persistent player would replace the destination's fresh player.
+            if (busy) Destroy(hero.gameObject);
+            else ui.Defeat();
         }
 
         HarborSave Capture()
@@ -857,6 +885,7 @@ namespace Cinderport
         internal void Save()
         {
             if (busy || inMenu || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
+            if (HarborWorld.Solo && HarborWorld.Solo.SoloLife == 0) return;
             LastSave = Capture();
             LastSave.Write(saveSlot);
         }

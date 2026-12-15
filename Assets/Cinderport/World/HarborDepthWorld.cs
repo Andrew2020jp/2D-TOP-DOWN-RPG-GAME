@@ -276,7 +276,7 @@ namespace Cinderport
             g.Interface.RememberVictory(HarborAftermath.TrialOffset+id);
             g.Progress.SoloXp(id,150);g.Progress.AddDust(12);
             g.CollectForgeLoot(HarborArmory.Spark,true);g.Save();
-            g.Interface.ShowAftermath(HarborAftermath.TrialOffset+id,()=>{
+            g.Interface.VictoryScene(HarborAftermath.TrialOffset+id,()=>{
                 Outside();g.Interface.Play();g.Interface.Notify(HarborDepths.Gear[id]+" equipped    /    +20 bond    +12 skill dust");
             });
         }

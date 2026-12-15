@@ -5,6 +5,51 @@ namespace Cinderport
 {
     public sealed partial class HarborUI
     {
+        TMPro.TMP_Text defeatKeys;
+
+        void DefeatHints()
+        {
+            defeatKeys.text=HarborSettings.UsingPad ? (HarborSettings.PlayStation ?
+                "D-pad   Choose       ×   Confirm" : "D-pad   Choose       A   Confirm") :
+                "Arrow keys   Choose       Enter   Confirm";
+        }
+
+        internal void Defeat()
+        {
+            CaptureWalkInput();
+            Begin(Page.Defeat,null,.78f);
+            var solo=HarborWorld.Solo;
+            var save=game.LastSave;
+            var crimson=Hex(0xff7867);
+            var panel=Box(root,"Defeat",0,0,760,604);
+            Panel(panel,0,148,790,425,Hex(0x9c1b32,.44f),BossArt.SoftDisc);
+            Label(panel,CurrentPlace().ToUpperInvariant(),0,244,670,40,19,Gold).characterSpacing=8;
+            Label(panel,solo ? "TRIAL FAILED" : "YOU DIED",0,157,850,100,68,crimson,
+                TextAnchor.MiddleCenter,true).characterSpacing=7;
+            for(int side=-1;side<=1;side+=2)
+            {
+                Panel(panel,side*171,89,294,2,Hex(0xbe8062));
+                Panel(panel,side*12,89,7,7,Gold).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+            }
+            Panel(panel,0,89,11,11,crimson).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+            Label(panel,solo ? "Return to the harbor with your seals." :
+                "Recover at "+game.RespawnScene+" with full health and your current progress.",0,48,795,47,20,Cream);
+
+            ActionButton(panel,"Return to checkpoint",0,-14,447,
+                ()=>game.Recover(HarborGame.Recovery.Checkpoint),true,54);
+            if(save!=null)
+                ActionButton(panel,"Load save    /    "+save.scene,0,-84,447,
+                    ()=>Confirm("Load save?",save.scene+"    /    Lv. "+save.growth.Level+"    /    "+save.life+" HP\nUnsaved progress will be lost.",
+                        "Load save",()=>game.Recover(HarborGame.Recovery.LoadSave),Defeat),false,54);
+            else Label(panel,"No save available",0,-84,447,54,20,Grey);
+            ActionButton(panel,"Leave to main menu",0,-154,447,
+                ()=>Confirm("Leave to main menu?","Unsaved progress will be lost. Your last save will stay intact.",
+                    "Leave",()=>game.Recover(HarborGame.Recovery.Leave),Defeat),false,54);
+            defeatKeys=Label(panel,"",0,-239,700,39,18,Grey);
+            DefeatHints();
+            Select(0);
+        }
+
         void OpenAtlas(Action close)
         {
             if(HarborWorld.Solo && game.World.Maze==null) { Notify("Sanctum   /   Retreat at the south gate."); return; }

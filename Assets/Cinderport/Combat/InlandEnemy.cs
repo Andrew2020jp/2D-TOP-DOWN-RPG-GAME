@@ -296,7 +296,7 @@ namespace Cinderport
             InlandCombat.TryGetPlayerPoint(out Vector2 target);
             target = origin + Vector2.ClampMagnitude(target - origin, 3.6f);
             target = InlandCombat.Sweep(origin, target, Mathf.Min(bodyRadius, 0.4f), transform);
-            InlandStrike strike = InlandStrike.Circle(hazards, knock, target, radius, HopWindup, 1, c, at =>
+            InlandStrike strike = InlandStrike.Circle(hazards, knock, target, radius, HopWindup, SpecialPower, c, at =>
             {
                 BossArt.Burst(hazards, at, c, Color.white, 14, 1.6f, 4f, 0.06f, 0.13f, 0.36f, 0f, radius * 0.4f);
                 Play("thud", 0.42f, 0.9f);
@@ -363,6 +363,10 @@ namespace Cinderport
             transform.position = new Vector3(p.x, p.y, transform.position.z);
         }
 
+        // Charged specials escalate along the route. Keep crowded Briar Hollow at two.
+        int SpecialPower => scene == HarborPlaces.LanternWood || scene == HarborPlaces.BriarHollow ? 1 :
+            scene == HarborPlaces.ThornMaze || scene == HarborPlaces.ChapelYard ? 3 : 2;
+
         // Ranged: a spectral orb charges, then fires one aimed glowing bolt.
         IEnumerator SpectralOrb()
         {
@@ -412,7 +416,7 @@ namespace Cinderport
                 Vector2 dir = (target - muzzle).normalized;
                 if (dir.sqrMagnitude < 0.01f) dir = Vector2.right;
                 float speed = 5.2f + 0.4f * tier;
-                InlandBolt.Fire(hazards, knock, transform, muzzle, dir * speed, 0.16f, 1, c, 3.2f);
+                InlandBolt.Fire(hazards, knock, transform, muzzle, dir * speed, 0.16f, SpecialPower, c, 3.2f);
                 BossArt.Burst(hazards, muzzle, c, Color.white, 8, 0.8f, 2.4f, 0.04f, 0.09f, 0.25f);
                 Play("whoosh", 0.3f, 1.4f);
             }

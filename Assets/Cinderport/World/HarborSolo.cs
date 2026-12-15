@@ -85,10 +85,7 @@ namespace Cinderport
             hurtUntil = Time.time + .65f;
             SoloLife = Mathf.Max(0, SoloLife - damage);
             if (SoloLife > 0) { CombatJuice.HitPlayer(player.position,damage); return; }
-            var game = HarborGame.Instance;
-            Outside();
-            game.Interface.Play();
-            game.Interface.Notify("Back at the harbor. Your seals are safe. Retry at the glowing stone.");
+            HarborGame.Instance.Interface.Defeat();
         }
 
         // slot -1 is the basic attack. Slot 2 is always passive.

@@ -82,7 +82,10 @@ namespace Cinderport
             Select(0);
         }
 
-        internal void TrialEntrance(int id,WayfarerEnemy boss)
+        internal void TrialEntrance(int id,WayfarerEnemy boss) =>
+            ShowEntrance(HarborAftermath.TrialOffset+id,WayfarerEnemy.TrialArt(id),()=>TrialBriefing(id,boss));
+
+        void TrialBriefing(int id,WayfarerEnemy boss)
         {
             var w=game.World;
             void Retreat(){ if(w && w.InDepth) w.Outside(); Play(); }

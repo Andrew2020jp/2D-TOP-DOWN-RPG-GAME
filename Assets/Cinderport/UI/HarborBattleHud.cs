@@ -67,6 +67,8 @@ namespace Cinderport
         void BossReadout(string title,int hp,int max,int phase,string cue,string status=null)
         {
             if(!bossName) BuildBossHud();
+            // Inland encounters use HP or volleys, without a numeric phase readout.
+            PhaseChange(phase>0 ? phase : hp*2<=max ? 2 : 1,hp);
             float width=BossWidth*Mathf.Clamp01((float)hp/Mathf.Max(1,max));
             if(displayedBoss!=title || hp>displayedHealth)
             {

@@ -108,8 +108,10 @@ public class PlayerHealth : Singleton<PlayerHealth>
     {
         if (isDead || Cinderport.HarborGame.Blocked || Cinderport.ArenaView.Missing || !canTakeDamage || IsShieldActive) { return; }
 
-        if (Cinderport.HarborGame.Instance && Cinderport.HarborGame.Instance.FightingBoss)
-            damageAmount = Cinderport.HarborProgress.BossImpact(damageAmount);
+        if (Cinderport.HarborGame.Instance)
+            damageAmount = Cinderport.HarborGame.Instance.FightingBoss
+                ? Cinderport.HarborProgress.BossImpact(damageAmount)
+                : Cinderport.HarborProgress.FieldImpact(damageAmount);
 
         // Rolls, perfect guards and counters ignore the hit; a held guard reduces it.
         bool blocked = false;
@@ -157,7 +159,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
         if (currentHealth <= 0 && !isDead)
         {
             isDead = true;
-            Destroy(ActiveWeapon.Instance.gameObject);
+            if (ActiveWeapon.Instance) Destroy(ActiveWeapon.Instance.gameObject);
             currentHealth = 0;
             Debug.Log("Player Death");
             GetComponent<Animator>().SetTrigger(DEATH_HASH);
@@ -167,11 +169,15 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     private IEnumerator DeathLoadSceneRoutine()
     {
-        yield return new WaitForSeconds(2f);
+        yield return new WaitForSecondsRealtime(1.35f);
         // Never replace a scene already loading through a gate with a legacy reload.
         while (Cinderport.HarborGame.Instance && Cinderport.HarborGame.Instance.Busy) yield return null;
         if (!isDead || (Cinderport.HarborGame.Instance && Cinderport.HarborGame.Instance.InMenu)) yield break;
-        if (Cinderport.HarborGame.Respawn()) { Destroy(gameObject); yield break; }
+        if (Cinderport.HarborGame.Instance)
+        {
+            Cinderport.HarborGame.Instance.Interface.Defeat();
+            yield break;
+        }
         Destroy(gameObject);
         SceneManager.LoadScene(Cinderport.HarborPlaces.BuildName(TOWN_TEXT));
         SceneManager.sceneLoaded += OnSceneLoaded;

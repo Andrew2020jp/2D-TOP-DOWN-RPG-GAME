@@ -419,8 +419,7 @@ namespace Cinderport
                 bool trial=i>=HarborAftermath.TrialOffset;
                 bool secret=i>=HarborAftermath.SecretOffset && !trial;
                 float x=(i%4-1.5f)*250, y=158-(i/4)*157;
-                string name=trial?HarborDepths.Bosses[i-HarborAftermath.TrialOffset]:i==0?"Kiln Warden":i==1?"Tide Oracle":secret?
-                    HarborWorld.Guardians[i-HarborAftermath.SecretOffset]:HarborMarket.InlandBosses[i-2].title;
+                string name=BossTitle(i);
                 var card=Panel(frame,x,y,241,144,Ink).rectTransform;
                 if(won)
                 {

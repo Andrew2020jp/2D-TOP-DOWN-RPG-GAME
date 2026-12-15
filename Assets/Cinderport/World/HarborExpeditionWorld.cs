@@ -188,7 +188,13 @@ namespace Cinderport
             sentinel=obj.AddComponent<WayfarerEnemy>();
             if(foe<2) guardianSeals[foe].enabled=false;
             sentinel.BeginGuardian(foe,foe<2 ? (Vector2)interior.sites[0].position-Vector2.up : RoomCentre(RoomIndex),player,DefeatGuardian);
-            g.Interface.Notify(Guardians[foe]+"   /   Dodge the rings or retreat south.");
+            string hint=Guardians[foe]+"   /   Dodge the rings or retreat south.";
+            if(foe<2) g.Interface.ShowEntrance(HarborAftermath.SecretOffset+foe,
+                HarborArt.Full(foe==0?"CopperHeart":"MoonEater"),()=>{
+                    g.Interface.Play();
+                    g.Interface.Notify(hint);
+                });
+            else g.Interface.Notify(hint);
         }
 
         void DefeatGuardian(int foe)
@@ -199,7 +205,7 @@ namespace Cinderport
             HarborGame.AwardExperience(foe<2?100:35);
             g.CollectForgeLoot(foe%2==0?HarborArmory.Spark:HarborArmory.Spirit,foe<2);
             g.Save();
-            if(foe<2) g.Interface.ShowAftermath(HarborAftermath.SecretOffset+foe,()=>{
+            if(foe<2) g.Interface.VictoryScene(HarborAftermath.SecretOffset+foe,()=>{
                 g.Interface.Play();
                 g.Interface.Notify(HarborUI.Keepsakes[foe]+" earned   /   Stories > Gear");
             });
