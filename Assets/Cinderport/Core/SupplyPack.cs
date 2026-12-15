@@ -30,6 +30,9 @@ namespace Cinderport
         const int AllNodes = int.MaxValue >> (31 - Nodes);
 
         public int[] forgeStock = new int[HarborArmory.MaterialCount];
+        public int quickDrink; // Zero keeps the original tonic-first automatic selection.
+        public int AutoDrink => tonics > 0 || elixirs == 0 ? HarborMarket.Tonic : HarborMarket.Elixir;
+        public int DrinkItem => quickDrink != 0 ? quickDrink : AutoDrink;
         public int quickBuff; // zero-based offset from Whetstone
         public int AddMaterial(int id, int count)
         {
@@ -113,7 +116,7 @@ namespace Cinderport
             Ensure();
             return new SupplyPack
             {
-                forgeStock = (int[])forgeStock.Clone(), quickBuff = quickBuff,
+                forgeStock = (int[])forgeStock.Clone(), quickBuff = quickBuff, quickDrink = quickDrink,
                 wood = wood, herbs = herbs, ore = ore, tonics = tonics,
                 elixirs = elixirs, whetstones = whetstones, wards = wards, draughts = draughts,
                 regrow = (float[])regrow.Clone(), gathered = gathered
@@ -124,6 +127,7 @@ namespace Cinderport
         {
             get
             {
+                if (quickDrink != 0 && quickDrink != HarborMarket.Tonic && quickDrink != HarborMarket.Elixir) return false;
                 if (forgeStock == null || forgeStock.Length != HarborArmory.MaterialCount || (uint)quickBuff > 2) return false;
                 foreach (int value in forgeStock) if ((uint)value > Limit) return false;
                 if (wood < 0 || herbs < 0 || ore < 0 || tonics < 0 ||

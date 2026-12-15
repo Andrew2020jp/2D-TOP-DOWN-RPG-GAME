@@ -469,7 +469,18 @@ namespace Cinderport
 
         internal void Outside()
         {
-            if (!Inside) return;
+            if (!Inside || RoomBoss) return;
+            LeaveRoom();
+        }
+
+        // Before choosing Fight, a trial can still be declined. Defeat has its own recovery path.
+        internal void CancelTrial()
+        {
+            if (InDepth) LeaveRoom();
+        }
+
+        void LeaveRoom()
+        {
             var g=HarborGame.Instance;
             if(RoomIndex==ArchiveRoom)
             {
@@ -487,7 +498,7 @@ namespace Cinderport
         internal void Ride(int district)
         {
             var game=HarborGame.Instance;
-            if(!game.Progress.Visited(district)) return;
+            if(Inside || !game.Progress.Visited(district)) return;
             LeaveEncounter();
             RoomIndex=-1;
             game.Position(PostPoint(district)+Vector2.down*1.00f);

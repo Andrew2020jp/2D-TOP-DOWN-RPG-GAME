@@ -229,7 +229,7 @@ namespace Cinderport
             var g=HarborGame.Instance;
             if(id<DepthSite){g.Interface.DepthSelect(id-DepthDoor);return;}
             int site=id-DepthSite;
-            if(!InDepth || DepthChecked(site)) return;
+            if(!InDepth || RoomBoss || DepthChecked(site)) return;
             if(site==0){Outside();g.Interface.Play();return;}
             if(FightingGuardian || Rescuing || Maze==null) return;
             if(site==2 && SoloId!=1) AdvanceRescue();

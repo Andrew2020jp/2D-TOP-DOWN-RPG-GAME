@@ -297,9 +297,9 @@ namespace Cinderport
                 "one bar per inventory");
             var row = inventory.transform.Find("Loadout");
             Require(row && row.gameObject.activeInHierarchy && row.childCount == 6, "visible equipment row");
-            Require(Find<InventorySlot>().Length == ActiveInventory.SlotCount, "stale equipment slots");
+            Require(Find<InventorySlot>().Length == HarborArmory.LegacyCount, "stale equipment slots");
             float right = float.NegativeInfinity;
-            for (int i = 0; i < ActiveInventory.SlotCount; i++)
+            for (int i = 0; i < HarborArmory.LegacyCount; i++)
             {
                 var source = i == 0 ? row.Find("Slot 1") : inventory.transform.Find("Reserve/Slot " + (i+1));
                 Require(source && (i == 0 || !source.gameObject.activeInHierarchy) &&

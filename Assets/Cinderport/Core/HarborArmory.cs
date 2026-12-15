@@ -7,7 +7,7 @@ namespace Cinderport
     {
         public const int Sword = 0, Staff = 1, Bow = 2, BroadSword = 3, GoldGun = 4;
         public const int Spear = 5, Scattergun = 6, TwinDaggers = 7, KilnHammer = 8, TideBoomerang = 9, FrostGrimoire = 10;
-        public const int SlotCount = 5, LegacyCount = 5, WeaponCount = 11, MaxRefine = 10, ChapterOneMax = 5;
+        public const int SlotCount = 2, LegacyCount = 5, WeaponCount = 11, MaxRefine = 10, ChapterOneMax = 5;
 
         // All lanes and the close-range pulse share a single hit per enemy.
         // Spread is the angle between adjacent lanes. No lanes means a radial attack.
@@ -64,6 +64,8 @@ namespace Cinderport
             return rank < 3 ? cost : (cost * 9 + 5) / 10;
         }
 
+        public static int HeavyCost(int energy) => (energy * 8 + 4) / 5;
+        public static int HeavyDamage(int damage) => (damage * 9 + 4) / 5;
         public static int Mana(int id) => id == Staff ? 3 : id == FrostGrimoire ? 4 : 0;
 
         public static string Milestone(int id, int rank)
@@ -197,7 +199,7 @@ namespace Cinderport
     {
         public int fresh;
         public int unlocked = HarborArmory.LegacyMask;
-        public int[] loadout = { 0, 1, 2, 3, 4 };
+        public int[] loadout = { HarborArmory.Sword, HarborArmory.Staff };
         public int[] refine = new int[HarborArmory.WeaponCount];
 
         public static ArmoryData Create(bool freeRoam) => new ArmoryData {
@@ -236,6 +238,25 @@ namespace Cinderport
         public int UnlockedCount => HarborArmory.CountBits(unlocked);
         public int SlotOf(int id) => Array.IndexOf(loadout, id);
         public int RefineLevel(int id) => (uint)id < refine.Length ? refine[id] : 0;
+
+        // Migrate the in-hand weapon and quick swap, keeping earned gear in the collection.
+        public bool ImportFiveSlots(ref int slot, ref int previous)
+        {
+            if (loadout == null || loadout.Length != HarborArmory.LegacyCount || (uint)slot >= loadout.Length)
+                return false;
+            int seen = 0;
+            foreach (int id in loadout)
+            {
+                if (!IsUnlocked(id) || (seen & (1 << id)) != 0) return false;
+                seen |= 1 << id;
+            }
+            if ((uint)previous >= loadout.Length || previous == slot) previous = slot == 0 ? 1 : 0;
+            int hand = loadout[slot], reserve = loadout[previous];
+            slot = slot == 1 ? 1 : 0;
+            previous = 1 - slot;
+            loadout = slot == 0 ? new[] { hand, reserve } : new[] { reserve, hand };
+            return true;
+        }
 
         public bool EquipToSlot(int slot, int id)
         {

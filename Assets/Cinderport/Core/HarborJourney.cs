@@ -9,6 +9,7 @@ namespace Cinderport
         // Windows player some of the newer original exits have no destination.
         internal bool Cross(string destination, string entrance, AreaExit portal = null)
         {
+            if (FightingBoss) { Notify("Defeat the boss to open the exit."); return false; }
             return CrossGate(destination, entrance, portal, false);
         }
 
@@ -79,7 +80,7 @@ namespace Cinderport
 
         internal void Sail(string scene)
         {
-            if (busy) return;
+            if (busy || FightingBoss) return;
             HarborGame.RestoreStatus(false);
             if (scene == HarborPeople.Ruins) fieldLanding = new Vector2(4.6f, -.6f);
             if (scene == HarborPeople.Crossing) fieldLanding = new Vector2(7.35f, 4.8f);
@@ -253,7 +254,7 @@ namespace Cinderport
             return msg;
         }
 
-        internal int QuickDrink => Bag.tonics > 0 || Bag.elixirs == 0 ? HarborMarket.Tonic : HarborMarket.Elixir;
+        internal int QuickDrink => Bag.DrinkItem;
         internal int QuickBuff => HarborMarket.Whetstone + Bag.quickBuff;
 
         internal void CycleBuff()
@@ -281,7 +282,8 @@ namespace Cinderport
             int pick = QuickDrink;
             if (Bag.Count(pick) == 0)
             {
-                Notify("No tonics or elixirs in pack. Visit a shop or brew with 2 herbs.");
+                Notify(Bag.tonics + Bag.elixirs > 0 ? "Out of " + HarborMarket.Items[pick].name + ". Change potion in Armory." :
+                    "No tonics or elixirs in pack. Visit a shop or brew with 2 herbs.");
                 return false;
             }
             string msg = UseConsumable(pick,animate:true);

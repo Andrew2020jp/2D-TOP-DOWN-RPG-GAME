@@ -47,11 +47,9 @@ namespace Cinderport
             RightAttack ? Mouse.current.leftButton : Mouse.current.rightButton;
         public static bool TriggerGuard { get; private set; } = true;
         public static string PadGuardHint => TriggerGuard ? (PlayStation?"L2":"LT") : "L3";
-        public static string FifthHint => TriggerGuard ? "L3" : (PlayStation?"L2":"LT");
+        public static string AlternateGuardHint => TriggerGuard ? "L3" : (PlayStation?"L2":"LT");
         static UnityEngine.InputSystem.Controls.ButtonControl PadGuard => Gamepad.current==null ? null :
             TriggerGuard ? Gamepad.current.leftTrigger : Gamepad.current.leftStickButton;
-        public static bool FifthPressed(Gamepad pad) =>
-            TriggerGuard ? pad.leftStickButton.wasPressedThisFrame : pad.leftTrigger.wasPressedThisFrame;
         public static bool GuardHeld =>
             (Keyboard.current != null && Keyboard.current[Keys[11]].isPressed) ||
             (PadGuard != null && PadGuard.isPressed) ||
@@ -61,13 +59,14 @@ namespace Cinderport
             (PadGuard != null && PadGuard.wasPressedThisFrame) ||
             (GuardMouse != null && GuardMouse.wasPressedThisFrame && !SkillCooldownUI.PointerOverBar);
         public static string GuardHint => UsingPad ? PadGuardHint : RightAttack ? "Left click" : "Right click";
-        public static string AttackHint => UsingPad ? (PlayStation?"R2":"RT") : RightAttack ? "Right click" : "Left click";
+        public static string AttackHint => UsingPad ? (PlayStation?"R1":"RB") : RightAttack ? "Right click" : "Left click";
         public static string MoveHint => UsingPad ? "Left stick" :
             KeyName(0)+" "+KeyName(2)+" "+KeyName(1)+" "+KeyName(3);
         public static string GuardButtons => UsingPad ? GuardHint : GuardHint+" or "+KeyName(11);
         public static bool PlayStation => Gamepad.current is UnityEngine.InputSystem.DualShock.DualShockGamepad;
+        public static string HeavyHint => PlayStation ? "R2" : "RT";
         public static string PadTabs => PlayStation ? "L1 / R1" : "LB / RB";
-        public static string PadSkill(int i) => PlayStation ? (i==0?"Tri":i==1?"R1":"L1") : (i==0?"Y":i==1?"RB":"LB");
+        public static string PadSkill(int i) => PlayStation ? (i==0?"Tri":i==1?"Square":"L1") : (i==0?"Y":i==1?"X":"LB");
         public static string ConfirmPad => PlayStation ? "×" : "A";
         public static string CancelPad => PlayStation ? "O" : "B";
         public static Vector2 CampMove()
@@ -119,7 +118,7 @@ namespace Cinderport
             Flashes = Get("flashes", true);
             ShowHints = Get("hints", true);
             RightAttack = Get("right", false);
-            // Existing players keep LT for their fifth slot. New profiles put guard on LT.
+            // Preserve existing guard bindings. New profiles put guard on LT.
             TriggerGuard = Get("triggerGuard", !PlayerPrefs.HasKey(Prefix+"0"));
             for (int i = 0; i < Keys.Length; i++)
             {

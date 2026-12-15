@@ -10,7 +10,7 @@ namespace Cinderport
 {
     internal static class PreviewInventory
     {
-        const int GoldSlotIndex = ActiveInventory.SlotCount - 1;
+        const int GoldSlotIndex = HarborArmory.GoldGun;
         const float GoldGunCooldown = 0.05f;
         const int GoldGunDamage = 1;
         const float GoldGunRange = 20f;

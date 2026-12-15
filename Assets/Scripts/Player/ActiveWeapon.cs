@@ -25,6 +25,9 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     private float strikeUntil;
     private float lastAttackAt = float.NegativeInfinity;
     private float swordBufferedUntil = float.NegativeInfinity;
+    private float heavyBufferedUntil = float.NegativeInfinity;
+    // Keep the committed attack for delayed animation events, even after trigger release.
+    internal bool HeavyStrike { get; private set; }
     private float swordComboUntil;
     private int swordStep;
     internal bool Striking => Time.time < strikeUntil || (meleeContact && meleeContact.gameObject.activeSelf);
@@ -59,6 +62,12 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         shownScale = transform.localScale;
         controls = new PlayerControls();
         controls.Combat.Attack.started += BeginAttack;
+        controls.Combat.HeavyAttack.performed += _ =>
+        {
+            var defense = HeroDefense.Instance;
+            if (!HarborGame.Blocked && !(defense && defense.HoldsAttacks))
+                heavyBufferedUntil = Time.time + .2f;
+        };
         controls.Combat.Attack.canceled += _ => held = false;
     }
 
@@ -103,6 +112,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     private void CancelAttack()
     {
         held = false;
+        heavyBufferedUntil = float.NegativeInfinity;
         tapThrough = -1;
         ClearSwordChain();
     }
@@ -153,6 +163,8 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             blade.SetPath(0, arc);
         }
         strikeUntil = 0;
+        HeavyStrike = false;
+        heavyBufferedUntil = float.NegativeInfinity;
         ClearSwordChain();
         active = next;
         active.actor.gameObject.SetActive(true);
@@ -243,10 +255,14 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             CancelAttack();
             return;
         }
+        bool heldBack = defense && defense.HoldsAttacks;
+        if (heldBack) heavyBufferedUntil = float.NegativeInfinity;
+        bool heavy = Time.time <= heavyBufferedUntil;
         if (HarborWorld.Solo)
         {
-            if ((held || Time.frameCount <= tapThrough) && !(defense && defense.HoldsAttacks))
-                HarborWorld.Solo.SoloCast(-1);
+            if ((heavy || held || Time.frameCount <= tapThrough) && !heldBack)
+                HarborWorld.Solo.SoloCast(-1, heavy);
+            heavyBufferedUntil = float.NegativeInfinity;
             tapThrough = -1;
             ClearSwordChain();
             drawUntil = 0;
@@ -257,9 +273,8 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             }
             return;
         }
-        bool heldBack = defense && defense.HoldsAttacks;
         if (heldBack) ClearSwordChain();
-        bool newPress = Time.frameCount <= tapThrough || Time.time <= swordBufferedUntil;
+        bool newPress = heavy || Time.frameCount <= tapThrough || Time.time <= swordBufferedUntil;
         bool attack = !heldBack && (held || newPress) &&
             CurrentActiveWeapon && Time.frameCount != equipFrame && Time.time >= active.readyAt;
         if (!attack)
@@ -268,6 +283,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             return;
         }
         tapThrough = -1;
+        heavyBufferedUntil = float.NegativeInfinity;
         if (CurrentActiveWeapon is GoldGun gold && !gold.CanAfford)
         {
             held = false;
@@ -278,7 +294,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         var weapon = (IWeapon)CurrentActiveWeapon;
         var info = weapon.GetWeaponInfo();
         var stamina = Stamina.Instance;
-        int energy = info.Energy;
+        int energy = heavy ? HarborArmory.HeavyCost(info.Energy) : info.Energy;
         bool sword = CurrentActiveWeapon is Sword;
         bool reserveRoll = sword && held && !newPress;
         int reserve = reserveRoll && stamina ? Mathf.Min(stamina.MaxStamina, energy + Stamina.RollCost) : energy;
@@ -307,7 +323,13 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         if (energy > 0) stamina.Spend(energy);
         drawUntil = Time.time + 2.35f;
         active.cooldown = info.Cooldown;
-        if (sword)
+        HeavyStrike = heavy;
+        if (heavy)
+        {
+            ClearSwordChain();
+            active.cooldown = Mathf.Max(.68f, active.cooldown * 1.5f);
+        }
+        else if (sword)
         {
             swordStep = SwordComboStep % 3 + 1;
             // The first two cuts link quickly. The stronger third cut has a recovery beat.
@@ -316,16 +338,24 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             swordComboUntil = Time.time + active.cooldown + .4f;
         }
         active.readyAt = Time.time + active.cooldown;
-        if (defense && ((sword && swordStep == 3) || info.Id == HarborArmory.BroadSword || info.Id == HarborArmory.KilnHammer))
+        if (defense && (heavy || (sword && swordStep == 3) || info.Id == HarborArmory.BroadSword || info.Id == HarborArmory.KilnHammer))
             defense.CommitHeavySwing();
         ReleasePose();
         bool melee = CurrentActiveWeapon is Sword || CurrentActiveWeapon is BroadSword ||
             info.Id == HarborArmory.Spear || info.Id == HarborArmory.TwinDaggers || info.Id == HarborArmory.KilnHammer;
-        strike = AimInput.AttackDirection(transform.position, ReachOf(info), melee, padAttack);
-        strikeUntil = Time.time + Mathf.Min(.32f, active.cooldown);
+        strike = AimInput.AttackDirection(transform.position, ReachOf(info), melee, heavy || padAttack);
+        strikeUntil = Time.time + Mathf.Min(heavy ? .42f : .32f, active.cooldown);
         PointWeapon(strike);
         PlayerController.Instance.FaceAttack(strike);
         weapon.Attack();
+        if (heavy)
+        {
+            Vector2 at = (Vector2)transform.position + strike * .5f;
+            var angle = Quaternion.Euler(0, 0, Mathf.Atan2(strike.y, strike.x) * Mathf.Rad2Deg);
+            InlandFade.Create(InlandCombat.FxRoot, melee ? ArmoryArt.Cut : BossArt.Ring, at,
+                Vector3.one * .45f, Vector3.one * (melee ? 2.2f : 1.1f),
+                new Color(1f, .68f, .22f), .88f, .24f, 10, rotation: angle);
+        }
         AttacksStarted++;
         lastAttackAt = Time.time;
         Present(defense);

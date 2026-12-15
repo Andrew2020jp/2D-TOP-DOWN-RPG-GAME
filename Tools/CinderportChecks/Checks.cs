@@ -561,6 +561,26 @@ class Checks
         var p=new HarborProgress{journey=true};
         var a=ArmoryData.Create(false);
         Assert(a.Valid && a.UnlockedCount==HarborArmory.LegacyCount && a.SyncProgress(p)==0);
+        Assert(a.loadout.Length==2 && !a.EquipToSlot(2,0));
+        for(int hand=0;hand<5;hand++)
+        for(int reserve=-1;reserve<5;reserve++)
+        {
+            var old=ArmoryData.Create(true);
+            int[] gear={5,9,3,2,4};
+            old.loadout=gear;
+            int current=hand, previous=reserve;
+            Assert(old.ImportFiveSlots(ref current,ref previous) && old.Valid && old.loadout[current]==gear[hand]);
+            Assert(previous!=current && old.loadout[previous]==gear[reserve<0||reserve==hand?(hand==0?1:0):reserve]);
+            Assert(old.UnlockedCount==11);
+        }
+        var pack=new SupplyPack{tonics=1,elixirs=1};
+        Assert(pack.DrinkItem==HarborMarket.Tonic);
+        pack.tonics=0;
+        Assert(pack.DrinkItem==HarborMarket.Elixir);
+        pack.quickDrink=HarborMarket.Tonic;
+        Assert(pack.Copy().DrinkItem==HarborMarket.Tonic && pack.Valid);
+        pack.quickDrink=HarborMarket.Ward;
+        Assert(!pack.Valid);
         Assert(!a.EquipToSlot(1,HarborArmory.Spear) && !a.EquipToSlot(-1,0) && !a.EquipToSlot(5,0));
         Assert(!a.IsUnlocked(-1) && !a.IsUnlocked(HarborArmory.WeaponCount));
         var all=ArmoryData.Create(true);
@@ -585,6 +605,7 @@ class Checks
             var free=new HarborProgress();
             for(int i=0;i<6;i++) Assert(bag.AddMaterial(i,100)==99);
             int energy=new[]{7,8,12,24,6,15,20,7,30,18,10}[id];
+            Assert(HarborArmory.HeavyCost(energy)>energy && HarborArmory.HeavyDamage(Math.Max(1,info.baseDamage))>Math.Max(1,info.baseDamage));
             Assert(HarborArmory.Energy(id,0)==energy && HarborArmory.Energy(id,3)<energy);
             Assert(HarborArmory.Mana(id)==(id==1?3:id==10?4:0));
             for(int rank=weapon.IsUnlocked(id)?0:-1;rank<HarborArmory.ChapterOneMax;rank++)
@@ -605,7 +626,7 @@ class Checks
         }
         var reserved=new SupplyPack{wood=2,ore=2,herbs=1};
         Assert(!a.TryCraft(HarborArmory.Spear,-1,100,reserved,p,out _) && reserved.wood==2 && reserved.ore==2);
-        var clone=a.Copy(); clone.loadout[2]=0; Assert(!clone.Valid&&a.Valid);
+        var clone=a.Copy(); clone.loadout[1]=clone.loadout[0]; Assert(!clone.Valid&&a.Valid);
         clone=a.Copy();clone.refine[HarborArmory.Spear]=1;Assert(!clone.Valid);
         clone=a.Copy();clone.refine=null;Assert(!clone.Valid);
         clone=a.Copy();clone.unlocked=-1;Assert(!clone.Valid);

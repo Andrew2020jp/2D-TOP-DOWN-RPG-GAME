@@ -18,8 +18,9 @@ public class DamageSource : MonoBehaviour
         kind = HitKind.Normal;
         var active = ActiveWeapon.Instance;
         if (!active || !(active.CurrentActiveWeapon is IWeapon weapon)) return;
-        damage = weapon.GetWeaponInfo().Damage;
-        if (blade && active.SwordComboStep == 3)
+        damage = weapon.GetWeaponInfo().StrikeDamage;
+        if (blade && active.HeavyStrike) kind = HitKind.Slam;
+        else if (blade && active.SwordComboStep == 3)
         {
             damage += Mathf.Max(1, damage / 2);
             kind = HitKind.Slam;

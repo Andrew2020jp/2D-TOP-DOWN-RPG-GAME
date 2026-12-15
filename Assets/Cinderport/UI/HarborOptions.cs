@@ -254,10 +254,10 @@ namespace Cinderport
                 170,100,650,38,18,Mint,TextAnchor.MiddleLeft,true);
             if(padLayout)
             {
-                string[] actions={"Move","Aim","Attack","Guard","Interact / Confirm","Roll / Back",
+                string[] actions={"Move","Aim","Light / Heavy","Guard","Interact / Confirm","Roll / Back",
                     "Skill 1","Skills 2 / 3","Drink potion","Use buff","Cycle weapons","Quick swap","Map","Pause"};
-                string[] keys={"Left stick","Right stick",ps?"R2 / Square":"RT / X",HarborSettings.PadGuardHint,
-                    HarborSettings.ConfirmPad,HarborSettings.CancelPad,ps?"Triangle":"Y",ps?"R1 / L1":"RB / LB",
+                string[] keys={"Left stick","Right stick",ps?"R1 / R2":"RB / RT",HarborSettings.PadGuardHint,
+                    HarborSettings.ConfirmPad,HarborSettings.CancelPad,ps?"Triangle":"Y",ps?"Square / L1":"X / LB",
                     "D-pad Up","D-pad Down","D-pad Left / Right","R3",ps?"Share":"View",ps?"Options":"Menu"};
                 for(int i=0;i<actions.Length;i++)
                 {
@@ -290,7 +290,7 @@ namespace Cinderport
                 if(!mouse) keyLabels[id]=text;
             }
             int swap=buttons.Count;
-            ActionButton(body,"Swap guard ("+HarborSettings.PadGuardHint+") and slot 5 ("+HarborSettings.FifthHint+")",
+            ActionButton(body,"Guard   "+HarborSettings.PadGuardHint+"    /    Switch to "+HarborSettings.AlternateGuardHint,
                 -270,-219,526,()=>{HarborSettings.SwapPadGuard();Settings(2,swap,true);},false,35);
             int reset=buttons.Count;
             ActionButton(body,"Reset controls",270,-219,526,()=>Confirm("Reset controls?",

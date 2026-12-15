@@ -39,6 +39,7 @@ namespace Cinderport
             public readonly SpriteRenderer shadow;
             public readonly Sprite[] frames;
             public readonly Sprite[] attackFrames;
+            public bool grounded;
             public CompanionGait gait;
             public CompanionMotion motion;
             public Vector2 previousFeet;
@@ -282,6 +283,7 @@ namespace Cinderport
                 slotOrder[actors.Count] = actors.Count;
                 AddHealthBar(actor);
                 actors.Add(actor);
+                if (progress.CompanionHp(id)==0) SetDown(actor,true);
             }
 
             if (preserveExisting && actors.Count > 0)
@@ -301,7 +303,24 @@ namespace Cinderport
             ScanHostiles(true);
         }
 
-        internal void SnapToPlayer()
+        // A fallen follower stays where aid can reach them. The body remains
+        // in the world, but cannot be pushed or pin the hero in a narrow doorway.
+        void SetDown(Actor actor, bool down)
+        {
+            if (actor.grounded == down) return;
+            actor.grounded = down;
+            actor.rb.velocity = Vector2.zero;
+            actor.rb.constraints = down ? RigidbodyConstraints2D.FreezeAll : RigidbodyConstraints2D.FreezeRotation;
+            actor.previousFeet = actor.rb.position;
+            actor.travelVelocity = Vector2.zero;
+            actor.gait = default;
+            actor.covering = false;
+            actor.braceUntil = actor.yieldTimer = 0;
+            CancelCombat(actor);
+            SetPlayerIgnored(actor, down || rollPassThrough);
+        }
+
+        internal void SnapToPlayer(bool keepFallen = false)
         {
             if (!player) return;
             ClearOrders();
@@ -317,6 +336,11 @@ namespace Cinderport
             for (int i = 0; i < actors.Count; i++)
             {
                 var actor = actors[i];
+                if (keepFallen && actor.grounded)
+                {
+                    placed.Add(actor.rb.position);
+                    continue;
+                }
                 Vector2 slot = FindClearSlot(feet, lastMoveDir, i, actors.Count, placed);
                 placed.Add(slot);
                 actor.rb.velocity = Vector2.zero;
@@ -336,7 +360,7 @@ namespace Cinderport
                 slotOrder[i] = i;
                 actor.gait = default;
                 actor.gait.SetFacing(lastMoveDir.x, lastMoveDir.y);
-                SetPlayerIgnored(actor, false);
+                SetPlayerIgnored(actor, actor.grounded);
             }
             initialized = true;
         }
@@ -459,7 +483,7 @@ namespace Cinderport
             Vector2 feet = HeroFeet;
             if (!initialized || Vector2.Distance(feet, lastPlayerFeet) > 3.5f)
             {
-                SnapToPlayer();
+                SnapToPlayer(keepFallen:true);
                 return;
             }
 
@@ -510,6 +534,7 @@ namespace Cinderport
             int n = actors.Count;
             for (int i = 0; i < n; i++)
             {
+                if (game) SetDown(actors[i], game.Progress.CompanionHp(actors[i].id)==0);
                 positions[i] = actors[i].rb.position;
                 posX[i] = positions[i].x;
                 posY[i] = positions[i].y;
@@ -534,6 +559,7 @@ namespace Cinderport
             for (int i = 0; i < n; i++)
             {
                 var actor = actors[i];
+                if (actor.grounded) continue;
                 Vector2 pos = positions[i];
                 actor.covering = false;
                 float distToHero = Vector2.Distance(pos, feet);
@@ -580,7 +606,6 @@ namespace Cinderport
                         var beside=feet+new Vector2(actor.id==0 ? -1 : actor.id==1 ? 0 : 1,actor.id==1 ? 1.1f : .14f);
                         if(InlandCombat.LineOfSight(pos,beside,actor.root)) target=beside;
                     }
-                    else if(game && !game.Progress.FightingFit(actor.id) && distToHero<3.3f) target=pos;
                 }
 
                 // Proportional arrival has no minimum speed: a slow stick

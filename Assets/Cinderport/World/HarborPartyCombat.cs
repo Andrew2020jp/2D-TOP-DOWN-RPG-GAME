@@ -243,7 +243,7 @@ namespace Cinderport
             actor.hurtUntil = Time.time + .75f;
             safeSince = Time.time;
             bool down = p.CompanionHp(actor.id) == 0;
-            if (down) CancelCombat(actor);
+            if (down) SetDown(actor,true);
             CombatJuice.HitCompanion(actor.rb.position + Vector2.up * 1.26f, lost, down);
         }
 

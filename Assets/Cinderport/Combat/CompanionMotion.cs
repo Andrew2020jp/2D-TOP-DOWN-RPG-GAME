@@ -47,7 +47,7 @@ namespace Cinderport
 
         int previous;
         bool initialized, left;
-        float hitAt, riseAt, airborne;
+        float hitAt, riseAt;
         public CompanionMotion(int hp)
         {
             this = default;
@@ -63,7 +63,6 @@ namespace Cinderport
             if (!initialized) this = new CompanionMotion(hp);
             if (hp < previous)
             {
-                airborne = 0;
                 hitAt = now;
                 riseAt = float.NegativeInfinity;
                 left = body.flipX;
@@ -82,14 +81,10 @@ namespace Cinderport
             {
                 pose = hit < .11f ? 0 : hit < .29f ? 1 : 2;
                 float fall = Mathf.Clamp01((hit-.29f)/.14f);
-                // Lift a fallen companion gently while the party is travelling.
-                airborne = Mathf.MoveTowards(airborne, walking && hit > .52f ? 1 : 0, Time.deltaTime*5);
-                offset.y = .073f*Mathf.Sin(Mathf.PI*fall) + airborne*(.20f+.035f*Mathf.Sin(now*5));
-                angle = airborne * 3 * Mathf.Sin(now*4);
+                offset.y = .073f*Mathf.Sin(Mathf.PI*fall);
             }
             else if (!casting && rise < .48f)
             {
-                airborne = 0;
                 pose = rise < .09f ? 2 : rise < .32f ? 1 : -1;
                 angle = -7 * Mathf.Sin(Mathf.PI * rise/.48f);
                 offset.y = .058f * Mathf.Sin(Mathf.PI * Mathf.Clamp01((rise-.29f)/.19f));

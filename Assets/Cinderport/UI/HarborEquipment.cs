@@ -25,7 +25,7 @@ namespace Cinderport
             if (pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))
             {
                 int step = pad.leftShoulder.wasPressedThisFrame ? -1 : 1;
-                buttons[(armorySlot + step + LoadoutSize) % LoadoutSize].onClick.Invoke();
+                buttons[(armorySlot + step + PotionSlot + 1) % (PotionSlot + 1)].onClick.Invoke();
                 return true;
             }
             Vector2 dir=MenuStep(pad,keys);
@@ -78,6 +78,138 @@ namespace Cinderport
             return text;
         }
 
+        const int FirstSpell = LoadoutSize, PotionSlot = FirstSpell + 3;
+
+        void LoadoutRail(Transform panel, Action close, bool smith, int target, int preview)
+        {
+            var inventory = ActiveInventory.Instance;
+            var p = game.Progress;
+            for (int i=0; i<=PotionSlot; i++)
+            {
+                int slot=i;
+                bool weapon=i<FirstSpell, potion=i==PotionSlot;
+                int spell=p.Skill(i-FirstSpell);
+                int id=weapon ? inventory.IdAt(i) : -1;
+                bool worn=weapon && game.CanWield(id) && inventory.Info(i);
+                var tile=ArmoryTile(panel,"Target slot "+(i+1),-400,147-i*63,285,56,target==i,()=>{
+                    // Keep the preview when moving the same item to a different destination.
+                    bool sameGroup = slot<FirstSpell && target<FirstSpell ||
+                        slot>=FirstSpell && slot<PotionSlot && target>=FirstSpell && target<PotionSlot;
+                    Equipment(close,smith,slot,sameGroup?preview:-1,null,slot);
+                });
+                string key=weapon ? (i+1).ToString() : !potion ? SkillKey(i-FirstSpell) :
+                    HarborSettings.UsingPad ? "Up" : HarborSettings.HasDrinkKey ? "H" : "Click";
+                Label(tile,key,-112,0,58,22,key.Length>3?13:17,target==i?Mint:Grey,TextAnchor.MiddleCenter,true);
+                var drink=HarborMarket.Items[game.QuickDrink];
+                Sprite icon = weapon ? (worn ? inventory.Icon(i) : null) : potion ? HarborArt.ItemIcon(drink.kind) :
+                    spell==HarborProgress.EmptySkill ? null : HarborArt.SkillIcon(spell);
+                Panel(tile,-62,0,43,43,Ink);
+                if(icon) Panel(tile,-62,0,39,39,Color.white,icon).preserveAspect=true;
+                string category = weapon ? (worn && i==inventory.SelectedSlot ? "IN HAND" : "WEAPON "+(i+1)) :
+                    potion ? (game.Bag.quickDrink==0 ? "POTION    /    AUTO" : "POTION") : "SPELL "+(i-FirstSpell+1);
+                string name=weapon ? (worn ? inventory.Info(i).Title : "") :
+                    potion ? drink.name+"  x"+game.Bag.Count(drink.kind) :
+                    spell==HarborProgress.EmptySkill ? "" : HarborSkills.All[spell].name;
+                Label(tile,category,50,name==""?0:11,166,20,13,target==i?Mint:Grey,TextAnchor.MiddleLeft,true);
+                if(name!="") Label(tile,name,50,-10,166,22,16,Cream,TextAnchor.MiddleLeft,true);
+            }
+        }
+
+        void SpellLoadout(Transform panel, Action close, bool smith, int target, int preview, string message, int selected)
+        {
+            int slot=target-FirstSpell;
+            var p=game.Progress;
+            int current=p.Skill(slot);
+            if(preview<0)
+            {
+                preview=current;
+                if(current==HarborProgress.EmptySkill)
+                {
+                    preview=0;
+                    for(int i=0;i<HarborSkills.All.Length;i++)
+                        if(game.CanUseSkill(i) && (slot==2 || i<7)) { preview=i; break; }
+                }
+            }
+            LoadoutRail(panel,close,smith,target,preview);
+            Label(panel,"SPELLS",-42,197,386,28,16,Grey,TextAnchor.MiddleLeft,true);
+            Label(panel,"SPELL DETAILS",357,197,364,28,16,Grey,TextAnchor.MiddleLeft,true);
+            for(int i=0;i<HarborSkills.All.Length;i++)
+            {
+                int id=i;
+                bool known=game.CanUseSkill(i);
+                var card=ArmoryTile(panel,"Spell "+i,-174+132*(i%3),116-127*(i/3),123,117,
+                    i==preview,()=>Equipment(close,smith,target,id));
+                if(!known) { Label(card,"?",0,0,66,58,32,Grey); continue; }
+                Panel(card,0,16,58,58,Color.white,HarborArt.SkillIcon(id));
+                Label(card,HarborSkills.All[i].name,0,-33,115,40,15,Cream,TextAnchor.MiddleCenter,true);
+                for(int s=0;s<3;s++)
+                    if(p.Skill(s)==id) Label(card,(s+1).ToString(),-47,43,21,22,14,Mint);
+            }
+            var details=Panel(panel,358,-14,366,374,Blue).rectTransform;
+            bool knownSkill=game.CanUseSkill(preview);
+            Panel(details,0,183,366,4,knownSkill?Mint:Edge);
+            if(knownSkill)
+            {
+                var skill=HarborSkills.All[preview];
+                Panel(details,0,124,80,80,Color.white,HarborArt.SkillIcon(preview));
+                Label(details,skill.name,0,64,326,38,24,Cream,TextAnchor.MiddleCenter,true);
+                Label(details,(preview>=7?"Ultimate":"Spell")+"    /    "+skill.Cost,0,29,324,27,17,Gold);
+                Label(details,skill.description,0,-30,326,81,18,Cream);
+                bool clear=current==preview;
+                bool allowed=p.CanEquipSkill(slot,clear?HarborProgress.EmptySkill:preview,game.AllAccess);
+                if(allowed)
+                    ActionButton(details,clear?"Clear slot "+(slot+1):"Equip in slot "+(slot+1),0,-140,306,()=>{
+                        if(!p.EquipSkill(slot,clear?HarborProgress.EmptySkill:preview,game.AllAccess)) return;
+                        game.Save();
+                        PlayChime();
+                        Equipment(close,smith,target,preview,clear?"Slot cleared.":skill.name+" equipped.",target);
+                    },true,47);
+                else Label(details,preview>=7?"Ultimates use slot 3.":"Clear the ultimate before swapping.",0,-134,312,60,17,Gold);
+            }
+            else
+            {
+                Label(details,"Unlearned",0,41,312,47,24,Cream);
+                Label(details,"Learn spells on side stories.",0,-20,310,65,18,Grey);
+            }
+            FinishLoadout(panel,close,message??"Choose a spell, then confirm on the right. Select it again to clear its slot.",
+                selected<0?PotionSlot+1+preview:selected);
+        }
+
+        void PotionLoadout(Transform panel, Action close, bool smith, string message, int selected)
+        {
+            LoadoutRail(panel,close,smith,PotionSlot,-1);
+            Label(panel,"QUICK POTION",150,197,770,28,16,Grey,TextAnchor.MiddleLeft,true);
+            for(int i=0;i<3;i++)
+            {
+                int kind=i==0 ? 0 : i==1 ? HarborMarket.Tonic : HarborMarket.Elixir;
+                int index=buttons.Count;
+                bool active=game.Bag.quickDrink==kind;
+                var item=HarborMarket.Items[kind==0 ? game.Bag.AutoDrink : kind];
+                string title=kind==0 ? "Automatic" : item.name;
+                var card=ArmoryTile(panel,"Potion "+kind,153,118-i*127,778,111,active,()=>{
+                    game.Bag.quickDrink=kind;
+                    game.Save();
+                    PlayChime();
+                    Equipment(close,smith,PotionSlot,-1,title+" selected.",index);
+                });
+                Panel(card,-326,0,70,70,Color.white,HarborArt.ItemIcon(item.kind)).preserveAspect=true;
+                Label(card,title,-22,19,498,34,23,Cream,TextAnchor.MiddleLeft,true);
+                Label(card,kind==0?"Use a tonic first, then an elixir.":item.effect,-22,-17,498,32,17,Grey,TextAnchor.MiddleLeft);
+                if(kind!=0) Label(card,"x"+game.Bag.Count(kind),216,15,78,32,20,Gold);
+                Label(card,active?"Selected":"Choose",310,0,142,34,18,active?Mint:Cream,TextAnchor.MiddleCenter,true);
+            }
+            FinishLoadout(panel,close,message??"A fixed selection never uses your other potion. Both share a cooldown.",
+                selected<0?PotionSlot:selected);
+        }
+
+        void FinishLoadout(Transform panel, Action close, string hint, int selected)
+        {
+            Panel(panel,0,-219,1082,2,Edge);
+            Label(panel,hint,-130,-264,820,52,18,Grey,TextAnchor.MiddleLeft);
+            ActionButton(panel,"Back",423,-264,235,close,false,47);
+            Select(selected);
+        }
+
         void Equipment(Action close, bool smith = false, int target = -1, int preview = -1,
             string message = null, int selected = -1)
         {
@@ -87,13 +219,6 @@ namespace Cinderport
             var data = game.Armory;
             if (target < 0) target = Mathf.Max(0, inventory.SelectedSlot);
             armorySlot = target;
-            if (preview < 0) preview = smith ? HarborArmory.Spear : inventory.IdAt(target);
-            bool owned = game.CanWield(preview);
-            var info = inventory.CatalogInfo(preview);
-            var entry = HarborArmory.Catalog[preview];
-            int existing = data.SlotOf(preview);
-            int rank = data.RefineLevel(preview);
-            var price = game.AllAccess || !game.Progress.WeaponReady(preview,game.Growth.Level) ? default : data.Cost(preview, game.Progress);
             var panel = Frame(root, 0, 0, 1160, 648);
             Label(panel, smith ? "Bram's smithy" : "Armory", -365, 266, 352, 54, 36, Gold, TextAnchor.MiddleLeft, true);
             string totals = smith ? GoldNow + " G     " + game.Spare(0) + " wood     " + game.Spare(1) +
@@ -101,28 +226,19 @@ namespace Cinderport
             Label(panel, totals, 280, 268, 520, 38, 21, Mint, TextAnchor.MiddleRight, true);
             Panel(panel, 0, 226, 1082, 2, Edge);
             Label(panel, "LOADOUT", -457, 197, 170, 28, 16, Grey, TextAnchor.MiddleLeft, true);
-            Label(panel, "Slot " + (target + 1), -308, 197, 103, 28, 17, Mint, TextAnchor.MiddleRight, true);
+            if(target==PotionSlot) { PotionLoadout(panel,close,smith,message,selected); return; }
+            if(target>=FirstSpell) { SpellLoadout(panel,close,smith,target,preview,message,selected); return; }
+            if (preview < 0) preview = smith ? HarborArmory.Spear : inventory.IdAt(target);
+            bool owned = game.CanWield(preview);
+            var info = inventory.CatalogInfo(preview);
+            var entry = HarborArmory.Catalog[preview];
+            int existing = data.SlotOf(preview);
+            int rank = data.RefineLevel(preview);
+            var price = game.AllAccess || !game.Progress.WeaponReady(preview,game.Growth.Level) ? default : data.Cost(preview, game.Progress);
             Label(panel, "COLLECTION", -42, 197, 386, 28, 16, Grey, TextAnchor.MiddleLeft, true);
             Label(panel, owned ? "WEAPON DETAILS" : "HOW TO UNLOCK", 357, 197, 364, 28, 16, Grey, TextAnchor.MiddleLeft, true);
 
-            // Selecting a destination or browsing a locked weapon never changes gear.
-            for (int i = 0; i < LoadoutSize; i++)
-            {
-                int slot = i;
-                int id = inventory.IdAt(slot);
-                var item = inventory.Info(slot);
-                bool active = slot == inventory.SelectedSlot;
-                var tile = ArmoryTile(panel, "Target slot " + (i+1), -400, 138 - i * 76, 285, 68,
-                    target == i, () => Equipment(close, smith, slot, preview, null, slot));
-                Label(tile, (i+1).ToString(), -120, 0, 33, 32, 21, target == i ? Mint : Grey, TextAnchor.MiddleCenter, true);
-                // A reserved catalogue ID is not gear the player can use yet.
-                if (!game.CanWield(id) || !item) continue;
-                if (inventory.Icon(i)) Panel(tile, -79, 0, 46, 46, Color.white, inventory.Icon(i)).preserveAspect = true;
-                Label(tile, item.Title, 43, 11, 178, 26, 18, Cream, TextAnchor.MiddleLeft, true);
-                int level = data.RefineLevel(id);
-                string tag = active ? "In hand" : slot == inventory.PreviousSlot ? "Quick swap" : "Ready";
-                Label(tile, tag + (level > 0 ? "   +" + level : ""), 43, -13, 178, 22, 15, active ? Mint : Grey, TextAnchor.MiddleLeft);
-            }
+            LoadoutRail(panel,close,smith,target,preview);
 
             for (int i = 0; i < HarborArmory.WeaponCount; i++)
             {
@@ -184,8 +300,13 @@ namespace Cinderport
                     hint = HarborArmory.Sources[HarborArmory.Core];
                 else hint = HarborArmory.Milestone(preview, rank+1);
             }
-            if (owned) Label(details, "Counter  /  " + HarborArmory.Riposte(preview).name,
-                0, -68, 326, 22, 16, Gold, TextAnchor.MiddleCenter, true);
+            if (owned)
+            {
+                string extra = HarborSettings.UsingPad && info ?
+                    HarborSettings.HeavyHint+" heavy   "+HarborArmory.HeavyDamage(info.Damage)+(hits>1?" x "+hits:"")+" DMG   /   "+HarborArmory.HeavyCost(info.Energy)+" STA" :
+                    "Counter  /  " + HarborArmory.Riposte(preview).name;
+                Label(details,extra,0,-68,326,22,16,Gold,TextAnchor.MiddleCenter,true);
+            }
             Label(details, hint, 0, owned ? -98 : -77, 328, owned ? 38 : 52, 16, owned ? Mint : Gold);
             if (owned && info)
             {
@@ -229,11 +350,11 @@ namespace Cinderport
                     game.Progress.RefineCap == 2 ? "Defeat the Kiln Warden to unlock +3 and lower stamina costs." :
                     game.Progress.RefineCap == 3 ? "Defeat the Tide Oracle to unlock +4." :
                     "Recover 3 inland relics to unlock +5 awakening.") :
-                    (HarborSettings.UsingPad ? HarborSettings.PadTabs : "1 - 5") + "  select a slot. Choose a weapon, then confirm on the right.";
+                    (HarborSettings.UsingPad ? HarborSettings.PadTabs+"  change slot" : "1 / 2  choose weapon slot") + "     Select a weapon, then confirm on the right.";
                 Label(panel, message ?? help, -130, -264, 820, 52, 18, message != null ? Mint : Grey, TextAnchor.MiddleLeft);
             }
             ActionButton(panel, smith ? "Back to shop" : "Back", 423, -264, 235, close, false, 47);
-            Select(selected < 0 ? LoadoutSize + preview : selected);
+            Select(selected < 0 ? PotionSlot + 1 + preview : selected);
         }
     }
 }

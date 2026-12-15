@@ -24,16 +24,29 @@
 
 每张地图用 `ExplorationStage` 保存布局。直接 Play 会用独立的 `.sceneTest` 存档载入港城提供的相机、角色和界面，再进入选中的场景。正常游玩从原入口叠加载入，退出时卸载。营地和活动暂停外层地图，离开后继续原位置。Reedwater 存档从图书馆门外继续，乘船探索的存档从船厂入口继续。
 
-- **船厂出海**　首次在 Saltglass Cay、The Riven Gull、Beacon Reef 完成靠岸活动后，再按交互键进入对应的战斗地图。每张图有三组守卫，清理后逐处调查，在北侧召唤 Boss。南侧可重新登船，已调查的点和首胜会保存。
+- **船厂出海**　首次在 Saltglass Cay、The Riven Gull、Beacon Reef 完成靠岸活动后，再按交互键进入对应的战斗地图。每张图有三组守卫，清理后逐处调查，在北侧召唤 Boss。挑战开始后，南侧登船点和暂停菜单的离场入口会关闭，胜利后恢复。已调查的点和首胜会保存。
 - **伙伴寻灯**　在 High Lanterns 选择一位已入队的伙伴，依次穿过 Where the Lantern Fell、Lantern Ford、Echo Pines，找齐九条线索后护送旅人返回。每位伙伴首次成功时会获得一次奖励。
 
 - **室内和野外**　拖动 Arrival、Exit 或交互点父节点。野外路线各有对应的 Arrival。落脚点要避开墙体和出口交互范围。钓点放在左右至少一侧临水的可走岸格，浮漂和涟漪会跟随钓点。运行 `CinderportSceneCheck.Run` 可检查这些位置。敌人位置用图标预览，实际敌人和奖励根据存档生成。改地形时同步检查碰撞、地图和水域。
 - **营地和活动**　按 1280 × 720 画布坐标编辑。Scenery 保存静态布景，Sites 保存互动位置，Walk Area 控制移动范围。角色、天气、任务状态与动画由运行时控制。沉船的 Winch 控制打捞条位置。
 - **维护**　保留 Sites 和 Approaches 的索引顺序。编辑已有地图请直接保存场景。`ExplorationSceneGenerator.Generate` 仅用于在独立 Unity 批处理进程中创建缺失文件，已有场景不会被覆盖。
 
+### 第一章配装与操作
+
+按 **I** 或打开暂停菜单的 **Armory**，可配置两把武器、三个法术槽和快捷药水。故事模式开局只有剑，法术通过支线学习。按 **H** 或手柄十字键上喝药，指定药水用完时不会自动消耗另一种。
+
+| 操作 | PlayStation | Xbox |
+| --- | --- | --- |
+| 轻攻、完美格挡后反击 | R1 | RB |
+| 强攻 | R2 | RT |
+| 三个法术 | △、□、L1 | Y、X、LB |
+| 切换武器 | 十字键左右或 R3 | 十字键左右或按右摇杆 |
+
+存档 v9 将旧五格配装迁移到两个随身槽。保留原武器目录和强化等级。预制体的五份旧武器资源仍用于构建收藏，不能按随身槽数量删除。更多信息见 [战斗和配装](Docs/Chapter1-Combat.md)。
+
 ### Boss lighting regression check / Boss 房灯光回归
 
-Use **Build And Run** for camera or lighting changes. Enter Crystal Keep from Lantern Bridge, retreat, then re-enter with companions. Verify that the arena keeps animating through the first attack, the pause menu stays closed, and `Player.log` contains neither `Light2D.GetTopMostLitLayer` nor `Arena camera lost`.
+Use **Build And Run** for camera or lighting changes. Enter Crystal Keep from Lantern Bridge, then reload a pre-fight save and enter with companions. Verify that the arena keeps animating through the first attack, the pause menu stays closed, and `Player.log` contains neither `Light2D.GetTopMostLitLayer` nor `Arena camera lost`.
 
 URP 14 initializes the sorting layers of a runtime `AddComponent<Light2D>()` only in the editor. Use a scene light or instantiate a prefab with **Target Sorting Layers** assigned. An unset layer list can interrupt the standalone renderer while the HUD keeps drawing.
 

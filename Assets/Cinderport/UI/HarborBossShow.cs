@@ -213,6 +213,7 @@ namespace Cinderport
 
         internal void VictoryScene(int id,Action finish)
         {
+            game.Score.Celebrate();
             ShowAftermath(id,finish);
             if((uint)id<Themes.Length) Flourish(id,true);
         }

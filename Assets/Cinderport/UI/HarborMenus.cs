@@ -65,7 +65,7 @@ namespace Cinderport
 
         void OpenAtlas(Action close)
         {
-            if(HarborWorld.Solo && game.World.Maze==null) { Notify("Sanctum   /   Retreat at the south gate."); return; }
+            if(HarborWorld.Solo && game.World.Maze==null) { Notify("Sanctum   /   Defeat the guardian."); return; }
             if(game.World && game.World.AtSea) CoastChart(close);
             else if(game.World && game.World.InFrontier) FrontierChart(close);
             else if(game.World && game.World.InDepth && game.World.Maze!=null) DepthChart(close);
@@ -75,11 +75,12 @@ namespace Cinderport
 
         string CurrentGoal(HarborWorld world)
         {
+            if(world && world.RoomBoss) return world.RoomBoss.EncounterName+"    /    Exit sealed until victory";
+            if(game.FightingBoss) return "Defeat the boss to open the exit.";
             if(!world) return game.Objective;
             if(world.AtSea) return world.CoastGoal;
             if(world.InFrontier) return world.WildTitle;
             if(world.InDepth) return world.DepthTitle;
-            if(world.RoomBoss) return world.RoomBoss.EncounterName+"    /    Retreat south";
             if(game.Area==0 && !world.Inside && PinnedTownPoint(world,out _,out string pin)) return "Pin   /   "+pin;
             if(world.FriendTarget(out _,out string friend)) return "Companion   /   "+friend;
             if(world.ChronicleTarget(out _,out string chapter)) return chapter;
@@ -122,11 +123,11 @@ namespace Cinderport
                 var panel=Frame(root,0,0,760,496);
                 Label(panel,HarborCompanions.All[trialWorld.SoloId].name+"    /    "+HarborDepths.Names[trialWorld.SoloId],0,180,680,48,28,Gold);
                 Label(panel,trialWorld.DepthTitle,0,122,670,44,19,Cream);
-                Label(panel,"Seals are saved. Leaving returns you to the harbor.",0,64,680,40,17,Mint);
+                Label(panel,trialWorld.RoomBoss ? "Defeat the guardian to open the gate." : "Seals are saved. Leaving returns you to the harbor.",0,64,680,40,17,Mint);
                 ActionButton(panel,"Resume",-154,-6,286,Play,true);
                 if(trialWorld.Maze!=null) ActionButton(panel,"Map",154,-6,286,()=>DepthChart(Pause));
                 ActionButton(panel,"Settings",-154,-74,286,()=>Settings(0));
-                ActionButton(panel,"Return to harbor",154,-74,286,()=>{ trialWorld.Outside(); Play(); });
+                if (!trialWorld.RoomBoss) ActionButton(panel,"Return to harbor",154,-74,286,()=>{ trialWorld.Outside(); Play(); });
                 ActionButton(panel,"Save and leave",0,-155,290,game.QuitToMenu);
                 Select(Mathf.Min(pauseSelection,buttons.Count-1));
                 return;
@@ -155,7 +156,8 @@ namespace Cinderport
                 guide.text=pausePad ? HarborSettings.ConfirmPad+"  Select      "+HarborSettings.CancelPad+"  Back" :
                     "Enter  Select      Esc  Back";
                 footer.text=HarborSettings.RollHint+"  Roll      "+HarborSettings.GuardHint+"  Guard      "+
-                    HarborSettings.AttackHint+"  Attack / counter      "+HarborSettings.UseHint+"  Interact";
+                    HarborSettings.AttackHint+(pausePad ? "  Light / counter     "+HarborSettings.HeavyHint+"  Heavy     " : "  Attack / counter      ")+
+                    HarborSettings.UseHint+"  Interact";
             };
             Panel(frame,180,191,504,1,Edge);
             void Item(int index,string title,Action action,string hint="")
@@ -208,7 +210,12 @@ namespace Cinderport
                     game.LastSave!=null && game.LastSave.useSpawn ? "Saved at your last checkpoint." : "Game saved.");
             });
             bool canReturn=game.Area>0 || game.Area<0 && p.journey && !p.NeedsChart && game.World;
-            if(HarborPlaces.IsBoss(game.SceneName))
+            if(game.FightingBoss)
+            {
+                Item(11,"Exit sealed",()=>{});
+                buttons[11].interactable=false;
+            }
+            else if(HarborPlaces.IsBoss(game.SceneName))
                 Item(11,game.SceneName==HarborPlaces.CrystalKeep?"Retreat to bridge":"Retreat from fight",game.LeaveInlandArena);
             else if(canReturn) Item(11,game.Area>0?"Retreat to Cinderport":"Return to Cinderport",()=>game.Sail(HarborWorld.Names[0]));
             else if(game.World && game.World.AtSea) Item(11,"Board boat",game.World.BoardAgain);
@@ -370,7 +377,7 @@ namespace Cinderport
                 float x=(i-2)*192;
                 int have=bag.Count(kind);
                 Panel(frame,x,140,180,168,Blue);
-                Panel(frame,x,196,50,50,have>0?Color.white:Hex(0x6884a6,.5f),HarborArt.Supply(info.icon)).preserveAspect=true;
+                Panel(frame,x,196,50,50,have>0?Color.white:Hex(0x6884a6,.5f),HarborArt.ItemIcon(info.kind)).preserveAspect=true;
                 Label(frame,info.name,x,158,170,26,17,Gold,TextAnchor.MiddleCenter,true);
                 Label(frame,info.effect,x,124,166,40,14,Cream);
                 Label(frame,"x "+have+BuffLeft(kind),x,84,170,26,17,have>0?Mint:Grey,TextAnchor.MiddleCenter,true);

@@ -17,7 +17,7 @@ public class SkillCooldownUI : MonoBehaviour
     private static readonly Color Mint = new Color32(121, 229, 207, 255);
     private static readonly Color Gold = new Color32(255, 204, 110, 255);
     private static readonly Color Quiet = new Color32(124, 134, 158, 255);
-    private static readonly string[] Numbers = { "1", "2", "3", "4", "5" };
+    private static readonly string[] Numbers = { "1", "2" };
     private RectTransform fury;
     private readonly Image[] swordComboPips = new Image[3];
     private static SkillCooldownUI instance;
@@ -181,7 +181,7 @@ public class SkillCooldownUI : MonoBehaviour
         if (cell.kind != kind)
         {
             cell.kind = kind;
-            cell.icon.sprite = HarborArt.Supply(HarborMarket.Items[kind].icon);
+            cell.icon.sprite = HarborArt.ItemIcon(kind);
             tipIndex = -1;
         }
         int count = game.Bag.Count(kind);
@@ -257,8 +257,8 @@ public class SkillCooldownUI : MonoBehaviour
             tipIndex = -1;
             if (changed && tick && !HarborGame.Blocked) sound.PlayOneShot(tick, .14f);
         }
-        int previous = inventory.PreviousSlot;
-        bool canSwap = previous != selected && inventory.Info(previous);
+        int previous = 1 - selected;
+        bool canSwap = inventory.Info(previous) && game.CanWield(inventory.IdAt(previous));
         string swap = canSwap ? (HarborSettings.UsingPad ? "R3" : HarborSettings.KeyName(9)) : null;
         float since = Time.time - changeTime;
         int gold = EconomyManager.Instance ? EconomyManager.Instance.CurrentGold : 0;

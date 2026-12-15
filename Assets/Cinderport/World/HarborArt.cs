@@ -142,6 +142,21 @@ namespace Cinderport
             new RectInt(72,419,293,380), new RectInt(455,418,330,379), new RectInt(855,473,355,294),
             new RectInt(32,839,370,375), new RectInt(450,820,335,392), new RectInt(850,830,360,385)
         };
+        static Sprite elixir;
+        internal static Sprite ItemIcon(int kind)
+        {
+            if (kind!=HarborMarket.Elixir) return Supply(HarborMarket.Items[kind].icon);
+            if (elixir) return elixir;
+            return elixir=SeasonArt.Paint("Sunburst Elixir",new[]{
+                "......####......",".....#gwwg#.....",".....#abba#.....","....#ggwwgg#....",
+                "....#aaaaaa#....",".....#wppb#.....","....#wwpppb#....","...#wwpppppb#...",
+                "..#wwggggggab#..",".#wwgggwgggaab#.",".#wgggwwwggaab#.",".#gggwwwwwggab#.",
+                ".#agggwwwggaab#.",".#aggggwgggaab#.",".#baagggggaabb#.","..#baaaaaaabb#..",
+                "...#pbbbbbbp#...","....#ggwwgg#....",".....######....."
+            },"#gbwap",new Color32[]{new(39,19,45,255),new(255,192,37,255),new(132,52,57,255),
+                new(255,252,194,255),new(235,102,26,255),new(175,216,255,255)},.5f,19);
+        }
+
         public static Sprite Supply(int kind) => Slice("Supplies",kind,Supplies[kind],1);
 
         static readonly RectInt[] DistrictArt = {

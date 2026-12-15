@@ -23,6 +23,7 @@ namespace Cinderport
         int poseSlot, poseRank;
         HarborParty restingParty;
         AudioSource soloSound;
+        float soloStride, soloSwingLength;
         int rescueWave;
         internal SpriteRenderer SoloSprite => soloBody;
         internal string SoloTask => SoloId == 0 ? "Protect the ferry crew" : SoloId == 1 ? "Trace the stars" : "Treat the patient";
@@ -48,6 +49,7 @@ namespace Cinderport
             soloBody.sharedMaterial = traveler.sharedMaterial;
             soloBody.sortingLayerID = traveler.sortingLayerID;
             lastSoloPosition = player.position;
+            soloStride = 0;
             soloGait = default;
             SoloLife = SoloMax;
             soloMotion = new CompanionMotion(SoloMax);
@@ -70,17 +72,26 @@ namespace Cinderport
             if(Maze!=null) Drift(pos);
             Vector2 step = pos - lastSoloPosition;
             lastSoloPosition = pos;
-            soloGait.Advance(step.x, step.y, step.magnitude, Time.time);
+            float distance = step.magnitude;
+            soloGait.Advance(step.x, step.y, distance, Time.time);
+            if (SoloLife<=0 || HarborGame.Blocked || distance>1 || (HeroDefense.Instance && HeroDefense.Instance.Rolling))
+                soloStride = 0;
+            else if ((soloStride += distance) >= .92f)
+            {
+                soloStride -= .92f;
+                HarborFootfalls.CompanionStep(soloSound,SoloId);
+            }
             soloBody.transform.position = pos + Vector2.down * .44f;
             soloBody.enabled = traveler.enabled;
             soloBody.sortingOrder = traveler.sortingOrder;
             bool striking = SoloLife > 0 && Time.time < swingUntil && soloStrike.Length >= 3;
+            float strikePhase = striking ? Mathf.Clamp01(1 - (swingUntil-Time.time)/soloSwingLength) : 0;
             if (striking && SoloId == HarborCompanions.Kael)
-                soloBody.transform.position += (Vector3)(bashDirection * CompanionFlourish.Dash(.3f - (swingUntil-Time.time)));
+                soloBody.transform.position += (Vector3)(bashDirection * CompanionFlourish.Dash(.3f * strikePhase));
             if (striking && poseSlot >= 0)
                 soloBody.transform.position += (Vector3)CompanionSkillFx.Pose(SoloId * 3 + poseSlot, poseRank,
-                    3 * Mathf.Clamp01(1 - (swingUntil-Time.time)/.3f), bashDirection);
-            soloBody.sprite = striking ? CompanionMotion.Cast(SoloId, soloStrike, poseRank, poseSlot, 3*Mathf.Clamp01(1 - (swingUntil-Time.time)/.3f))
+                    3 * strikePhase, bashDirection);
+            soloBody.sprite = striking ? CompanionMotion.Cast(SoloId, soloStrike, poseRank, poseSlot, 3*strikePhase)
                 : soloWalk[soloGait.Frame % soloWalk.Length];
             soloBody.flipX = striking ? facingLeft : soloGait.FlipX;
             // Match the defeat menu's real-time delay even at a fixed capture frame rate.
@@ -102,7 +113,7 @@ namespace Cinderport
         }
 
         // slot -1 is the basic attack. Slot 2 is always passive.
-        internal void SoloCast(int slot)
+        internal void SoloCast(int slot, bool heavy = false)
         {
             if (!InlandCombat.CanAct || slot < -1 || slot > 1 || Time.time < nextSwing ||
                 (slot >= 0 && Time.time < SoloReady[slot])) return;
@@ -126,10 +137,20 @@ namespace Cinderport
             }
             if (heal && !aid && SoloLife == SoloMax) { game.Notify("Already at full health."); return; }
             if (!heal && !nearest && slot >= 0) { game.Notify("Move closer to a spirit."); return; }
+            if (heavy)
+            {
+                if (!Stamina.Instance || !Stamina.Instance.Spend(HarborArmory.HeavyCost(HarborArmory.Energy(HarborArmory.Sword,0))))
+                {
+                    game.Notify("Recover stamina before a heavy attack.");
+                    return;
+                }
+                if (HeroDefense.Instance) HeroDefense.Instance.CommitHeavySwing();
+            }
             if (slot >= 0) SoloReady[slot] = Time.time + (slot == 1 ? 6 : heal ? 5 : 2.8f)
                 - (id == 1 ? .3f * passive : 0);
-            nextSwing = Time.time + (id == 0 ? .43f : .52f);
-            swingUntil = Time.time + .3f;
+            nextSwing = Time.time + (heavy ? .78f : id == 0 ? .43f : .52f);
+            soloSwingLength = heavy ? .42f : .3f;
+            swingUntil = Time.time + soloSwingLength;
             facingLeft = nearest ? nearest.transform.position.x < at.x : soloGait.FlipX;
             // Solo trials use the same three icons, but give different benefits.
             bool bonus = id == HarborCompanions.Luna && slot >= 0 ||
@@ -156,6 +177,7 @@ namespace Cinderport
                 return;
             }
             int power = (slot < 0 ? 4 : slot == 0 ? 9 : 13) + level/3 + rank*2 + (p.HasCompanionRelic(id) ? 2 : 0) + (p.WonDepth(id) ? 1 : 0);
+            if (heavy) power = HarborArmory.HeavyDamage(power);
             if (slot>=0 && p.Promise(id)==2) power+=2;
             if (id == 1 && slot == 0)
             {
@@ -164,7 +186,7 @@ namespace Cinderport
                 bolt.transform.SetParent(depthRoot.transform,true);
                 return;
             }
-            var kind = slot < 0 ? HitKind.Normal : id == 1 ? HitKind.Frost : HitKind.Slam;
+            var kind = heavy ? HitKind.Slam : slot < 0 ? HitKind.Normal : id == 1 ? HitKind.Frost : HitKind.Slam;
             foreach (var foe in enemies)
             {
                 if (foe != nearest && (slot != 1 || Vector2.Distance(at,foe.transform.position)>range ||

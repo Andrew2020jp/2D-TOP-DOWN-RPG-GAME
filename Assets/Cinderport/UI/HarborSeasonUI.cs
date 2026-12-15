@@ -186,7 +186,7 @@ namespace Cinderport
 
             // 1. Night-exclusive Sunburst Elixir bargain
             int elixirPrice = fullMoon ? 10 : 14;
-            Row(152, HarborArt.Supply(6), fullMoon ? "Lunar Sunburst Elixir" : "Smuggled Sunburst Elixir",
+            Row(152, HarborArt.ItemIcon(HarborMarket.Elixir), fullMoon ? "Lunar Sunburst Elixir" : "Smuggled Sunburst Elixir",
                 "Pouch  " + bag.Count(HarborMarket.Elixir) + " / " + SupplyPack.ElixirCap + (fullMoon ? "   /   Full Moon deal" : "   /   Night price"),
                 "Fully restore HP, MP and Stamina anytime.", "Buy   /   " + elixirPrice + " G", () =>
                 {

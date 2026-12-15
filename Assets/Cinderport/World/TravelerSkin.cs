@@ -24,6 +24,8 @@ namespace Cinderport
         int breakPose = -1;
         int counterPose = -1;
         CounterPoseArt counterArt;
+        TravelerDrink drink;
+        bool sipping, sipLeft;
         int counterWeapon;
         bool counterLeft;
         SpriteRenderer[] stars;
@@ -177,7 +179,7 @@ namespace Cinderport
                 return;
             }
             if (rolling) { pose = 10; return; }
-            if (defense && defense.Drinking) { pose=3; return; }
+            if (defense && defense.Drinking) { pose=0; return; }
             if (defense && (defense.Countering || (defense.CounterReady && defense.Guarding)) && !HarborWorld.Solo)
             {
                 CounterPose();
@@ -255,6 +257,19 @@ namespace Cinderport
             bool combatPose = !useVertical && (pose == 3 || pose == 10 || pose == 11);
             body.flipX = counterPose >= 0 ? counterLeft :
                 breakPose>=0 ? defense.BreakFacingLeft : combatPose && controller ? controller.FacingLeft : gait.Left;
+            if (defense && defense.Drinking && health && !health.isDead && !HarborWorld.Solo)
+            {
+                if (!sipping) sipLeft=gait.Vertical && controller ? controller.FacingLeft : gait.Left;
+                sipping=true;
+                body.flipX=sipLeft;
+                drink ??= new TravelerDrink(body);
+                drink.Draw(body,1-defense.DrinkRemaining,defense.DrinkKind);
+            }
+            else
+            {
+                sipping=false;
+                drink?.Hide();
+            }
             if (grip)
             {
                 counterArt ??= new CounterPoseArt(transform);

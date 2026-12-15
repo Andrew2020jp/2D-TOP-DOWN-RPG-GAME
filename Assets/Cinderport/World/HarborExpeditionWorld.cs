@@ -189,7 +189,8 @@ namespace Cinderport
             sentinel=obj.AddComponent<WayfarerEnemy>();
             if(foe<2) guardianSeals[foe].enabled=false;
             sentinel.BeginGuardian(foe,foe<2 ? (Vector2)interior.sites[0].position-Vector2.up : RoomCentre(RoomIndex),player,DefeatGuardian);
-            string hint=Guardians[foe]+"   /   Dodge the rings or retreat south.";
+            Nearby=-1;
+            string hint=Guardians[foe]+"   /   Dodge the rings."+(foe<2 ? " Exit sealed until victory." : "");
             if(foe<2) g.Interface.ShowEntrance(HarborAftermath.SecretOffset+foe,
                 HarborArt.Full(foe==0?"CopperHeart":"MoonEater"),()=>{
                     g.Interface.Play();

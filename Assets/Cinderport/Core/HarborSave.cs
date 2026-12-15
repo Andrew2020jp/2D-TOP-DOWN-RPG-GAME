@@ -25,7 +25,7 @@ namespace Cinderport
 
         public void Write(string slot)
         {
-            version = 8;
+            version = 9;
             string old = PlayerPrefs.GetString(slot);
             if (Decode(old) != null) PlayerPrefs.SetString(slot + ".previous", old);
             PlayerPrefs.SetString(slot, JsonUtility.ToJson(this));
@@ -69,6 +69,7 @@ namespace Cinderport
                 if (data.version == 4)
                 {
                     data.armory = ArmoryData.Create(data.quest != null && !data.quest.journey);
+                    data.armory.loadout = new[] { 0, 1, 2, 3, 4 };
                     if (data.quest != null) data.armory.SyncProgress(data.quest);
                     data.version = 5;
                 }
@@ -94,7 +95,12 @@ namespace Cinderport
                     if(!data.quest.ImportShortTales()) return null;
                     data.version=8;
                 }
-                if (data.version == 8 && data.quest != null && data.quest.Valid &&
+                if (data.version == 8 && data.armory != null)
+                {
+                    if (!data.armory.ImportFiveSlots(ref data.slot, ref data.previousSlot)) return null;
+                    data.version = 9;
+                }
+                if (data.version == 9 && data.quest != null && data.quest.Valid &&
                     data.growth != null && data.growth.Valid && data.bag != null && data.bag.Valid &&
                     data.armory != null && data.armory.Valid &&
                     data.mana >= 0 && data.mana <= data.growth.MaxMana &&

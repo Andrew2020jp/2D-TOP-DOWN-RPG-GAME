@@ -11,10 +11,13 @@ namespace Cinderport
     internal sealed class HarborScore : MonoBehaviour
     {
         internal static readonly string[] Tracks = { "Beacon", "Lamplight", "Cinder", "Saltglass",
-            "Ironheart", "Undertow", "Homecoming", "Shanty", "Rainwatch", "Hearth" };
+            "Ironheart", "Undertow", "Homecoming", "Shanty", "Rainwatch", "Hearth",
+            "Moonvault", "Oars", "Starfall", "Silverleaf", "Shattertide", "Victory" };
         internal static readonly string[] Titles = { "One Light Offshore", "Lanterns on the Quay",
             "Ash and Iron", "The Saltglass Road", "Heart of the Kiln", "Undertow", "All Home", "The Sailing Song",
-            "Waiting in the Rain", "A Seat by the Fire" };
+            "Waiting in the Rain", "A Seat by the Fire", "The Moon Below",
+            "Oars at Dawn", "Where Stars Fell", "Silverleaf", "Shattertide", "Raise the Beacon" };
+        const int Vault=10, TrialStart=11, Challenge=14, Victory=15;
         const int Native = -1, Auto = -2;
         readonly AudioSource[] decks = new AudioSource[2];
         readonly int[] track = { Auto, Auto };
@@ -46,20 +49,43 @@ namespace Cinderport
             until = seconds > 0 ? Time.unscaledTime + seconds : 0;
         }
         internal void FollowScene() => Preview(Auto);
+        internal void Celebrate() => Preview(Victory, 11.5f);
 
         int Choose(HarborGame game)
         {
             if (until > 0 && Time.unscaledTime >= until) FollowScene();
-            if (selected != Auto) return selected;
             if (game.InMenu) return 0;
+            if (game.FightingBoss)
+            {
+                // A sailing cue or an earlier victory must not mask the next challenge.
+                if (selected!=Auto) FollowScene();
+                if (game.Area==1) return 4;
+                if (game.Area==2) return 5;
+                return Challenge;
+            }
+            if (game.Interface && game.Interface.SearchLead>=0) return TrialStart+game.Interface.SearchLead;
+            if (selected == Victory) return Victory;
+            var world=game.World;
+            if (world && world.Inside)
+            {
+                if (world.InDepth) return TrialStart+world.SoloId;
+                if (world.AtSea) return 3;
+                if (world.InFrontier) return 8;
+                switch (world.RoomIndex)
+                {
+                    case 4: case 7: return Vault;
+                    case 5: case 8: return 2;
+                    case 6: case 9: return 3;
+                    default: return 9;
+                }
+            }
+            if (selected != Auto) return selected;
             switch (game.Area)
             {
                 case 0:
-                    if (game.World.Inside) return 9;
                     if (game.Progress.stage >= HarborProgress.Complete) return 6;
                     return game.Progress.sawStorm ? 8 : 1;
-                case 1: return 4;
-                case 2: return 5;
+                case 1: case 2: return 6;
                 case 3: return 2;
                 case 4: return 3;
                 default: return Native;

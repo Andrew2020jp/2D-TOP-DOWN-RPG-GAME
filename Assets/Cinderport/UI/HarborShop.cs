@@ -55,7 +55,7 @@ namespace Cinderport
                 bool full = bag.FullForCarry(kind);
                 float y = 146 - i * 66;
                 var row = Panel(frame, 0, y, 900, 60, Blue).transform;
-                Panel(row, -418, 0, 50, 50, available ? Color.white : Hex(0x8896b0), HarborArt.Supply(info.icon)).preserveAspect = true;
+                Panel(row, -418, 0, 50, 50, available ? Color.white : Hex(0x8896b0), HarborArt.ItemIcon(info.kind)).preserveAspect = true;
                 Label(row, info.name, -262, 12, 236, 28, 19, available ? Gold : Grey, TextAnchor.MiddleLeft, true);
                 string countLine = cap < SupplyPack.Limit ? "Pouch   " + bag.Count(kind) + " / " + cap : "In pack   x " + bag.Count(kind);
                 Label(row, available ? countLine : "Relight beacon", -262, -14, 236, 24, 16, available ? (full ? Gold : Mint) : Grey, TextAnchor.MiddleLeft);

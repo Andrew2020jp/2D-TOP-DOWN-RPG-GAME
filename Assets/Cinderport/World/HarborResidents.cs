@@ -230,6 +230,7 @@ namespace Cinderport
             if(area==0) { UpdateExpeditions(ref best,ref nearest); CheckDepth(ref best,ref nearest); UpdateFrontier(ref best,ref nearest); CheckHarborEvents(ref best,ref nearest); }
             if(AtSea) CheckCoast(ref best,ref nearest);
             if(area==0) TickTownLife();
+            if(RoomBoss) nearest=-1;
             bool show = GuideTarget(out Vector2 goal,out _) && HarborSettings.ShowHints;
             if (ShowSpeaker(speaker,show,goal)) show=false;
             guide.enabled = sigil.enabled = show;
@@ -287,7 +288,7 @@ namespace Cinderport
             var p = HarborGame.Instance.Progress;
             if (area == 0)
             {
-                if(AtSea || InDepth || InFrontier) { position=default;label=null;return false; }
+                if(RoomBoss || AtSea || InDepth || InFrontier) { position=default;label=null;return false; }
                 if(Inside && FriendTarget(out position,out label)) return true;
                 if(Inside && ChronicleTarget(out position,out label)) return true;
                 var beat=HarborTales.Current(p);

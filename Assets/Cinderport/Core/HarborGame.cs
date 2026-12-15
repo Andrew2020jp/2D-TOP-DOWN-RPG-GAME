@@ -815,7 +815,7 @@ namespace Cinderport
             }
             else if (solo && !hero.isDead)
             {
-                solo.Outside();
+                solo.CancelTrial();
                 ui.Play();
                 Notify("Your seals are safe. Retry at the glowing stone.");
                 return;

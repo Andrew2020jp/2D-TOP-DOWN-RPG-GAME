@@ -88,7 +88,7 @@ namespace Cinderport
         void TrialBriefing(int id,WayfarerEnemy boss)
         {
             var w=game.World;
-            void Retreat(){ if(w && w.InDepth) w.Outside(); Play(); }
+            void Retreat(){ if(w && w.InDepth) w.CancelTrial(); Play(); }
             Begin(Page.Dialog,Retreat,.24f);
             int choice=game.Progress.Promise(id);
             var color=id==0 ? Hex(0xffc379) : id==1 ? Hex(0xbdb4ff) : Hex(0x9af5b0);

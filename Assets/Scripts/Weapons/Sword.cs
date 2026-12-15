@@ -41,7 +41,7 @@ public class Sword : MonoBehaviour, IWeapon
         weaponCollider.gameObject.SetActive(false);
         weaponCollider.gameObject.SetActive(true);
         slashAnim = Instantiate(slashAnimPrefab, slashAnimSpawnPoint.position, transform.parent.rotation, transform.parent);
-        bool finishing = ActiveWeapon.Instance && ActiveWeapon.Instance.SwordComboStep == 3;
+        bool finishing = ActiveWeapon.Instance && (ActiveWeapon.Instance.HeavyStrike || ActiveWeapon.Instance.SwordComboStep == 3);
         if (finishing)
         {
             slashAnim.transform.localScale *= 1.2f;

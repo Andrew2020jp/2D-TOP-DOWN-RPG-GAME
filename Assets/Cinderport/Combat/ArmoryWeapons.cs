@@ -158,7 +158,7 @@ namespace Cinderport
             Vector2 dir = Aim;
             Sound("whoosh", .46f, 1.22f);
             float reach = weaponInfo.Reach;
-            Strike(Center, reach, dir, HitKind.Thrust, 10f, weaponInfo.Damage);
+            Strike(Center, reach, dir, HitKind.Thrust, 10f, weaponInfo.StrikeDamage);
             float tip = InlandCombat.WallDistance(Center, dir, reach, transform.root);
             Pose(dir, .55f, 0, .14f);
             var rotation = Quaternion.Euler(0, 0, Angle(dir));
@@ -193,7 +193,7 @@ namespace Cinderport
             Vector2 dir = Aim;
             bool ready = chain == 2;
             bool hit = Strike(Center, weaponInfo.weaponRange, dir, ready ? HitKind.Critical : HitKind.Normal,
-                ready ? 8f : 2.5f, weaponInfo.Damage * (ready ? 2 : 1));
+                ready ? 8f : 2.5f, weaponInfo.StrikeDamage * (ready ? 2 : 1));
             if (hit) chain = (chain + 1) % 3;
             bool critical = ready && hit;
             if (critical && Stamina.Instance) Stamina.Instance.RefreshStamina(weaponInfo.Rank >= 5 ? 8 : 4);
@@ -223,7 +223,7 @@ namespace Cinderport
             Pose(dir, .34f, 0, .2f);
             Sound("boom", .57f, .79f);
             InlandCombat.Shake();
-            Strike(impact, radius, dir, HitKind.Slam, 12f, weaponInfo.Damage);
+            Strike(impact, radius, dir, HitKind.Slam, 12f, weaponInfo.StrikeDamage);
             BossArt.Burst(InlandCombat.FxRoot, impact, new Color(1,.52f,.15f), new Color(1,.92f,.45f),
                 18, 2, 5.8f, .07f, .16f, .4f, 0, .25f, true, 12);
             InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, impact, Vector3.one * .55f,
@@ -282,7 +282,7 @@ namespace Cinderport
             p.caster = PlayerController.Instance.transform;
             p.dir = direction;
             p.kind = kind;
-            p.damage = info.Damage;
+            p.damage = info.StrikeDamage;
             p.awakened = info.Rank >= 5;
             p.rangeLeft = info.weaponRange;
             p.speed = blade ? 16.5f : ice ? (p.awakened ? 15.625f : 12.5f) : 19f;

@@ -55,9 +55,18 @@ namespace Cinderport
             return true;
         }
 
+        public bool CanEquipSkill(int slot, int id, bool all=false)
+        {
+            if ((uint)slot>=3) return false;
+            if (id==EmptySkill) return true;
+            if (!KnowsSkill(id,all) || id>=7 && slot!=2) return false;
+            // Don't swap a displaced ultimate into one of the two regular slots.
+            return slot!=2 || Skill(2)==EmptySkill || Skill(2)<7 || (Skill(0)!=id && Skill(1)!=id);
+        }
+
         public bool EquipSkill(int slot, int id, bool all=false)
         {
-            if ((uint)slot>=3 || (id!=EmptySkill && (!KnowsSkill(id,all) || id>=7 && slot!=2))) return false;
+            if (!CanEquipSkill(slot,id,all)) return false;
             int old=Skill(slot), packed=0;
             for(int i=0;i<3;i++)
             {

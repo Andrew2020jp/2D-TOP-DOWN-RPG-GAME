@@ -53,7 +53,8 @@ namespace Cinderport
             public TravelerGait walker;
             public CompanionGait companion;
             public Image actor, pulse, aura, friend, wave;
-            public float attackReady, attackStart=-1;
+            public float attackReady, attackStart=-1, stride;
+            public bool heavy;
             public bool strikeLeft;
             public int strikeTarget=-1;
             public Vector2 strikePoint;
@@ -69,6 +70,7 @@ namespace Cinderport
             public int lastSecond=-1;
         }
         RescueRun rescue;
+        internal int SearchLead => page==Page.Rescue && rescue!=null ? rescue.lead : -1;
 
         void Rescue(Action close,bool companion)
         {
@@ -249,7 +251,7 @@ namespace Cinderport
             r.lastSecond=second;
             string name=r.Search?Powers[r.lead]:"Repel";
             r.prompt.text=HarborSettings.MoveHint+"   Move     "+
-                (r.Search?"[ "+HarborSettings.AttackHint+" ]   "+(r.lead==0?"Shield Bash":r.lead==1?"Star Bolt":"Bell Wave")+"     ":"")+
+                (r.Search?"[ "+HarborSettings.AttackHint+(r.pad?" / "+HarborSettings.HeavyHint:"")+" ]   "+(r.lead==0?"Shield Bash":r.lead==1?"Star Bolt":"Bell Wave")+"     ":"")+
                 "[ "+HarborSettings.UseHint+" ]   "+name+
                 (second>0?"  ("+second+"s)":"  ready")+"          [ "+(r.pad?HarborSettings.CancelPad:"Esc")+" ]   Leave";
         }
@@ -274,6 +276,13 @@ namespace Cinderport
             bool flip;
             if(r.Search)
             {
+                // This scene moves in canvas coordinates while world time is paused.
+                r.stride+=distance;
+                if(r.stride>=.92f)
+                {
+                    r.stride-=.92f;
+                    HarborFootfalls.CompanionStep(sound,r.lead);
+                }
                 r.companion.Advance(move.x,move.y,distance,r.clock);
                 var frames=HarborParty.LoadFrames(r.lead);
                 art=frames[r.companion.Frame%frames.Length];
@@ -311,12 +320,14 @@ namespace Cinderport
         void RescueAttack(RescueRun r,Gamepad pad)
         {
             var mouse=Mouse.current;
-            bool held=pad!=null && pad.rightTrigger.isPressed || mouse!=null &&
+            bool held=pad!=null && pad.rightShoulder.isPressed || mouse!=null &&
                 (HarborSettings.RightAttack?mouse.rightButton:mouse.leftButton).isPressed;
-            if(held && r.clock>=r.attackReady)
+            bool heavy=pad!=null && pad.rightTrigger.wasPressedThisFrame;
+            if((held || heavy) && r.clock>=r.attackReady)
             {
                 r.attackStart=r.clock;
-                r.attackReady=r.clock+(r.lead==0?.55f:.78f);
+                r.heavy=heavy;
+                r.attackReady=r.clock+(r.lead==0?.55f:.78f)*(heavy?1.5f:1);
                 r.strikeLeft=r.companion.FlipX;
                 r.strikePoint=r.feet+Vector2.right*(r.strikeLeft?-75:75);
                 float range=r.lead==0?125:r.lead==1?330:215;
@@ -365,13 +376,13 @@ namespace Cinderport
                 r.strikePoint=r.enemy[r.strikeTarget];
                 if(age>=.11f)
                 {
-                    r.stunned[r.strikeTarget]=r.lead==0?1.8f:1.2f;
+                    r.stunned[r.strikeTarget]=(r.lead==0?1.8f:1.2f)*(r.heavy?1.8f:1);
                     r.strikeTarget=-1;
                     if(sound) sound.PlayOneShot(BossArt.Synth("chime"),.22f);
                 }
             }
             r.wave.rectTransform.anchoredPosition=Vector2.Lerp(r.feet,r.strikePoint,age/.11f)+Vector2.up*37;
-            r.wave.rectTransform.sizeDelta=Vector2.one*Mathf.Lerp(18,102,age/.38f);
+            r.wave.rectTransform.sizeDelta=Vector2.one*Mathf.Lerp(18,r.heavy?144:102,age/.38f);
             r.wave.canvasRenderer.SetAlpha(1-Mathf.InverseLerp(.2f,.38f,age));
         }
 

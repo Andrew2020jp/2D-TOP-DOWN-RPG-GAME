@@ -8,7 +8,14 @@ namespace Cinderport
     [DefaultExecutionOrder(20)]
     internal sealed class HarborFootfalls : MonoBehaviour
     {
-        SpriteRenderer hero, bottle, echo;
+        internal static void CompanionStep(AudioSource source, int id)
+        {
+            if (!source) return;
+            string foot=id==HarborCompanions.Kael ? "planks" : id==HarborCompanions.Luna ? "gravel" : "leaves";
+            source.PlayOneShot(BossArt.Synth(foot), id==HarborCompanions.Kael ? .14f : .12f);
+        }
+
+        SpriteRenderer hero, echo;
         AudioSource rain, sounds;
         Tilemap[] ground;
         Vector2 last;
@@ -18,11 +25,10 @@ namespace Cinderport
         void Awake()
         {
             hero=GetComponent<SpriteRenderer>();
-            bottle=BossArt.NewSprite(transform,"Drink",null,Color.white,2);
             echo=BossArt.NewSprite(transform,"Shore reflection",null,new Color(.45f,.8f,.95f,.23f),-3);
             echo.flipY=true;
             rain=echo.gameObject.AddComponent<AudioSource>();
-            sounds=bottle.gameObject.AddComponent<AudioSource>();
+            sounds=echo.gameObject.AddComponent<AudioSource>();
             rain.playOnAwake=sounds.playOnAwake=false;
             rain.volume=0;
             rain.loop=true;
@@ -46,7 +52,6 @@ namespace Cinderport
             var hp=PlayerHealth.Instance;
             var guard=HeroDefense.Instance;
             bool active=g && hp && hero && hero.enabled && !hero.forceRenderingOff && !hp.isDead && !g.InMenu && !g.Busy && g.Progress!=null && !HarborWorld.Solo;
-            bottle.enabled=active && guard && guard.Drinking;
             echo.enabled=false;
             if(!active)
             {
@@ -55,18 +60,6 @@ namespace Cinderport
                 reflection=false;
                 nextSample=0;
                 return;
-            }
-            if(bottle.enabled)
-            {
-                float t=1-guard.DrinkRemaining;
-                float lift=Mathf.SmoothStep(0,1,Mathf.Min(t*3,(1-t)*4));
-                int side=hero.flipX ? -1 : 1;
-                bottle.sprite=HarborArt.Supply(HarborMarket.Items[guard.DrinkKind].icon);
-                bottle.sortingOrder=hero.sortingOrder+2;
-                bottle.sortingLayerID=hero.sortingLayerID;
-                bottle.transform.localScale=Vector3.one*(.28f/bottle.sprite.bounds.size.y);
-                bottle.transform.localPosition=new Vector3(side*(.42f-.19f*lift),-.18f+lift*.46f,0);
-                bottle.transform.localRotation=Quaternion.Euler(0,0,side*lift*105);
             }
             Vector2 feet=(Vector2)transform.position+Vector2.down*.44f;
             int handle=SceneManager.GetActiveScene().handle;
@@ -109,7 +102,7 @@ namespace Cinderport
             echo.enabled=reflection && !inside;
             if(echo.enabled)
             {
-                echo.sprite=hero.sprite;
+                echo.sprite=guard && guard.Drinking ? TravelerSkin.CampFrame(false,0) : hero.sprite;
                 echo.flipX=hero.flipX;
                 echo.sortingOrder=hero.sortingOrder-2;
                 echo.transform.localPosition=new Vector3(.023f*Mathf.Sin(Time.time*5),-.91f,0);
@@ -144,7 +137,6 @@ namespace Cinderport
         {
             if(rain) rain.Stop();
             if(sounds) sounds.Stop();
-            if(bottle) bottle.enabled=false;
             if(echo) echo.enabled=false;
         }
     }

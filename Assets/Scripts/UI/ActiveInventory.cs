@@ -35,7 +35,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
             foreach (var fade in GetComponents<InventoryFade>()) fade.enabled = false;
         }
         if (Instance != this) return;
-        for (int i = 0; i < SlotCount; i++)
+        for (int i = 0; i < HarborArmory.LegacyCount; i++)
         {
             var cell = row ? (i == 0 ? row.Find("Slot 1") : transform.Find("Reserve/Slot " + (i+1))) : i < transform.childCount ? transform.GetChild(i) : null;
             if (!cell) continue;
@@ -51,7 +51,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
         }
 
         // Build templates once under the persistent canvas. The inactive
-        // container keeps them out of the scene and out of the five live cells.
+        // container keeps them out of the scene and out of the live bar.
         var templates = new GameObject("Armory templates");
         templates.SetActive(false);
         templates.transform.SetParent(transform, false);
@@ -93,6 +93,12 @@ public class ActiveInventory : Singleton<ActiveInventory>
     {
         if (!CanEquip) return;
         if (!Available(index)) index = Step(-1, 1);
+        // Old saves made in all-access mode may name two unavailable weapons.
+        if (index < 0 && HarborGame.Instance && HarborGame.Instance.CanWield(HarborArmory.Sword))
+        {
+            HarborGame.Instance.Armory.EquipToSlot(0, HarborArmory.Sword);
+            index = 0;
+        }
         if (!Equip(index)) return;
         PreviousSlot = Available(previous) && previous != index ? previous : Step(index, 1);
     }
@@ -141,7 +147,6 @@ public class ActiveInventory : Singleton<ActiveInventory>
             if (pad.dpad.up.isPressed || pad.dpad.down.isPressed) return;
             if (pad.dpad.right.wasPressedThisFrame) target = Step(SelectedSlot, 1);
             else if (pad.dpad.left.wasPressedThisFrame) target = Step(SelectedSlot, -1);
-            else if (HarborSettings.FifthPressed(pad)) target = 4;
         }
         if (target < 0)
         {
@@ -150,7 +155,7 @@ public class ActiveInventory : Singleton<ActiveInventory>
                 (pad != null && pad.rightStickButton.wasPressedThisFrame);
             float scroll = mouse != null ? mouse.scroll.ReadValue().y : 0;
             if (Mathf.Abs(scroll) < .01f) scroll = Input.mouseScrollDelta.y;
-            if (swap) target = PreviousSlot;
+            if (swap) target = Step(SelectedSlot, 1);
             else if (Mathf.Abs(scroll) >= .01f) target = Step(SelectedSlot, scroll < 0 ? 1 : -1);
         }
         if (target >= 0) Equip(target);

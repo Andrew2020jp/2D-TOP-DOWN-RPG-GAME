@@ -124,6 +124,7 @@ namespace Cinderport
 
         internal void BoardAgain()
         {
+            if (!AtSea || RoomBoss) return;
             int zone=Coast;
             Outside();
             HarborGame.Instance.Interface.ReturnToSea(zone);

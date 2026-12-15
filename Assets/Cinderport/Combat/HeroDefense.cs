@@ -207,7 +207,6 @@ namespace Cinderport
             DrinkKind = kind;
             drinkEnds = Time.time + DrinkTime;
             counterUntil = 0;
-            Popup("DRINKING", GuardColor);
             return true;
         }
 

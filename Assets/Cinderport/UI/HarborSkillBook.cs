@@ -57,7 +57,7 @@ namespace Cinderport
                 Panel(card,0,13,70,70,Color.white,HarborArt.SkillIcon(i));
                 Label(card,HarborSkills.All[i].name,0,-37,138,26,17,Cream,TextAnchor.MiddleCenter,true);
                 for(int s=0;s<3;s++)
-                    if(p.Skill(s)==i) Label(card,SkillKey(s),-49,38,38,22,14,Mint,TextAnchor.MiddleCenter,true);
+                    if(p.Skill(s)==i) Label(card,SkillKey(s),-41,38,62,22,13,Mint,TextAnchor.MiddleCenter,true);
             }
             var panel=Panel(frame,252,-2,414,382,Blue).rectTransform;
             var skill=HarborSkills.All[preview];
@@ -75,7 +75,7 @@ namespace Cinderport
                 {
                     int slot=i;
                     int current=p.Skill(slot);
-                    bool allowed=(preview<7 || slot==2) && !(slot==2 && current!=HarborProgress.EmptySkill && current>=7 && (p.Skill(0)==preview || p.Skill(1)==preview));
+                    bool allowed=p.CanEquipSkill(slot,current==preview ? HarborProgress.EmptySkill : preview,game.AllAccess);
                     var cell=ActionButton(panel,"",(i-1)*122,-120,110,()=>{
                         if(!p.EquipSkill(slot,current==preview ? HarborProgress.EmptySkill : preview,game.AllAccess)) return;
                         game.Save();

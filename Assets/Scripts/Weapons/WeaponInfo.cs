@@ -15,6 +15,8 @@ public class WeaponInfo : ScriptableObject
     public int Energy => HarborArmory.Energy(Id, Rank);
     public int Mana => HarborArmory.Mana(Id);
     public int Damage => DamageAt(Rank);
+    internal int StrikeDamage => ActiveWeapon.Instance && ActiveWeapon.Instance.HeavyStrike
+        ? HarborArmory.HeavyDamage(Damage) : Damage;
     internal int DamageAt(int rank)
     {
         int value = weaponDamage + rank + (rank >= 5 && Id == HarborArmory.GoldGun ? 2 : 0);
