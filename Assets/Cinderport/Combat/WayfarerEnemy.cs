@@ -8,13 +8,14 @@ namespace Cinderport
     {
         int id, health, maximum;
         bool flowing, aiming, scout;
-        float ready, windup, blink, radius;
+        float ready, windup, windDuration, blink, radius;
         Transform hero;
         Vector2 home, impact, origin;
+        Vector3 restingScale;
         SpriteRenderer body, warning, dial, life, fill;
         Color hue;
         AudioSource voice;
-        const float WindTime = 1f;
+        const float ImpactPadding = .16f;
 
         internal void Begin(int kind, Vector2 seal, Transform target, bool isScout=false)
         {
@@ -35,7 +36,7 @@ namespace Cinderport
             shade.transform.localPosition=Vector3.down*.51f;
             shade.transform.localScale=new Vector3(1.5f,.42f,1);
             body=BossArt.NewSprite(transform,"Spirit",HarborArt.Trail(id),Color.white,-5);
-            body.transform.localScale=Vector3.one*(scout?1.16f:flowing?1.42f:1.61f);
+            restingScale=body.transform.localScale=Vector3.one*(scout?1.16f:flowing?1.42f:1.61f);
             life=BossArt.NewSprite(transform,"Health",BossArt.Square,new Color(.074f,.05f,.13f),-3);
             life.transform.localPosition=Vector3.up*1.08f;
             life.transform.localScale=new Vector3(1.43f,.16f,1);
@@ -65,7 +66,7 @@ namespace Cinderport
             elite=true;
             scout=false;
             maximum=health=72+rank*16;
-            body.transform.localScale=Vector3.one*2.05f;
+            restingScale=body.transform.localScale=Vector3.one*2.05f;
             life.transform.localPosition=Vector3.up*1.54f;
             life.transform.localScale=new Vector3(2.15f,.19f,1);
             hue=fill.color=new Color(1,.65f,.2f);
@@ -112,18 +113,41 @@ namespace Cinderport
                 if (kind == HitKind.Slam && trial<0)
                 {
                     aiming = warning.enabled = dial.enabled = false;
+                    body.transform.localScale = restingScale;
                     ready = .62f;
                     if(safeRing) safeRing.enabled=false;
                 }
                 if (trial<0 && hero && (kind == HitKind.Thrust || kind == HitKind.Slam))
                 {
                     Vector2 at = transform.position;
-                    Vector2 away = (at - (Vector2)hero.position).normalized;
+                    Vector2 away = Apart(at, hero.position);
                     transform.position = InlandCombat.Sweep(at, at + away * .48f, .4f, transform);
                 }
                 voice.PlayOneShot(BossArt.Synth("thud"),.29f);
             }
             return amount;
+        }
+
+        Vector2 Apart(Vector2 at, Vector2 player)
+        {
+            Vector2 away = at - player;
+            if (away.sqrMagnitude < .0001f) away = home - player;
+            if (away.sqrMagnitude < .0001f) away = Vector2.right;
+            return away.normalized;
+        }
+
+        void MoveSpaced(Vector2 at, Vector2 target, Vector2 player, float step)
+        {
+            // Space ordinary foes without adding a collider that can trap the player
+            // in a narrow hall or block a roll. The impact marker stays where it was aimed.
+            float gap = elite ? 1.44f : scout ? .99f : 1.19f;
+            Vector2 away = Apart(at, player);
+            if ((target - player).sqrMagnitude < gap * gap)
+                target = player + away * gap;
+            if ((at - player).sqrMagnitude < gap * gap)
+                target = player + away * gap;
+            Vector2 next = Vector2.MoveTowards(at, target, step);
+            transform.position = InlandCombat.Sweep(at, next, .4f, transform);
         }
 
         void Update()
@@ -134,7 +158,15 @@ namespace Cinderport
             bool enraged=elite && health*2<=maximum;
             body.color=blink>0 && HarborSettings.Flashes ? hue : enraged ? new Color(1,.52f,.43f) : Color.white;
             TryGetComponent(out EnemyStatus status);
-            if (status && status.Stunned) return;
+            if (status && status.Stunned)
+            {
+                if (trial<0 && defeated==null)
+                {
+                    Vector2 held = transform.position;
+                    MoveSpaced(held, held, hero.position, dt * 4.8f);
+                }
+                return;
+            }
             float t=Time.time*3f+id;
             body.transform.localPosition=Vector3.up*(flowing ? .15f+.105f*Mathf.Sin(t) : .035f*Mathf.Sin(t));
             Vector2 p=hero.position;
@@ -151,38 +183,48 @@ namespace Cinderport
                     goal=home+Vector2.ClampMagnitude(p-home,3.15f);
                     if ((p-at).magnitude < (flowing?2.4f:1.4f)) goal=at;
                 }
-                var dest=Vector2.MoveTowards(at,goal,dt*(alert?2.4f:1.6f)*(status ? status.MoveScale : 1));
-                transform.position=keeperDown==null ? dest : InlandCombat.Sweep(at,dest,.48f,transform);
-                if(keeperDown!=null && !InlandCombat.LineOfSight(at,p,transform)) return;
+                float speed = (p - at).sqrMagnitude < 1.42f ? 5.8f : alert ? 2.4f : 1.6f;
+                MoveSpaced(at,goal,p,dt*speed*(status ? status.MoveScale : 1));
+                if(!InlandCombat.LineOfSight(transform.position,p,transform)) return;
                 if (!alert || (p-at).magnitude > (flowing?5.5f:3.75f)) return;
                 ready-=dt;
                 if (ready>0) return;
                 origin=transform.position; impact=p;
                 aiming=true;
-                windup=WindTime;
+                windDuration=windup=elite ? 1.02f : scout ? 1.08f : 1.22f;
                 radius = scout ? 1f : id==0 ? 1.12f : id==1 ? 1.39f : id==2 ? 1.55f : 1.95f;
                 if(elite) radius+=enraged?.82f:.43f;
                 warning.enabled=dial.enabled=true;
-                warning.transform.localScale=Vector3.one*radius*2;
+                warning.transform.localScale=Vector3.one * (radius + ImpactPadding) * 2;
                 voice.PlayOneShot(BossArt.Synth("blip"),.32f);
             }
+            float trackingUntil = windDuration - (elite ? .38f : .27f);
+            bool wasTracking=windup>trackingUntil;
             windup-=dt;
-            if (windup>(id==2 || id==3 ? .49f : .68f)) impact=p;
+            if (windup>trackingUntil) impact=p;
+            else if (wasTracking) voice.PlayOneShot(BossArt.Synth("blip"),.23f);
             if (!flowing && windup < .24f)
             {
-                var dashPoint=Vector2.Lerp(origin,impact,1f-windup/.24f);
-                transform.position=elite ? InlandCombat.Sweep(at,dashPoint,.48f,transform) : dashPoint;
+                Vector2 end = impact + Apart(origin, impact) * .92f;
+                var dashPoint=Vector2.Lerp(origin,end,1f-windup/.24f);
+                MoveSpaced(at,dashPoint,p,dt * 18f);
             }
+            else MoveSpaced(at, at, p, dt * 5.8f);
+            float charge=1f-Mathf.Clamp01(windup/windDuration);
+            body.transform.localScale=Vector3.Scale(restingScale, new Vector3(
+                Mathf.Lerp(1f,1.12f,charge), Mathf.Lerp(1f,.82f,charge), 1));
+            warning.color=InlandCombat.A(hue,Mathf.Lerp(.23f,.59f,charge));
             warning.transform.position=dial.transform.position=impact;
-            dial.transform.localScale=Vector3.one*(radius*2f*Mathf.Clamp01(windup/WindTime)+.25f);
+            dial.transform.localScale=Vector3.one*((radius+ImpactPadding)*2f*Mathf.Clamp01(windup/windDuration)+.15f);
             dial.color=windup<.2f ? Color.white : hue;
             if (windup>0) return;
             aiming=warning.enabled=dial.enabled=false;
+            body.transform.localScale=restingScale;
             voice.PlayOneShot(BossArt.Synth(scout?"thud":id<2?"boom":"splash"),.45f);
             BossArt.Burst(transform.parent,impact,hue,Color.white,14,1.8f,4.2f,.08f,.14f,.38f,0,radius*.4f);
-            if (Vector2.Distance(p,impact)<radius+.16f && (!elite || InlandCombat.LineOfSight(transform.position,p,transform)))
+            if (Vector2.Distance(p,impact)<radius+ImpactPadding && InlandCombat.LineOfSight(transform.position,p,transform))
                 PlayerHealth.Instance.TakeDamage(scout || flowing?1:2,transform);
-            ready=enraged ? .73f : scout ? 2.1f : id==3 ? 1.1f : 1.52f;
+            ready=enraged ? .73f : scout ? 2.1f : id==3 ? 1.35f : 1.67f;
         }
     }
 }

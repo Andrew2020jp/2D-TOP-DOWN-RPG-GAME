@@ -429,7 +429,7 @@ namespace Cinderport
             if (!compassRoot) return;
             ValidateMapPin();
 
-            bool show = ShouldShowCompass();
+            bool show = !PracticingCombat && ShouldShowCompass();
             if (compassRoot.activeSelf != show) compassRoot.SetActive(show);
             if (!show) return;
 

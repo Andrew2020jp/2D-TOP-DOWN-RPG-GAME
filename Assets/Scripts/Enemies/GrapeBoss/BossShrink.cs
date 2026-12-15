@@ -1,4 +1,5 @@
 using System.Collections;
+using Cinderport;
 using UnityEngine;
 
 // Assumes you have your IEnemy interface defined somewhere
@@ -21,6 +22,14 @@ public class BossShrink : MonoBehaviour, IEnemy
     [SerializeField] private float spreadRadiusAroundPlayer = 5f;
 
     private int shotsFired;
+    private int attempts;
+    private BriarGrowth growth;
+    private float phaseEnds;
+    private float outgoingUntil;
+    private bool exposed;
+    internal bool IsChanneling => growth && !exposed;
+    internal bool IsExposed => growth && exposed;
+    internal bool CanBeginVolley => !defeated && !Finishing && !growth;
     internal int TotalVolleys => Mathf.Max(1, shotsUntilDeath);
     internal int VolleysLeft => Mathf.Max(0, TotalVolleys - shotsFired);
     internal bool Finishing => shotsFired >= TotalVolleys && !defeated;
@@ -41,10 +50,75 @@ public class BossShrink : MonoBehaviour, IEnemy
 
     public void Attack()
     {
-        if (defeated || Finishing || !Cinderport.InlandCombat.CanAct || !PlayerController.Instance) return;
-
+        if (!CanBeginVolley || !InlandCombat.CanAct || !PlayerController.Instance) return;
         FacePlayer();
+        attempts++;
+
+        // Alternate open volleys with a visible channeled attack. The channel
+        // expires into an ordinary volley if the player focuses on survival.
+        if (attempts % 2 == 0 && TryChannelPoint(out Vector2 point))
+        {
+            exposed = false;
+            growth = BriarGrowth.Create(this, point, false);
+            phaseEnds = Time.time + 3.2f;
+            InlandCombat.Play("whoosh", .35f, .8f);
+            return;
+        }
+        ResolveVolley();
+    }
+
+    private void Update()
+    {
+        if (!growth || Time.time < phaseEnds || !InlandCombat.CanAct) return;
+        Destroy(growth.gameObject);
+        growth = null;
+        if (!exposed) ResolveVolley();
+        exposed = false;
+    }
+
+    private void OnDisable()
+    {
+        if (growth) Destroy(growth.gameObject);
+        growth = null;
+    }
+
+    private bool TryChannelPoint(out Vector2 target)
+    {
+        Vector2 hero = PlayerController.Instance.transform.position;
+        Vector2 toward = ((Vector2)transform.position - hero).normalized;
+        for (int i = 0; i < 8; i++)
+        {
+            Vector2 heading = Quaternion.Euler(0f, 0f, i * 45f) * toward;
+            target = hero + heading * 1.8f;
+            if (InlandCombat.Clear(target, .44f, null) && InlandCombat.LineOfSight(hero, target, null))
+                return true;
+        }
+        target = default;
+        return false;
+    }
+
+    internal void BreakBriarGrowth(BriarGrowth hit, bool counter)
+    {
+        if (!growth || growth != hit || !InlandCombat.CanAct) return;
+        Vector2 point = hit.transform.position;
+        growth = null;
+        InlandCombat.Play("chime", .56f, counter ? 1.18f : .94f);
+        BossArt.Burst(InlandCombat.FxRoot, point, new Color(.57f, 1f, .79f), Color.white,
+            15, 1f, 4f, .045f, .12f, .4f, order: 12);
+        ShrinkAndCheckDeath();
+        if (!counter && !Finishing)
+        {
+            exposed = true;
+            growth = BriarGrowth.Create(this, point, true);
+            phaseEnds = Time.time + 2.7f;
+        }
+    }
+
+    private void ResolveVolley()
+    {
         FireProjectileVolley();
+        var fruit = projectilePrefab ? projectilePrefab.GetComponent<GrapeBossProjectile>() : null;
+        outgoingUntil = Time.time + (fruit ? fruit.FlightTime : 0f) + GrapeLandSplatter.HitWindow;
         ShrinkAndCheckDeath();
     }
 
@@ -62,9 +136,8 @@ public class BossShrink : MonoBehaviour, IEnemy
 
     private bool defeated;
 
-    // The Grape Boss cannot be hit; the player wins by outlasting every volley.
-    // Pay the same boss reward as the other keeps, start its respawn timer and
-    // save at the safe checkpoint before the boss disappears.
+    // Finish through the same reward, checkpoint and CG path whether the
+    // player outlasts the projectiles or breaks the spell.
     private void Defeat()
     {
         if (defeated) return;
@@ -114,21 +187,21 @@ public class BossShrink : MonoBehaviour, IEnemy
 
     private IEnumerator ResolveFinalVolley()
     {
-        var fruit = projectilePrefab.GetComponent<GrapeBossProjectile>();
-        if (fruit) yield return new WaitForSeconds(fruit.FlightTime);
-        // Splatter remains live briefly after the fruit disappears.
-        yield return new WaitForSeconds(GrapeLandSplatter.HitWindow);
+        // Stay vulnerable until any fruit already in flight has landed.
+        float remaining = outgoingUntil - Time.time;
+        if (remaining > 0f) yield return new WaitForSeconds(remaining);
         yield return new WaitForFixedUpdate();
         if (Cinderport.InlandCombat.PlayerAlive) Defeat();
     }
 
     private void FireProjectileVolley()
     {
-        if (PlayerController.Instance == null) return;
+        if (PlayerController.Instance == null || !projectilePrefab) return;
 
         Vector2 playerPosition = PlayerController.Instance.transform.position;
 
-        for (int i = 0; i < projectilesPerVolley; i++)
+        int fruitCount = Mathf.Min(projectilesPerVolley, VolleysLeft <= 4 ? 4 : 3);
+        for (int i = 0; i < fruitCount; i++)
         {
             Vector2 targetPosition;
 
@@ -138,8 +211,10 @@ public class BossShrink : MonoBehaviour, IEnemy
             }
             else
             {
-                Vector2 randomOffset = Random.insideUnitCircle * spreadRadiusAroundPlayer;
-                targetPosition = playerPosition + randomOffset;
+                Vector2 direction = Random.insideUnitCircle.normalized;
+                float radius = Mathf.Max(1.2f, spreadRadiusAroundPlayer);
+                targetPosition = playerPosition + direction * radius;
+                if (!InlandCombat.Clear(targetPosition, .3f, transform)) continue;
             }
 
             GameObject projectile = Instantiate(projectilePrefab, transform.position, Quaternion.identity);

@@ -88,6 +88,12 @@ namespace Cinderport
         void CollectFieldPois(HarborWorld world)
         {
             fieldPois.Clear();
+            if (world && game.SceneName == HarborPlaces.BriarHollow)
+            {
+                fieldPois.Add(new FieldPoi(PoiFerry, "briar:shelter", "Briar Shelter",
+                    "Rest and open the root tunnel", "REST", HarborWorld.BriarShelterPoint,
+                    HarborWorld.Lantern, Gold, "Shelter"));
+            }
             if(world && world.CampfirePoint.HasValue)
                 fieldPois.Add(new FieldPoi(PoiFerry,"campfire","Campfire","Rest, cook and meet companions","CAMP",world.CampfirePoint.Value,CampArt.Fire,Color.white));
             if (world && world.HasFerry && world.Spots != null && world.Spots.Length > HarborWorld.Ferry)
@@ -410,7 +416,9 @@ namespace Cinderport
         void UpdateFieldCompass()
         {
             if (!fieldHudRoot) return;
-            bool show = ShouldShowFieldCompass(); if (fieldHudRoot.activeSelf != show) fieldHudRoot.SetActive(show); if (!show) return;
+            bool show = !PracticingCombat && ShouldShowFieldCompass();
+            if (fieldHudRoot.activeSelf != show) fieldHudRoot.SetActive(show);
+            if (!show) return;
             int pad = HarborSettings.UsingPad ? 1 : 0;
             if (shownFieldPad != pad) { shownFieldPad = pad; fieldHudKey.text = "[ " + HarborSettings.MapHint + " ]"; }
 
@@ -594,7 +602,10 @@ namespace Cinderport
             if (fieldInspBody)
             {
                 string desc;
-                if (e.kind == PoiFerry)
+                if (e.key == "briar:shelter")
+                    desc = game.Progress.BriarShortcut ? "Rest here or take the root tunnel back to the entrance."
+                        : "Reach the shelter and rest to open a shortcut through the maze.";
+                else if (e.kind == PoiFerry)
                 {
                     string option = game.AtLevelCap ? "Rest" : "Level up";
                     desc = game.Progress.NeedsChart ? "Finish the forest tasks for a working compass." :

@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class Sword : MonoBehaviour, IWeapon
@@ -39,8 +37,17 @@ public class Sword : MonoBehaviour, IWeapon
     public void Attack()
     {
         myAnimator.SetTrigger("Attack");
+        // Even at high Focus, a new cut starts a fresh hit window.
+        weaponCollider.gameObject.SetActive(false);
         weaponCollider.gameObject.SetActive(true);
         slashAnim = Instantiate(slashAnimPrefab, slashAnimSpawnPoint.position, transform.parent.rotation, transform.parent);
+        bool finishing = ActiveWeapon.Instance && ActiveWeapon.Instance.SwordComboStep == 3;
+        if (finishing)
+        {
+            slashAnim.transform.localScale *= 1.2f;
+            if (slashAnim.TryGetComponent<SpriteRenderer>(out var arc))
+                arc.color = new Color(1f, .82f, .45f);
+        }
         if (audioController != null)
         {
             audioController.PlayAttackSound();

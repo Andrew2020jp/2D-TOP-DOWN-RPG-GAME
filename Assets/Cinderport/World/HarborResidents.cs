@@ -149,9 +149,10 @@ namespace Cinderport
             BuildForage();
             BuildCampfire();
             BuildRebirth();
+            BuildBriarTrail();
             BuildSeasons();
             BuildCrossings();
-            if(area==0) { BuildExpeditions(); BuildDepthDoors(); BuildFrontierDoor(); BuildHarborEvents(); }
+            if(area==0) { BuildExpeditions(); BuildDepthDoors(); BuildFrontierDoor(); BuildHarborEvents(); BuildTownLife(); }
             if (area<0) AddRoadScouts();
             guide = HarborArt.Place(transform,"Destination",BossArt.Square,Vector2.zero,.17f,15);
             guide.color = new Color(1,.82f,.35f);
@@ -221,11 +222,13 @@ namespace Cinderport
             UpdateInland(ref best,ref nearest);
             UpdateForage(ref best,ref nearest);
             CheckCampfire(ref best,ref nearest);
+            CheckBriarTrail(ref best,ref nearest);
             UpdateRebirth(ref best,ref nearest);
             UpdateSeasons(ref best,ref nearest);
             UpdateCrossings(ref best,ref nearest);
             HarborCampWorld.CheckSite(player.position,ref best,ref nearest);
             if(area==0) { UpdateExpeditions(ref best,ref nearest); CheckDepth(ref best,ref nearest); UpdateFrontier(ref best,ref nearest); CheckHarborEvents(ref best,ref nearest); }
+            if(area==0) TickTownLife();
             bool show = GuideTarget(out Vector2 goal,out _) && HarborSettings.ShowHints;
             if (ShowSpeaker(speaker,show,goal)) show=false;
             guide.enabled = sigil.enabled = show;
@@ -303,6 +306,7 @@ namespace Cinderport
                 if(next==HarborPlaces.OldCrossing && hasCrossingPortal)
                 { position=crossingPortalPoint; label=next; return true; }
                 if(next==null) return Sign(out position,out label);
+                if(next==HarborPlaces.BriarKeep && GuideBriarTrail(out position,out label)) return true;
                 bool found=GuideExit(next,out position,out label);
                 if(next==HarborPlaces.IvyMaze) label="Hedge maze";
                 return found;

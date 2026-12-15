@@ -22,7 +22,13 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     private bool held, padAttack;
     private Vector2 strike;
     private float strikeUntil;
+    private float lastAttackAt = float.NegativeInfinity;
+    private float swordBufferedUntil = float.NegativeInfinity;
+    private float swordComboUntil;
+    private int swordStep;
     internal bool Striking => Time.time < strikeUntil || (meleeContact && meleeContact.gameObject.activeSelf);
+    internal bool RecentlyAttacked => Time.time - lastAttackAt < 2.4f;
+    internal int SwordComboStep => active?.actor is Sword && Time.time < swordComboUntil ? swordStep : 0;
     internal Vector2 Direction => Striking ? strike : AimInput.GetAimDirection(transform.position);
 
     // The classic blades and staff mirror their art about the grip. The contact
@@ -89,12 +95,22 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         }
         // Keep a very short click even when it begins and ends on the swap frame.
         tapThrough = held ? Time.frameCount + 1 : -1;
+        if (held && active?.actor is Sword && !(defense && defense.HoldsAttacks))
+            swordBufferedUntil = Time.time + .16f;
     }
 
     private void CancelAttack()
     {
         held = false;
         tapThrough = -1;
+        ClearSwordChain();
+    }
+
+    private void ClearSwordChain()
+    {
+        swordBufferedUntil = float.NegativeInfinity;
+        swordComboUntil = 0;
+        swordStep = 0;
     }
 
     // Each prefab is instantiated once per player. Switching never starts a
@@ -123,6 +139,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         meleeContact = PlayerController.Instance.GetWeaponCollider();
         if (meleeContact) meleeContact.gameObject.SetActive(false);
         strikeUntil = 0;
+        ClearSwordChain();
         active = next;
         active.actor.gameObject.SetActive(true);
         equipFrame = Time.frameCount;
@@ -212,7 +229,10 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             CancelAttack();
             return;
         }
-        bool attack = !(defense && defense.HoldsAttacks) && (held || Time.frameCount <= tapThrough) &&
+        bool heldBack = defense && defense.HoldsAttacks;
+        if (heldBack) ClearSwordChain();
+        bool newPress = Time.frameCount <= tapThrough || Time.time <= swordBufferedUntil;
+        bool attack = !heldBack && (held || newPress) &&
             CurrentActiveWeapon && Time.frameCount != equipFrame && Time.time >= active.readyAt;
         if (!attack)
         {
@@ -231,14 +251,20 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         var info = weapon.GetWeaponInfo();
         var stamina = Stamina.Instance;
         int energy = info.Energy;
+        bool sword = CurrentActiveWeapon is Sword;
+        bool reserveRoll = sword && held && !newPress;
+        int reserve = reserveRoll && stamina ? Mathf.Min(stamina.MaxStamina, energy + Stamina.RollCost) : energy;
+        int resumeAt = reserveRoll && stamina ? Mathf.Min(stamina.MaxStamina, reserve + 8) : reserve;
         // Validate every resource before charging any of them. A multi-hit cast pays once.
-        bool tired = energy > 0 && (!stamina || stamina.CurrentStamina < energy);
+        bool tired = energy > 0 && (!stamina || stamina.CurrentStamina < reserve);
         int mana = info.Mana;
         // A held swing can resume after a breather. Never queue a released tap.
-        if (tired || (recovering && stamina && stamina.CurrentStamina < Mathf.Min(stamina.MaxStamina, energy + Stamina.RollCost)))
+        swordBufferedUntil = float.NegativeInfinity;
+        if (tired || (recovering && stamina && stamina.CurrentStamina < resumeAt))
         {
             if (!recovering && HarborGame.Instance)
-                HarborGame.Instance.Notify("Recover stamina. Hold [ "+HarborSettings.AttackHint+" ] to resume.");
+                HarborGame.Instance.Notify(reserveRoll ? "Recovering stamina. You can still roll."
+                    : "Recover stamina. Hold [ "+HarborSettings.AttackHint+" ] to resume.");
             recovering = held;
             Present(defense);
             return;
@@ -253,6 +279,14 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         if (energy > 0) stamina.Spend(energy);
         drawUntil = Time.time + 2.35f;
         active.cooldown = info.Cooldown;
+        if (sword)
+        {
+            swordStep = SwordComboStep % 3 + 1;
+            // The first two cuts link quickly. The stronger third cut has a recovery beat.
+            active.cooldown *= swordStep == 3 ? 1.3f : .8f;
+            active.cooldown = Mathf.Max(active.cooldown, .34f);
+            swordComboUntil = Time.time + active.cooldown + .4f;
+        }
         active.readyAt = Time.time + active.cooldown;
         ReleasePose();
         bool melee = CurrentActiveWeapon is Sword || CurrentActiveWeapon is BroadSword ||
@@ -264,6 +298,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         PlayerController.Instance.FaceAttack(strike);
         weapon.Attack();
         AttacksStarted++;
+        lastAttackAt = Time.time;
         Present(defense);
     }
 }

@@ -48,6 +48,15 @@ namespace Cinderport
             {
                 Transform root = FxRoot;
                 if (root.TryGetComponent(out InlandWatcher watcher)) watcher.Bind(sceneName);
+                if (sceneName == HarborPlaces.BriarKeep)
+                {
+                    foreach (var light in UnityEngine.Object.FindObjectsOfType<Light2D>())
+                    {
+                        if (light.lightType != Light2D.LightType.Global) continue;
+                        light.color = new Color(.84f, .9f, 1f);
+                        light.intensity = .84f;
+                    }
+                }
                 if (sceneName==HarborPlaces.BriarHollow)
                 {
                     // Keep one grape per cluster, leaving breathing room on the narrow paths.
@@ -58,7 +67,9 @@ namespace Cinderport
                     {
                         if(!e.name.Contains("Enemie1")) continue;
                         Vector2 point=e.transform.position;
-                        if(kept.Exists(other=>(other-point).sqrMagnitude<4.5f*4.5f)) e.gameObject.SetActive(false);
+                        if (Vector2.Distance(point, HarborWorld.BriarShelterPoint) < 6.8f ||
+                            kept.Exists(other => (other - point).sqrMagnitude < 6.2f * 6.2f))
+                            e.gameObject.SetActive(false);
                         else kept.Add(point);
                     }
                 }
@@ -123,7 +134,7 @@ namespace Cinderport
             {
                 if (e == null || e.Defeated || !e.isActiveAndEnabled) continue;
                 if (e.StartingHealth == int.MinValue) continue; // invulnerable gates and blockers
-                if (e.GetComponent<InlandEnemy>() != null || e.GetComponent<InlandBoss>() != null) continue;
+                if (e.GetComponent<InlandEnemy>() != null || e.TryGetComponent<IBossEncounter>(out _)) continue;
                 if (e.GetComponent<HarborBoss>() != null || e.GetComponent<WayfarerEnemy>() != null) continue;
                 if (e.GetComponent<SlimeKingAI>() || e.GetComponent<BigGhostAi>() ||
                     e.GetComponent<SpiderBossAI>() || e.GetComponent<CrystalKnightAI>()) continue;

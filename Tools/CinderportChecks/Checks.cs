@@ -13,6 +13,12 @@ class Checks
     {
         var events=new HarborProgress();
         Assert(events.Valid && !events.SupperDue);
+        Assert(!events.BriarShortcut);
+        var briarRoute = events.Copy();
+        briarRoute.briarRouteOpen = true;
+        Assert(briarRoute.Valid && briarRoute.Copy().BriarShortcut);
+        briarRoute.briarRouteOpen = false;
+        Assert(briarRoute.RecordInlandBoss(3) && briarRoute.BriarShortcut);
         Assert(!events.FoundLowglass && events.ShipClues==0 && events.CoastalSecrets==0);
         foreach(int flag in new[]{1,4,HarborProgress.LowglassVisit})
         {
@@ -477,7 +483,7 @@ class Checks
             var bag=new SupplyPack{wood=99,herbs=99,ore=99};
             var free=new HarborProgress();
             for(int i=0;i<6;i++) Assert(bag.AddMaterial(i,100)==99);
-            int energy=new[]{11,8,12,24,6,15,20,7,30,18,10}[id];
+            int energy=new[]{7,8,12,24,6,15,20,7,30,18,10}[id];
             Assert(HarborArmory.Energy(id,0)==energy && HarborArmory.Energy(id,3)<energy);
             Assert(HarborArmory.Mana(id)==(id==1?3:id==10?4:0));
             for(int rank=weapon.IsUnlocked(id)?0:-1;rank<HarborArmory.ChapterOneMax;rank++)

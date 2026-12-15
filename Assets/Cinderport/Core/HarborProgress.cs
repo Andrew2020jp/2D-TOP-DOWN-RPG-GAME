@@ -369,6 +369,8 @@ namespace Cinderport
 
         // Optional harbor encounters. Missing fields in earlier chapter saves start at zero.
         public int oceanFinds, rescueFlags, revelFlags, revelTokens, supperFlags;
+        public bool briarRouteOpen;
+        public bool BriarShortcut => briarRouteOpen || InlandCleared(3);
         public bool SupperDue => InlandCount>=3;
         // Older saves only recorded the puzzle and its toggled lights.
         public const int LowglassVisit = 1 << 13;

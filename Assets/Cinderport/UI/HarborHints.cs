@@ -24,6 +24,8 @@ namespace Cinderport
         Image basicsMeter;
         int initialAttacks, initialRolls;
         float practiced;
+        internal bool BasicsActive => basics && game.Progress.basicsStep!=0 && drill==0;
+        internal bool PracticingCombat => BasicsActive && game.Progress.basicsStep>=2;
 
         void BuildBasics()
         {
@@ -66,14 +68,16 @@ namespace Cinderport
             {
                 case 1:
                     basicsAction.text="[ "+HarborSettings.MoveHint+" ]    Move around";
-                    basicsDetail.text="[ "+HarborSettings.UseHint+" ] Gather / talk     [ "+(pad?"Start":"Esc")+" ] Pause / skip";
+                    string pauseKey=pad ? (HarborSettings.PlayStation ? "Options" : "Menu") : "Esc";
+                    basicsDetail.text="[ "+HarborSettings.UseHint+" ] Gather / talk     [ "+pauseKey+" ] Pause / skip";
                     if(ready && hero.MoveIntent.sqrMagnitude>.01f) practiced+=Time.deltaTime;
                     progress=practiced/.35f;
                     complete=progress>=1;
                     break;
                 case 2:
                     basicsAction.text="[ "+HarborSettings.AttackHint+" ]    Attack";
-                    basicsDetail.text=pad?"Aim with the right stick. Hold RT to keep attacking.":"Aim with the mouse. Hold the button to keep attacking.";
+                    basicsDetail.text=pad ? "Aim with the right stick. Tap again to chain sword slashes." :
+                        "Aim with the mouse. Tap again to chain sword slashes.";
                     complete=ready && weapon.AttacksStarted!=initialAttacks;
                     break;
                 case 3:
@@ -100,47 +104,6 @@ namespace Cinderport
                 Notify("Perfect guard? Press [ "+HarborSettings.AttackHint+" ] to counter. Try a practice post.");
                 game.Save();
             }
-        }
-
-        float nextChat;
-        int speaker, chatLine;
-        static readonly string[,] RoadTalk = {
-            { "My shield used to be a ferry hatch.", "I can still smell the river in the wood.", "Then it brought us all across twice." },
-            { "Which star gets us home, Luna?", "The faint one beside the mast. See it?", "There! Just above the fog." },
-            { "Is that mint in your satchel?", "I thought it was a pressed fern.", "Tea for three. Four if we share a cup." },
-            { "Hear that? The tide is turning.", "The moon beat us to the shore again.", "Good. The tide pools will be full." }
-        };
-
-        void RoadConversation()
-        {
-            if (Time.time < nextChat || !toast || !game.World || game.InArena || game.World.Inside ||
-                game.Progress.following==0 || game.Progress.basicsStep!=0 || drill!=0 || game.World.Nearby>=0 ||
-                Time.unscaledTime<toastEnd || HarborGame.Blocked) return;
-            nextChat=Time.time+2;
-            var hero=PlayerController.Instance;
-            if(!hero || hero.MoveIntent.sqrMagnitude<.01f) return;
-            foreach(var hit in Physics2D.OverlapCircleAll(hero.transform.position,6f))
-                if(hit.GetComponentInParent<EnemyHealth>() || hit.GetComponentInParent<WayfarerEnemy>()) return;
-            while(speaker<3 && !game.Progress.Following(speaker)) speaker++;
-            if(speaker>=3) { speaker=0; chatLine=(chatLine+1)%RoadTalk.GetLength(0); return; }
-            string line=RoadTalk[chatLine,speaker];
-            if(game.Progress.PartySize<4)
-            {
-                if(chatLine==0 && speaker==2) line="I used to take the ferry across this stretch.";
-                if(chatLine==1 && speaker==0) line="I follow the North Star on nights like this.";
-                if(chatLine==1 && speaker==2) line="Look at that little star above the fog.";
-                if(chatLine==2 && speaker==2) line="I packed mint tea for the road.";
-            }
-            Notify(HarborCompanions.All[speaker].name+"   /   "+line);
-            speaker++;
-            while(speaker<3 && !game.Progress.Following(speaker)) speaker++;
-            if(speaker==3)
-            {
-                speaker=0;
-                chatLine=(chatLine+1)%RoadTalk.GetLength(0);
-                nextChat=Time.time+60;
-            }
-            else nextChat=Time.time+4;
         }
 
         internal void Arrived()
@@ -219,14 +182,13 @@ namespace Cinderport
                 bool letter=p.mended && p.NeedsLetter;
                 bool road=p.letter && p.NeedsChart && game.SceneName==HarborGame.Home;
                 bool lesson=p.NeedsChart && game.SceneName==HarborPeople.Crossing && game.Bag.ore>=2;
-                bool learn=game.LevelReady && p.NeedsPip && game.SceneName==HarborPeople.Crossing;
-                showIntro=drill==0 && (letter || road || lesson || learn);
+                showIntro=drill==0 && !BasicsActive && (letter || road || lesson);
                 if(showIntro)
                 {
                     string bag=HarborSettings.UsingPad || !HarborSettings.HasBagKey ? "Menu" : "B";
                     introTip.text=letter ? bag+"    Backpack     /     Drink or brew a tonic" :
                         road ? "Walk around the hedge.   "+HarborSettings.MapHint+"   Map" :
-                        lesson ? "Optional    /    Try the practice post east of Nessa" : "Level up at the waylight by the northeast ferry";
+                        "Optional    /    Try the practice post east of Nessa";
                 }
             }
             if (drill!=0) DrillStep();
@@ -246,6 +208,7 @@ namespace Cinderport
             if(HarborCampWorld.IsSite(id)) return HarborCampWorld.SiteLabel(id);
             if(game.World.IsRebirth(id)) return game.World.RebirthLabel(id);
             if(game.World.IsCrossingAction(id)) return game.World.CrossingLabel(id);
+            if(HarborWorld.IsBriarStop(id)) return HarborWorld.BriarStopLabel(id);
             if(id==HarborWorld.CampfireId) return "Enter camp";
             if(HarborWorld.IsFrontier(id)) return game.World.FrontierLabel(id);
             if(HarborWorld.IsDepth(id)) return game.World.DepthLabel(id);
@@ -256,7 +219,8 @@ namespace Cinderport
             if(id==HarborWorld.ThreadBell) return p.Replied(4) ? "Ring Linn's bell" : "Tug the silk";
             if(id==HarborWorld.Outpost) return game.AtLevelCap ? "Watch Outpost    /    Rest & shop" : "Watch Outpost    /    Rest, shop & level up";
             if(id==HarborWorld.CrossingPortal) return "Old Crossing Gate    /    Travel to Old Crossing";
-            if(game.World.LightFor(id)!=null) return game.AtLevelCap ? "Waylight    /    Rest & travel" : "Waylight    /    Rest, travel or level up";
+            if(game.World.LightFor(id)!=null)
+                return game.LevelReady ? "Waylight    /    Level up ready" : "Waylight    /    Rest & travel";
             if(HarborWorld.IsGather(id)) return game.World.GatherLabel(id);
             if(HarborCompanions.IsAction(id))
             {

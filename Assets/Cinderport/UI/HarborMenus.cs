@@ -77,15 +77,38 @@ namespace Cinderport
         {
             var p=game.Progress;
             string landing=HarborPlaces.NextLanding(p);
+            string keep=HarborPlaces.NextKeep(p);
+            string route=keep switch
+            {
+                HarborPlaces.SlimeKingsHall => "Bell Ruins → Slime King's Hall",
+                HarborPlaces.GhostCourt => "Bell Ruins → Chapel Yard → Ghost Court",
+                HarborPlaces.CrystalKeep => "Eastwatch → Ivy or Thorn Maze → Lantern Bridge → Crystal Keep",
+                HarborPlaces.BriarKeep => "Eastwatch → Sunken Grove → Briar Hollow → Briar Keep",
+                _ => "Old Crossing → Spider Den"
+            };
             void Stay() { Play(); Notify(reward); }
             Begin(Page.Sailing,Stay);
-            var frame=Frame(root,0,0,740,358);
-            Label(frame,"Relics    "+p.InlandCount+" / 5",0,121,660,48,30,Gold);
-            Label(frame,reward,0,63,664,58,20,Cream);
-            Label(frame,p.AllInlandCleared?"Report to Captain Mara.":
-                "Next road     "+landing+"  >  "+HarborPlaces.NextKeep(p),0,-12,668,54,22,Mint);
-            ActionButton(frame,"Stay here",-184,-104,260,Stay);
-            ActionButton(frame,"Travel to "+landing,139,-104,366,()=>game.Sail(landing),true);
+            var frame=Frame(root,0,0,838,392);
+            Label(frame,"Relics    "+p.InlandCount+" / "+HarborProgress.InlandBossCount,0,139,752,48,30,Gold);
+            Label(frame,reward,0,86,752,56,20,Cream);
+            Label(frame,p.AllInlandCleared?"Report to Captain Mara in Bell Square.":route,0,18,752,52,22,Mint);
+            Label(frame,p.AllInlandCleared?"Cinderport → Bell Square":"Travel takes you to the first stop on this route.",
+                0,-37,752,35,17,Grey);
+            ActionButton(frame,"Stay here",-217,-122,270,Stay);
+            ActionButton(frame,"Travel to "+landing,139,-122,422,()=>game.Sail(landing),true);
+            Select(1);
+        }
+
+        internal void BriarShelterMenu(bool opened,Action enterTunnel)
+        {
+            Begin(Page.People,Play);
+            var frame=Frame(root,0,0,600,318);
+            Label(frame,"Briar Shelter",0,99,524,54,33,Gold);
+            Label(frame,"HP, MP and stamina restored.",0,48,524,34,21,Cream);
+            Label(frame,opened ? "The root tunnel is now open in both directions." :
+                "The root tunnel leads back to the maze entrance.",0,4,524,44,18,Mint);
+            ActionButton(frame,"Continue",-142,-92,206,Play,true);
+            ActionButton(frame,"Take root tunnel",115,-92,267,()=>{ Play(); enterTunnel(); });
             Select(0);
         }
 

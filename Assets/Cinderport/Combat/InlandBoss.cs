@@ -50,7 +50,13 @@ namespace Cinderport
         {
             get
             {
-                if (grape) return grape.Finishing ? "Last volley" : Health + " volleys left";
+                if (grape)
+                {
+                    if (grape.Finishing) return "Spell fading";
+                    if (grape.IsChanneling) return "Channeling   /   "+Health+" volleys left";
+                    if (grape.IsExposed) return "Exposed   /   "+Health+" volleys left";
+                    return Health + " volleys left";
+                }
                 if (spider && spider.phaseTwo) return "Phase 2  /  " + Health + " HP";
                 return Health + " / " + MaxHealth + " HP";
             }
@@ -61,7 +67,12 @@ namespace Cinderport
             get
             {
                 if (defeated || !HarborSettings.ShowHints) return string.Empty;
-                if (grape) return "[ "+HarborSettings.MoveHint+" ]   "+(grape.Finishing ? "Dodge the last volley!" : "Move out of the shadows.");
+                if (grape)
+                {
+                    if (grape.IsChanneling) return "[ "+HarborSettings.AttackHint+" ]   Break the glowing bud to stop the spell.";
+                    if (grape.IsExposed) return "[ "+HarborSettings.AttackHint+" ]   Strike the exposed core!";
+                    return "[ "+HarborSettings.MoveHint+" ]   Move out of the fruit shadows.";
+                }
                 if (knight && knight.enabled && knight.IsResting) return "[ "+HarborSettings.AttackHint+" ]   Knight resting! Attack now.";
                 if (Time.time >= hintUntil) return string.Empty;
                 if (king) return "[ "+HarborSettings.MoveHint+" ]   Move when the king vanishes.";

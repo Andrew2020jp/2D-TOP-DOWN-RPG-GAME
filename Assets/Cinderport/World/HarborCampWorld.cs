@@ -17,6 +17,7 @@ namespace Cinderport
 
         static HarborCampWorld active;
         static float lastHurtAt = -99f;
+        internal static bool RecentlyHurt => Time.time - lastHurtAt < 3.5f;
 
         sealed class Marker
         {
@@ -75,7 +76,7 @@ namespace Cinderport
                 reason = "Step outside before pitching camp.";
                 return false;
             }
-            if (Time.time - lastHurtAt < 3.5f)
+            if (RecentlyHurt)
             {
                 reason = "Wait until combat settles before making camp.";
                 return false;

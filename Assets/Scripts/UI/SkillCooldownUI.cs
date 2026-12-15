@@ -19,6 +19,7 @@ public class SkillCooldownUI : MonoBehaviour
     private static readonly Color Quiet = new Color32(124, 134, 158, 255);
     private static readonly string[] Numbers = { "1", "2", "3", "4", "5" };
     private RectTransform fury;
+    private readonly Image[] swordComboPips = new Image[3];
     private static SkillCooldownUI instance;
     private sealed class Cell
     {
@@ -37,6 +38,10 @@ public class SkillCooldownUI : MonoBehaviour
     private CanvasGroup group;
     private int selected = -1, tipIndex = -1;
     private float changeTime;
+    private float combatDisplayUntil;
+    private float nextEncounterCheck;
+    private bool nearbyCombat;
+    private int lastLife;
     private ActiveInventory owner;
     private int revision;
     private AudioClip tick;
@@ -110,6 +115,13 @@ public class SkillCooldownUI : MonoBehaviour
         foreach (int sign in new[]{-1,1})
             Draw(bar,"Divider",sign*(sign<0?158:84),6,2,60,new Color(.78f,.58f,.32f,.65f));
         for (int i = 0; i < Cells; i++) cells[i] = BindCell(i);
+        for (int i = 0; i < swordComboPips.Length; i++)
+        {
+            var pip = Draw(cells[0].root, "Combo " + (i + 1), (i - 1) * 12, 38, 7, 7, Mint);
+            pip.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            pip.gameObject.SetActive(false);
+            swordComboPips[i] = pip;
+        }
         fury = Draw(cells[3].root, "Fury", -24, 36, 48, 4, Gold).rectTransform;
         fury.pivot = new Vector2(0,.5f);
         tipPlate = Draw(bar, "Detail", 0, 64, 390, 28, new Color(.045f,.07f,.16f,.94f));
@@ -195,12 +207,20 @@ public class SkillCooldownUI : MonoBehaviour
         bool show = player && inventory && active && PlayerHealth.Instance && !PlayerHealth.Instance.isDead &&
             game && !game.Busy && !game.InMenu && Time.timeScale > 0;
         if (bar.gameObject.activeSelf != show) bar.gameObject.SetActive(show);
-        if (!show) { tipIndex = -1; changeTime = -10f; return; }
+        if (!show)
+        {
+            tipIndex = -1;
+            changeTime = -10f;
+            return;
+        }
         if (owner != inventory || revision != inventory.Revision)
         {
             owner = inventory;
             revision = inventory.Revision;
             selected = tipIndex = -1;
+            lastLife = PlayerHealth.Instance.Life;
+            combatDisplayUntil = 0f;
+            nextEncounterCheck = 0f;
         }
         if (!inventory.Info(inventory.SelectedSlot)) return;
         int hover = -1;
@@ -241,10 +261,21 @@ public class SkillCooldownUI : MonoBehaviour
         cells[0].icon.sprite = inventory.Icon(selected);
         CountBadge(cells[0], info.Rank, "+");
         float remaining = active.Remaining(info, out float duration);
+        var life = PlayerHealth.Instance;
+        var defense = HeroDefense.Instance;
+        bool abilityBusy = remaining > 0 || game.DrinkCooldownLeft > 0 ||
+            defense && (defense.Rolling || defense.Guarding);
         SetLabel(cells[0], HarborSettings.UsingPad ? "L/R" : Numbers[selected], swap);
         bool tired = !Stamina.Instance || Stamina.Instance.CurrentStamina < info.Energy;
         DrawState(0, true, hover == 0, tired || gold < info.Cost || game.Mana < info.Mana,
             duration > 0 ? remaining / duration : 0, remaining, since);
+        int swordStep = active.SwordComboStep;
+        for (int i = 0; i < swordComboPips.Length; i++)
+        {
+            var pip = swordComboPips[i];
+            pip.gameObject.SetActive(swordStep > 0);
+            pip.color = i >= swordStep ? Quiet : swordStep == 3 ? Gold : Mint;
+        }
         Item(game, 4, game.QuickDrink, hover, since);
         Item(game, 5, game.QuickBuff, hover, since);
         for (int i=0; i<3; i++)
@@ -276,8 +307,10 @@ public class SkillCooldownUI : MonoBehaviour
             }
             bool empty = (id >= 7 ? player.Fury < 100 : entry.stamina ?
                 !Stamina.Instance || Stamina.Instance.CurrentStamina < entry.cost : game.Mana < entry.cost);
-            DrawState(index, id == 2 && PlayerHealth.Instance.IsShieldActive || id >= 7 && !empty, index == hover, empty,
-                player.SkillProgress(id), player.SkillRemaining(id), since);
+            float skillRemaining = player.SkillRemaining(id);
+            abilityBusy |= skillRemaining > 0;
+            DrawState(index, id == 2 && life.IsShieldActive || id >= 7 && !empty, index == hover, empty,
+                player.SkillProgress(id), skillRemaining, since);
             if (i == 2)
             {
                 fury.gameObject.SetActive(id >= 7);
@@ -298,11 +331,20 @@ public class SkillCooldownUI : MonoBehaviour
             if (tipIndex >= 0) tooltip.text = Describe(tipIndex);
         }
         tipPlate.gameObject.SetActive(tipIndex >= 0);
-        // Keep the player readable when walking behind the HUD.
+        if (abilityBusy || life.Life < lastLife) combatDisplayUntil = Time.time + 3f;
+        lastLife = life.Life;
+        if (Time.time >= nextEncounterCheck)
+        {
+            nearbyCombat = HarborEncounterSafety.InCombat(player.transform.position);
+            nextEncounterCheck = Time.time + .24f;
+        }
         var cam = Camera.main;
         bool obstructing = cam && RectTransformUtility.RectangleContainsScreenPoint(
             bar, cam.WorldToScreenPoint(player.transform.position));
-        group.alpha = Mathf.MoveTowards(group.alpha, obstructing && hover < 0 ? .35f : 1, Time.deltaTime * 5);
+        float opacity = nearbyCombat || tipIndex >= 0 || Time.time < combatDisplayUntil ? 1f : .68f;
+        if (game.Interface && game.Interface.PracticingCombat && tipIndex < 0) opacity = .40f;
+        if (obstructing && hover < 0) opacity = Mathf.Min(opacity,.35f);
+        group.alpha = Mathf.MoveTowards(group.alpha, opacity, Time.deltaTime * 5);
     }
 
     private static void SetLabel(Cell cell, string key, string swap = null)

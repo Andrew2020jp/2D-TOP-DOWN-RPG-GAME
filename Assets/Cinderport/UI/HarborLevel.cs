@@ -169,6 +169,9 @@ namespace Cinderport
         int shownGold, shownLevel, shownExperience;
         string shownBuffs;
         bool shownLight, shownLevelKey, shownLevelCap;
+        HeroGrowth notifiedGrowth;
+        int notifiedReadyLevel;
+        float nextLevelNoticeCheck;
 
         Gauge Meter(Transform parent, string name, float y, Color color)
         {
@@ -236,14 +239,14 @@ namespace Cinderport
                 shownLevelKey!=shortcut || shownLevelCap!=capped)
             {
                 // Rebuild the nearby prompt even if we leveled up without moving.
-                if (shownLevelCap!=capped) shownNearby=-1;
+                if (shownLight!=near || shownLevelCap!=capped) shownNearby=-1;
                 shownLevelCap=capped;
                 shownLight=near;
                 shownLevelKey=shortcut;
                 levelLabel.text = "Lv. " + build.Level;
                 experienceLabel.text = build.Maxed ? "MAX" : capped ? "Ch. " + game.Progress.Chapter + " cap" :
                     !ready ? build.experience + " / " + build.Price + " XP" :
-                    near ? shortcut ? "[ C ] Level up" : "Level up!" : "XP ready";
+                    near && shortcut ? "[ C ] Level up" : "Level up ready";
                 experienceLabel.color = ready ? Gold : Mint;
                 shownLevel = build.Level;
                 shownExperience = build.experience;
@@ -265,6 +268,25 @@ namespace Cinderport
                     buffLabel.text = line;
                 }
             }
+        }
+
+        void ShowLevelReady()
+        {
+            if (!game.LevelReady || game.InArena || BasicsActive || drill!=0 ||
+                !HarborSettings.ShowHints || Time.unscaledTime<toastEnd ||
+                !game.World || game.World.Inside || game.Progress.NeedsChart ||
+                !PlayerController.Instance) return;
+            var build=game.Growth;
+            if (notifiedGrowth==build && notifiedReadyLevel==build.Level ||
+                Time.time<nextLevelNoticeCheck) return;
+            nextLevelNoticeCheck=Time.time+.24f;
+            var light=game.World.NearestLight(false);
+            if (light==null || HarborEncounterSafety.InCombat(PlayerController.Instance.transform.position)) return;
+            Notify(game.CanLevelHere
+                ? "Level up ready. Press [ "+HarborSettings.UseHint+" ] at the waylight."
+                : "Level up ready. Visit the "+light.title+" waylight to spend XP.");
+            notifiedGrowth=build;
+            notifiedReadyLevel=build.Level;
         }
     }
 }

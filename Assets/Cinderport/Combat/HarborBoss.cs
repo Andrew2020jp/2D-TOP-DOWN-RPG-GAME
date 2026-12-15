@@ -342,7 +342,7 @@ namespace Cinderport
 
         private IEnumerator CoolFurnace()
         {
-            float window = phase == 1 ? 1.55f : phase == 2 ? 1.3f : 1.05f;
+            float window = phase == 1 ? 1.65f : phase == 2 ? 1.55f : 1.45f;
             bodyHurts = false;
             SetHint("Furnace cooling! Strike now.",window,Cue.Attack);
             yield return new WaitForSeconds(window);
@@ -510,13 +510,14 @@ namespace Cinderport
 
         private IEnumerator PhaseShift()
         {
-            bodyHurts = true;
             phase = Mathf.Clamp(pendingPhase, 1, 3);
             ClearHazards();
             ResetPose();
+            // The Kiln Warden plants both feet until the phase change is over.
+            bodyHurts = index != 0;
             invulnerable = true;
             string text = index == 0
-                ? (phase == 2 ? "The Warden's furnace roars hotter!" : "Meltdown! The Warden is enraged.")
+                ? (phase == 2 ? "The furnace is heating up. Recover stamina." : "Meltdown! Watch for three rushes.")
                 : (phase == 2 ? "The tide is rising..." : "Riptide frenzy! The Oracle is enraged.");
             SetHint(text, 2.4f);
             PlaySfx(BossArt.Load("SkillSfx/thunder"), 0.55f);
@@ -550,6 +551,7 @@ namespace Cinderport
             }
             yield return new WaitForSeconds(0.35f);
             invulnerable = false;
+            bodyHurts = true;
         }
 
         private void Die()
@@ -687,10 +689,10 @@ namespace Cinderport
             for (int i = 0; i < count; i++)
             {
                 if (!TryGetPlayerPoint(out Vector2 target)) { yield break; }
-                SetHint(i == 0 ? "Rush! Roll out of the lane." : "Roll again!", 1.3f,Cue.Roll);
+                SetHint(i == 0 ? "Rush! Leave the marked lane." : "Next rush! Cross out of the new lane.", 1.5f,Cue.Move);
                 Vector2 from = transform.position;
-                float warn = Mathf.Max(0.6f, (i == 0 ? 1.0f : 0.8f) / Tempo);
-                float lockAt = warn - 0.35f;
+                float warn = Mathf.Max(.84f, (i == 0 ? 1.12f : 1.02f) / Tempo);
+                float lockAt = warn - .48f;
                 faceLocked = false;
                 animFps = 12f;
                 squashPose = new Vector2(0.1f, -0.12f);

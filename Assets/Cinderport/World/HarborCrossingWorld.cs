@@ -96,17 +96,22 @@ namespace Cinderport
         SpriteRenderer chronicler,roadGuest;
         readonly SpriteRenderer[] residentsAfter=new SpriteRenderer[3];
         int incident=-1, region=-1, incidentWeek=-1, lastLead=-1;
+        bool guestSafe;
+        float nextGuestCheck;
         internal const int RoadGuest=700, LetterLead=750, AfterGuest=751;
         internal bool IsCrossingAction(int id)=>id==RoadGuest || (uint)(id-LetterLead)<4;
         void BuildCrossings()
         {
             var g=HarborGame.Instance;
             if(g.Progress.incidentSeed==0) g.Progress.incidentSeed=Random.Range(1,1000000);
+            // The Causeway and Reach are dedicated to the seal encounters.
             foreach(var spot in RainSpots)
-                if(g.SceneName==spot.scene)
+                if(area<3 && g.SceneName==spot.scene)
                 {
                     region=spot.id;
-                    roadGuest=HarborArt.Place(transform,"Passing traveler",HarborArt.Resident(17),spot.point+Vector2.right*.91f,1.13f,0);
+                    Physics2D.SyncTransforms();
+                    Vector2 at=FindOpenSeasonSpot(spot.point+Vector2.right*1.7f,.48f,area<0);
+                    roadGuest=HarborArt.Place(transform,"Passing traveler",HarborArt.Resident(17),at,1.13f,area<0?2:-5);
                     roadGuest.enabled=false;
                     break;
                 }
@@ -143,7 +148,16 @@ namespace Cinderport
                     incident=p.IncidentFor(region);
                     if(incident>=0) roadGuest.sprite=HarborArt.Resident(12+incident);
                 }
-                roadGuest.enabled=incident>=0 && !IsSheltered && !p.NeedsChart && p.basicsStep==0;
+                bool available=incident>=0 && !IsSheltered && !p.NeedsChart && p.basicsStep==0;
+                bool near=available && (player.position-roadGuest.transform.position).sqrMagnitude<196f;
+                if(near && Time.time>=nextGuestCheck)
+                {
+                    guestSafe=!HarborEncounterSafety.InCombat(player.position) &&
+                        !HarborEncounterSafety.EnemiesNearby(roadGuest.transform.position,4.25f);
+                    nextGuestCheck=Time.time+.22f;
+                }
+                if(!near) nextGuestCheck=0f;
+                roadGuest.enabled=near && guestSafe;
                 if(roadGuest.enabled) ConsiderGuest(roadGuest,RoadGuest,ref best,ref nearest);
             }
             if(area!=0) return;
@@ -183,7 +197,8 @@ namespace Cinderport
             var g=HarborGame.Instance;
             if(id==RoadGuest)
             {
-                if(incident>=0) g.Interface.MeetTraveler(incident);
+                if(roadGuest && roadGuest.enabled && incident>=0 && !HarborEncounterSafety.InCombat(player.position))
+                    g.Interface.MeetTraveler(incident);
                 incidentWeek=-1;
             }
             else g.Interface.ReadChapter(id==LetterLead ? g.Progress.trackedChronicle-1 : id-AfterGuest);

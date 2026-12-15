@@ -242,6 +242,7 @@ namespace Cinderport
             else
             {
                 if (dist > 1.7f) path.MoveTo(to);
+                else if (dist < 1.05f && dist > 0.01f) path.MoveTo(-to);
                 else path.StopMoving();
             }
         }
@@ -325,8 +326,12 @@ namespace Cinderport
             if (body != null && body.transform != transform) body.transform.localScale = baseScale;
             hopScale = null;
 
-            // Hop: an arc onto the target, landing exactly as the circle strikes.
+            // The circle strikes at the marked point. Land short of the centre so
+            // a successful guard does not leave the enemy covering the hero.
             Vector2 from = transform.position;
+            Vector2 approach = target - from;
+            Vector2 landing = target - Vector2.ClampMagnitude(approach, .88f);
+            landing = InlandCombat.Sweep(from, landing, Mathf.Min(bodyRadius, .4f), transform);
             float hop = 0f;
             while (hop < 0.26f)
             {
@@ -334,12 +339,12 @@ namespace Cinderport
                 {
                     hop += Time.deltaTime;
                     float k = Mathf.Clamp01(hop / 0.26f);
-                    Vector2 ground = Vector2.Lerp(from, target, k);
+                    Vector2 ground = Vector2.Lerp(from, landing, k);
                     Place(ground);
                 }
                 yield return null;
             }
-            Place(target);
+            Place(landing);
             InlandCombat.Shake();
             yield return Wait(0.4f);
             Freeze(false);

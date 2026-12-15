@@ -265,6 +265,7 @@ namespace Cinderport
             UpdateVitals();
             if(game.Area<0) UpdateFieldCompass(); else UpdateCompass();
             UpdateJourneyHud();
+            ShowLevelReady();
             bool counter=drill==0 && HeroDefense.Instance && HeroDefense.Instance.CounterReady;
             counterPrompt.transform.parent.gameObject.SetActive(counter);
             if(counter) counterPrompt.text="[ "+HarborSettings.AttackHint+" ]    Counter now!";
@@ -273,7 +274,7 @@ namespace Cinderport
             if(prompt && world)
             {
                 int near=world.Nearby;
-                bool canInteract = near>=0 && drill==0;
+                bool canInteract = near>=0 && drill==0 && !PracticingCombat;
                 prompt.transform.parent.gameObject.SetActive(canInteract);
                 if(canInteract && (near==640 || near!=shownNearby || HarborSettings.UsingPad!=shownPad || shownObjective!=game.Objective))
                 {
@@ -284,7 +285,7 @@ namespace Cinderport
             }
             if(objective)
             {
-                bool show = HarborSettings.ShowHints && (world || game.Area>=0);
+                bool show = HarborSettings.ShowHints && !PracticingCombat && (world || game.Area>=0);
                 objective.transform.parent.gameObject.SetActive(show);
                 var p=game.Progress;
                 var lead=game.Area==0 ? HarborTales.Current(p) : null;

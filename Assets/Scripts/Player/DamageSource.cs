@@ -1,36 +1,34 @@
+using System.Collections.Generic;
+using Cinderport;
 using UnityEngine;
 
 public class DamageSource : MonoBehaviour
 {
-    private int launchDamage;
+    private int damage;
+    private HitKind kind;
+    private readonly HashSet<Component> struck = new HashSet<Component>();
 
-    private void Awake()
+    private void OnEnable()
     {
-        // A projectile keeps the damage of the weapon that fired it. The
-        // player's reusable melee collider reads the weapon on each swing.
-        if (GetComponent<Projectile>() || GetComponent<MagicLaser>()) launchDamage = EquippedDamage();
-    }
-
-    private static int EquippedDamage()
-    {
+        // Projectiles keep their launch stats. The reusable blade reads them each time it opens.
+        struck.Clear();
+        damage = 0;
+        kind = HitKind.Normal;
         var active = ActiveWeapon.Instance;
-        if (!active || !(active.CurrentActiveWeapon is IWeapon weapon)) return 0;
-        return weapon.GetWeaponInfo().Damage;
+        if (!active || !(active.CurrentActiveWeapon is IWeapon weapon)) return;
+        damage = weapon.GetWeaponInfo().Damage;
+        if (active.SwordComboStep == 3 && !GetComponent<Projectile>() && !GetComponent<MagicLaser>())
+        {
+            damage += Mathf.Max(1, damage / 2);
+            kind = HitKind.Slam;
+        }
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (!PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
-        var guardian = other.GetComponent<Cinderport.HarborBoss>();
-        var enemy = other.GetComponent<EnemyHealth>();
-        var king = other.GetComponent<SlimeKingAI>();
-        var spirit = other.GetComponent<Cinderport.WayfarerEnemy>();
-        if (!guardian && !enemy && !king && !spirit) return;
-        int damage = launchDamage > 0 ? launchDamage : EquippedDamage();
-        if (damage <= 0) return;
-        if (spirit) spirit.TakeDamage(damage);
-        else if (guardian) guardian.TakeDamage(damage);
-        else if (enemy) enemy.TakeDamage(damage);
-        else king.TakeDamage(damage);
+        if (damage <= 0 || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
+        var target = ArmoryStrike.Target(other);
+        if (!target || !struck.Add(target)) return;
+        ArmoryStrike.Apply(target, damage, kind, kind == HitKind.Slam ? 7f : -1f);
     }
 }

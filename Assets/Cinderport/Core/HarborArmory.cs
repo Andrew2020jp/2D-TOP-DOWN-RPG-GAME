@@ -20,7 +20,7 @@ namespace Cinderport
             "Cinder shards: defeat heralds or challenge a boss.",
             "Boss cores: defeat any boss. Rematches count."
         };
-        static readonly int[] Exertion = { 11, 8, 12, 24, 6, 15, 20, 7, 30, 18, 10 };
+        static readonly int[] Exertion = { 7, 8, 12, 24, 6, 15, 20, 7, 30, 18, 10 };
 
         public static int Energy(int id, int rank)
         {
@@ -95,7 +95,7 @@ namespace Cinderport
         }
 
         public static readonly Entry[] Catalog = {
-            new Entry("Sword", "Sword", "MELEE", "Quick cuts at close range.", 1.8f),
+            new Entry("Sword", "Sword", "MELEE", "Two quick cuts lead into a stronger third slash.", 1.8f),
             new Entry("Staff", "Staff", "MAGIC", "A piercing beam that cuts through foes.", 8),
             new Entry("Bow", "Bow", "RANGED", "Loose an arrow without spending ammo.", 12),
             new Entry("BroadSword", "Broadsword", "HEAVY", "A heavy cleave with a wide arc.", 2.4f),

@@ -21,6 +21,7 @@ public class GrapeBossAI : MonoBehaviour
 
         float distanceToPlayer = Vector2.Distance(transform.position, PlayerController.Instance.transform.position);
 
+        if (enemyType is BossShrink boss && !boss.CanBeginVolley) return;
         if (distanceToPlayer <= attackRange && canAttack)
         {
             // Set cooldown flag and trigger the attack
