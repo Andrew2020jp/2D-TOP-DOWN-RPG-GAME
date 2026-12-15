@@ -255,13 +255,13 @@ namespace Cinderport
             if(padLayout)
             {
                 string[] actions={"Move","Aim","Light / Heavy","Guard","Interact / Confirm","Roll / Back",
-                    "Skill 1","Skills 2 / 3","Drink potion","Use buff","Cycle weapons","Quick swap","Map","Pause"};
+                    "Spell 1","Spell 2","Spell 3","Drink potion","Use buff","Cycle weapons","Quick swap","Map","Pause"};
                 string[] keys={"Left stick","Right stick",ps?"R1 / R2":"RB / RT",HarborSettings.PadGuardHint,
-                    HarborSettings.ConfirmPad,HarborSettings.CancelPad,ps?"Triangle":"Y",ps?"Square / L1":"X / LB",
+                    HarborSettings.ConfirmPad,HarborSettings.CancelPad,ps?"Triangle":"Y",ps?"Square":"X",ps?"L1":"LB",
                     "D-pad Up","D-pad Down","D-pad Left / Right","R3",ps?"Share":"View",ps?"Options":"Menu"};
                 for(int i=0;i<actions.Length;i++)
                 {
-                    var row=Panel(body,i%2==0?-270:270,56-i/2*39,526,35,Blue).transform;
+                    var row=Panel(body,i%2==0?-270:270,60-i/2*35,526,32,Blue).transform;
                     Label(row,actions[i],-105,0,275,32,18,Cream,TextAnchor.MiddleLeft,true);
                     Label(row,keys[i],125,0,229,32,18,Mint,TextAnchor.MiddleRight,true);
                 }
@@ -273,7 +273,7 @@ namespace Cinderport
                 string caption=mouse?"Attack / Guard":HarborSettings.Labels[id];
                 if(id>=5 && id<=7 && !game.InMenu)
                     caption+="   /   "+(game.Progress.Skill(id-5)==HarborProgress.EmptySkill ? "Empty" : HarborSkills.All[game.Progress.Skill(id-5)].name);
-                var row=ActionButton(body,"",i%2==0?-270:270,56-i/2*39,526,()=>{
+                var row=ActionButton(body,"",i%2==0?-270:270,60-i/2*35,526,()=>{
                     if(mouse) { HarborSettings.ToggleAttack(); Settings(2,index,true); return; }
                     if(binding>=0) keyLabels[binding].text=HarborSettings.KeyName(binding);
                     Select(index);

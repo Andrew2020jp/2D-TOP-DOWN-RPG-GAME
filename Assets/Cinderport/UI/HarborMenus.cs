@@ -423,8 +423,8 @@ namespace Cinderport
                 var img=Panel(frame,-310+i*76,-228,62,62,have?Color.white:Hex(0x6884a6,.36f),HarborArt.Supply(kind));
                 img.preserveAspect=true;
             }
-            Label(frame,HarborSettings.UsingPad ? "D-pad Up   Drink\nD-pad Down   Use buff" : !HarborSettings.HasDrinkKey || !HarborSettings.HasBuffKey || !HarborSettings.HasCycleKey ?
-                "Use any supply from this page." : "H   Drink     /     G   Use buff\nT   Cycle buffs",110,-228,300,50,16,Grey);
+            Label(frame,HarborSettings.UsingPad ? "D-pad Up   Drink\nD-pad Down   Use buff" : !HarborSettings.HasBuffKey || !HarborSettings.HasCycleKey ?
+                "Use any supply from this page." : HarborSettings.DrinkHint+"   Drink     /     G   Use buff\nT   Cycle buffs",110,-228,300,50,16,Grey);
             ActionButton(frame,"Back",385,-228,210,close,true,48);
             Select(selected);
         }

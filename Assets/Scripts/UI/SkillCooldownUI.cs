@@ -187,9 +187,9 @@ public class SkillCooldownUI : MonoBehaviour
         int count = game.Bag.Count(kind);
         CountBadge(cell, count, "x");
         bool drink = index == 4;
-        string key = drink ? (HarborSettings.HasDrinkKey ? "H" : "Use") :
-            (HarborSettings.HasBuffKey ? "G" : "Use");
-        SetLabel(cell, HarborSettings.UsingPad ? (drink ? "Up" : "Down") : key,
+        string key = drink ? HarborSettings.DrinkHint : HarborSettings.UsingPad ? "D-pad Down" :
+            HarborSettings.HasBuffKey ? "G" : "Use";
+        SetLabel(cell, key,
             !drink && HarborSettings.HasCycleKey && !HarborSettings.UsingPad ? "T" : null);
         if (drink && HeroDefense.Instance && HeroDefense.Instance.Drinking)
         {

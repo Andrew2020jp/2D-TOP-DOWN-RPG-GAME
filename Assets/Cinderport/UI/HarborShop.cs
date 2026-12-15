@@ -126,8 +126,7 @@ namespace Cinderport
                 ActionButton(frame, "Forge & refine", 0, -260, 284, () =>
                     Equipment(() => OpenShop(shopId, close, smith), true), true, 46);
             }
-            else Label(frame, HarborSettings.UsingPad || !HarborSettings.HasDrinkKey ? "Supplies carry over between shops." :
-                "Press H in the field to quick-drink.", 0, -260, 270, 44, 15, Grey);
+            else Label(frame, HarborSettings.DrinkHint+"   Quick drink in the field", 0, -260, 270, 44, 15, Grey);
             ActionButton(frame, "Leave", 300, -260, 290, close, true, 46);
             Select(Mathf.Clamp(selected, 0, buttons.Count - 1));
         }

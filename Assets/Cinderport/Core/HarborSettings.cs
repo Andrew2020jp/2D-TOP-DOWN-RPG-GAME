@@ -9,8 +9,8 @@ namespace Cinderport
     {
         const string Prefix = "Cinderport.settings.";
         public static readonly string[] Labels =
-            { "Move up", "Move down", "Move left", "Move right", "Roll", "Skill 1", "Skill 2", "Skill 3", "Interact", "Quick swap", "Armory", "Guard", "Map" };
-        static readonly Key[] Defaults = { Key.W, Key.S, Key.A, Key.D, Key.Space, Key.Q, Key.E, Key.R, Key.F, Key.X, Key.I, Key.V, Key.M };
+            { "Move up", "Move down", "Move left", "Move right", "Roll", "Spell 1", "Spell 2", "Spell 3", "Interact", "Quick swap", "Armory", "Guard", "Map", "Drink potion" };
+        static readonly Key[] Defaults = { Key.W, Key.S, Key.A, Key.D, Key.Space, Key.Q, Key.E, Key.R, Key.F, Key.X, Key.I, Key.V, Key.M, Key.H };
         static readonly List<PlayerControls> Actors = new List<PlayerControls>();
         static readonly Key[] Keys = (Key[])Defaults.Clone();
         public static float Volume { get; private set; } = 1;
@@ -37,8 +37,17 @@ namespace Cinderport
         public static bool BuffShortcut => HasBuffKey && Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame;
         public static bool HasCycleKey => Array.IndexOf(Keys, Key.T) < 0;
         public static bool CycleShortcut => HasCycleKey && Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame;
-        public static bool HasDrinkKey => Array.IndexOf(Keys, Key.H) < 0;
-        public static bool DrinkShortcut => HasDrinkKey && Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame;
+        const int DrinkIndex = 13;
+        public static string DrinkHint => UsingPad ? "D-pad Up" : KeyName(DrinkIndex);
+        public static int LoadoutShortcut()
+        {
+            var keys = Keyboard.current;
+            if (keys == null) return -1;
+            for (int i = 0; i < 3; i++)
+                if (keys[Keys[5+i]].wasPressedThisFrame) return i;
+            return DrinkShortcut ? 3 : -1;
+        }
+        public static bool DrinkShortcut => Keyboard.current != null && Keyboard.current[Keys[DrinkIndex]].wasPressedThisFrame;
         public static bool QuickSwap => Keyboard.current != null && Keyboard.current[Keys[9]].wasPressedThisFrame;
         public static bool Equipment => Keyboard.current != null && Keyboard.current[Keys[10]].wasPressedThisFrame;
         public static bool Atlas => (Keyboard.current != null && Keyboard.current[Keys[12]].wasPressedThisFrame) ||
@@ -66,7 +75,7 @@ namespace Cinderport
         public static bool PlayStation => Gamepad.current is UnityEngine.InputSystem.DualShock.DualShockGamepad;
         public static string HeavyHint => PlayStation ? "R2" : "RT";
         public static string PadTabs => PlayStation ? "L1 / R1" : "LB / RB";
-        public static string PadSkill(int i) => PlayStation ? (i==0?"Tri":i==1?"Square":"L1") : (i==0?"Y":i==1?"X":"LB");
+        public static string PadSkill(int i) => PlayStation ? (i==0?"Triangle":i==1?"Square":"L1") : (i==0?"Y":i==1?"X":"LB");
         public static string ConfirmPad => PlayStation ? "×" : "A";
         public static string CancelPad => PlayStation ? "O" : "B";
         public static Vector2 CampMove()

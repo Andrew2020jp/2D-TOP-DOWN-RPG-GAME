@@ -9,11 +9,33 @@ namespace Cinderport
     {
         const int LoadoutSize = HarborArmory.SlotCount;
         int armorySlot;
+        readonly TMPro.TMP_Text[] slotHints = new TMPro.TMP_Text[PotionSlot+1];
+        TMPro.TMP_Text armoryControls;
+        int armoryDevice;
+
+        void RefreshArmoryHints()
+        {
+            int device = !HarborSettings.UsingPad ? 0 : HarborSettings.PlayStation ? 2 : 1;
+            if (armoryDevice == device) return;
+            armoryDevice = device;
+            for (int i=0; i<=PotionSlot; i++)
+                slotHints[i].text = i<FirstSpell ? (device==0 ? (i+1).ToString() : "L/R") :
+                    i==PotionSlot ? HarborSettings.DrinkHint : SkillKey(i-FirstSpell);
+            armoryControls.text = device==0 ? "Enter   Select     Esc   Back" :
+                HarborSettings.PadTabs+"   Slot      "+HarborSettings.ConfirmPad+"   Select      "+HarborSettings.CancelPad+"   Back";
+        }
 
         // The loadout, weapon cards and preview form a grid, unlike the other menus.
         // Navigate by screen position, including the shorter last row.
         bool ArmoryNavigation(Gamepad pad)
         {
+            RefreshArmoryHints();
+            int shortcut = HarborSettings.LoadoutShortcut();
+            if (shortcut >= 0)
+            {
+                buttons[FirstSpell+shortcut].onClick.Invoke();
+                return true;
+            }
             var keys = Keyboard.current;
             if (keys != null)
                 for (int i = 0; i < LoadoutSize; i++)
@@ -97,9 +119,8 @@ namespace Cinderport
                         slot>=FirstSpell && slot<PotionSlot && target>=FirstSpell && target<PotionSlot;
                     Equipment(close,smith,slot,sameGroup?preview:-1,null,slot);
                 });
-                string key=weapon ? (i+1).ToString() : !potion ? SkillKey(i-FirstSpell) :
-                    HarborSettings.UsingPad ? "Up" : HarborSettings.HasDrinkKey ? "H" : "Click";
-                Label(tile,key,-112,0,58,22,key.Length>3?13:17,target==i?Mint:Grey,TextAnchor.MiddleCenter,true);
+                Panel(tile,-112,0,54,30,Ink);
+                slotHints[i]=Label(tile,"",-112,0,52,26,16,target==i?Mint:Cream,TextAnchor.MiddleCenter,true);
                 var drink=HarborMarket.Items[game.QuickDrink];
                 Sprite icon = weapon ? (worn ? inventory.Icon(i) : null) : potion ? HarborArt.ItemIcon(drink.kind) :
                     spell==HarborProgress.EmptySkill ? null : HarborArt.SkillIcon(spell);
@@ -115,6 +136,8 @@ namespace Cinderport
                 bool dry=potion && game.Bag.Count(drink.kind)==0;
                 if(name!="") Label(tile,name,50,-10,166,22,16,dry?Gold:Cream,TextAnchor.MiddleLeft,true);
             }
+            armoryDevice = -1;
+            RefreshArmoryHints();
         }
 
         void SpellLoadout(Transform panel, Action close, bool smith, int target, int preview, string message, int selected)
@@ -231,7 +254,8 @@ namespace Cinderport
             Label(panel, smith ? "Bram's smithy" : "Armory", -365, 266, 352, 54, 36, Gold, TextAnchor.MiddleLeft, true);
             string totals = smith ? GoldNow + " G     " + game.Spare(0) + " wood     " + game.Spare(1) +
                 " herbs     " + game.Spare(2) + " ore" : game.AvailableWeapons + " / " + HarborArmory.WeaponCount + " collected";
-            Label(panel, totals, 280, 268, 520, 38, 21, Mint, TextAnchor.MiddleRight, true);
+            armoryControls = Label(panel,"",-12,268,348,38,17,Cream,TextAnchor.MiddleCenter,true);
+            Label(panel, totals, 348, 268, 386, 38, 21, Mint, TextAnchor.MiddleRight, true);
             Panel(panel, 0, 226, 1082, 2, Edge);
             Label(panel, "LOADOUT", -457, 197, 170, 28, 16, Grey, TextAnchor.MiddleLeft, true);
             if(target==PotionSlot) { PotionLoadout(panel,close,smith,message,selected); return; }
@@ -359,7 +383,7 @@ namespace Cinderport
                     game.Progress.RefineCap == 2 ? "Defeat the Kiln Warden to unlock +3 and lower stamina costs." :
                     game.Progress.RefineCap == 3 ? "Defeat the Tide Oracle to unlock +4." :
                     "Recover 3 inland relics to unlock +5 awakening.") :
-                    (HarborSettings.UsingPad ? HarborSettings.PadTabs+"  change slot" : "1 / 2  choose weapon slot") + "     Select a weapon, then confirm on the right.";
+                    "Choose a slot on the left, then select a weapon and confirm on the right.";
                 Label(panel, message ?? help, -130, -264, 820, 52, 18, failed ? Gold : message != null ? Mint : Grey, TextAnchor.MiddleLeft);
             }
             ActionButton(panel, smith ? "Back to shop" : "Back", 423, -264, 235, close, false, 47);
