@@ -1,6 +1,10 @@
-# README
+# Cinderport · 余烬港
 
-[Play Cinderport in your browser](https://andrew2020jp.github.io/2D-TOP-DOWN-RPG-GAME/) · [WebGL build notes](Tools/WebGL/README.md)
+Open the project in Unity 2022.3.41f1. Choose **Cinderport → Play From Main Menu**, then **New story** or **Continue**. The public browser demo is offline. The archived WebGL build predates the animated loading screens.
+
+用 Unity 2022.3.41f1 打开工程，选择 **Cinderport → Play From Main Menu**，再选 **New story** 或 **Continue**。公开网页版已下架，仓库中保留的旧版 WebGL 构建不含动态加载画面。
+
+[Chapter One · 第一章](Documentation/Chapter-One.md) · [Art Bible · 美术设定集](ART_BIBLE.md) · [WebGL build notes · 网页版构建说明](Tools/WebGL/README.md)
 
 ## AI agents and contributors — create a Unity scene for every new map
 
