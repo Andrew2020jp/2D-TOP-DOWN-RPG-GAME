@@ -1,35 +1,35 @@
 ﻿using UnityEngine;
-using System.Collections; // 引入命名空间以使用协程
+using System.Collections; // Coroutines / コルーチン / 协程
 
 public class BossDestroy : MonoBehaviour
 {
-    // 使用SerializeField将gameObject序列化并显示在Inspector中
+    // Assign the exit in the Inspector. / Inspector で出口を指定。/ 在检查器中指定出口。
     [SerializeField]
-    private GameObject targetGameObject; // 目标GameObject
+    private GameObject targetGameObject; // Exit / 出口オブジェクト / 出口物体
 
     private void Start()
     {
-        // 启动协程，1秒后将目标GameObject设置为不激活
+        // Close after 0.1 s. / 0.1 秒後に閉じる。/ 0.1 秒后关闭。
         StartCoroutine(DeactivateGameObjectAfterDelay(0.1f));
     }
 
-    // 协程：在指定时间后将目标GameObject设置为不激活
+    // Delayed closure / 遅延処理 / 延迟关闭
     private IEnumerator DeactivateGameObjectAfterDelay(float delay)
     {
-        // 等待指定的延迟时间
+        // Wait for the delay. / 指定時間待つ。/ 等待指定时间。
         yield return new WaitForSeconds(delay);
 
-        // 确保目标GameObject初始为不激活状态
+        // Close the exit on entry. / 入場時に出口を閉じる。/ 入场时关闭出口。
         if (targetGameObject != null)
         {
             targetGameObject.SetActive(false);
         }
     }
 
-    // 当Boss被销毁时会调用这个函数
+    // On boss removal / ボス消滅時 / Boss 销毁时
     private void OnDestroy()
     {
-        // Boss被销毁时激活目标GameObject
+        // Reopen the exit. / 出口を開く。/ 重新开放出口。
         if (targetGameObject != null)
         {
             targetGameObject.SetActive(true);

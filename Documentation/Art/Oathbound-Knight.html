@@ -27,8 +27,13 @@ output{font:12px var(--font-mono,monospace);font-variant-numeric:tabular-nums;wh
 #note{font-size:13px;margin:9px 0 1px;color:var(--muted-foreground,#697987);line-height:1.7}
 @media(max-width:610px){.actions{grid-template-columns:repeat(4,1fr);margin-top:8px}.actions button{min-height:33px;font-size:13px}.transport{gap:1px;margin-top:4px}.transport button{flex-basis:29px}.transport #play{min-height:30px;flex-basis:30px}.rates{margin-left:4px}.rates button{flex-basis:auto;font-size:11px;padding:0 5px}output{font-size:11px}#note{font-size:12px;margin-top:6px}input[type=range]{margin:0 5px}.wide{display:none}}
 @media(max-width:330px){#clock{display:none}.actions button{font-size:12px}}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+header strong{font-size:15px}
+select{background:var(--background,Canvas);color:inherit;font:inherit;border:1px solid #79899388;border-radius:5px;padding:4px 6px}
+.actions button{white-space:normal;overflow-wrap:anywhere;min-height:38px;height:auto;line-height:1.2}
 </style>
 <main>
+<header><strong id="heading"></strong><select id="language" aria-label="Language / 言語 / 语言"><option value="en">English</option><option value="ja">日本語</option><option value="zh-Hans">简体中文</option></select></header>
 <canvas id="player" width="1080" height="764" role="button" tabindex="0" aria-label="播放或暂停失约骑士的动作"></canvas>
 <div class="transport">
 <button id="play" type="button" aria-label="暂停" title="播放或暂停 · 空格"><svg viewBox="0 0 20 20" id="glyph"><path d="M5 3h3v14H5zm7 0h3v14h-3z"/></svg></button>
@@ -119,13 +124,13 @@ function draw(){
  ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#ffe6ad';ctx.font='bold 25px system-ui,sans-serif';ctx.fillText(c.name,30,H-31);
  ctx.textAlign='center';ctx.font='bold 24px system-ui,sans-serif';ctx.fillStyle='#fff3df';
  ctx.fillText(f.hp+' / 1000 HP',W/2,H-31);
- ctx.textAlign='right';ctx.font='500 21px system-ui,sans-serif';ctx.fillStyle='#c4e7ed';ctx.fillText('B16   /   失约骑士',W-31,H-30);
+ ctx.textAlign='right';ctx.font='500 21px system-ui,sans-serif';ctx.fillStyle='#c4e7ed';ctx.fillText('B16   /   '+copy[0],W-31,H-30);
  const pos=Math.floor(cursor);$('scrub').value=pos;
  $('clock').innerHTML=((pos)/60).toFixed(2)+'<span class="wide"> / '+((c.end-c.start)/60).toFixed(2)+'</span> s';
  prev=pos;
 }
 function sync(){
- $('play').setAttribute('aria-label',playing?'暂停':'播放');
+ $('play').setAttribute('aria-label',playing?copy[4]:copy[3]);
  $('glyph').innerHTML='<path d="'+(playing?'M5 3h3v14H5zm7 0h3v14h-3z':'M5 2l12 8-12 8z')+'"/>';
  document.querySelectorAll('[data-speed]').forEach(el=>el.setAttribute('aria-pressed',String(speed===+el.dataset.speed)));
 }
@@ -149,10 +154,180 @@ $('scrub').onpointerdown=()=>{pausedForDrag=playing;playing=false;sync()};
 $('scrub').onchange=()=>{if(pausedForDrag){playing=true;pausedForDrag=false;lastTick=0;sync()}};
 $('scrub').onpointercancel=()=>{playing=pausedForDrag;pausedForDrag=false;sync()};
 document.querySelectorAll('[data-speed]').forEach(el=>el.onclick=()=>{speed=+el.dataset.speed;sync()});
-clips.forEach((c,i)=>{let el=document.createElement('button');el.type='button';el.textContent=c.name;el.onclick=()=>select(i);$('clips').append(el)});
-document.addEventListener('keydown',e=>{if(e.altKey||e.metaKey||e.ctrlKey||e.target=== $('scrub'))return;
+clips.forEach((c,i)=>{let el=document.createElement('button');el.type='button';el.onclick=()=>select(i);$('clips').append(el)});
+document.addEventListener('keydown',e=>{if(e.altKey||e.metaKey||e.ctrlKey||e.target===$('scrub')||e.target===$('language'))return;
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
  if((e.key===' '&&e.target.tagName!=='BUTTON')||(e.key==='Enter'&&e.target===stage)){e.preventDefault();toggle()}});
+const locales = {
+  "en": [
+    "Oathbound Knight",
+    "The Last Ferry",
+    "Play or pause the knight animation",
+    "Play",
+    "Pause",
+    "Space",
+    "Previous frame",
+    "Next frame",
+    "Animation position",
+    "Playback speed",
+    "Select a move",
+    "Could not load the animation. Reopen the file.",
+    [
+      [
+        "Red-eye combo",
+        "Six counters take the knight from 494 HP to 362. On landing his leaping cut he steps back into another pair of moon waves."
+      ],
+      [
+        "Half health",
+        "His eyes turn red and the posture bar disappears. He kneels once for the vow. Further counters hurt him without interrupting the chain."
+      ],
+      [
+        "Twin waves",
+        "The first cut rises from the water and the second falls from overhead. He aims each wave separately. Perfect guard and counter each one."
+      ],
+      [
+        "Delayed cleave",
+        "He holds the sword overhead for half a beat. The downward cut takes just 0.22 seconds. Guard as it drops."
+      ],
+      [
+        "Reflection",
+        "Below half health the reflection moves 0.34 seconds early. Read it for direction and guard when the knight brings his blade down."
+      ],
+      [
+        "Six moves",
+        "At 186 HP he fits two waves into six moves. The traveler lands seven perfect guards. His HP stays put until the traveler counters."
+      ],
+      [
+        "Retreat and leap",
+        "He pushes off backward, tucks his knees and leaps. Guard as his blade drops. Holding too early only softens the blow."
+      ],
+      [
+        "Return dash",
+        "When his first thrust misses, he turns to catch the traveler at their new position and then rushes forward again."
+      ],
+      [
+        "Side sweep",
+        "He draws the sword past his shoulder, pauses and sweeps. Watch him step along the traveler's flank as he recovers."
+      ],
+      [
+        "Crossing cut",
+        "From close range he leaps past the traveler and turns in the air. The violet ring locks in the landing point."
+      ],
+      [
+        "Rising slash",
+        "At 20% HP he adds a rising slash. The tip skims the water before he pivots and cuts upward."
+      ],
+      [
+        "On one knee",
+        "In phase one, the sixth counter cracks his visor and reveals his locket. Use the 1.6 seconds on one knee to catch your breath. Ordinary hits still bounce off."
+      ]
+    ]
+  ],
+  "ja": [
+    "誓いを違えた騎士",
+    "最後の渡し船",
+    "騎士の動きを再生・一時停止",
+    "再生",
+    "一時停止",
+    "スペース",
+    "前のコマ",
+    "次のコマ",
+    "再生位置",
+    "再生速度",
+    "動作を選択",
+    "動作を読み込めませんでした。ファイルを開き直してください。",
+    [
+      [
+        "赤眼の連撃",
+        "6回の反撃で騎士のHPは494から362へ。跳び斬りで着地した直後に退き、次の月光二連斬りに移ります。"
+      ],
+      [
+        "半分で赤眼",
+        "目が赤くなり、体勢ゲージが消えます。ここで膝をつくのは誓いの一度だけ。その後は反撃でHPを削っても連撃は止まりません。"
+      ],
+      [
+        "月光二連斬り",
+        "一撃目は水面から斬り上げ、二撃目は頭上から振り下ろします。波ごとに狙いを定め直すので、それぞれジャストガードから反撃できます。"
+      ],
+      [
+        "溜め斬り",
+        "頭上で半拍だけ剣を止めます。振り下ろしはわずか0.22秒。剣が落ちる瞬間に合わせてガードします。"
+      ],
+      [
+        "水面の反射",
+        "HPが半分になると水面の騎士が0.34秒早く動きます。反射で方向を読み、本体が剣を振り下ろす瞬間にガードします。"
+      ],
+      [
+        "瀕死の六連撃",
+        "残り186 HP。6手の中に二つの波が入ります。旅人が7回続けてジャストガードしてもHPは変わりません。反撃で初めて削れます。"
+      ],
+      [
+        "後退跳び斬り",
+        "地面を蹴って後退し、膝をたたんで跳びます。剣が落ちる瞬間を狙いましょう。早くからガードすると軽減だけになります。"
+      ],
+      [
+        "反転追撃",
+        "最初の突きが外れると振り向いて旅人の移動先を追い、そこからさらに突進します。"
+      ],
+      [
+        "横歩きと薙ぎ",
+        "剣を肩の後ろに引き、一拍置いて薙ぎ払います。攻撃が終わると旅人の横に回り込みます。"
+      ],
+      [
+        "跳び越し斬り",
+        "近距離では旅人を跳び越して空中で向き直ります。紫の輪が出たら着地点は固定です。"
+      ],
+      [
+        "水面斬り上げ",
+        "残りHPが2割になると斬り上げが加わります。切っ先を水面すれすれに下ろし、身をひねって斬り上げます。"
+      ],
+      [
+        "片膝をつく",
+        "第1段階で6回目の反撃を当てると面頬が割れ、ペンダントが見えます。膝をつく1.6秒の間に息を整えましょう。通常攻撃はまだ通じません。"
+      ]
+    ]
+  ],
+  "zh-Hans": [
+    "失约骑士",
+    "末班渡船",
+    "播放或暂停失约骑士的动作",
+    "播放",
+    "暂停",
+    "空格",
+    "上一帧",
+    "下一帧",
+    "动作进度",
+    "播放速度",
+    "选择动作",
+    "动作载入失败，请重新打开文件。",
+    clips.map(c=>[c.name,c.note])
+  ]
+};
+let copy, loadFailed=false;
+function translate(lang){
+ const option=locales[lang];
+ copy=option;
+ document.documentElement.lang=lang;
+ $('language').value=lang;
+ document.title=copy[0]+' · '+copy[1];
+ $('heading').textContent=document.title;
+ stage.setAttribute('aria-label',copy[2]);
+ $('play').title=copy[2]+' · '+copy[5];
+ for(const [id,index] of [['back',6],['next',7],['scrub',8],['clips',10]])$(id).setAttribute('aria-label',copy[index]);
+ $('back').title=copy[6]+' · ←';
+ $('next').title=copy[7]+' · →';
+ document.querySelector('.rates').setAttribute('aria-label',copy[9]);
+ clips.forEach((clip,i)=>{
+  [clip.name,clip.note]=copy[12][i];
+  $('clips').children[i].textContent=clip.name;
+ });
+ $('note').textContent=loadFailed?copy[11]:clips[selected].note;
+ sync();
+ draw();
+}
+$('language').onchange=e=>translate(e.target.value);
+const preferred=navigator.language.split('-')[0];
+translate(preferred==='zh'?'zh-Hans':preferred==='ja'?'ja':'en');
 select(0,true);
 Promise.all(load).then(()=>{data.forEach(prepare);clips.forEach(c=>c.cam=view(c));ready=true;draw();requestAnimationFrame(tick)}).catch(e=>{console.error(e);$('note').textContent='动作载入失败，请重新打开文件。'});
 </script>

@@ -1,5 +1,153 @@
-CINDERPORT  |  The Last Crossing  |  Windows 64 位试玩版 v3.3
+CINDERPORT  |  The Last Crossing  |  Windows x64  |  v3.3
+English  •  日本語  •  简体中文
 
+ENGLISH
+This guide covers the archived Windows preview. The current Unity project opens a new
+story in The Beginning with Ember, a sword and two counter lessons. For that version,
+use the project README and Chapter One guide. The public web preview is offline.
+
+Start
+  Extract everything. Double-click 2D TOP DOWN RPG GAME.exe. Keep the executable,
+  Data folder and other files together. The game interface and dialogue are in English.
+  For the preview, choose New story. In the forest, stand by materials and press F.
+  Give Orin by the pond 2 wood and 1 herb, then pick up the letter from Linn. Go east,
+  collect 2 ore and repair the compass with Nessa. The northeast ferry leads to town.
+  Resources regrow. B opens the backpack, M the map and Tab the journal, traveler
+  requests and collection progress. For a quick visit, choose Free roam, then Visit
+  Cinderport. Find Mara north of the fountain. Continue loads an existing save.
+  Confirming a new story or Free roam replaces the current progress.
+
+Around the harbor
+  Bram in the west improves attack permanently for gold. Sera in the east heals and
+  saves for free. In Story, meet Pip at the lighthouse. Finch at South Pier helps you
+  launch a paper wish boat. Press F by district signs to use a waylight. Walk to a
+  district the first time, then travel between districts you have visited.
+  The west gate leads to Ashen Causeway, the east gate to Saltwind Reach. Light both
+  seals on each road in order. Defeat the bosses in West Kiln and Tide Shrine and
+  return to Mara for the reward. South Pier connects to the original maps. For the lens,
+  sail to Bell Ruins and cross the yard to Fen. Under Settings → Sound, adjust music
+  volume and preview tracks in Music box.
+
+Keyboard and mouse
+  WASD moves, mouse aims, hold left click to attack. Click the bottom icons to switch
+  gear or cast. Space rolls. Q, E and R cast their equipped slots.
+  Hold right click or V to guard. In the archived preview, press within 0.2 seconds
+  before impact for a perfect guard. On PERFECT, attack within 1 second to counter.
+  Persistent damage areas cannot be parried. The current project uses 0.16 seconds.
+  In the old preview, spells start empty. Learn them on side quests and equip with K.
+  F talks, confirms or enters. Tab opens the journal. Esc pauses to save or change
+  Settings. When Open chest appears, press F or break the chest. Each pays once.
+  Navigate menus with the mouse or the arrow keys and Enter.
+
+Equipment
+  I opens Armory. Choose two weapons, three spell slots and a quick potion.
+  Select 1 / 2 directly or swap with the wheel, X or middle click. Each weapon has
+  its own cooldown. H drinks the selected potion. Automatic spends a normal tonic
+  before using a full recovery potion.
+
+Controller
+  D-pad left selects a potion, up drinks it, right selects a buff and down uses it.
+  Move with the left stick, aim with the right, press the right stick to lock on.
+  Xbox uses LT to guard, RB to attack or counter, RT for heavy attacks, B to roll
+  or return and A to interact or confirm. Y swaps weapons, X selects the next spell
+  and LB casts it. PlayStation uses L2, R1, R2, ○, ×, △, □ and L1 respectively.
+  With one spell, cast directly. For three dedicated buttons, choose Direct cast on
+  the controller page in Settings → Controls. Start pauses and View opens the map.
+
+Leveling
+  First harvests, requests, enemies and bosses give XP. The first level costs 40 XP.
+  After repairing the compass, use F at a ferry, gate, portal or harbor sign and pick
+  Level up. C or the pause menu shows stats. Spend XP only at an active waylight.
+  Track waylight marks one nearby. Pick one stat and confirm to spend XP, or cancel
+  with Esc. HP raises maximum life, Stamina raises endurance, Magic improves MP and
+  regeneration, Attack raises damage, Defense accumulates damage reduction and Focus
+  shortens cooldowns. If C is rebound, use the pause menu beside a waylight.
+
+Saves and preview limits
+  Travel, levels and completed requests save automatically. Save and leave also saves.
+  Continue resumes the latest progress. A mid-boss save returns you to town without
+  resuming the fight. Older saves still work. Free roam saves remain in that mode.
+  This preview uses the project's Unity 2022.3.41f1 Windows demo, its original maps
+  and first four equipment slots. It loads new story content, Cinderport, two coastal
+  roads, two bosses and slot five. The demo lacks later maps such as Waystone Hall,
+  so the forest portal goes straight to the ruins. Greatsword base damage is 10 in
+  that demo and 150 in the original Unity asset. Harbor bosses cap single hits.
+  For the latest maps open the project in Unity 2022.3.41f1. See README.md for credits.
+
+日本語
+この説明は保存版の Windows 体験版用です。現行の Unity 版は The Beginning で剣と
+Ember を持って始まり、反撃を2回練習します。現行版は README と第1章ガイドを参照
+してください。公開ブラウザー版は停止中です。
+
+起動
+  すべて展開し、2D TOP DOWN RPG GAME.exe をダブルクリックします。実行ファイル、
+  Data フォルダー、ほかのファイルは同じ場所に置いてください。画面と台詞は英語です。
+  体験版では New story を選び、森で素材のそばに立ち F で採取します。池の Orin に
+  木材2個と薬草1個を渡し、Linn から手紙を受け取ります。東へ行き、鉱石2個で Nessa と
+  羅針盤を直し、北東の渡し船で港へ。素材は再生します。B で所持品、M で地図、Tab で
+  日誌、旅人の依頼、収集状況を見られます。直接港に行くには Free roam の後で
+  Visit Cinderport を選び、噴水の北の Mara を探します。続きは Continue で開きます。
+  新しい物語や自由探索の開始を確定すると、現在の進行が上書きされます。
+
+港の歩き方
+  西の鍛冶師 Bram は金貨で攻撃力を恒久的に強化し、東の薬師 Sera は無料で回復と
+  セーブを行います。物語ではまず灯台で Pip に会います。南桟橋の Finch と願いの紙船を
+  流せます。地区の道標で F を押すと道しるべの灯りが使えます。初回は歩いて訪れ、
+  以後は訪れた地区の間を移動できます。
+  西門は Ashen Causeway、東門は Saltwind Reach に通じます。各道で二つの封印を順に
+  ともし、West Kiln と Tide Shrine のボスを倒して Mara に報告します。南桟橋から元の
+  マップに戻れます。レンズは Bell Ruins へ渡り、庭を通って Fen を訪ねます。
+  Settings → Sound では音楽の音量を変え、Music box で曲を試聴できます。
+
+キーボードとマウス
+  WASD で移動、マウスで照準、左ボタン長押しで攻撃します。下のアイコンを押して
+  装備変更や詠唱もできます。Space でローリング、Q、E、R で各枠の呪文を使います。
+  右ボタンか V を押し続けてガード。保存版では命中前0.2秒以内に押すとジャストガード
+  になります。PERFECT が出たら1秒以内に攻撃して反撃します。ダメージが続く床は
+  ジャストガードできません。現行プロジェクトの受付時間は0.16秒です。
+  旧体験版では最初の呪文枠は空です。サイドクエストで覚え、K で装備します。
+  F で会話、確認、入室。Tab で日誌、Esc で一時停止、セーブ、Settings を開きます。
+  Open chest が出たら F で開けるか、壊しても構いません。報酬は各1回です。
+  メニューではマウスまたは方向キーと Enter を使えます。
+
+装備
+  I で Armory を開き、武器2本、呪文3枠、すぐに飲む薬を選びます。1 / 2 で直接選択、
+  ホイール、X、中ボタンで武器を切り替えます。再使用時間は武器ごとに独立しています。
+  H で選択した薬を飲みます。Automatic は通常の薬から使い、切れたら全回復薬を使います。
+
+コントローラー
+  十字キー左で薬の選択、上で服用、右で強化アイテムの選択、下で使用。左スティックで
+  移動、右スティックで照準、右スティック押し込みでロックします。Xbox では LT でガード、
+  RB で攻撃と反撃、RT で強攻撃、B でローリングと戻る、A で調べる・決定です。
+  Y で武器変更、X で次の呪文を選び、LB で詠唱します。PlayStation は順に L2、R1、
+  R2、○、×、△、□、L1 です。呪文が一つならそのまま使えます。3ボタンに分ける場合は
+  Settings → Controls のパッド画面で Direct cast を選びます。Start で一時停止、
+  View で地図を開きます。
+
+レベルアップ
+  初回採取、依頼の完了、敵やボスの撃破で経験値を得ます。初回は40 XP必要です。
+  羅針盤を直したら、渡し場、門、転送口、港の道標の灯りで F を押し Level up を選びます。
+  C またはポーズ画面で能力を確認します。経験値を使えるのは有効な灯りのそばだけです。
+  Track waylight で近くの灯りを地図に表示できます。毎回一つの能力を選んで確定します。
+  Esc で取り消せます。HP は最大体力、Stamina はスタミナ、Magic は最大MPと回復速度、
+  Attack は攻撃力を上げ、Defense は受けるダメージを段階的に減らし、Focus は技の
+  待ち時間を短くします。C を変更しても灯りのそばでポーズ画面から強化できます。
+
+保存と体験版の仕様
+  マップ移動、レベルアップ、依頼完了で自動保存します。Save and leave でも保存できます。
+  Continue で最後の進行から再開します。ボス戦の途中で保存すると街から再開し、戦闘途中の
+  状態は残りません。旧データは引き続き使え、自由探索のデータは自由探索として開きます。
+  Unity 2022.3.41f1 の同梱 Windows デモの旧マップと最初の装備4枠に、物語、港、海沿いの
+  2本の道、ボス2体、装備の5枠目を読み込む体験版です。Waystone Hall など後から加わった
+  マップがないため、森の転送口は遺跡に直結します。大剣の基本ダメージは旧デモが10で、
+  元の Unity アセットが150です。港のボスには1発の上限があります。最新のマップは
+  Unity 2022.3.41f1 で開いてください。作者と素材の情報は README.md にあります。
+
+简体中文
+这份说明适用于旧版 Windows 试玩包。现在的 Unity 工程在 The Beginning 开局，带一把剑和
+一个技能 Ember，安排两次反击练习。当前操作见 README 和第一章指南。公开网页版已下架。
+
+起步
 完整解压后，双击同目录下的 2D TOP DOWN RPG GAME.exe。
 请把 exe、Data 文件夹和其他文件留在一起。
 
@@ -24,7 +172,8 @@ B 打开背包。材料会重新生长。M 看地图，Tab 看任务、旅人和
   空格翻滚。Q、E、R 施放三个栏位中已装备的法术。
   按住鼠标右键或 V 格挡。被击中前 0.2 秒内格挡可触发精准格挡。
   看到 PERFECT 后，在 1 秒内按攻击键反击。持续伤害地块不能触发精准格挡。
-  法术栏开局为空，通过支线学会法术后，按 K 打开技能书配装。
+  当前 Unity 工程的精准格挡判定为 0.16 秒。
+  旧试玩版法术栏开局为空，通过支线学会法术后，按 K 打开技能书配装。
   F 交谈、确认或进门。Tab 查看任务。Esc 暂停、存档、打开 Settings。
   看到 Open chest 时可按 F 开箱，也可以直接打碎。每个这样的宝箱只能领奖一次。
   菜单可用鼠标操作，也可用方向键和 Enter。
