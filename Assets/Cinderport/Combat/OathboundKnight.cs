@@ -9,7 +9,7 @@ namespace Cinderport
         SpriteRenderer reflection, visor, fracture, locket, bentLegs, nearCap, farCap;
         Material waterMaterial;
         internal bool CounterOnly => ferryArt;
-        bool moonlit, facingLeft, cracked, guardBeat;
+        bool moonlit, facingLeft, cracked, guardBeat, pursuing;
         float nextDeflect;
         int chain;
         bool Frenzy => health*5<=maximum;
@@ -115,11 +115,11 @@ namespace Cinderport
                 MoonBlue,HarborSettings.Flashes?.57f:.31f,.19f,-3);
         }
 
-        // Only HeroDefense.Strike passes the consumed perfect-guard source here.
-        // All generic damage, including multi-hit skills, still goes to ReceiveHit.
+        // All generic damage, including multi-hit skills, goes to ReceiveHit.
         internal void AnswerParry(int damage)
         {
-            if(!CounterOnly || !isActiveAndEnabled || !HeroDefense.Instance || !HeroDefense.Instance.Countering) return;
+            if(!CounterOnly || !isActiveAndEnabled || damage<=0 || !HeroDefense.Instance ||
+                !HeroDefense.Instance.ConsumeKnightParry(this)) return;
             if(ApplyHit(HarborProgress.KnightCounterDamage(damage),HitKind.Critical)<=0 || health<=0) return;
             Guard.AddPressure(1);
             voice.PlayOneShot(BossArt.Synth("chime"),.44f);
@@ -128,6 +128,7 @@ namespace Cinderport
             nearCap.enabled=farCap.enabled=aiming=warning.enabled=dial.enabled=false;
             ready=Guard.Recovery(this,0);
             chain=0;
+            pursuing=false;
             cracked=true;
             rising=1;
             Ripple(transform.position);
@@ -155,7 +156,9 @@ namespace Cinderport
                     if(Mathf.Abs(delta.x)>.1f) facingLeft=delta.x<0;
                     if(delta.magnitude>1.49f)
                     {
-                        transform.position=KeepOnLanding(Vector2.MoveTowards(at,player,dt*speed*(moonlit?6.8f:5.35f)));
+                        float pace=pursuing ? 12f : moonlit ? 6.8f : 5.35f;
+                        float advance=Mathf.Min(dt*speed*pace,delta.magnitude-1.35f);
+                        transform.position=KeepOnLanding(Vector2.MoveTowards(at,player,advance));
                         steps+=dt;
                         if(steps>.23f) { steps=0; Ripple(at); }
                     }
@@ -200,7 +203,10 @@ namespace Cinderport
             chain++;
             guardBeat=false;
             charge=(player-origin).sqrMagnitude>8 || (moonlit ? cast%5 is 1 or 2 or 4 : cast%3 is 1 or 2);
-            impact=charge ? KeepOnLanding(origin+aim*Mathf.Clamp(Vector2.Distance(origin,player)+1.1f,2.6f,12.8f)) :
+            // A missed swing leads into a longer chase. Lock the entire lane
+            // once, so a second sidestep still works and the reflection is honest.
+            float overrun=pursuing ? 3.2f : 1.1f;
+            impact=charge ? KeepOnLanding(origin+aim*Mathf.Max(Vector2.Distance(origin,player)+overrun,2.6f)) :
                 origin+aim*.94f;
             if(charge && (impact-origin).sqrMagnitude<1f)
             {
@@ -235,7 +241,10 @@ namespace Cinderport
             }
             int damage=moonlit?3:2;
             new HarborParty.Strike().Test(damage,Hit);
-            if(Hit(player)) PlayerHealth.Instance.TakeDamage(damage,transform);
+            pursuing=!Hit(player);
+            // A normal block starts the hero's usual one-second immunity.
+            // End it before the next guard window (fastest pair is ~0.79s apart).
+            if(!pursuing) PlayerHealth.Instance.ResolveHit(damage,transform,true,recoveryLimit:.55f);
             if(!this || !isActiveAndEnabled) return;
             voice.PlayOneShot(BossArt.Synth(charge?"splash":"whoosh"),.58f);
             var angle=Quaternion.Euler(0,0,Mathf.Atan2(aim.y,aim.x)*Mathf.Rad2Deg);
@@ -251,7 +260,7 @@ namespace Cinderport
             BossArt.Burst(transform.parent,impact,hue,CandleGold,HarborSettings.Flashes?15:7,1,4,.04f,.12f,.34f,0,.64f,false,-6);
             recoil=.32f;
             bool reset=chain>=(Frenzy?6:moonlit?5:3);
-            ready=reset ? (moonlit?.28f:.43f) : Frenzy?.11f:.14f;
+            ready=reset && !pursuing ? (moonlit?.28f:.43f) : Frenzy?.11f:.14f;
             if(reset) chain=0;
         }
 

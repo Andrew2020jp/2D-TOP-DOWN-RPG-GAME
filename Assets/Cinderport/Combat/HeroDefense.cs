@@ -597,12 +597,20 @@ namespace Cinderport
             guarding = false;
             counters++;
             var knight = parriedKnight;
-            parriedKnight = null;
             Vector2 toKnight = knight ? (Vector2)knight.transform.position - Centre : Vector2.zero;
             CounterDirection = toKnight.sqrMagnitude>.001f ? toKnight.normalized :
                 AimInput.AttackDirection(Centre, Mathf.Max(move.radius, move.reach), true, pad);
             if (controller) controller.FaceAttack(CounterDirection, CounterTime);
             Strike(move, CounterDirection, knight);
+            return true;
+        }
+
+        // Spend the guard at the damage boundary. Even a second callback in
+        // the same counter animation cannot deal damage or add another pip.
+        internal bool ConsumeKnightParry(WayfarerEnemy attacker)
+        {
+            if (!Countering || !attacker || attacker != parriedKnight) return false;
+            parriedKnight = null;
             return true;
         }
 
@@ -716,6 +724,11 @@ namespace Cinderport
             label.rectTransform.sizeDelta = new Vector2(6, 1);
             label.outlineWidth = .22f;
             label.outlineColor = new Color32(20, 12, 30, 255);
+            // World-space TMP sets depth testing on the shared UI font in Awake.
+            // The outline now has its own material. Restore overlay text before
+            // a canvas resize can hide the victory caption and menu labels.
+            if (label.font && label.font.material && label.fontSharedMaterial != label.font.material)
+                label.font.material.SetFloat(ShaderUtilities.ShaderTag_ZTestMode, (float)UnityEngine.Rendering.CompareFunction.Disabled);
             var textRenderer = label.GetComponent<MeshRenderer>();
             textRenderer.sortingOrder = 60;
             text.SetActive(false);

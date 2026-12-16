@@ -104,7 +104,8 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     public void TakeDamage(int damageAmount, Transform hitTransform) => ResolveHit(damageAmount, hitTransform, true);
 
-    internal void ResolveHit(int damageAmount, Transform hitTransform, bool canParry, bool contact=false)
+    internal void ResolveHit(int damageAmount, Transform hitTransform, bool canParry, bool contact=false,
+        float recoveryLimit = float.PositiveInfinity)
     {
         if (isDead || Cinderport.HarborGame.Blocked || Cinderport.ArenaView.Missing || !canTakeDamage || IsShieldActive) { return; }
 
@@ -137,7 +138,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
             finalDamage = Cinderport.HarborGame.Instance.Growth.Mitigate(finalDamage, ref guardCredit);
         if (finalDamage > 0 && !blocked && Cinderport.HarborParty.CoverHero(this)) finalDamage--;
         canTakeDamage = false;
-        StartCoroutine(DamageRecoveryRoutine());
+        StartCoroutine(DamageRecoveryRoutine(Mathf.Min(damageRecoveryTime, recoveryLimit)));
         if (finalDamage == 0)
         {
             // A held guard shows its own feedback and only pushes the player back a little.
@@ -203,9 +204,9 @@ public class PlayerHealth : Singleton<PlayerHealth>
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
-    private IEnumerator DamageRecoveryRoutine()
+    private IEnumerator DamageRecoveryRoutine(float duration)
     {
-        yield return new WaitForSeconds(damageRecoveryTime);
+        yield return new WaitForSeconds(duration);
         canTakeDamage = true;
     }
 
