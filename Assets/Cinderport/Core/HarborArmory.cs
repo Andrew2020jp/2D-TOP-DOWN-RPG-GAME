@@ -6,8 +6,8 @@ namespace Cinderport
     public static class HarborArmory
     {
         public const int Sword = 0, Staff = 1, Bow = 2, BroadSword = 3, GoldGun = 4;
-        public const int Spear = 5, Scattergun = 6, TwinDaggers = 7, KilnHammer = 8, TideBoomerang = 9, FrostGrimoire = 10;
-        public const int SlotCount = 2, LegacyCount = 5, WeaponCount = 11, MaxRefine = 10, ChapterOneMax = 5;
+        public const int Spear = 5, Scattergun = 6, TwinDaggers = 7, KilnHammer = 8, TideBoomerang = 9, FrostGrimoire = 10, Oathblade = 11;
+        public const int SlotCount = 2, LegacyCount = 5, WeaponCount = 12, MaxRefine = 10, ChapterOneMax = 5;
 
         // All lanes and the close-range pulse share a single hit per enemy.
         // Spread is the angle between adjacent lanes. No lanes means a radial attack.
@@ -41,6 +41,7 @@ namespace Cinderport
             KilnHammer => new Counter("Furnace quake", 5, 2.7f, 0, 0, 0),
             TideBoomerang => new Counter("Undertow", 4, 2.7f, 5.4f, 1.8f),
             FrostGrimoire => new Counter("Ice bloom", 4, 1.3f, 5.5f, 1, 3, 19),
+            Oathblade => new Counter("Moonrise", 6, 1.6f, 6.5f, 1.84f),
             _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
         public const int Gel = 0, Spirit = 1, Chitin = 2, Spark = 3, Shard = 4, Core = 5;
@@ -55,7 +56,7 @@ namespace Cinderport
             "Cinder shards: defeat heralds or challenge a boss.",
             "Boss cores: defeat any boss. Rematches count."
         };
-        static readonly int[] Exertion = { 7, 8, 12, 24, 6, 15, 20, 7, 30, 18, 10 };
+        static readonly int[] Exertion = { 7, 8, 12, 24, 6, 15, 20, 7, 30, 18, 10, 14 };
 
         public static int Energy(int id, int rank)
         {
@@ -74,6 +75,7 @@ namespace Cinderport
             if (rank != 5) return "+1 damage.";
             switch (id)
             {
+                case Oathblade: return "Awaken: moonlight travels 25% farther.";
                 case GoldGun: return "Awaken: +2 extra damage per shot.";
                 case KilnHammer: return "Awaken: 25% wider shockwave.";
                 case TideBoomerang: return "Awaken: 50% faster return.";
@@ -85,6 +87,9 @@ namespace Cinderport
             }
         }
         public const int LegacyMask = (1 << LegacyCount) - 1, AllMask = (1 << WeaponCount) - 1;
+
+        // The blade is a physical pickup even in free exploration.
+        internal const int RoamingMask = AllMask & ~(1 << Oathblade);
 
         public readonly struct Recipe
         {
@@ -148,13 +153,15 @@ namespace Cinderport
             new Entry("TideBoomerang", "Tide Boomerang", "RETURN", "Hits each way. Catch it to recover 8 STA.",
                 9.5f, 3, 1.12f, new Recipe(28, 0, 3, 3), "Defeat the Tide Oracle to unlock."),
             new Entry("FrostGrimoire", "Frost Grimoire", "FROST", "Twin seeking shards slow ordinary foes by 45% for 2.5 s.",
-                11, 2, .8f, new Recipe(30, 0, 4, 2), "Recover 3 inland relics to unlock.")
+                11, 2, .8f, new Recipe(30, 0, 4, 2), "Recover 3 inland relics to unlock."),
+            new Entry("Oathblade", "Oathblade", "MOONLIGHT", "Light cuts rise and fall. Counters add a wave.",
+                6.4f, 5, .51f, unlockHint: "Claim the knight's sword at the Last Ferry.")
         };
 
         // Boss and milestone weapons cannot be forged ahead of their story unlock.
         public static bool CanForge(int id, HarborProgress p)
         {
-            if ((uint)id >= WeaponCount || id < LegacyCount) return false;
+            if ((uint)id >= WeaponCount || id < LegacyCount || id == Oathblade) return false;
             if (p == null || !p.journey) return true;
             switch (id)
             {
@@ -203,8 +210,15 @@ namespace Cinderport
         public int[] refine = new int[HarborArmory.WeaponCount];
 
         public static ArmoryData Create(bool freeRoam) => new ArmoryData {
-            unlocked = freeRoam ? HarborArmory.AllMask : HarborArmory.LegacyMask
+            unlocked = freeRoam ? HarborArmory.RoamingMask : HarborArmory.LegacyMask
         };
+
+        internal bool TakeOathblade(HarborProgress quest)
+        {
+            if (!quest.knightFreed || IsUnlocked(HarborArmory.Oathblade)) return false;
+            unlocked |= 1 << HarborArmory.Oathblade;
+            return true;
+        }
 
         public ArmoryData Copy()
         {
@@ -302,7 +316,7 @@ namespace Cinderport
         public int SyncProgress(HarborProgress p)
         {
             int before = unlocked;
-            if (!p.journey) unlocked = HarborArmory.AllMask;
+            if (!p.journey) unlocked |= HarborArmory.RoamingMask;
             if (p.stage >= HarborProgress.Shrine) unlocked |= 1 << HarborArmory.KilnHammer;
             if (p.stage >= HarborProgress.Collect) unlocked |= 1 << HarborArmory.TideBoomerang;
             if (p.InlandCount >= 1) unlocked |= 1 << HarborArmory.TwinDaggers;

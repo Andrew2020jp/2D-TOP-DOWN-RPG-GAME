@@ -11,9 +11,14 @@ namespace Cinderport
         // Use the same spawn and victory callbacks as the first challenge.
         internal void RetryRoomBoss(int encounter)
         {
-            if(HarborAftermath.Unlocked(HarborGame.Instance.Progress,encounter)) return;
-            if(encounter==HarborAftermath.Knight) EnterLastFerry();
-            else if(encounter>=HarborAftermath.CoastOffset)
+            var game=HarborGame.Instance;
+            if(encounter==HarborAftermath.Knight)
+            {
+                if(!game.Progress.knightFreed || game.OathbladeWaiting) EnterLastFerry();
+                return;
+            }
+            if(HarborAftermath.Unlocked(game.Progress,encounter)) return;
+            if(encounter>=HarborAftermath.CoastOffset)
                 EnterCoast(encounter-HarborAftermath.CoastOffset,retry:true);
             else if(encounter>=HarborAftermath.TrialOffset)
                 EnterDepth((encounter-HarborAftermath.TrialOffset)*4+3,arena:true,retry:true);

@@ -362,7 +362,7 @@ namespace Cinderport
             var world=game.World;
             if(toast) toast.transform.parent.gameObject.SetActive(Time.unscaledTime<toastEnd);
             // Leave room around the hero when a field camera is clamped to the south edge.
-            if(toast && prompt && game.Area<0 && PlayerController.Instance && Camera.main)
+            if(toast && prompt && (game.Area<0 || (world && world.AtLastFerry)) && PlayerController.Instance && Camera.main)
             {
                 float y=Camera.main.WorldToViewportPoint(PlayerController.Instance.transform.position).y;
                 if(y<.39f) raisedPrompts=true;

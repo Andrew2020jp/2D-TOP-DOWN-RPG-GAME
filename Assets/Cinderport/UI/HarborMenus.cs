@@ -93,7 +93,7 @@ namespace Cinderport
             if(world && world.RoomBoss) return world.RoomBoss.EncounterName+"    /    Exit sealed until victory";
             if(game.FightingBoss) return "Defeat the boss to open the exit.";
             if(!world) return game.Objective;
-            if(world.AtLastFerry) return "South pier    /    Return to Old Crossing";
+            if(world.AtLastFerry) return game.OathbladeWaiting ? "Take the knight's sword from the water." : "South pier    /    Return to Old Crossing";
             if(world.AtSea) return world.CoastGoal;
             if(world.InFrontier) return world.WildTitle;
             if(world.InDepth) return world.DepthTitle;

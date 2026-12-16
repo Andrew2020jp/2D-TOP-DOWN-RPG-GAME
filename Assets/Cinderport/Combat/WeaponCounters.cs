@@ -17,6 +17,7 @@ namespace Cinderport
             W.TwinDaggers => new Color(1,.51f,.75f),
             W.KilnHammer => new Color(1,.44f,.18f),
             W.TideBoomerang => new Color(.28f,1,.83f),
+            W.Oathblade => new Color(.48f,.82f,1f),
             W.FrostGrimoire => new Color(.53f,.87f,1),
             _ => CounterColor
         };
@@ -96,6 +97,11 @@ namespace Cinderport
                 case W.TideBoomerang:
                     Spawn(BossArt.Ring, origin + dir * (move.reach * .6f), .35f, move.width, tint, .7f, .26f, -1);
                     Play("splash", .55f, 1.45f); Play("whoosh", .42f, 1.35f);
+                    break;
+                case W.Oathblade:
+                    Spawn(ArmoryArt.Cut, cut, cut+dir*.36f, Vector3.one*1.2f, Vector3.one*2.8f,
+                        rotation, Color.white, Bright ? .94f : .62f, .16f, 5);
+                    Play("moon breath", .44f, 1.24f); Play("whoosh", .46f, 1.12f);
                     break;
                 case W.Spear: Play("whoosh", .55f, 1.28f); Play("buckler", .35f, 1.2f); break;
                 case W.Bow: Play("blip", .34f, 1.6f); Play("whoosh", .42f, 1.9f); break;

@@ -93,7 +93,7 @@ namespace Cinderport
             sound.playOnAwake = false;
         }
 
-        void OnDisable()
+        protected virtual void OnDisable()
         {
             StopAllCoroutines();
             posedUntil = 0;
@@ -156,6 +156,115 @@ namespace Cinderport
         }
 
         public abstract void Attack();
+    }
+
+    public sealed class Oathblade : ArmoryWeaponBase
+    {
+        internal const float CloseReach = 2.1f;
+        internal const float TwinRecovery = 1.02f;
+        float followUntil;
+        SpriteRenderer charge, core;
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            followUntil = 0;
+            Glow(0);
+        }
+
+        public override void Attack()
+        {
+            StopAllCoroutines();
+            Glow(0);
+            if (ActiveWeapon.Instance.HeavyStrike)
+            {
+                followUntil = 0;
+                StartCoroutine(TwinMoons(Aim));
+                return;
+            }
+            bool descending = Time.time < followUntil;
+            followUntil = descending ? 0 : Time.time + Mathf.Max(.9f, weaponInfo.Cooldown + .34f);
+            StartCoroutine(Cut(Aim, descending, false));
+        }
+
+        // Light builds from the crossguard to the tip in the icon's local
+        // diagonal. It follows the grip through both cuts and can be interrupted.
+        void Glow(float t)
+        {
+            if (t <= 0)
+            {
+                if (charge) charge.enabled = core.enabled = false;
+                return;
+            }
+            if (!charge)
+            {
+                charge = BossArt.NewSprite(transform, "Moonlit point", BossArt.SoftDisc, Color.white, 5);
+                core = BossArt.NewSprite(transform, "Silver edge", BossArt.Square, Color.white, 6);
+                core.transform.localRotation = Quaternion.Euler(0,0,45);
+            }
+            charge.enabled = core.enabled = true;
+            float k = HarborSettings.Flashes ? 1 : .48f;
+            Vector2 start = new Vector2(-.21f,-.21f);
+            Vector2 tip = Vector2.Lerp(start,new Vector2(.7f,.7f),t);
+            charge.transform.localPosition = tip;
+            charge.transform.localScale = Vector3.one * (1.42f*t);
+            charge.color = new Color(.34f,.78f,1,.78f*k);
+            core.transform.localPosition = (start+tip)*.5f;
+            core.transform.localScale = new Vector3((tip-start).magnitude,.15f,1);
+            core.color = new Color(.72f,.96f,1,k);
+        }
+
+        bool Interrupted => !InlandCombat.CanAct || (HeroDefense.Instance && HeroDefense.Instance.HoldsAttacks);
+
+        IEnumerator TwinMoons(Vector2 dir)
+        {
+            Sound("moon breath", .48f, 1.18f);
+            for (int i=0; i<2; i++)
+            {
+                bool down = i==1;
+                float windup = down ? .14f : .34f;
+                float tilt = (down ? 1 : -1) * (dir.x<0 ? -1 : 1);
+                for (float t=0; t<windup; t+=Time.deltaTime)
+                {
+                    if (Time.timeScale==0) { yield return null; continue; }
+                    if (Interrupted) { Glow(0); yield break; }
+                    float f = t/windup;
+                    Pose(dir,.13f,tilt*Mathf.SmoothStep(down?58:20,68,f),.07f);
+                    Glow(Mathf.SmoothStep(0,1,f));
+                    yield return null;
+                }
+                yield return Cut(dir,down,true);
+                if (Interrupted) { Glow(0); yield break; }
+            }
+        }
+
+        IEnumerator Cut(Vector2 dir, bool down, bool heavy)
+        {
+            float sign = (down ? 1 : -1) * (dir.x<0 ? -1 : 1);
+            float duration = heavy ? .21f : .24f;
+            bool released = false;
+            for (float t=0; t<duration || !released; t+=Time.deltaTime)
+            {
+                if (Time.timeScale==0) { yield return null; continue; }
+                if (Interrupted) { Glow(0); yield break; }
+                float f = t/duration;
+                Pose(dir,.13f,sign*Mathf.SmoothStep(68,-58,f),.075f);
+                if (!released && f>=.43f)
+                {
+                    released = true;
+                    Glow(0);
+                    Sound("whoosh", heavy ? .49f : .34f, down ? 1.04f : 1.3f);
+                    if (heavy)
+                        ArmoryProjectile.MoonWave(Center,dir,weaponInfo.Reach,weaponInfo.Damage,down);
+                    else
+                        Strike(Center,CloseReach,dir,HitKind.Normal,down?6:3,weaponInfo.Damage);
+                    InlandFade.Create(InlandCombat.FxRoot, ArmoryArt.Cut, Center + dir*.6f,
+                        Vector3.one*1.2f, Vector3.one*2.4f, new Color(.74f,.93f,1), .94f, .15f, 10,
+                        rotation:Quaternion.Euler(0,0,Angle(dir)-sign*25));
+                }
+                yield return null;
+            }
+        }
     }
 
     public sealed class HarborSpear : ArmoryWeaponBase
@@ -275,19 +384,40 @@ namespace Cinderport
         HitKind kind;
         float rangeLeft, radius, speed, age, acquireAt, trailAt;
         int damage;
-        bool returning, awakened;
+        bool returning, awakened, moon;
         Collider2D focus;
+
+        static ArmoryProjectile Create(Sprite sprite, Vector2 origin, Vector2 direction, float scale, bool flip = false)
+        {
+            var sr = BossArt.NewSprite(InlandCombat.FxRoot, sprite.name, sprite, Color.white, 11);
+            sr.transform.SetPositionAndRotation(origin, Quaternion.Euler(0, 0, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
+            sr.transform.localScale = new Vector3(scale, flip ? -scale : scale, 1);
+            var p = sr.gameObject.AddComponent<ArmoryProjectile>();
+            p.caster = PlayerController.Instance.transform;
+            p.dir = direction;
+            return p;
+        }
+
+        // Every release tracks its own contacts, independent of the melee hit,
+        // the other half of a heavy attack and any later weapon swap.
+        internal static void MoonWave(Vector2 origin, Vector2 dir, float reach, int damage, bool descending, float width = 1.38f)
+        {
+            float scale = width / (2 * KnightWave.HalfSpan);
+            var p = Create(MoonlightArt.Wave, origin, dir, scale, (dir.x < 0) != descending);
+            p.kind = HitKind.Normal;
+            p.damage = damage;
+            p.moon = true;
+            p.rangeLeft = reach;
+            p.speed = 12f;
+            p.radius = width * .42f;
+            p.struck = new HashSet<Component>();
+        }
 
         internal static void Launch(HitKind kind, Vector2 origin, Vector2 direction, WeaponInfo info)
         {
             bool blade = kind == HitKind.Tide, ice = kind == HitKind.Frost;
             Sprite sprite = blade ? ArmoryArt.BoomerangBlade : ice ? ArmoryArt.FrostShard : ArmoryArt.Pellet;
-            var sr = BossArt.NewSprite(InlandCombat.FxRoot, sprite.name, sprite, Color.white, 11);
-            sr.transform.SetPositionAndRotation(origin, Quaternion.Euler(0, 0, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
-            sr.transform.localScale = Vector3.one * (blade ? .77f : ice ? .95f : .7f);
-            var p = sr.gameObject.AddComponent<ArmoryProjectile>();
-            p.caster = PlayerController.Instance.transform;
-            p.dir = direction;
+            var p = Create(sprite, origin, direction, blade ? .77f : ice ? .95f : .7f);
             p.kind = kind;
             p.damage = info.StrikeDamage;
             p.awakened = info.Rank >= 5;
@@ -339,6 +469,12 @@ namespace Cinderport
             Vector2 from = transform.position;
             bool blade = kind == HitKind.Tide;
             if (kind == HitKind.Frost) Seek(from);
+            if (moon && age >= trailAt)
+            {
+                trailAt = age + .04f;
+                InlandFade.Create(InlandCombat.FxRoot, MoonlightArt.Wave, from, transform.localScale,
+                    transform.localScale * .68f, new Color(.46f,.76f,1), HarborSettings.Flashes ? .36f : .16f, .11f, 10, rotation:transform.rotation);
+            }
             float step = speed * Time.fixedDeltaTime;
             if (returning)
             {
@@ -367,9 +503,9 @@ namespace Cinderport
                 if (!target) target = ArmoryStrike.Scenery(c);
                 if (target)
                 {
-                    if (blade && !struck.Add(target)) continue;
+                    if (struck != null && !struck.Add(target)) continue;
                     ArmoryStrike.Apply(target, damage, kind, blade ? 0 : 2f);
-                    if (blade) continue;
+                    if (blade || moon) continue;
                     Destroy(gameObject);
                     return;
                 }

@@ -188,6 +188,12 @@ namespace Cinderport
 
         const int AshFrames=14;
         static Frame[][] clips;
+        internal static Sprite PlantedBlade { get; private set; }
+        internal static Vector2 Hilt(bool left)
+        {
+            var grip=poses[(int)Clip.Farewell][^1].grip;
+            return new Vector2(left?-grip.x:grip.x,-grip.y-5)*FerryStage.PixelSize;
+        }
         internal static Frame At(Clip clip,float progress)
         {
             var frames=clips[(int)clip];
@@ -202,7 +208,7 @@ namespace Cinderport
         // and the water shader, including the arms and feet in the prediction.
         internal static void Prepare(FerryStage stage)
         {
-            if(clips!=null && clips[0][0].sprite) return;
+            if(clips!=null && clips[0][0].sprite && PlantedBlade) return;
             var rig=new Rig(stage.attack[6],stage.attack[8]);
             clips=new Frame[poses.Length][];
             for(int i=0;i<poses.Length;i++)
@@ -211,6 +217,8 @@ namespace Cinderport
                 for(int j=0;j<clips[i].Length;j++)
                     clips[i][j]=rig.Bake(poses[i][Mathf.Min(j,poses[i].Length-1)],(Clip)i,j);
             }
+            PlantedBlade=rig.Bake(poses[(int)Clip.Farewell][^1],Clip.Farewell,0,bladeOnly:true).sprite;
+            PlantedBlade.name="Oathblade in the shallows";
             rig.Finish();
         }
 
@@ -234,7 +242,7 @@ namespace Cinderport
 
             public Rig(Sprite face,Sprite reach)
             {
-                int count=AshFrames;
+                int count=AshFrames+1;
                 foreach(var clip in poses) count+=clip.Length;
                 atlas=new Texture2D(Columns*W,((count+Columns-1)/Columns)*H,TextureFormat.RGBA32,false) {
                     name="B16 movement",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp
@@ -312,16 +320,33 @@ namespace Cinderport
                 Piece(front,near?42:12,86,11,5,near?46:16,87,ankle,0);
             }
 
-            internal Frame Bake(Pose p,Clip clip,int index)
+            internal Frame Bake(Pose p,Clip clip,int index,bool bladeOnly=false)
             {
                 System.Array.Clear(canvas,0,canvas.Length);
                 Vector2 hip=new Vector2(0,p.drop), shoulder=hip+Turn(new Vector2(-8,-19),p.lean);
+                bool farewell=clip==Clip.Farewell;
+                Vector2 hand=p.grip;
+                if(bladeOnly) Blade(p);
+                else hand=Body(p,clip,index,hip,shoulder);
+                if(farewell)
+                {
+                    // Submerge the tip at the waterline. Bake the last pose away
+                    // from the boots up, on the same grid as the source pixels.
+                    System.Array.Clear(canvas,0,(H-Y-36)*W);
+                    int ash=index-poses[(int)clip].Length+1;
+                    if(ash>0) Scatter(ash);
+                }
+                return Pack(p,clip,index,hip,hand);
+            }
+
+            Vector2 Body(Pose p,Clip clip,int index,Vector2 hip,Vector2 shoulder)
+            {
+                Vector2 hand=p.grip;
                 bool farewell=clip==Clip.Farewell;
                 Leg(hip+Vector2.left*5,p.back,false,clip==Clip.Vow || farewell);
                 Leg(hip+Vector2.right*5,p.front,true,false);
                 var collar=hip+Turn(new Vector2(-7,-14),p.lean);
                 Piece(arm,39,43,34,37,61,43,collar,p.cape);
-                Vector2 hand=p.grip;
                 if(clip==Clip.Vow)
                     hand=Vector2.Lerp(p.grip,hip+Turn(new Vector2(5,-14),p.lean),
                         Mathf.Clamp01(Mathf.Min(index,9-index)/3f));
@@ -336,15 +361,16 @@ namespace Cinderport
                     int shorten=index==0?22:48;
                     Piece(arm,99+shorten,39,66-shorten,5,94+shorten,41,grip,p.blade);
                 }
-                else Arms(p,hip,shoulder,hand,farewell?Mathf.InverseLerp(14,17,index):0);
-                if(farewell)
+                else
                 {
-                    // Submerge the tip at the waterline. Bake the last pose away
-                    // from the boots up, on the same grid as the source pixels.
-                    System.Array.Clear(canvas,0,(H-Y-36)*W);
-                    int ash=index-poses[(int)clip].Length+1;
-                    if(ash>0) Scatter(ash);
+                    Arms(p,hip,shoulder,hand,farewell?Mathf.InverseLerp(14,17,index):0);
+                    if(!farewell || index<poses[(int)clip].Length) Blade(p);
                 }
+                return hand;
+            }
+
+            Frame Pack(Pose p,Clip clip,int index,Vector2 hip,Vector2 hand)
+            {
                 int x=tile%Columns*W,y=tile/Columns*H;
                 tile++;
                 atlas.SetPixels32(x,y,W,H,canvas);
@@ -383,8 +409,9 @@ namespace Cinderport
                 Link(shoulder,elbow,3.7f,arm[43*180+81],arm[39*180+81]);
                 Link(elbow,hand,3.2f,arm[43*180+83],arm[41*180+84]);
                 Piece(front,20,32,12,10,26,37,shoulder,p.lean);
-                Piece(arm,91,34,74,16,94,41,p.grip,p.blade);
             }
+
+            void Blade(Pose p) => Piece(arm,91,34,74,16,94,41,p.grip,p.blade);
         }
     }
 }

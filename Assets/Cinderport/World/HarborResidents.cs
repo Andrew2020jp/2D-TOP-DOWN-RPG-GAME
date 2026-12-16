@@ -311,7 +311,11 @@ namespace Cinderport
             var p = HarborGame.Instance.Progress;
             if (area == 0)
             {
-                if(RoomBoss || AtSea || InDepth || InFrontier) { position=default;label=null;return false; }
+                if(RoomBoss || AtSea || InDepth || InFrontier || (AtLastFerry && HarborGame.Instance.Interface.ShowingFarewell)) { position=default;label=null;return false; }
+                if(AtLastFerry && lastFerry && lastFerry.HasBlade)
+                {
+                    position=lastFerry.Hilt; label="Oathblade"; return true;
+                }
                 if(Inside && FriendTarget(out position,out label)) return true;
                 if(Inside && ChronicleTarget(out position,out label)) return true;
                 var beat=HarborTales.Current(p);

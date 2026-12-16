@@ -300,7 +300,6 @@ namespace Cinderport
                 else if (data.RefineLevel(id) > 0) Label(card, "+" + data.RefineLevel(id), 42, 26, 30, 20, 15, Gold);
                 Label(card, HarborArmory.Catalog[i].title, 0, -25, 115, 30, 15, open ? Cream : Grey, TextAnchor.MiddleCenter, true);
             }
-            Label(panel, "At Bram's\nForge & refine", 90, -156, 122, 73, 16, Gold, TextAnchor.MiddleCenter, true);
 
             var details = Panel(panel, 358, -14, 366, 374, Blue).rectTransform;
             Panel(details, 0, 183, 366, 4, owned ? Mint : Gold);
@@ -318,12 +317,12 @@ namespace Cinderport
             int hits = preview == HarborArmory.Scattergun ? 5 : preview == HarborArmory.FrostGrimoire ? 2 : 1;
             Stat(-110, "DAMAGE", info ? info.Damage + (hits == 1 ? "" : " x " + hits) : "-");
             Stat(0, "COOLDOWN", info ? info.Cooldown.ToString("0.##") + " s" : "-");
-            Stat(110, "RANGE", (info && info.Reach > 0 ? info.Reach : entry.range).ToString("0.#") + " m");
+            Stat(110, preview==HarborArmory.Oathblade ? "WAVE RANGE" : "RANGE", (info && info.Reach > 0 ? info.Reach : entry.range).ToString("0.#") + " m");
             string spend = HarborArmory.Energy(preview, rank) + " STA" +
                 (HarborArmory.Mana(preview) > 0 ? " + " + HarborArmory.Mana(preview) + " MP" : "");
             Label(details, spend + (rank >= 5 ? "   /   AWAKENED" : ""), 0, -6, 326, 22, 16, Gold, TextAnchor.MiddleCenter, true);
             Label(details, rank >= 5 ? HarborArmory.Milestone(preview, rank) : entry.trait, 0, -36, 326, 40, 16, Cream);
-            string hint = !owned ? "Locked" : existing < 0 ? "In collection. Choose a slot on the left." :
+            string hint = !owned ? (preview == HarborArmory.Oathblade ? entry.unlockHint : "Locked") : existing < 0 ? "In collection. Choose a slot on the left." :
                 existing == target ? "Already in slot " + (target+1) + "." :
                 "Swap slots " + (existing+1) + " and " + (target+1) + ".";
             if (smith && owned && price.gold > 0)
@@ -338,7 +337,9 @@ namespace Cinderport
             }
             if (owned)
             {
-                string extra = HarborSettings.UsingPad && info ?
+                string extra = preview == HarborArmory.Oathblade && info ?
+                    HarborSettings.MoonHint+"   Waves "+info.Damage+" x 2   /   "+HarborArmory.HeavyCost(info.Energy)+" STA" :
+                    HarborSettings.UsingPad && info ?
                     HarborSettings.HeavyHint+" heavy   "+HarborArmory.HeavyDamage(info.Damage)+(hits>1?" x "+hits:"")+" DMG   /   "+HarborArmory.HeavyCost(info.Energy)+" STA" :
                     "Counter  /  " + HarborArmory.Riposte(preview).name;
                 Label(details,extra,0,-68,326,22,16,Gold,TextAnchor.MiddleCenter,true);

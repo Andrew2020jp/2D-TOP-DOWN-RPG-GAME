@@ -614,7 +614,13 @@ class Checks
         Assert(!a.EquipToSlot(1,HarborArmory.Spear) && !a.EquipToSlot(-1,0) && !a.EquipToSlot(5,0));
         Assert(!a.IsUnlocked(-1) && !a.IsUnlocked(HarborArmory.WeaponCount));
         var all=ArmoryData.Create(true);
-        Assert(all.Valid && all.UnlockedCount==HarborArmory.WeaponCount);
+        Assert(all.Valid && all.UnlockedCount==11 && !all.IsUnlocked(HarborArmory.Oathblade));
+        var ferry = new HarborProgress();
+        Assert(!all.TakeOathblade(ferry) && ferry.FreeKnight());
+        Assert(all.SyncProgress(ferry)==0 && !all.IsUnlocked(HarborArmory.Oathblade));
+        Assert(all.TakeOathblade(ferry) && !all.TakeOathblade(ferry));
+        Assert(all.SyncProgress(ferry)==0 && all.Valid && all.UnlockedCount==HarborArmory.WeaponCount);
+        Assert(all.Copy().IsUnlocked(HarborArmory.Oathblade) && ferry.skillDust==5);
         for(int id=0;id<HarborArmory.Catalog.Length;id++)
         {
             var info=HarborArmory.Catalog[id];
@@ -634,10 +640,15 @@ class Checks
             var bag=new SupplyPack{wood=99,herbs=99,ore=99};
             var free=new HarborProgress();
             for(int i=0;i<6;i++) Assert(bag.AddMaterial(i,100)==99);
-            int energy=new[]{7,8,12,24,6,15,20,7,30,18,10}[id];
+            int energy=new[]{7,8,12,24,6,15,20,7,30,18,10,14}[id];
             Assert(HarborArmory.HeavyCost(energy)>energy && HarborArmory.HeavyDamage(Math.Max(1,info.baseDamage))>Math.Max(1,info.baseDamage));
             Assert(HarborArmory.Energy(id,0)==energy && HarborArmory.Energy(id,3)<energy);
             Assert(HarborArmory.Mana(id)==(id==1?3:id==10?4:0));
+            if(id==HarborArmory.Oathblade)
+            {
+                Assert(!HarborArmory.CanForge(id,free) && !weapon.TryCraft(id,-1,9999,bag,free,out _));
+                Assert(free.FreeKnight() && weapon.TakeOathblade(free));
+            }
             for(int rank=weapon.IsUnlocked(id)?0:-1;rank<HarborArmory.ChapterOneMax;rank++)
             {
                 var cost=weapon.Cost(id,free);

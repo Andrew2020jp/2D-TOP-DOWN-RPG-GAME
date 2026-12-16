@@ -24,6 +24,8 @@ namespace Cinderport
             Vector2 away=Apart(lastStand,hero.position);
             if(Mathf.Abs(away.x)>.05f) facingLeft=away.x>0;
             staggerEnd=KeepOnLanding(lastStand+away*.86f);
+            staggerEnd.x=Mathf.Clamp(staggerEnd.x,landing.xMin+1.45f,landing.xMax-1.45f);
+            ferryArt.Plant(staggerEnd+Vector2.up*.22f,facingLeft);
             farewellLight=BossArt.NewSprite(transform,"Locket light",BossArt.SoftDisc,CandleGold,-3);
             farewellLight.enabled=false;
             // The blade sheds the last of its moonlight on the killing blow.
@@ -81,6 +83,7 @@ namespace Cinderport
             if(before<1.8f && t>=1.8f)
             {
                 voice.PlayOneShot(BossArt.Synth("moon breath"),.44f);
+                ferryArt.RevealBlade();
                 ferryArt.Dim(false);
             }
             // Emit from the moving dissolve edge, independently of frame rate.

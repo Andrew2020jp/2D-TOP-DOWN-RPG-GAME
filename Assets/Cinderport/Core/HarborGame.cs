@@ -31,6 +31,7 @@ namespace Cinderport
         ArmoryData earnedArmory = new ArmoryData(), trialArmory;
         public ArmoryData Armory => trialArmory ?? earnedArmory;
         public bool AllAccess => PlayerPrefs.GetInt("Cinderport.AllAccess",0)==1;
+        internal bool OathbladeWaiting => Progress.knightFreed && !earnedArmory.IsUnlocked(HarborArmory.Oathblade);
         public bool CanUseSkill(int id) => Progress.KnowsSkill(id,AllAccess);
         public bool CanWield(int id) => Armory.IsUnlocked(id) && (AllAccess || Progress.WeaponReady(id,Growth.Level));
         public int AvailableWeapons
@@ -719,9 +720,20 @@ namespace Cinderport
             else if (World && HarborWorld.IsWishLight(id)) World.ReadWishLight(id);
             else if (World && id==HarborWorld.InspectEcho) World.InspectWish();
             else if (World && id==HarborWorld.RoadAction) World.VisitRoadEvent();
+            else if (World && id==HarborWorld.TakeBlade && World.Nearby==id && World.NearBlade)
+            {
+                if (!earnedArmory.TakeOathblade(Progress)) return;
+                World.LiftBlade();
+                var inventory=ActiveInventory.Instance;
+                // Assign saves the hand and reserve together. Keep the unlock
+                // even if no active slot is available in the current scene.
+                if (inventory && inventory.Assign(inventory.SelectedSlot,HarborArmory.Oathblade))
+                    Notify("Oathblade    /    " + HarborSettings.MoonHint + "    Twin moon waves");
+                else { Save(); Notify("Oathblade acquired    /    Equip it in the Armory."); }
+            }
             else if (World && id==HarborWorld.CandleBoat && World.Nearby==id && SceneName==HarborPlaces.OldCrossing)
             {
-                if(Progress.knightFreed) { Notify("Two sets of footprints lead up the hill."); return; }
+                if(Progress.knightFreed && !OathbladeWaiting) { Notify("Two sets of footprints lead up the hill."); return; }
                 Save();
                 retryEncounter=HarborAftermath.Knight;
                 Travel(HarborWorld.Names[0]);

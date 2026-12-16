@@ -77,6 +77,7 @@ namespace Cinderport
             KeyName(0)+" "+KeyName(2)+" "+KeyName(1)+" "+KeyName(3);
         public static string GuardButtons => UsingPad ? GuardHint : GuardHint+" or "+KeyName(11);
         public static bool PlayStation => Gamepad.current is UnityEngine.InputSystem.DualShock.DualShockGamepad;
+        internal static string MoonHint => UsingPad ? HeavyHint : "Shift + " + AttackHint;
         public static string HeavyHint => PlayStation ? "R2" : "RT";
         public static string PadTabs => PlayStation ? "L1 / R1" : "LB / RB";
         public static string PadSkill(int i) => PlayStation ? (i==0?"Triangle":i==1?"Square":"L1") : (i==0?"Y":i==1?"X":"LB");

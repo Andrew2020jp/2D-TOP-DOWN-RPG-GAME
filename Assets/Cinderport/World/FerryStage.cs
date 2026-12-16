@@ -24,8 +24,44 @@ namespace Cinderport
 
         internal void Dim(bool dark) => night=dark;
 
+        Transform blade;
+        SpriteRenderer glimmer;
+        internal Vector2 Hilt => blade.position;
+        internal bool HasBlade => blade && blade.gameObject.activeSelf;
+
+        // Match the knight's final pose in world space. This layer belongs to
+        // the landing so the sword outlives the rig and the victory screen.
+        internal void Plant(Vector2 origin,bool left)
+        {
+            KnightMotion.Prepare(this);
+            var offset=KnightMotion.Hilt(left);
+            blade=new GameObject("Oathblade").transform;
+            blade.SetParent(transform,false);
+            blade.position=origin+offset;
+            blade.gameObject.SetActive(false);
+            var steel=HarborArt.Place(blade,"Steel",KnightMotion.PlantedBlade,-offset,Scale,-4);
+            steel.flipX=left;
+            var water=HarborArt.Place(blade,"Reflection",steel.sprite,-offset+Vector2.down*1.93f,Scale,-35);
+            water.transform.localScale=new Vector3(Scale,Scale*.56f,1);
+            water.flipY=true;
+            water.flipX=left;
+            water.color=new Color(.48f,.82f,1,.42f);
+            glimmer=HarborArt.Place(blade,"Hilt light",BossArt.SoftDisc,Vector2.zero,1.12f,-6);
+        }
+
+        internal void RevealBlade() => blade.gameObject.SetActive(true);
+
+        internal void LiftBlade()
+        {
+            BossArt.Burst(transform,Hilt,new Color(.48f,.86f,1),Color.white,
+                HarborSettings.Flashes?12:5,.6f,2,.04f,.09f,.4f);
+            Destroy(blade.gameObject);
+            blade=null;
+        }
+
         void Update()
         {
+            if(HasBlade) glimmer.color=new Color(.45f,.81f,1,.38f+.1f*Mathf.Sin(Time.time*3));
             // The last light cue runs while the victory sequence blocks controls.
             if(HarborGame.Blocked && (night || darkness<=0)) return;
             if(!stage)
@@ -48,7 +84,15 @@ namespace Cinderport
     public sealed partial class HarborWorld
     {
         const int FerryRoom=18;
-        internal const int CandleBoat=1127;
+        internal const int CandleBoat=1127, TakeBlade=1128;
+        FerryStage lastFerry;
+        internal bool NearBlade => AtLastFerry && lastFerry && lastFerry.HasBlade &&
+            Vector2.Distance(player.position,lastFerry.Hilt)<1.48f;
+        internal void LiftBlade()
+        {
+            lastFerry.LiftBlade();
+            Nearby=-1;
+        }
         internal const string KnightTitle="Oathbound Knight";
         internal bool AtLastFerry => Inside && RoomIndex==FerryRoom;
         static Sprite paperArt;
@@ -85,13 +129,22 @@ namespace Cinderport
                 game.Position(map.arrival.position);
                 SetCamera(player.position);
                 Nearby=-1;
-                if(game.Progress.knightFreed) { game.Interface.Play(); return; }
+                lastFerry=map.GetComponent<FerryStage>();
+                if(game.Progress.knightFreed)
+                {
+                    if(game.OathbladeWaiting)
+                    {
+                        lastFerry.Plant(map.sites[0].position,true);
+                        lastFerry.RevealBlade();
+                    }
+                    game.Interface.Play();
+                    return;
+                }
                 map.exit.gameObject.SetActive(false);
-                var art=map.GetComponent<FerryStage>();
                 sentinel=new GameObject(KnightTitle).AddComponent<WayfarerEnemy>();
                 sentinel.transform.SetParent(map.transform,false);
-                sentinel.BeginKnight(map,art,player,KnightVictory);
-                game.Interface.ShowEntrance(HarborAftermath.Knight,art.idle[0],game.Interface.Play);
+                sentinel.BeginKnight(map,lastFerry,player,KnightVictory);
+                game.Interface.ShowEntrance(HarborAftermath.Knight,lastFerry.idle[0],game.Interface.Play);
             });
         }
 
@@ -109,7 +162,7 @@ namespace Cinderport
             g.Interface.KnightFarewell(sentinel,()=>{
                 interior.exit.gameObject.SetActive(true);
                 g.Interface.Play();
-                g.Notify("+140 XP   /   +5 Skill Dust     South pier to Old Crossing");
+                g.Notify("+140 XP   /   +5 Skill Dust     Take the sword from the water.");
             });
         }
 

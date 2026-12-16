@@ -426,6 +426,12 @@ namespace Cinderport
                     nearest=ArchiveDoor;
                     return;
                 }
+                if(NearBlade)
+                {
+                    best=Vector2.Distance(here,lastFerry.Hilt);
+                    nearest=TakeBlade;
+                    return;
+                }
                 float d=Vector2.Distance(here,RoomExit);
                 if(d<best) { best=d; nearest=StepOutside; }
                 return;

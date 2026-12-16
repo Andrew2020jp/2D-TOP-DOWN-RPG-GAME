@@ -25,7 +25,7 @@ namespace Cinderport
 
         public void Write(string slot)
         {
-            version = 9;
+            version = 10;
             string old = PlayerPrefs.GetString(slot);
             if (Decode(old) != null) PlayerPrefs.SetString(slot + ".previous", old);
             PlayerPrefs.SetString(slot, JsonUtility.ToJson(this));
@@ -100,7 +100,15 @@ namespace Cinderport
                     if (!data.armory.ImportFiveSlots(ref data.slot, ref data.previousSlot)) return null;
                     data.version = 9;
                 }
-                if (data.version == 9 && data.quest != null && data.quest.Valid &&
+                if (data.version == 9 && data.armory != null)
+                {
+                    // Append a refinement rank without granting the physical drop. Very old
+                    // saves converted above already have a current-size armory.
+                    if (data.armory.refine != null && data.armory.refine.Length == HarborArmory.Oathblade)
+                        Array.Resize(ref data.armory.refine, HarborArmory.WeaponCount);
+                    data.version = 10;
+                }
+                if (data.version == 10 && data.quest != null && data.quest.Valid &&
                     data.growth != null && data.growth.Valid && data.bag != null && data.bag.Valid &&
                     data.armory != null && data.armory.Valid &&
                     data.mana >= 0 && data.mana <= data.growth.MaxMana &&

@@ -11,6 +11,7 @@ namespace Cinderport
         static readonly Color Silver=new Color(.89f,.98f,1);
         static Sprite moon, glint, lane, beam;
         internal static Sprite Lane => lane;
+        internal static Sprite Wave => moon ? moon : (moon=Crescent());
         readonly Transform knight;
         readonly SpriteRenderer blade, edge, halo, star, ray, pool, wave, reflection, crest;
         readonly SpriteRenderer[] motes=new SpriteRenderer[8], trail=new SpriteRenderer[2], traces=new SpriteRenderer[3];
@@ -26,7 +27,6 @@ namespace Cinderport
                 sr.enabled=false;
                 return sr;
             }
-            if(!moon) moon=Crescent();
             if(!lane) lane=LightTexture("Moonlit path",true);
             if(!beam) beam=LightTexture("Moonbeam",false);
             if(!glint) glint=CompanionFlourish.Glyph("Moon glint",
@@ -37,7 +37,7 @@ namespace Cinderport
             halo=Make("Moon halo",BossArt.SoftDisc,-3);
             ray=Make("Moonbeam",beam,-16);
             pool=Make("Light on water",BossArt.SoftDisc,-19);
-            wave=Make("Moonlight crescent",moon,-1);
+            wave=Make("Moonlight crescent",Wave,-1);
             crest=Make("Crescent spark",glint,-1);
             reflection=Make("Moonlight wake",moon,-21);
             for(int i=0;i<motes.Length;i++) motes[i]=Make("Silver glint",i%3==0?glint:BossArt.Square,-2);

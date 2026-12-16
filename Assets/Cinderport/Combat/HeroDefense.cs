@@ -636,7 +636,11 @@ namespace Cinderport
             struck.Clear();
             targets.Clear();
             Gather(Physics2D.OverlapCircleAll(origin, move.radius), origin);
-            for (int i = 0; i < move.lanes; i++)
+            // Moonrise resolves its close parry now. Its traveling crescent owns
+            // the second hit, so distant targets never take an instant lane hit.
+            bool moonrise = committedWeapon == HarborArmory.Oathblade;
+            if (moonrise) ArmoryProjectile.MoonWave(origin,dir,move.reach,damage,false,move.width);
+            for (int i = 0; !moonrise && i < move.lanes; i++)
             {
                 float heading = angle + move.Angle(i);
                 var rotation = Quaternion.Euler(0, 0, heading);
@@ -655,7 +659,7 @@ namespace Cinderport
                 try
                 {
                     if (target==knight) knight.AnswerParry(damage);
-                    else ArmoryStrike.Apply(target, damage, kind, kind == HitKind.Thrust ? 18f : -1f);
+                    else ArmoryStrike.Apply(target, damage, kind, moonrise ? 0 : kind == HitKind.Thrust ? 18f : -1f);
                 }
                 catch (Exception e) { Debug.LogException(e, this); }
                 BossArt.Burst(fxRoot.transform, at, color, Bright ? Color.white : PerfectColor,
