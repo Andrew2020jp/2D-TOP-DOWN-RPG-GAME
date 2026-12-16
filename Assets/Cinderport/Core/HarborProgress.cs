@@ -2,6 +2,9 @@ using System;
 
 namespace Cinderport
 {
+    // Zero is deliberately inactive on older saves and in Free roam. Append only.
+    public enum OpeningLesson { None, Walk, Strike, Ember, Roll, Guard, Drink, GuidedCounter, Counter, Leave, Finished }
+
     // Stable, explicit quest stages keep dialogue, gate access and rewards in sync.
     [Serializable]
     public sealed partial class HarborProgress
@@ -34,6 +37,21 @@ namespace Cinderport
         public bool apprentice;
         // Zero keeps completed tutorials and older saves quiet.
         public int basicsStep;
+        public OpeningLesson lesson;
+        // Ember uses Fireball's icon and slot. Nell's lesson upgrades the spell
+        // in place without marking her story complete or changing old loadouts.
+        public const int FireSkill = 3;
+        public void BeginLessons()
+        {
+            lesson = OpeningLesson.Walk;
+            basicsStep = 0;
+            journey = apprentice = true;
+            EquipSkill(0,FireSkill);
+        }
+        public bool InTraining => lesson >= OpeningLesson.Walk && lesson <= OpeningLesson.Leave;
+        bool ValidLesson => lesson == OpeningLesson.None || journey && apprentice &&
+            (lesson == OpeningLesson.Finished || InTraining && stage == Commission && !mended && basicsStep == 0 &&
+             Skill(0) == FireSkill && Skill(1) == EmptySkill && Skill(2) == EmptySkill && HasEmber);
         static readonly int[] LegacySkillLevels = { 0, 4, 5, 6, 8, 3, 10, 7, 11 };
         public static readonly int[] WeaponLevels = { 1, 5, 0, 7, 9 };
         public const int HealingFavor = 1 << 4, ArcheryFavor = 1 << 5;
@@ -43,8 +61,11 @@ namespace Cinderport
         public const int EmptySkill = 15;
         public int skillLoadout, legacySkills;
         public int Skill(int slot) => skillLoadout == 0 || (uint)slot>=3 ? EmptySkill : (skillLoadout >> (slot * 4)) & 15;
+        public bool HasEmber => lesson != OpeningLesson.None && !LearnedSkill(FireSkill);
+        public bool LearnedSkill(int id) => (uint)id < 9 &&
+            ((legacySkills & 1<<id)!=0 || (id==0 ? (favors & HealingFavor)!=0 : TaleDone(LessonStart+id-1)));
         public bool KnowsSkill(int id, bool all=false) => (uint)id < 9 &&
-            (all || (legacySkills & 1<<id)!=0 || (id==0 ? (favors & HealingFavor)!=0 : TaleDone(LessonStart+id-1)));
+            (all || id == FireSkill && lesson != OpeningLesson.None || LearnedSkill(id));
 
         // The selection stays on a cooling spell. Only unlearned or empty slots are skipped.
         public int FindSpellSlot(int start, bool all=false)
@@ -542,7 +563,7 @@ namespace Cinderport
             (uint)revelFlags<65536 && (uint)revelTokens<=9999 && (uint)supperFlags<16 &&
             (!SupperSolved || (supperFlags&7)==7);
 
-        public bool Valid => ValidHarborEvents && ValidFrontier && ValidCrossroads && ValidDepths && ValidInvitations && ValidExpeditions && RebirthValid && ValidCalendar && ValidCamp && (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
+        public bool Valid => ValidLesson && ValidHarborEvents && ValidFrontier && ValidCrossroads && ValidDepths && ValidInvitations && ValidExpeditions && RebirthValid && ValidCalendar && ValidCamp && (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
                              forgeRank >= 0 && forgeRank <= MaxRank &&
                              vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
                              staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&

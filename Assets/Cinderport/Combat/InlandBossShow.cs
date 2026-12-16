@@ -13,9 +13,9 @@ namespace Cinderport
     internal sealed class InlandBossShow : MonoBehaviour
     {
         // Palette from ART_BIBLE section 01.
-        static readonly Color Lamp = new Color(.965f, .74f, .39f);      // 航灯金
-        static readonly Color Paper = new Color(1f, .94f, .81f);        // 信纸白
-        static readonly Color Ink = new Color(.047f, .07f, .165f);      // 深港墨
+        static readonly Color Lamp = new Color(.965f, .74f, .39f);      // Lantern gold / 航灯の金 / 航灯金
+        static readonly Color Paper = new Color(1f, .94f, .81f);        // Letter white / 便箋の白 / 信纸白
+        static readonly Color Ink = new Color(.047f, .07f, .165f);      // Harbor ink / 港の墨色 / 深港墨
         static readonly Color Leaf = new Color(.36f, .72f, .3f);
         static readonly Color Berry = new Color(.55f, .3f, .85f);
 

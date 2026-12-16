@@ -140,7 +140,7 @@ namespace Cinderport
                 ClearMapPin();
                 game.Save();
                 Play();
-                Notify(game.Area==0 ? BeatHint(HarborTales.Current(p)) : "Take the ferry to Cinderport.");
+                Notify(TrackedTaleGuide());
             },true);
             Select(track && !visit ? 1 : 0);
         }

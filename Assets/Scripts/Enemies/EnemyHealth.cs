@@ -22,6 +22,16 @@ public class EnemyHealth : MonoBehaviour
         startingHealth = newMax;
         currentHealth = newMax;
     }
+
+    // Late spawns can be hit before the field watcher assigns their tier.
+    // Increase the pool by the difference without undoing those hits.
+    internal void RaiseFieldHealth(int minimum)
+    {
+        if (defeated || Invulnerable || currentHealth <= 0 || minimum <= startingHealth) return;
+        currentHealth += minimum - startingHealth;
+        startingHealth = minimum;
+    }
+
     // Gates such as the ghost blocker use int.MinValue to mean "cannot be destroyed".
     private bool Invulnerable => startingHealth == int.MinValue;
 

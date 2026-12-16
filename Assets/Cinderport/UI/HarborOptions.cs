@@ -250,7 +250,7 @@ namespace Cinderport
             string title="Spell "+(slot+1);
             if(game.InMenu) return title;
             int id=game.Progress.Skill(slot);
-            return title+"   /   "+(id==HarborProgress.EmptySkill?"Empty":HarborSkills.All[id].name);
+            return title+"   /   "+(id==HarborProgress.EmptySkill?"Empty":HarborSkills.Get(id).name);
         }
 
         void ControllerBindings(Transform body)

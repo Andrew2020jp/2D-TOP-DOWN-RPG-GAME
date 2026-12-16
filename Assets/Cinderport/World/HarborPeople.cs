@@ -225,6 +225,8 @@ namespace Cinderport
                     "Forty Lantern Nights afloat, then a duck steps through the floor! Bring two pieces of wood and one herb." };
                 return new[] {
                     "A duck put her foot through that plank. Hold it steady while I hammer. There! Dry as her back.",
+                    p.lesson==OpeningLesson.Finished ?
+                    "Linn gave you her last tonic? Let me refill that bottle. Two herbs next time. She's just east of here." :
                     "Take this mint tonic. Two herbs will refill it. Hear that bell to the east? Linn's waiting for you." };
             }
             if (id == HarborProgress.Orin && p.NeedsLetter)
@@ -232,8 +234,12 @@ namespace Cinderport
             if (id == HarborProgress.Orin && p.WishComplete(0))
                 return new[] { "She wanted the front seat. I gave her two planks this time." };
             if (id == HarborProgress.Linn && p.NeedsSupplies)
-                return new[] { "I'm looking for a traveler with muddy boots. Help Orin patch the ferry first. I'll wait here." };
+                return new[] { p.lesson==OpeningLesson.Finished ?
+                    "There you are! I have a letter for you. Help Orin patch the ferry first. He's west, by the pond." :
+                    "I'm looking for a traveler with muddy boots. Help Orin patch the ferry first. I'll wait here." };
             if (id == HarborProgress.Linn && p.NeedsLetter) return new[] {
+                p.lesson==OpeningLesson.Finished ?
+                "Two rings. I knew you'd make it. Pip tied this bell to your letter. Show Nessa in Eastwatch." :
                 "Pip tied his bell to your letter. It rang all the way uphill! Take it east to Nessa in Eastwatch." };
             if (id == HarborProgress.Nessa && p.NeedsLetter)
                 return new[] { "An invitation to Lantern Night? Linn took one up to the pond in Lantern Wood." };

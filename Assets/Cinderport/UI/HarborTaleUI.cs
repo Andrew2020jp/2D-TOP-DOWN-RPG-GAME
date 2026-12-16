@@ -19,6 +19,30 @@ namespace Cinderport
             return district+"   /   "+beat.label;
         }
 
+        string TrackedTaleGuide()
+        {
+            var p=game.Progress;
+            // Keep a selected port story queued while the ferry is closed.
+            if(p.NeedsChart) return "Tracked   /   "+game.Objective;
+            return game.Area==0 ? BeatHint(HarborTales.Current(p)) : "Take the ferry to Cinderport.";
+        }
+
+        void ToggleTale(int id)
+        {
+            var p=game.Progress;
+            bool active=p.trackedTale==id+1;
+            if(active) p.trackedTale=0;
+            else
+            {
+                if(!p.Track(id)) return;
+                p.trackedChronicle=0;
+                ClearMapPin();
+            }
+            game.Save();
+            Play();
+            Notify(active ? "Returned to the main story." : TrackedTaleGuide());
+        }
+
         Action leaveTales;
         void OpenTales(int arc,Action close)
         {
@@ -54,11 +78,7 @@ namespace Cinderport
                     tale.hook+"\n"+BeatHint(tale.beats[step]),-122,-15,624,53,17,Cream,TextAnchor.MiddleLeft);
                 if(step>0) ActionButton(row,"Notes",240,0,88,()=>TaleNotes(id,step-1),false,44);
                 if(p.CanTrack(id))
-                    ActionButton(row,active?"Stop "+step+"/"+tale.beats.Length:"Track "+step+"/"+tale.beats.Length,366,0,144,()=>{
-                        if(active) p.trackedTale=0; else { p.trackedChronicle=0; p.Track(id); ClearMapPin(); }
-                        game.Save(); Play();
-                        Notify(active?"Returned to the main story.":game.Area==0?BeatHint(HarborTales.Current(p)):"Take the ferry to Cinderport.");
-                    },active);
+                    ActionButton(row,active?"Stop "+step+"/"+tale.beats.Length:"Track "+step+"/"+tale.beats.Length,366,0,144,()=>ToggleTale(id),active);
                 else Label(row,done?"Complete":"Sealed",366,0,144,40,18,done?Mint:Grey);
             }
             ActionButton(f,"Back",-369,-240,172,leaveTales);
@@ -164,7 +184,7 @@ namespace Cinderport
             void Resolve(bool second)
             {
                 int skill=id-HarborProgress.LessonStart+1;
-                bool learning=last && skill>0 && !p.KnowsSkill(skill);
+                bool learning=last && skill>0 && !p.LearnedSkill(skill);
                 int before=last ? PendingLetters() : 0;
                 if(!p.AdvanceTale(id,step,second)) return;
                 if(last)
@@ -205,10 +225,11 @@ namespace Cinderport
             Begin(Page.People,Play);
             var f=Frame(root,0,0,676,396);
             Panel(f,0,101,92,92,Color.white,HarborArt.SkillIcon(skill));
-            Label(f,"Learned "+HarborSkills.All[skill].name,0,20,592,50,30,Gold);
+            bool upgraded = skill == HarborProgress.FireSkill && game.Progress.lesson == OpeningLesson.Finished;
+            Label(f,upgraded ? "Ember grew into Fireball" : "Learned "+HarborSkills.All[skill].name,0,20,592,50,30,Gold);
             Label(f,HarborSkills.All[skill].description,0,-41,554,68,19,Cream);
             if(letter!=null) Label(f,letter,0,-161,550,23,15,Mint);
-            ActionButton(f,"Equip now",-139,-122,242,()=>SkillBook(Play,skill),true);
+            ActionButton(f,upgraded ? "View skill" : "Equip now",-139,-122,242,()=>SkillBook(Play,skill),true);
             ActionButton(f,"Later",139,-122,242,Play);
             Select(0);
         }

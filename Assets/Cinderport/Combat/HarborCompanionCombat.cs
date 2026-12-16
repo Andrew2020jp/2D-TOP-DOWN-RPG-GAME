@@ -16,6 +16,8 @@ namespace Cinderport
             if (!target || !target.gameObject.activeInHierarchy) return false;
             switch (target)
             {
+                case TheBeginning yard:
+                    return yard.isActiveAndEnabled && yard.Targetable;
                 case WayfarerEnemy spirit:
                     return spirit.isActiveAndEnabled;
                 case HarborBoss boss:

@@ -10,7 +10,7 @@ namespace Cinderport
         SpriteRenderer reflection, visor, fracture, locket, bentLegs, nearCap, farCap, landingRing;
         Material waterMaterial;
         internal bool CounterOnly => ferryArt;
-        internal bool KnightGuardCue => CounterOnly && aiming && guardBeat;
+        internal bool KnightUrgentCue => CounterOnly && (WaterBreaking || (aiming && guardBeat));
         bool moonlit, facingLeft, cracked, guardBeat, strikeLeft;
         float nextDeflect;
         int chain;
@@ -20,7 +20,7 @@ namespace Cinderport
         float sinceStrike=1;
         bool Kneeling => Guard?.Open==true;
         bool Frenzy => health*5<=maximum;
-        enum Footwork { Approach, Sidestep, Retreat, Pursuit }
+        enum Footwork { Approach, Sidestep, Retreat, Pursuit, Flank }
         Footwork step;
         bool vault, airborne, parried, walking, risingCut;
         Vector2 stepFrom, stepTo, touchdown;
@@ -100,6 +100,7 @@ namespace Cinderport
                 new Color32(63,69,83,255),new Color32(115,121,137,255)},0,17);
             bentLegs=BossArt.NewSprite(transform,"Folded greaves",foldedLegs,Color.white,-6);
             bentLegs.transform.localPosition=Vector3.down*1.16f;
+            duel=new KnightDuelArt(transform);
             PrepareMoonlight();
             KnightPose(0);
         }
@@ -116,6 +117,9 @@ namespace Cinderport
             {
                 if(vowTime>0) return "The Broken Oath    /    Watch the moonlight";
                 if(Kneeling) return "Kneeling    /    Catch your breath. Only counters hurt him.";
+                if(WaterBreaking) return "Cracking water    /    Move outside the ring!";
+                if(eclipse!=0 && !guardBeat) return EclipseCue;
+                if(step==Footwork.Flank && !aiming) return "Sidestep    /    Watch his blade";
                 if(followThrough && !aiming) return "Blade up    /    Watch for the second wave";
                 if(!aiming) return "Perfect guard  ["+HarborSettings.GuardHint+"]   >   Counter  ["+HarborSettings.AttackHint+"]";
                 if(guardBeat) return "[ "+HarborSettings.GuardHint+" ]   Guard now!";
@@ -149,8 +153,11 @@ namespace Cinderport
         {
             if(!CounterOnly || !isActiveAndEnabled || damage<=0 || !HeroDefense.Instance ||
                 !HeroDefense.Instance.ConsumeKnightParry(this)) return;
-            if(ApplyHit(HarborProgress.KnightCounterDamage(damage),HitKind.Critical)<=0 || health<=0) return;
-            voice.PlayOneShot(BossArt.Synth("chime"),.44f);
+            if(ApplyHit(HarborProgress.KnightCounterDamage(damage),HitKind.Critical)<=0) return;
+            DuelCounters++;
+            voice.PlayOneShot(BossArt.Synth("blade clash"),.60f);
+            if(health<=0) return;
+            CombatJuice.KnightCounter(transform.position,hero.position);
             // Check HP after damage. The threshold riposte may also be the sixth,
             // before the next KnightTick starts the one-off vow.
             if(EncounterPhase==2) return;
@@ -191,6 +198,11 @@ namespace Cinderport
             if(missed || away.sqrMagnitude>9) return;
             var outward=away.sqrMagnitude>.001f ? away.normalized : -aim;
             var side=Vector2.Perpendicular(outward)*(cast%4<2?1:-1);
+            if(combo[chain] is KnightMove.Flank or KnightMove.Sweep or KnightMove.Rise)
+            {
+                Flank(player);
+                return;
+            }
             if(moonlit && charge)
             {
                 // Plant on the flank we reached so the return cut comes from the opposite side.
@@ -221,7 +233,12 @@ namespace Cinderport
         void Advance(float dt,Vector2 at,Vector2 player,float speed)
         {
             Vector2 next=at,delta=player-at;
-            if(step==Footwork.Retreat || step==Footwork.Sidestep)
+            if(step==Footwork.Flank)
+            {
+                float t=Mathf.SmoothStep(0,1,1-ready/stepTime);
+                next=Vector2.Lerp(Vector2.Lerp(stepFrom,flankBend,t),Vector2.Lerp(flankBend,stepTo,t),t);
+            }
+            else if(step==Footwork.Retreat || step==Footwork.Sidestep)
                 next=Vector2.Lerp(stepFrom,stepTo,Mathf.SmoothStep(0,1,1-ready/stepTime));
             else if(delta.magnitude>1.49f)
             {
@@ -276,24 +293,24 @@ namespace Cinderport
                 VowPose(dt,player);
                 return;
             }
+            if(moonlit) WatchFooting(dt,player);
+            if(WaterBreaking)
+            {
+                BreakWater(dt,player);
+                KnightPose(dt);
+                return;
+            }
             if(!aiming)
             {
-                // Finish the advertised second wave and any promised return cut.
-                if(Desperate && !finalChain && !followThrough && combo[chain]!=KnightMove.Return)
-                {
-                    finalChain=true;
-                    NextChain(true);
-                    ready=Mathf.Min(ready,.09f);
-                    step=Footwork.Pursuit;
-                }
-                if(huntDrink && !followThrough && !Kneeling)
+                if(Desperate && !finalChain && eclipse==0 && !CommittedPair) StartLastFury();
+                if(huntDrink && !followThrough && !Kneeling && eclipse==0)
                 {
                     ready=Mathf.Min(ready,.08f);
                     step=Footwork.Pursuit;
                 }
                 ready-=dt;
                 if(!Kneeling && !followThrough) Advance(dt,at,player,speed);
-                if(ready<=0 && !Kneeling) Telegraph(player,dt);
+                if(ready<=0 && !Kneeling) SelectStrike(player,dt);
             }
             if(aiming && wave) TickWave(dt,player);
             else if(aiming)
@@ -333,8 +350,13 @@ namespace Cinderport
             if(aim.sqrMagnitude<.1f) aim=facingLeft ? Vector2.left : Vector2.right;
             cast++;
             guardBeat=airborne=false;
-            var move=combo[chain];
-            punishing=huntDrink && !followThrough;
+            var move=eclipse switch
+            {
+                1 => KnightMove.Rush, 2 => KnightMove.Return,
+                3 => KnightMove.Rise, 4 => KnightMove.Waves,
+                _ => combo[chain]
+            };
+            punishing=huntDrink && !followThrough && eclipse==0;
             if(punishing) huntDrink=false;
             bool pursuing=step==Footwork.Pursuit || punishing;
             wave=followThrough || (!pursuing && move==KnightMove.Waves);
@@ -343,7 +365,7 @@ namespace Cinderport
                 move==KnightMove.Rush || move==KnightMove.Return);
             feint=!charge && move==KnightMove.Feint;
             heavy=feint || (!charge && move==KnightMove.Moonfall);
-            risingCut=!charge && move==KnightMove.Rise;
+            risingCut=!charge && (move==KnightMove.Rise || (move==KnightMove.Flank && cast%2==0));
             echoLead=moonlit?.34f:0;
             if(followThrough && Mathf.Abs(aim.x)>.001f) facingLeft=aim.x<0;
             strikeLeft=facingLeft;
@@ -371,7 +393,7 @@ namespace Cinderport
                 charge=false;
                 impact=origin+aim*.94f;
             }
-            float lead=punishing ? .57f : feint ? (finalChain?.90f:Frenzy?.98f:moonlit?1.06f:1.16f) :
+            float lead=eclipse==1 ? 1.46f : eclipse!=0 ? .62f : punishing ? .57f : feint ? (finalChain?.90f:Frenzy?.98f:moonlit?1.06f:1.16f) :
                 heavy ? (finalChain?.75f:Frenzy?.84f:.94f) :
                 vault ? (finalChain?.68f:Frenzy?.72f:moonlit?.77f:.98f) :
                 finalChain?.62f:Frenzy?.66f:moonlit?.68f:charge?.8f:.89f;
@@ -423,6 +445,7 @@ namespace Cinderport
             if(!missed) PlayerHealth.Instance.ResolveHit(damage,transform,true,recoveryLimit:.55f);
             if(!this || !isActiveAndEnabled) return;
             parried=HeroDefense.Instance && HeroDefense.Instance.PerfectGuards>guards;
+            if(parried) DuelGuards++;
             voice.PlayOneShot(BossArt.Synth(wave?"moon breath":charge?"splash":vault||heavy?"thud":"whoosh"),.58f);
             var angle=Quaternion.Euler(0,0,Mathf.Atan2(aim.y,aim.x)*Mathf.Rad2Deg);
             if(wave)
@@ -447,6 +470,11 @@ namespace Cinderport
             }
             BossArt.Burst(transform.parent,impact,hue,CandleGold,HarborSettings.Flashes?15:7,1,4,.04f,.12f,.34f,0,.64f,false,-6);
             recoil=.32f;
+            if(eclipse!=0)
+            {
+                ContinueEclipse(player);
+                return;
+            }
             // Both waves belong to one move. Even a dodged opening wave gets
             // the return stroke. Each crest locks a fresh line and guard cue.
             if(wave && !descending)
@@ -474,6 +502,8 @@ namespace Cinderport
         // its wind-up longer without stretching the final, parryable swing.
         KnightMotion.Frame ActionPose(float remaining)
         {
+            if(aiming && eclipse==1 && remaining>RushTime)
+                return KnightMotion.At(Clip.Moonfall,.5f*Mathf.Clamp01((duration-remaining)/.55f));
             if(wave) return WavePose(remaining);
             if(heavy)
             {
@@ -512,9 +542,13 @@ namespace Cinderport
 
         KnightMotion.Frame RecoveryPose(out bool left,out bool turning)
         {
-            float elapsed=.32f-recoil;
             left=facingLeft;
             turning=false;
+            if(WaterBreaking)
+                return KnightMotion.At(Clip.Moonfall,.5f+.5f*Mathf.Clamp01((RiftWarning-riftTime)/.34f));
+            if(step==Footwork.Flank && walking)
+                return KnightMotion.At(Clip.Step,Mathf.Repeat(stride,1));
+            float elapsed=.32f-recoil;
             if(followThrough) return WavePose(-elapsed);
             if(strikeLeft!=facingLeft && elapsed<.11f)
             {
@@ -596,6 +630,12 @@ namespace Cinderport
                 return;
             }
             DrawKnight(body,windup,false);
+            if(moonlit)
+            {
+                float dim=eclipse==1 ? Mathf.Clamp01((duration-windup)*1.7f) : eclipse>1 ? 1 : 0;
+                ferryArt.Eclipse=Mathf.MoveTowards(ferryArt.Eclipse,dim,dt*2.8f);
+                duel.Tick(dt,visor,finalChain,step==Footwork.Flank && walking,body);
+            }
             if(moonlit) DrawKnight(reflection,windup-echoLead,true);
         }
     }

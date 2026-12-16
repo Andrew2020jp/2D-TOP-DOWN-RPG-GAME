@@ -49,6 +49,7 @@ public class PlayerController : Singleton<PlayerController>
     private int spellSlot;
     const float SpellBuffer = .18f;
     int pendingSlot = -1, pendingSpell;
+    bool pendingSpellPad;
     float spellDeadline;
     internal int SelectedSpellSlot
     {
@@ -185,20 +186,21 @@ public class PlayerController : Singleton<PlayerController>
 
     internal float SkillDuration(int index) =>
         (index == 0 ? healCooldown : index == 1 ? spinAttackCooldown : index == 2 ? shieldCooldown :
-            HarborSkills.All[index].seconds) * SkillScale;
+            HarborSkills.Get(index).seconds) * SkillScale;
 
     internal float SkillProgress(int index) =>
         index == 0 ? HealCooldownProgress : index == 1 ? SpinAttackCooldownProgress : index == 2 ? ShieldCooldownProgress :
-            extraTimers[index - 3] / HarborSkills.All[index].seconds;
+            extraTimers[index - 3] / HarborSkills.Get(index).seconds;
 
     internal float SkillRemaining(int index) => SkillDuration(index) * SkillProgress(index);
 
     private void SpellInput(InputAction.CallbackContext ctx, int slot)
     {
         // Use the device that fired the action, even on the first frame after switching.
-        if (!(ctx.control.device is Gamepad) || !HarborSettings.CycleSpells)
+        bool pad = ctx.control.device is Gamepad;
+        if (!pad || !HarborSettings.CycleSpells)
         {
-            UseSkill(slot);
+            UseSkill(slot, pad);
             return;
         }
         // North is handled exclusively by ActiveInventory in this layout.
@@ -214,11 +216,13 @@ public class PlayerController : Singleton<PlayerController>
         if (slot == 1)
             spellSlot = game.Progress.FindSpellSlot(current + 1, game.AllAccess);
         else
-            UseSkill(current);
+            UseSkill(current, true);
         SpellHintUntil = Time.time + 1.35f;
     }
 
-    internal void UseSkill(int index)
+    // The pointer shortcut is a mouse cast. Input actions arrive before the
+    // HUD updates its device hints, so carry their source through buffering.
+    internal void UseSkill(int index, bool pad = false)
     {
         if ((uint)index >= 3 || !InlandCombat.CanAct) return;
         ClearPendingSpell();
@@ -242,10 +246,11 @@ public class PlayerController : Singleton<PlayerController>
             if (remaining > SpellBuffer || !CanBufferSpell(id)) return;
             pendingSlot = index;
             pendingSpell = id;
+            pendingSpellPad = pad;
             spellDeadline = Time.time + SpellBuffer;
             return;
         }
-        CastSpell(id);
+        CastSpell(id, pad);
     }
 
     bool SpellInterrupted => (defense && (defense.Staggered || defense.Drinking || defense.RollPending)) ||
@@ -254,7 +259,7 @@ public class PlayerController : Singleton<PlayerController>
     bool CanBufferSpell(int id)
     {
         if ((id == 0 && PlayerHealth.Instance.IsAtFullHealth) || (id == 2 && PlayerHealth.Instance.IsShieldActive)) return false;
-        var skill = HarborSkills.All[id];
+        var skill = HarborSkills.Get(id);
         if (id >= 7) return Fury >= skill.cost;
         return skill.stamina ? Stamina.Instance && Stamina.Instance.CurrentStamina >= skill.cost :
             HarborGame.Instance.Mana >= skill.cost;
@@ -275,10 +280,10 @@ public class PlayerController : Singleton<PlayerController>
         }
         if (Acting || SkillRemaining(pendingSpell) > 0) return;
         ClearPendingSpell();
-        CastSpell(pendingSpell);
+        CastSpell(pendingSpell, pendingSpellPad);
     }
 
-    void CastSpell(int id)
+    void CastSpell(int id, bool pad)
     {
         switch (id)
         {
@@ -287,7 +292,7 @@ public class PlayerController : Singleton<PlayerController>
             case 2: Shield(); break;
             default:
                 if (extraTimers[id - 3] > 0) return;
-                var skill = HarborSkills.All[id];
+                var skill = HarborSkills.Get(id);
                 if (id >= 7)
                 {
                     if (Fury < 100) { HarborGame.Instance.Notify("Build Fury with hits, perfect guards or perfect rolls."); return; }
@@ -300,7 +305,7 @@ public class PlayerController : Singleton<PlayerController>
                 }
                 else if (!HarborGame.SpendMana(skill.cost)) return;
                 extraTimers[id - 3] = skill.seconds;
-                HarborSkills.Cast(id, transform);
+                HarborSkills.Cast(id, transform, pad);
                 break;
         }
     }

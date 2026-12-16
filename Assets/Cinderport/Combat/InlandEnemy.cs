@@ -81,7 +81,7 @@ namespace Cinderport
                     HarborPlaces.ThornMaze => 14,
                     _ => tier == 2 ? 8 : health.StartingHealth
                 };
-                health.ScaleHealth(Mathf.Max(health.StartingHealth, hp));
+                health.RaiseFieldHealth(hp);
             }
             maxHealth = health != null ? Mathf.Max(1, health.StartingHealth) : 1;
             lastHealth = health != null ? health.CurrentHealth : maxHealth;

@@ -40,6 +40,19 @@ namespace Cinderport
             get { int n=0; for(int i=0;i<TaleCount;i++) if(TaleDone(i)) n++; return n; }
         }
         public bool CanTrack(int id) => (uint)id<TaleCount && !TaleDone(id) && (id>=LessonStart || id%3==0 || TaleDone(id-1));
+        internal System.Collections.Generic.List<int> AvailableTales()
+        {
+            // Keep the tracked lead visible on the first page, then list
+            // unfinished trails before new ones in their original order.
+            var ids=new System.Collections.Generic.List<int>(TaleCount);
+            if(CanTrack(trackedTale-1)) ids.Add(trackedTale-1);
+            for(int pass=0;pass<2;pass++)
+                for(int id=0;id<TaleCount;id++)
+                    if(id+1!=trackedTale && CanTrack(id) && (TaleStep(id)>0)==(pass==0))
+                        ids.Add(id);
+            return ids;
+        }
+
         public bool Track(int id)
         {
             if(!CanTrack(id)) return false;

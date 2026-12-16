@@ -96,6 +96,14 @@ namespace Cinderport
         int pressFrame = -1;
         float counterUntil, counteringUntil, safeUntil;
         int rolls, perfectGuards, counters;
+        int moonChain;
+        bool moonGuard;
+
+        internal void BreakMoonChain()
+        {
+            moonChain=0;
+            moonGuard=false;
+        }
         float nextBreakNote, nextTiredNote;
 
         // ---- visuals ----
@@ -179,6 +187,7 @@ namespace Cinderport
             DrinkKind = -1;
             heavyUntil = 0;
             counterUntil = counteringUntil = safeUntil = guardBrokenUntil = 0;
+            BreakMoonChain();
             parriedKnight = null;
             guardPressedAt = previousPressAt = -10;
             if (main) main.enabled = true;
@@ -202,6 +211,7 @@ namespace Cinderport
                 return;
             }
             wasDead = false;
+            if (moonGuard && !CounterReady) BreakMoonChain();
             if (HarborGame.Blocked)
             {
                 if (rolling) EndRoll();
@@ -226,6 +236,7 @@ namespace Cinderport
             if (!Alive || HoldsAttacks || Time.time < heavyUntil || (knockback && knockback.GettingKnockedBack))
                 return false;
             DrinkKind = kind;
+            if (moonGuard) BreakMoonChain();
             drinkEnds = Time.time + DrinkTime;
             counterUntil = 0;
             return true;
@@ -414,6 +425,7 @@ namespace Cinderport
                 Perfect(source);
                 return -1;
             }
+            BreakMoonChain();
             if (!ready || !(guarding || HarborSettings.GuardHeld)) return damage;
 
             var stamina = Stamina.Instance;
@@ -450,6 +462,10 @@ namespace Cinderport
         {
             float now = Time.time;
             perfectGuards++;
+            // A guard alone earns no charge. Replacing an unused counter
+            // window, even before it expires, interrupts the sequence.
+            if (moonGuard) BreakMoonChain();
+            moonGuard=CounterWeapon==HarborArmory.Oathblade;
             if (controller) controller.Charge(15);
             if (Stamina.Instance) Stamina.Instance.RefreshStamina(18);
             parriedKnight = source && source.TryGetComponent<WayfarerEnemy>(out var attacker) &&
@@ -642,7 +658,19 @@ namespace Cinderport
             // Moonrise resolves its close parry now. Its traveling crescent owns
             // the second hit, so distant targets never take an instant lane hit.
             bool moonrise = committedWeapon == HarborArmory.Oathblade;
-            if (moonrise) ArmoryProjectile.MoonWave(origin,dir,move.reach,damage,false,move.width);
+            bool fullMoon=moonrise && moonGuard && ++moonChain==3;
+            if (!moonrise || !moonGuard || fullMoon) BreakMoonChain();
+            moonGuard=false;
+            if (moonrise)
+            {
+                // Upgrade the existing traveling hit. Never add a third damage callback.
+                ArmoryProjectile.MoonWave(origin,dir,move.reach,damage,false,move.width,fullMoon);
+                if (fullMoon)
+                {
+                    Spawn(BossArt.FineRing,origin,.46f,3.2f,color,Bright?.82f:.48f,.34f,4);
+                    Play("bell peal",.57f,1.3f);
+                }
+            }
             for (int i = 0; !moonrise && i < move.lanes; i++)
             {
                 float heading = angle + move.Angle(i);
@@ -662,6 +690,7 @@ namespace Cinderport
                 try
                 {
                     if (target==knight) knight.AnswerParry(damage);
+                    else if (target is TheBeginning yard) yard.CounterHit(this);
                     else ArmoryStrike.Apply(target, damage, kind, moonrise ? 0 : kind == HitKind.Thrust ? 18f : -1f);
                 }
                 catch (Exception e) { Debug.LogException(e, this); }
@@ -670,7 +699,7 @@ namespace Cinderport
             }
 
             CounterEffects(move, origin, dir, angle, color);
-            Popup("COUNTER!", color);
+            Popup(fullMoon ? "FULL MOON!" : moonChain>0 ? "MOONRISE  "+moonChain+"/3" : "COUNTER!", color);
             if (ScreenShakeManager.Instance) ScreenShakeManager.Instance.ShakeScreen();
         }
 

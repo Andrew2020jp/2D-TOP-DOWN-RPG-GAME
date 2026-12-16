@@ -128,7 +128,7 @@ namespace Cinderport
             float wall=Mathf.Min(Wall(origin.x,aim.x,landing.xMin,landing.xMax),
                 Wall(origin.y,aim.y,landing.yMin,landing.yMax));
             descending=followThrough;
-            crescent=new KnightWave(Vector2.Distance(origin,player),wall,Frenzy,aim.y,strikeLeft,descending);
+            crescent=new KnightWave(Vector2.Distance(origin,player),wall,Frenzy,aim.y,strikeLeft,descending,eclipse==4);
             previousTarget=new Vector2(crescent.range,0);
             waveStrike=default;
             duration=windup=crescent.Duration;
@@ -139,7 +139,7 @@ namespace Cinderport
             warning.sprite=MoonlightArt.Lane;
             warning.transform.position=origin+aim*(crescent.end*.5f);
             warning.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(aim.y,aim.x)*Mathf.Rad2Deg);
-            warning.transform.localScale=new Vector3(crescent.end,2*KnightWave.HalfSpan,1);
+            warning.transform.localScale=new Vector3(crescent.end,2*crescent.Span,1);
             dial.transform.position=impact;
             dial.color=Color.Lerp(MoonBlue,Color.white,.35f);
             aiming=warning.enabled=dial.enabled=true;
@@ -163,7 +163,7 @@ namespace Cinderport
             var prior=previousTarget;
             previousTarget=new Vector2(along,side);
             float contact=crescent.UntilContact(along,side,windup);
-            if(Mathf.Abs(side)<=KnightWave.HalfSpan && along>=-.01f && along<=crescent.end &&
+            if(Mathf.Abs(side)<=crescent.Span && along>=-.01f && along<=crescent.end &&
                 contact<=HeroDefense.PerfectWindow && contact>=-dt)
                 SignalGuard();
             else if(guardBeat)
@@ -216,6 +216,13 @@ namespace Cinderport
         {
             moonlight.Clear();
             if(rising>0) return;
+            if(aiming && eclipse==1 && windup>RushTime)
+            {
+                var raised=ActionPose(windup);
+                Vector2 hilt=Vector2.up*.22f;
+                moonlight.Charge(hilt+MirrorPoint(raised.guard,facingLeft),hilt+MirrorPoint(raised.tip,facingLeft),
+                    (duration-windup)/(duration-RushTime));
+            }
             if(aiming && wave)
             {
                 var pose=WavePose(windup);

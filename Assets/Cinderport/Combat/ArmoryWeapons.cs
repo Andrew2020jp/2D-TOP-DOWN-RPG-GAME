@@ -11,6 +11,8 @@ namespace Cinderport
         internal static Component Target(Collider2D col)
         {
             if (!col || !col.enabled) return null;
+            var world = HarborWorld.Current;
+            if (world && world.Yard && world.Yard.postShape == col) return world.Yard;
             var spirit = col.GetComponentInParent<WayfarerEnemy>();
             if (spirit) return spirit;
             var boss = col.GetComponentInParent<HarborBoss>();
@@ -169,6 +171,7 @@ namespace Cinderport
         {
             base.OnDisable();
             followUntil = 0;
+            if (HeroDefense.Instance) HeroDefense.Instance.BreakMoonChain();
             Glow(0);
         }
 
@@ -384,7 +387,7 @@ namespace Cinderport
         HitKind kind;
         float rangeLeft, radius, speed, age, acquireAt, trailAt;
         int damage;
-        bool returning, awakened, moon;
+        bool returning, awakened, moon, fullMoon;
         Collider2D focus;
 
         static ArmoryProjectile Create(Sprite sprite, Vector2 origin, Vector2 direction, float scale, bool flip = false)
@@ -400,10 +403,26 @@ namespace Cinderport
 
         // Every release tracks its own contacts, independent of the melee hit,
         // the other half of a heavy attack and any later weapon swap.
-        internal static void MoonWave(Vector2 origin, Vector2 dir, float reach, int damage, bool descending, float width = 1.38f)
+        internal static void MoonWave(Vector2 origin, Vector2 dir, float reach, int damage, bool descending,
+            float width = 1.38f, bool fullMoon = false)
         {
+            if (fullMoon)
+            {
+                width *= 1.8f;
+                reach *= 1.4f;
+                damage += (damage+1)/2;
+            }
             float scale = width / (2 * KnightWave.HalfSpan);
             var p = Create(MoonlightArt.Wave, origin, dir, scale, (dir.x < 0) != descending);
+            p.fullMoon = fullMoon;
+            if (fullMoon)
+            {
+                p.name = "Full Moon";
+                var glow = BossArt.NewSprite(p.transform,"Full moon halo",BossArt.SoftDisc,
+                    new Color(.24f,.63f,1,HarborSettings.Flashes?.64f:.32f),9);
+                glow.transform.localScale = new Vector3(1.9f,3.6f,1);
+                glow.transform.localPosition = Vector3.left*.38f;
+            }
             p.kind = HitKind.Normal;
             p.damage = damage;
             p.moon = true;
@@ -471,9 +490,10 @@ namespace Cinderport
             if (kind == HitKind.Frost) Seek(from);
             if (moon && age >= trailAt)
             {
-                trailAt = age + .04f;
+                trailAt = age + (fullMoon ? .025f : .04f);
                 InlandFade.Create(InlandCombat.FxRoot, MoonlightArt.Wave, from, transform.localScale,
-                    transform.localScale * .68f, new Color(.46f,.76f,1), HarborSettings.Flashes ? .36f : .16f, .11f, 10, rotation:transform.rotation);
+                    transform.localScale * .68f, fullMoon ? new Color(.76f,.96f,1) : new Color(.46f,.76f,1),
+                    HarborSettings.Flashes ? .36f : .16f, fullMoon ? .19f : .11f, 10, rotation:transform.rotation);
             }
             float step = speed * Time.fixedDeltaTime;
             if (returning)

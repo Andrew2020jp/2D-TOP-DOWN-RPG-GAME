@@ -81,7 +81,11 @@ namespace Cinderport
             fill.transform.localPosition=new Vector3((amount-1)*.465f,0,0);
         }
 
-        void OnDisable() => LastStand.Cancel(this);
+        void OnDisable()
+        {
+            LastStand.Cancel(this);
+            if(duel!=null) EndDuelEffects();
+        }
 
         public void TakeDamage(int amount) => ReceiveHit(amount, HitKind.Normal);
 

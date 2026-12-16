@@ -27,6 +27,9 @@ namespace Cinderport
         [MenuItem("Cinderport/Open Scene/Main Menu", priority = 20)]
         public static void OpenMainMenu() => Open("Main Menu");
 
+        [MenuItem("Cinderport/Open Scene/The Beginning", priority = 20)]
+        public static void OpenBeginning() => Open(HarborPlaces.Beginning);
+
         [MenuItem("Cinderport/Open Scene/Lantern Wood", priority = 21)]
         public static void OpenLanternWood() => Open(HarborPlaces.LanternWood);
 

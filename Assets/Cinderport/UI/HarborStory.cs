@@ -7,7 +7,7 @@ namespace Cinderport
 {
     public sealed partial class HarborUI
     {
-        enum Signal { None, Goodnight, Distress, Home }
+        enum Signal { None, Goodnight, Distress, Home, Bell, Answer }
         readonly struct Shot
         {
             internal readonly string art, title, copy;
@@ -20,7 +20,7 @@ namespace Cinderport
 
         static readonly Shot[] Morning = {
             new Shot("Woodland","CHAPTER 1.1   /   LANTERN WOOD",
-                "On Lantern Night, every boat carries a wish to the sea. Orin's old ferry needs two planks before it can carry yours.")
+                "Two bells follow me into the woods. On Lantern Night, every boat carries a wish. Orin's ferry needs two planks and a sprig of mint first.")
         };
         static readonly Shot[] Opening = {
             new Shot("Harbor","CHAPTER 1.2   /   THE LAST CROSSING",
@@ -34,37 +34,41 @@ namespace Cinderport
         };
         static readonly Shot[] BeaconRelit = {
             new Shot("Harbor","CHAPTER 1.4   /   LIGHTHOUSE WATCH",
-                "The new lens turns. Pip rings the little bell twice. Far out on the black water, a light blinks back.",Signal.Home),
+                "The new lens turns. Pip leans out so far I catch his coat. Out beyond the reef, the Gull answers us. Twice.",Signal.Home),
             new Shot("Daybreak","CHAPTER 1.4   /   THE GULL",
-                "Two flashes. Then two more, just for luck. By the time the ropes are tied, Pip is already in Mum's arms.")
+                "Pip is in Mum's arms before the ropes are tied. She keeps one hand on his back. With the other, she passes me a dripping postbag."),
+            new Shot("Dispatch","CHAPTER 1.4   /   THE LONG WAY HOME",
+                "Five letters, all stamped ROAD CLOSED. 'We took the reef because the carts stopped,' Mum says. 'Next time it could be someone else's boat.'")
         };
         // Chapter 1.5: Captain Mara's inland charter.
         static readonly Shot[] InlandCharter = {
-            new Shot("Harbor","CHAPTER 1.5   /   THE INLAND CHARTER",
-                "Pip and Mum spread the Gull's mail out on the quay to dry. Five envelopes lie apart. Every one is stamped ROAD CLOSED."),
             new Shot("Woodland","CHAPTER 1.5   /   THE RETURN ADDRESS",
-                "On the first, in Bea's round hand, is a drawing of a duck. I know that duck. I patched the hole its foot made in Orin's ferry."),
+                "Bea drew a duck on Orin's envelope. I know that duck. I patched the hole its foot made in his ferry."),
+            new Shot("Harbor","CHAPTER 1.5   /   FIVE DARK LAMPS",
+                "Mara hangs five lamps above her door. 'Each keeper holds a road relic. Bring one out and its lamp will guide the carts. Any road first.'"),
             new Shot("Dispatch","CHAPTER 1.5   /   A SIXTH ENVELOPE",
-                "A sixth envelope sticks to the table. Snow slips out. Pip holds it up. 'Is this your writing?' The date is tomorrow."),
-            new Shot("Sundown","CHAPTER 1.5   /   THE INLAND ROADS",
-                "Mara points to the five lamps above her door. 'One for each road. Each relic you bring back lights one. Take the mail if you're going that way.'")
+                "Something sticks to the bottom of the bag. A sixth envelope. A few grains of snow fall from the fold. The postmark is tomorrow.")
         };
-        // Optional journal memory after returning the five relics.
-        static readonly Shot[] OldRoadsRestored = {
-            new Shot("Harbor","CHAPTER 1.6   /   THE OLD ROADS RESTORED",
-                "Mara uses the crown to hold a stack of ferry tickets down. The glass heart catches the sun. A red spot runs across the desk."),
-            new Shot("Woodland","CHAPTER 1.6   /   THE INLAND ROADS",
-                "There's a queue at the post window again. A man with ink on his cuffs is trying to fit a pair of boots into an envelope."),
-            new Shot("Sundown","CHAPTER 1.6   /   SEVEN LIGHTS",
-                "The five lamps and the two beacons cast seven long shadows. Pip counts them twice. An eighth shadow points north."),
-            new Shot("Daybreak","CHAPTER 1.6   /   THE MORNING FERRY",
-                "The first ferry is already full. Pip waves from the quay. He wants to know which road we should take next.")
-        };
-        Shot[] Homecoming()
+
+        // Gallery and live finale both use the same shots. Only the live
+        // conversation grants the crest or opens the next part of the story.
+        Shot[] LanternNight()
         {
-            int wish=game.Progress.wish;
-            if (wish==0) return BeaconRelit;
-            return new[]{BeaconRelit[0],BeaconRelit[1],new Shot("Daybreak","A PAPER BOAT   /   "+HarborPeople.Wishes[wish].ToUpperInvariant(),HarborPeople.WishAnswer(wish))};
+            var p=game.Progress;
+            string post=p.ReplyCount==HarborProgress.InlandBossCount ?
+                "Five replies in my pocket. At the post window, a man is trying to fit a pair of boots into an envelope." :
+                "The first cart brings flour, boots and a sack of pears. There's a queue at the post window again.";
+            var wish=p.wish>0 ? new Shot("Daybreak","A PAPER BOAT   /   "+HarborPeople.Wishes[p.wish].ToUpperInvariant(),
+                HarborPeople.WishAnswer(p.wish)) : new Shot("Daybreak","CHAPTER 1.6   /   THE MORNING FERRY",
+                "Pip saved me a seat. Under it is a paper boat. On the sail, in very careful letters, he's written 'Come back.'");
+            return new[] {
+                new Shot("Woodland","CHAPTER 1.6   /   THE MORNING POST",post),
+                new Shot("Dispatch","CHAPTER 1.6   /   A PROMISE",
+                    "I remember the bell on the letter Linn gave me. Now Pip puts his hand over mine. 'Twice, together. Ready?'",Signal.Bell),
+                new Shot("Harbor","CHAPTER 1.6   /   LANTERN NIGHT",
+                    "We ring twice. The Gull answers. So does a bell on the road to the woods. Seven shadows stretch across the quay. An eighth points north.",Signal.Answer),
+                wish
+            };
         }
 
         Image curtain;
@@ -84,7 +88,14 @@ namespace Cinderport
             Register(button,action,primary);
         }
 
-        void StartStory() => Fresh(()=>Show(Morning,()=>game.StartNew(false,true)));
+        void StartStory()
+        {
+#if CINDERPORT_DESKTOP_PREVIEW
+            Fresh(()=>Show(Morning,()=>game.StartNew(false,true)));
+#else
+            Fresh(()=>game.StartNew(false,true));
+#endif
+        }
 
         internal void Main()
         {
@@ -93,7 +104,7 @@ namespace Cinderport
             Begin(Page.Main);
             Fireflies(false);
             var save=game.LastSave;
-            string info=save==null ? "A morning in Lantern Wood" :
+            string info=save==null ? "The Beginning   /   Follow Linn" :
                 HarborPlaces.Name(save.scene)+"   /   Lv. "+save.growth.Level+
                 "\n"+save.quest.playedSeconds/3600+"h "+save.quest.playedSeconds/60%60+"m   /   Party "+save.quest.PartySize;
             if (titleScreen)
@@ -104,8 +115,8 @@ namespace Cinderport
                 TitleButton(titleScreen.story,StartStory,save==null);
                 TitleButton(titleScreen.roam,FreeRoam);
                 TitleButton(titleScreen.settings,()=>Settings(0));
-                titleScreen.quit.gameObject.SetActive(false);
-                TitleActions(root,-326,save==null ? -152 : -184);
+                titleScreen.quit.gameObject.SetActive(Application.platform!=RuntimePlatform.WebGLPlayer);
+                if(titleScreen.quit.gameObject.activeSelf) TitleButton(titleScreen.quit,Application.Quit);
                 Select(0);
                 return;
             }
@@ -124,50 +135,8 @@ namespace Cinderport
             ActionButton(column,"New story",0,y,324,StartStory,save==null,54);
             ActionButton(column,"Free roam",0,y-64,324,FreeRoam,false,54);
             ActionButton(column,"Settings",0,y-128,324,()=>Settings(0),false,54);
-            TitleActions(column,0,y-192);
+            if(Application.platform!=RuntimePlatform.WebGLPlayer) ActionButton(column,"Quit",0,y-192,324,Application.Quit,false,54);
             Label(column,info,0,y-252,449,49,16,Cream,TextAnchor.MiddleCenter,true);
-            Select(0);
-        }
-
-        void TitleActions(Transform parent,float x,float y)
-        {
-            bool web=Application.platform==RuntimePlatform.WebGLPlayer;
-            ActionButton(parent,"Quests",web?x:x-84,y,web?324:156,()=>QuestList(0),false,54);
-            if(!web) ActionButton(parent,"Quit",x+84,y,156,Application.Quit,false,54);
-        }
-
-        void QuestList(int offset)
-        {
-            Begin(Page.Journal,Main);
-            var save=game.LastSave;
-            var p=save?.quest ?? new HarborProgress { journey=true, apprentice=true, basicsStep=1 };
-            var scene=save?.scene ?? HarborGame.Home;
-            var goal=p.stage>=HarborProgress.Legend ? "Main story complete" :
-                HarborPlaces.Goal(scene,Array.IndexOf(HarborWorld.Names,scene),p,save?.bag ?? new SupplyPack());
-            var available=new System.Collections.Generic.List<int>();
-            for(int i=0;i<HarborProgress.TaleCount;i++) if(p.CanTrack(i)) available.Add(i);
-            var frame=Frame(root,0,0,960,614);
-            var blue=Hex(0x77caff);
-            Label(frame,"Quests",0,264,870,46,32,Cream,TextAnchor.MiddleLeft,true);
-            Label(frame,save==null?"New story":scene,0,264,870,40,18,Cream,TextAnchor.MiddleRight);
-            Label(frame,"MAIN QUEST",0,207,870,30,17,Gold,TextAnchor.MiddleLeft,true);
-            Label(frame,goal,0,168,870,54,22,Gold,TextAnchor.MiddleLeft);
-            Panel(frame,0,126,870,1,Edge);
-            Label(frame,"SIDE QUESTS    /    CINDERPORT",0,95,870,30,17,blue,TextAnchor.MiddleLeft,true);
-            const int count=5;
-            for(int row=0;row<count && offset+row<available.Count;row++)
-            {
-                int id=available[offset+row];
-                var tale=HarborTales.All[id];
-                float y=46-row*54;
-                Label(frame,tale.title,-256,y,358,50,19,blue,TextAnchor.MiddleLeft,true);
-                Label(frame,BeatHint(tale.beats[p.TaleStep(id)]),184,y,502,50,17,blue,TextAnchor.MiddleLeft);
-            }
-            if(available.Count==0) Label(frame,"All harbor stories complete.",0,23,870,44,21,blue);
-            ActionButton(frame,"Back",-344,-250,180,Main,true);
-            if(offset>0) ActionButton(frame,"Previous",42,-250,164,()=>QuestList(offset-count));
-            Label(frame,(offset/count+1)+" / "+Math.Max(1,(available.Count+count-1)/count),188,-250,108,40,18,Cream);
-            if(offset+count<available.Count) ActionButton(frame,"Next",344,-250,180,()=>QuestList(offset+count));
             Select(0);
         }
 
@@ -230,12 +199,14 @@ namespace Cinderport
         Signal signal;
         Image beaconBloom, shipBloom, shipLamp, reflection;
         int sounded;
+        bool secondBell;
 
         void BeginSignal(Signal mode)
         {
             signal=mode;
             sounded=0;
-            if (mode==Signal.None) return;
+            secondBell=false;
+            if (mode==Signal.None || mode==Signal.Bell) return;
             bool distress=mode==Signal.Distress;
             if (!distress)
                 beaconBloom=Panel(root,446,285,137,137,Color.clear,BossArt.SoftDisc);
@@ -248,10 +219,15 @@ namespace Cinderport
 
         void SignalAt(float elapsed)
         {
-            if (signal==Signal.None) return;
+            if (signal==Signal.None || signal==Signal.Bell) return;
             // One call in the storm. On clear nights the shore and ship
             // exchange two notes. No delayed coroutines survive a page turn.
             bool distress=signal==Signal.Distress;
+            if (signal==Signal.Answer && !secondBell && elapsed>=.58f)
+            {
+                sound.PlayOneShot(BossArt.Synth("bell peal"),.55f);
+                secondBell=true;
+            }
             float t=elapsed-.52f;
             float reply=distress ? t : t-1.66f;
             float chime=signal==Signal.Home ? t : reply;
@@ -295,17 +271,21 @@ namespace Cinderport
             Backdrop(shot.art);
             BeginSignal(shot.signal);
             Fireflies(shot.art=="Sundown");
-            if (shot.art=="Sundown") sound.PlayOneShot(BossArt.Synth("boom"),.57f);
-            if (shot.art=="Dispatch" || shot.art=="Daybreak") sound.PlayOneShot(BossArt.Synth("chime"),.42f);
+            if (shot.signal==Signal.Distress) sound.PlayOneShot(BossArt.Synth("boom"),.57f);
+            if (shot.signal!=Signal.Bell && (shot.art=="Dispatch" || shot.art=="Daybreak"))
+                sound.PlayOneShot(BossArt.Synth("chime"),.42f);
             bool last=index+1==shots.Length;
-            advance = last ? finish : () => Show(shots,finish,index+1);
+            advance = last ? finish : () => {
+                if (shot.signal==Signal.Bell) sound.PlayOneShot(BossArt.Synth("bell peal"),.55f);
+                Show(shots,finish,index+1);
+            };
             var card=Panel(root,-226,-252,730,134,Hex(0x08112b,.91f)).rectTransform;
             Panel(card,-364,0,3,134,Gold);
             Label(card,shot.title,-6,35,664,32,16,Gold,TextAnchor.MiddleLeft,true);
             Label(card,shot.copy,-6,-14,664,63,21,Cream,TextAnchor.MiddleLeft);
             for(int i=0;i<shots.Length;i++)
                 Panel(card,-325+i*33,-54,25,3,i<=index?Gold:Edge);
-            ActionButton(root,last ? (shots==Morning ? "Enter the woods" : shot.art=="Daybreak" ? "Return to town" : "Continue") :
+            ActionButton(root,shot.signal==Signal.Bell ? "Ring with Pip" : last ? (shots==Morning ? "Enter the woods" : shot.art=="Daybreak" ? "Return to town" : "Continue") :
                 "Next   /   "+(index+1)+" of "+shots.Length,459,-295,260,advance,true,52);
             if(!last) ActionButton(root,HarborSettings.UsingPad?"Skip   [ "+HarborSettings.CancelPad+" ]":"Skip   [ Esc ]",-503,292,172,finish,false,39);
             Select(0);
@@ -379,14 +359,14 @@ namespace Cinderport
                     "Take the east gate through Saltwind Reach to the Tide Shrine. Keep an eye out for the Gull." };
                 if(p.stage==3) return new[] { "Hold the lens steady, Pip. A little higher. There. Traveler, have you still got that bell?" };
                 if(p.stage==HarborProgress.Complete) return new[] {
-                    "The Gull made it home. Her mail's still stranded here on the quay. Five keepers have our road relics.",
-                    "Choose a road in your journal. I'll pay for each relic. If you pass the Brass Mug, ask Nila about her miner." };
+                    "Five letters still drying on my desk. Orin's, Niko's, Iona's, Morel's and Linn's.",
+                    "If we open those roads, no crew will have to run the reef with the post again. Take the bag?" };
                 if(p.stage==HarborProgress.Inland && !p.AllInlandCleared) return new[] {
                     "That's "+p.InlandCount+" of 5 roads lit. Your journal shows who is waiting for the mail.",
                     "Rest with Sera and arm up at Bram's forge. The ferry now sails straight to Old Crossing." };
                 if(p.stage==HarborProgress.Inland) return new[] {
                     "The first cart rolled in while you were away. Boots, flour, a crate of pears. I'd missed that noise.",
-                    "Here's your crest. I saved you a seat on the morning ferry. Take it whenever you're ready." };
+                    "Here's your crest. Now, someone by the water insists you owe him two rings of a very small bell." };
                 if(p.stage==HarborProgress.Legend) return new[] {
                     p.northernLetter ? "Keep that second page safe. The Gull sails north at first thaw. I'll save you a berth." :
                         "A bell rope, a mail boat, silver foxes, a missing minute. Four stories and the same ink on every page.",
@@ -403,12 +383,12 @@ namespace Cinderport
                 if(p.stage==3) return new[] { "Mara has the lens. I'm going up to the lantern room. Wait where you can see the water!" };
                 if(p.stage==HarborProgress.Complete) return new[] {
                     "Can I tell you a secret? Mum saw the light before she heard me. She rang her bell anyway.",
-                    "Captain Mara keeps staring at an old inland map. I think she has another job for you!" };
+                    "I saved the paper boats. Can we wait until the people on the other roads can come too?" };
                 if(p.stage==HarborProgress.Inland && !p.AllInlandCleared) return new[] {
                     "I used to think a letter was done when you sent it. Now I know why Mum waits on the quay.",
                     "The ferry on the South Pier goes straight to Old Crossing now. The Spider Den is just past it." };
                 if(p.stage==HarborProgress.Inland) return new[] {
-                    "All five relics? Run, run! Captain Mara is waiting for you up at the Harbor Office!" };
+                    "All five lamps! Tell Mara in Bell Square. I'll bring the boats!" };
                 if(p.stage==HarborProgress.Legend) return new[] {
                     p.Replied(4) ? "Linn felt two tugs on the thread? That's our signal. But Mum was out at sea that night." :
                     "Mum let me ring the big bell for the old roads. Twice, then twice more, just for luck!" };
@@ -456,6 +436,24 @@ namespace Cinderport
             Select(0);
         }
 
+        void OfferPost(string beaconReward,Action later)
+        {
+            Begin(Page.Confirm,later);
+            var frame=Frame(root,0,0,696,370);
+            Label(frame,"Five letters on the quay",0,132,624,48,30,Gold,TextAnchor.MiddleCenter,true);
+            Label(frame,beaconReward,0,89,628,30,17,Mint);
+            Label(frame,"Pip has kept the paper boats dry. He wants to wait for the families on the inland roads before we light them.",
+                0,38,588,78,20,Cream);
+            Label(frame,"Open five roads in any order. You can deliver the mail along the way.",0,-37,600,46,17,Mint);
+            ActionButton(frame,"Take the mail",-143,-112,260,()=>{
+                if (game.Progress.stage!=HarborProgress.Complete) return;
+                string reward=game.Service(0);
+                Show(InlandCharter,()=>{ Play(); Notify(reward); });
+            },true);
+            ActionButton(frame,"Later",143,-112,260,later);
+            Select(0);
+        }
+
         void FinishConversation()
         {
             var p=game.Progress;
@@ -480,6 +478,7 @@ namespace Cinderport
             }
             bool letter=p.NeedsLetter, storm=p.NeedsPip, beacon=p.stage==HarborProgress.Collect;
             bool charter=talkId==0 && p.stage==HarborProgress.Complete;
+            bool closing=talkId==0 && p.journey && p.stage==HarborProgress.Inland && p.AllInlandCleared;
             // Bram's tempers and charms are chosen inside his shop instead of on close.
             if (talkId==1) { OpenShop(HarborMarket.ShopSmithy,Play); return; }
             int visitor=talkId-HarborPeople.First;
@@ -511,8 +510,10 @@ namespace Cinderport
             if(visitor==39) { Pack(Play,PackBrew); return; }
             if (letter && p.letter) Show(Dispatch,Resume);
             else if (storm && p.sawStorm) Show(Opening,Resume);
-            else if (beacon && p.stage==HarborProgress.Complete) Show(Homecoming(),Resume);
+            else if (beacon && p.stage==HarborProgress.Complete)
+                Show(BeaconRelit,()=>{ if (p.journey) OfferPost(message,Resume); else Resume(); });
             else if (charter && p.stage==HarborProgress.Inland) Show(InlandCharter,Resume);
+            else if (closing && p.stage==HarborProgress.Legend) Show(LanternNight(),Resume);
             else if (HarborPeople.MarketFolk(visitor))
                 OpenShop(HarborMarket.ShopOutfitter,Play,0,message==game.Objective ? null : message);
             else

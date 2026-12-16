@@ -209,7 +209,7 @@ namespace Cinderport
                     if (!Stamina.Instance || Stamina.Instance.CurrentStamina >= Stamina.Instance.MaxStamina)
                         return "HP, MP and Stamina are already full.";
                 }
-                if (!finishingDrink && (FightingBoss || animate))
+                if (!finishingDrink && (FightingBoss || InBeginning || animate))
                 {
                     var defense = HeroDefense.Instance;
                     if (!defense || !defense.BeginDrink(kind)) return "Finish your action before drinking.";
@@ -254,6 +254,7 @@ namespace Cinderport
                 life.TryGetComponent<TravelerSkin>(out var traveler))
                 traveler.FinishDrink(kind);
             else if (ui) ui.PlayChime();
+            if (InBeginning && finishingDrink && kind == HarborMarket.Tonic) World.Yard.Drank();
             Save();
             return msg;
         }
