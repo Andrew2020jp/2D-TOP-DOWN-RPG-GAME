@@ -257,10 +257,11 @@ namespace Cinderport
                 int x=tile%Columns*W,y=tile/Columns*H;
                 tile++;
                 atlas.SetPixels32(x,y,W,H,canvas);
-                var sprite=Sprite.Create(atlas,new Rect(x,y,W,H),new Vector2(.5f,(H-Y+5f)/H),16,0,SpriteMeshType.FullRect);
+                var sprite=Sprite.Create(atlas,new Rect(x,y,W,H),new Vector2(.5f,(H-Y+5f)/H),
+                    FerryStage.PixelsPerUnit,0,SpriteMeshType.FullRect);
                 sprite.name="B16 "+clip+" "+index;
                 var eye=hip+Turn(new Vector2(2,-28),p.lean);
-                return new Frame(sprite,new Vector2(eye.x,-eye.y-5)*(FerryStage.Scale/16));
+                return new Frame(sprite,new Vector2(eye.x,-eye.y-5)*FerryStage.PixelSize);
             }
 
             void Arms(Pose p,Vector2 hip,Vector2 shoulder)

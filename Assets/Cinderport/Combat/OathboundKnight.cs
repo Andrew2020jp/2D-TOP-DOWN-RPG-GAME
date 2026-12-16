@@ -430,7 +430,7 @@ namespace Cinderport
             else
             {
                 sprite.sprite=ferryArt.idle[(int)(Time.time*9)%8];
-                offset.x=sign*14*FerryStage.Scale/16;
+                offset.x=sign*14*FerryStage.PixelSize;
             }
             sprite.flipX=left;
             if(mirrored)

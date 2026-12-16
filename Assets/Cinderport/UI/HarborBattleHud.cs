@@ -9,6 +9,7 @@ namespace Cinderport
     public sealed partial class HarborUI
     {
         const float BossWidth=460;
+        const float BossCueY=242;
         RectTransform bossMeter, recentDamage, counterTimer;
         readonly UnityEngine.UI.Image[] guardPips = new UnityEngine.UI.Image[BossGuard.Capacity];
         float bossTrailStart;
@@ -40,7 +41,7 @@ namespace Cinderport
             bossMeter=MeterStrip(plate,-15,BossWidth,10,game.Area==1?Hex(0xfd854a):game.Area==2?Mint:Gold);
             for(int i=0;i<guardPips.Length;i++)
                 guardPips[i]=Panel(plate,(i-2.5f)*77,-30,73,4,Edge);
-            hint=HudText(0,242,505,36,17,Cream);
+            hint=HudText(0,BossCueY,505,36,17,Cream);
         }
 
         void UpdateBossHud(HarborWorld world, bool counter)

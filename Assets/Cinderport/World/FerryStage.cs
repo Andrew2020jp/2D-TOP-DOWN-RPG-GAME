@@ -13,7 +13,10 @@ namespace Cinderport
         public Sprite[] idle, attack;
         public bool Valid => idle!=null && idle.Length==8 && System.Array.TrueForAll(idle,s=>s) &&
             attack!=null && attack.Length==17 && System.Array.TrueForAll(attack,s=>s);
-        internal const float Scale=.54f;
+        // Native density is shared by the idle strip, attack strip and motion atlas.
+        public const int PixelsPerUnit=16;
+        public const float Scale=.54f;
+        internal const float PixelSize=Scale/PixelsPerUnit;
         ExplorationStage stage;
         readonly SpriteRenderer[] posts=new SpriteRenderer[4];
         float darkness;

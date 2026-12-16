@@ -309,7 +309,9 @@ namespace Cinderport
                 objective.transform.parent.gameObject.SetActive(false);
             }
             ResetBattleHud();
-            counterPrompt=HudText(0,105,348,38,21,Gold);
+            // The knight can already be winding up again while a counter is
+            // available. Reuse the hidden cue's row instead of covering his arms.
+            counterPrompt=HudText(0,world && world.AtLastFerry ? BossCueY : 105,348,38,21,Gold);
             counterTimer=MeterStrip(counterPrompt.transform.parent, -17, 336, 3, Gold);
             counterPrompt.transform.parent.gameObject.SetActive(false);
             toast=BottomText(208,620,40,19,Mint);
