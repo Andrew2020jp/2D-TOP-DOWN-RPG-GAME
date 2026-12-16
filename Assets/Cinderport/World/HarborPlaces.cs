@@ -66,6 +66,44 @@ namespace Cinderport
             scene == CrystalKeep || scene == BriarKeep || scene == SlimeKingsHall ||
             scene == SpiderDen || scene == GhostCourt;
 
+        // Full scenes, additive rooms and trials all pass their destination title.
+        internal static string LoadingArt(string destination)
+        {
+            switch (destination)
+            {
+                case LanternWood: case IvyMaze: case LanternBridge:
+                case "Copperpine Ridge": case "Echo Pines": case "Where the Lantern Fell":
+                    return "LoadingWood";
+                case Eastwatch: case "Saltwind Reach":
+                case "Driftglass Isle": case "The Sounding Sea": case "Amber Shoals":
+                case "Saltglass Cay": case "Beacon Reef":
+                    return "LoadingCoast";
+                case SunkenGrove: case OldCrossing: case "Lantern Ford":
+                case "Cinder Aqueduct": case "The Sunken Hold":
+                    return "LoadingGrove";
+                case BriarHollow: case ThornMaze: case "Glass Garden":
+                case "Thornheart": case "Thorn Matron":
+                    return "LoadingBriar";
+                case BellRuins: case ChapelYard: case "The Drowned Choir":
+                case "The Bell at Low Tide": case "Keelgrave": case "Drowned Captain":
+                    return "LoadingRuins";
+                case "Ashen Causeway": case "Bronze Works": case "Glassworks": case "Prism Mine":
+                    return "LoadingForge";
+                case WaystoneHall: case ClockHouse: case "Chart Library": case "Star House":
+                case "The Lost Archive": case "Moonvault": case "Starfall Vault":
+                case "Star Eater": case "Starlit Breakwater": case "Lowglass":
+                    return "LoadingStars";
+                case "The Brass Mug": case "The Fourth Place": case "Hushwick":
+                    return "LoadingInn";
+                case "Reedwater Coast":
+                    return "LoadingReeds";
+                case "Trail Camp":
+                    return "LoadingTrail";
+                default:
+                    return "LoadingHarbor";
+            }
+        }
+
         internal static string NextLanding(HarborProgress p)
         {
             if(!p.InlandCleared(0) || !p.InlandCleared(1)) return BellRuins;

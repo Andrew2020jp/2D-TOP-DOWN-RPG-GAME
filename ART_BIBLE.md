@@ -100,6 +100,25 @@
 
 无字原图 1672 × 941。4∶3、16∶9 和 21∶9 均等比显示整幅画，保留人物双手、纸船和塔顶。
 
+### 切图插画 · 旅途中的动作
+
+沿用「码头候船」的像素密度、旅人脸型和服装。新镜头先定动作、重心和视线，再画环境。沿途连续几张缩成小图后，靠轮廓也能分清旅人在做什么。脸朝镜头时保留两只眼睛，闭眼嬉笑或睡着时用眉毛和嘴角传情。
+
+| 目的地举例与无字原图 | 镜头与动作 | 环境与光线参考 |
+|---|---|---|
+| [Lantern Wood](Assets/StreamingAssets/Cinderport/LoadingWood.png) | 侧面奔跑，掌心追着萤火虫 | [林间暮色](Assets/StreamingAssets/Cinderport/Woodland.png) |
+| [Eastwatch](Assets/StreamingAssets/Cinderport/LoadingCoast.png) | 张开双臂，腾空跨过礁石间的浪花 | [海岸浪花](Assets/StreamingAssets/Cinderport/AftermathSaltback.png) |
+| [Sunken Grove](Assets/StreamingAssets/Cinderport/LoadingGrove.png) | 从水面仰看，双手抓藤迎面荡来，靴尖掠水 | [水下拱门](Assets/StreamingAssets/Cinderport/AftermathTide.png) |
+| [Briar Hollow](Assets/StreamingAssets/Cinderport/LoadingBriar.png) | 藏在树后探头，和紫色小史莱姆对视 | [葡萄藤间的斜光](Assets/StreamingAssets/Cinderport/AftermathBriar.png) |
+| [Bell Ruins](Assets/StreamingAssets/Cinderport/LoadingRuins.png) | 脚踩石阶，后仰拉钟绳，白鸽惊飞 | [礼拜堂夕照](Assets/StreamingAssets/Cinderport/AftermathGhost.png) |
+| [Ashen Causeway](Assets/StreamingAssets/Cinderport/LoadingForge.png) | 双手抓稳铜栏，抬膝踩风箱 | [窑火与铜管](Assets/StreamingAssets/Cinderport/AftermathKiln.png) |
+| [Starfall Vault](Assets/StreamingAssets/Cinderport/LoadingStars.png) | 踮脚凑近黄铜望远镜，追踪流星 | [月光与星仪](Assets/StreamingAssets/Cinderport/AftermathMoon.png) |
+| [The Brass Mug](Assets/StreamingAssets/Cinderport/LoadingInn.png) | 抖锅翻饼，抬头看着饼飞起来 | [雨夜餐桌](Assets/StreamingAssets/Cinderport/SupperShip.png) |
+| [Reedwater Coast](Assets/StreamingAssets/Cinderport/LoadingReeds.png) | 趴在岸边举网，银鱼跃出网口，旅人闭眼大笑 | [芦岸晨光](Assets/StreamingAssets/Cinderport/RecruitKael.png) |
+| [Trail Camp](Assets/StreamingAssets/Cinderport/LoadingTrail.png) | 枕着背包蜷在吊床里，松鼠睡在身旁 | [篝火与帐篷](Assets/StreamingAssets/Cinderport/Campfire.png) |
+
+同类地点共用插画，按[目的地对照表](Assets/Cinderport/World/HarborPlaces.cs)选择。七处已有进场横幅的战场沿用横幅。底部中央留出暗面，实机核对最长地名和亮色道具之间的距离。
+
 ### 水面和熔岩
 
 池塘用缓慢的短波纹，河道让亮纹沿下游移动，海面保留横向的长反光。喷泉的水柱向下落，水池只泛细波。熔岩用金橙色缓慢翻涌。桥面、岸石和战斗地板保持静止，避免干扰落点预警。

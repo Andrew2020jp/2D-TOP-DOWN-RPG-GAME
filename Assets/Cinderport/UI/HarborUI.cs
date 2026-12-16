@@ -247,24 +247,28 @@ namespace Cinderport
         internal void Loading(string name)
         {
             // Walking through a gate starts this screen during the existing fade.
+            name=HarborPlaces.Name(name);
             if (ShowingPassage && loadingDestination==name) return;
             Begin(Page.Loading);
-            if(HarborPlaces.IsArena(HarborPlaces.Name(name)))
+            if(HarborPlaces.IsArena(name))
             {
                 if(UIFade.Instance) UIFade.Instance.ClearImmediate();
                 var banner=Panel(root,0,247,430,62,Hex(0x08112b,.90f)).transform;
                 Panel(banner,0,-30,430,2,Gold);
-                Label(banner,HarborPlaces.Name(name),0,1,410,52,28,Cream,TextAnchor.MiddleCenter,true);
+                Label(banner,name,0,1,410,52,28,Cream,TextAnchor.MiddleCenter,true);
                 return;
             }
-            Backdrop("LoadingHarbor");
-            Label(root,HarborPlaces.Name(name),0,-235,960,58,36,Cream,TextAnchor.MiddleCenter,true);
-            Panel(root,-140,-293,112,2,Hex(0xab8050));
-            Panel(root,140,-293,112,2,Hex(0xab8050));
-            Label(root,"Loading",-24,-292,95,36,19,Gold);
+            var art=HarborPlaces.LoadingArt(name);
+            Backdrop(HarborArt.Passage(art));
+            const int caption=-270, indicator=caption-48;
+            Panel(root,0,caption,1080,180,Hex(0x060d24,.65f),BossArt.SoftDisc);
+            Label(root,name,0,caption,960,58,36,Cream,TextAnchor.MiddleCenter,true);
+            Panel(root,-140,indicator,112,2,Hex(0xab8050));
+            Panel(root,140,indicator,112,2,Hex(0xab8050));
+            Label(root,"Loading",-24,indicator+1,95,36,19,Gold);
             for (int i=0;i<loadingLights.Length;i++)
             {
-                var light=Panel(root,27+i*15,-293,6,6,Gold);
+                var light=Panel(root,27+i*15,indicator,6,6,Gold);
                 light.rectTransform.localRotation=Quaternion.Euler(0,0,45);
                 loadingLights[i]=light;
             }

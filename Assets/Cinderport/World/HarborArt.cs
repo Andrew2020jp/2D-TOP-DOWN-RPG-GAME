@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Cinderport
 {
     // The desktop game reads the same sprite sheets in the Editor and the standalone player.
-    // Cell coordinates are measured from the top left. Each sheet is decoded only once.
+    // Cell coordinates are measured from the top left.
     internal static class HarborArt
     {
         static readonly Dictionary<string, Texture2D> Sheets = new Dictionary<string, Texture2D>();
@@ -50,6 +50,11 @@ namespace Cinderport
         static Texture2D Sheet(string name)
         {
             if (Sheets.TryGetValue(name, out var cached) && cached) return cached;
+            return Sheets[name] = LoadTexture(name);
+        }
+
+        static Texture2D LoadTexture(string name)
+        {
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             // Read collision masks before discarding CPU pixels. Avoid a synchronous
             // GPU readback when the town or a new stage is first opened.
@@ -64,7 +69,30 @@ namespace Cinderport
             tex.name = name;
             tex.wrapMode = TextureWrapMode.Clamp;
             tex.filterMode = FilterMode.Point;
-            return Sheets[name] = tex;
+            return tex;
+        }
+
+        // Keep a round trip warm without pinning every full-screen loading texture.
+        static Sprite passage, previousPassage;
+        internal static Sprite Passage(string name)
+        {
+            if (passage && passage.texture.name == name) return passage;
+            if (previousPassage && previousPassage.texture.name == name)
+            {
+                (passage, previousPassage) = (previousPassage, passage);
+                return passage;
+            }
+            var texture = LoadTexture(name);
+            if (previousPassage)
+            {
+                UnityEngine.Object.Destroy(previousPassage.texture);
+                UnityEngine.Object.Destroy(previousPassage);
+            }
+            previousPassage = passage;
+            var rect = new Rect(0, 0, texture.width, texture.height);
+            passage = Sprite.Create(texture, rect, new Vector2(.5f, .5f), texture.height, 0, SpriteMeshType.FullRect);
+            passage.name = name;
+            return passage;
         }
 
         static Sprite Slice(string name, int id, RectInt rect, float height, float pivot = 0, float pivotX = .5f)
