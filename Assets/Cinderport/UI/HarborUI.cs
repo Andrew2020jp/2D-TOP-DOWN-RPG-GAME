@@ -260,6 +260,9 @@ namespace Cinderport
             }
             var art=HarborPlaces.LoadingArt(name);
             Backdrop(HarborArt.Passage(art));
+            var motion=Box(root,"Loading motion",0,0,1280,720).gameObject.AddComponent<HarborLoadingMotion>();
+            motion.raycastTarget=false;
+            motion.illustration=art;
             const int caption=-270, indicator=caption-48;
             Panel(root,0,caption,1080,180,Hex(0x060d24,.65f),BossArt.SoftDisc);
             Label(root,name,0,caption,960,58,36,Cream,TextAnchor.MiddleCenter,true);
