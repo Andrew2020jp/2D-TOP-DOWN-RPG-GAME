@@ -68,6 +68,7 @@ namespace Cinderport
                 return LoadDestination(destination);
             }
             if (UIFade.Instance) UIFade.Instance.FadeToBlack();
+            ui.Loading(destination);
             StartCoroutine(CrossAfterFade(destination));
             return true;
         }

@@ -22,6 +22,7 @@ namespace Cinderport
         internal void Clear()
         {
             if (titleScreen) titleScreen.gameObject.SetActive(false);
+            loadingDestination=null;
             eventPause=null;
             afterEntrance=null;
             portrait=null;
@@ -57,7 +58,7 @@ namespace Cinderport
             }
             Time.timeScale=game.InMenu || next==Page.Play || next==Page.Loading ? 1 : 0;
             game.SuppressInput();
-            if(game.InMenu && next!=Page.Story && (next!=Page.Main || !titleScreen)) Backdrop();
+            if(game.InMenu && next!=Page.Story && next!=Page.Loading && (next!=Page.Main || !titleScreen)) Backdrop();
             if(next!=Page.Main && next!=Page.Play && next!=Page.Story && next!=Page.Loading)
                 Fill(root,Hex(0x060c20,dim),true);
         }
@@ -113,7 +114,12 @@ namespace Cinderport
         void Update()
         {
             HarborSettings.UpdateDevice();
-            if (game.Busy || (game.World && game.World.ChangingStage) || Time.frameCount<=changedAt || page==Page.None || page==Page.Loading) return;
+            if (page==Page.Loading)
+            {
+                if (ShowingPassage) AnimatePassage();
+                return;
+            }
+            if (game.Busy || (game.World && game.World.ChangingStage) || Time.frameCount<=changedAt || page==Page.None) return;
             var pad=Gamepad.current;
             var keyboard=Keyboard.current;
             bool escape=(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
@@ -223,8 +229,25 @@ namespace Cinderport
                 (pad!=null && pad.buttonSouth.wasPressedThisFrame)) buttons[focus].onClick.Invoke();
         }
 
+        readonly Image[] loadingLights = new Image[3];
+        string loadingDestination;
+        internal bool ShowingPassage => page==Page.Loading && loadingDestination!=null;
+
+        void AnimatePassage()
+        {
+            // Exploration and trial scenes load with gameplay paused.
+            for (int i=0;i<loadingLights.Length;i++)
+            {
+                float glow=.5f+.5f*Mathf.Cos(Time.unscaledTime*6f-i*1.3f);
+                loadingLights[i].color=Color.Lerp(Hex(0x715436),Gold,glow);
+                loadingLights[i].rectTransform.localScale=Vector3.one*(.78f+.32f*glow);
+            }
+        }
+
         internal void Loading(string name)
         {
+            // Walking through a gate starts this screen during the existing fade.
+            if (ShowingPassage && loadingDestination==name) return;
             Begin(Page.Loading);
             if(HarborPlaces.IsArena(HarborPlaces.Name(name)))
             {
@@ -234,9 +257,19 @@ namespace Cinderport
                 Label(banner,HarborPlaces.Name(name),0,1,410,52,28,Cream,TextAnchor.MiddleCenter,true);
                 return;
             }
-            Fill(root,Hex(0x060c20),true);
-            Label(root,HarborPlaces.Name(name),0,8,900,70,35,Cream,TextAnchor.MiddleCenter,true);
-            Panel(root,0,-39,118,3,Gold);
+            Backdrop("LoadingHarbor");
+            Label(root,HarborPlaces.Name(name),0,-235,960,58,36,Cream,TextAnchor.MiddleCenter,true);
+            Panel(root,-140,-293,112,2,Hex(0xab8050));
+            Panel(root,140,-293,112,2,Hex(0xab8050));
+            Label(root,"Loading",-24,-292,95,36,19,Gold);
+            for (int i=0;i<loadingLights.Length;i++)
+            {
+                var light=Panel(root,27+i*15,-293,6,6,Gold);
+                light.rectTransform.localRotation=Quaternion.Euler(0,0,45);
+                loadingLights[i]=light;
+            }
+            loadingDestination=name;
+            AnimatePassage();
         }
 
         void Confirm(string title,string message,string yes,Action agree,Action cancel)

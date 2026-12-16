@@ -395,7 +395,8 @@ namespace Cinderport
             if (HarborPlaces.IsArena(level) && UIFade.Instance) UIFade.Instance.ClearImmediate();
             if (level == HarborPlaces.CrystalKeep) ArenaView.Watch();
             Score.FollowScene();
-            ui.Clear();
+            // Cover the first frame while Ready initializes the player and map.
+            if (!ui.ShowingPassage) ui.Clear();
             if (inMenu)
             {
                 Cleanup();
