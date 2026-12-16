@@ -14,7 +14,8 @@ function failed(error) {
 async function download(url) {
   for (let attempt = 0; ; attempt++) {
     try {
-      const response = await fetch(url);
+      // Versioned files can be reused even after the host's short cache lifetime.
+      const response = await fetch(url, {cache: url.includes("?v=") ? "force-cache" : "no-cache"});
       if (!response.ok) throw new Error(url + " (" + response.status + ")");
       return await response.arrayBuffer();
     } catch (error) {
@@ -22,6 +23,20 @@ async function download(url) {
       await new Promise(resolve => setTimeout(resolve, 800 * (attempt+1)));
     }
   }
+}
+// Unity LoadImage accepts PNG and JPEG. Decode transparent WebP sheets with the
+// browser, preserving alpha for SpriteContour, and release the canvas immediately.
+async function asPng(bytes) {
+  const bitmap = await createImageBitmap(new Blob([bytes], {type:"image/webp"}));
+  const surface = document.createElement("canvas");
+  surface.width = bitmap.width;
+  surface.height = bitmap.height;
+  surface.getContext("2d").drawImage(bitmap,0,0);
+  bitmap.close();
+  const blob = await new Promise(resolve => surface.toBlob(resolve, "image/png"));
+  surface.width = surface.height = 0;
+  if (!blob) throw new Error("Unable to decode game art.");
+  return new Uint8Array(await blob.arrayBuffer());
 }
 async function start(game) {
   play.hidden = true;
@@ -36,7 +51,7 @@ async function start(game) {
   });
   window.cinderportSheets = new Map();
   const parts = [];
-  const tasks = game.sheets.map(name => ["StreamingAssets/Cinderport/" + name + ".png", name]);
+  const tasks = game.sheets.map(file => ["StreamingAssets/Cinderport/" + file + "?v=" + game.version, file]);
   game.parts.forEach((path, i) => tasks.splice(i*6, 0, [path + "?v=" + game.version, i]));
   let loaded = 0;
   message.textContent = "Loading the harbor…";
@@ -45,7 +60,7 @@ async function start(game) {
       const [url, key] = tasks.shift();
       const bytes = new Uint8Array(await download(url));
       if (typeof key === "number") parts[key] = bytes;
-      else window.cinderportSheets.set(key, bytes);
+      else window.cinderportSheets.set(key.split(".")[0], key.endsWith(".webp") ? await asPng(bytes) : bytes);
       loaded += bytes.length;
       progress.value = Math.min(85, 85*loaded/(game.mb*1e6));
       message.textContent = "Loading the harbor · " + Math.round(loaded/1e6) + " MB";
@@ -59,7 +74,7 @@ async function start(game) {
     await createUnityInstance(canvas, {
       dataUrl, frameworkUrl: build("framework.js.unityweb"), codeUrl: build("wasm.unityweb"),
       streamingAssetsUrl: "StreamingAssets", companyName: "Cinderport", productName: "The Last Crossing",
-      productVersion: game.version, devicePixelRatio: 1, cacheControl: () => "no-store"
+      productVersion: game.version, devicePixelRatio: 1, cacheControl: url => url.includes("?v=") ? "immutable" : "no-store"
     }, p => progress.value = 85 + 15*p);
   } finally { URL.revokeObjectURL(dataUrl); }
   get("article").hidden = true;
@@ -68,7 +83,7 @@ async function start(game) {
 }
 async function init() {
   if (!document.createElement("canvas").getContext("webgl2")) throw new Error("Enable WebGL 2 and hardware acceleration.");
-  const game = JSON.parse(new TextDecoder().decode(await download("game.json")));
+  const game = JSON.parse(new TextDecoder().decode(await download("game.json?format=2")));
   message.textContent = (mobile ? "Experimental touch controls · Rotate to landscape" : "Keyboard & mouse") +
     " · " + game.mb + " MB first load · Saves in this browser";
   play.disabled = false;

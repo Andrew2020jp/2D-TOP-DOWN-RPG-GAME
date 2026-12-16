@@ -127,16 +127,24 @@ namespace Cinderport
             field=next;
         }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Web Audio reads the clip data asynchronously. Keep its bundle until the deck is replaced.
+        readonly Dictionary<AudioClip,AssetBundle> bundles = new Dictionary<AudioClip,AssetBundle>();
+#endif
         IEnumerator Fetch(HarborSong id)
         {
             fetching=true;
 #if UNITY_WEBGL && !UNITY_EDITOR
-            // Unity WebGL cannot stream the desktop Ogg files. Load the imported AAC clips on demand.
-            var request=Resources.LoadAsync<AudioClip>("WebMusic/"+id);
-            yield return request;
+            string url=Application.streamingAssetsPath+"/WebTracks/"+id.ToString().ToLowerInvariant()+".bundle";
+            using (var request=UnityWebRequestAssetBundle.GetAssetBundle(url))
             {
-                AudioClip clip=request.asset as AudioClip;
-                string error="WebMusic/"+id;
+                yield return request.SendWebRequest();
+                var bundle=request.result==UnityWebRequest.Result.Success ?
+                    DownloadHandlerAssetBundle.GetContent(request) : null;
+                AudioClip clip=bundle ? bundle.LoadAsset<AudioClip>(id.ToString()) : null;
+                if (clip) bundles.Add(clip,bundle);
+                else if (bundle) bundle.Unload(true);
+                string error=request.error ?? url;
 #else
             string path=Path.Combine(Application.streamingAssetsPath,"Cinderport","Music", id+".ogg");
             using (var req=UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri,AudioType.OGGVORBIS))
@@ -169,10 +177,14 @@ namespace Cinderport
             fetching=false;
         }
 
-        static void ReleaseClip(AudioClip clip)
+        void ReleaseClip(AudioClip clip)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            Resources.UnloadAsset(clip);
+            if (bundles.TryGetValue(clip,out var bundle))
+            {
+                bundles.Remove(clip);
+                bundle.Unload(true);
+            }
 #else
             Destroy(clip);
 #endif
