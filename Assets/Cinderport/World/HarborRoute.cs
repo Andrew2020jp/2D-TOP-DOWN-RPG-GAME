@@ -37,9 +37,10 @@ namespace Cinderport
             Block(0,-7,36,1); Block(0,7,36,1);
             var sign = SceneArt("Return") ?? HarborArt.Place(transform,"Return sign",HarborArt.Trail(10),Spots[0] - Vector2.up*.44f,1.34f,-11);
             sign.flipX = west;
+            Solidify(sign);
             exitArch = SceneArt("Sanctum") ?? Prop(area-3,Spots[3] - Vector2.up*.48f,3.04f);
             Shadow(Spots[3],2.87f,.77f);
-            Block(Spots[3].x,Spots[3].y+1.64f,2.22f,1.15f);
+            Solidify(exitArch);
             bell = gameObject.AddComponent<AudioSource>();
             bell.playOnAwake=false;
             for (int i=0;i<2;i++)
@@ -51,7 +52,7 @@ namespace Cinderport
                 halos[i]=Glow(p+Vector2.up*.9f,3.68f,tint);
                 litRings[i]=HarborArt.Place(transform,"Lit seal",BossArt.Ring,p,1.92f,-16);
                 litRings[i].color=Color.Lerp(tint,Color.white,.55f);
-                Block(p.x,p.y+.69f,.84f,.69f);
+                Solidify(seals[i]);
                 for(int k=0;k<12;k++)
                 {
                     Vector2 v = new Vector2(Mathf.Cos(k*Mathf.PI/6),Mathf.Sin(k*Mathf.PI/6));
@@ -87,12 +88,10 @@ namespace Cinderport
                     float y = (k==0 ? -5.97f : (k==1 ? 4.98f : 2.8f))*i;
                     var p = new Vector2(x,y);
                     Shadow(p,1.98f,.6f);
-                    HarborArt.Place(transform,"Pillar",HarborArt.Trail(area+3),p,2.2f,-12);
-                    Block(x,y+.36f,1.29f,.91f);
+                    Solidify(HarborArt.Place(transform,"Pillar",HarborArt.Trail(area+3),p,2.2f,-12));
                 }
-                Prop(7,new Vector2(i*13.2f,-4.84f),1.16f);
-                Prop(7,new Vector2(i*13.88f,-4.94f),.82f);
-                Block(i*13.43f,-4.54f,1.37f,.82f);
+                Solidify(Prop(7,new Vector2(i*13.2f,-4.84f),1.16f));
+                Solidify(Prop(7,new Vector2(i*13.88f,-4.94f),.82f));
             }
             gameObject.AddComponent<HarborWeather>().Begin(area-2,new Rect(-18,-7,36,14));
             UpdateRoute();
@@ -131,6 +130,7 @@ namespace Cinderport
                 var pt = area == 0 ? Mark("Practice Post",-24.4f,-4.72f) : Mark("Practice Post",-.5f,-1.45f);
                 dummy = SceneArt("Practice Post") ?? HarborArt.Place(transform,"Practice post",HarborArt.Trail(11),pt,1.42f,area==0?-6:2);
                 Shadow(pt,1.09f,.36f);
+                Solidify(dummy);
                 if (area == 0) { PlaceTreasure(6,RoomCentre(ArchiveRoom)+new Vector2(0,.8f)); return; }
             }
             if (area >= 3)

@@ -14,9 +14,6 @@ namespace Cinderport
         internal static readonly string[] SupplyNames = { "Wood", "Herbs", "Ore" };
         static readonly float[] RegrowSeconds = { 40f, 50f, 65f };
         static readonly float[] BodyScale = { 1f, .82f, .88f };
-        static readonly Vector2[] FootprintSize = {
-            new Vector2(.76f, .48f), new Vector2(.62f, .40f), new Vector2(.68f, .44f)
-        };
         static readonly float[] FootprintLift = { .26f, .22f, .24f };
         static readonly Color[] SupplyTint = {
             new Color(.86f,.6f,.32f), new Color(.5f,.96f,.44f), new Color(.68f,.82f,1f)
@@ -66,7 +63,7 @@ namespace Cinderport
             new Patch("Ashen Causeway", 2, -12.6f, -1.5f),      // 20
             new Patch("Saltwind Reach", 1, -3.2f, 1f),          // 21
             new Patch("Saltwind Reach", 2, 12.6f, -1.6f),       // 22
-            new Patch("Cinderport", 0, -40.8f, -25.6f),        // 23  Shipyard
+            new Patch("Cinderport", 0, -38.05f, -25.6f),        // 23  Shipyard
             new Patch("Cinderport", 0, -33.7f, 19.4f),         // 24  Copper Orchard
             new Patch("Cinderport", 1, -25.4f, 19.4f),         // 25
             new Patch("Cinderport", 2, -3.2f, 29.4f),          // 26  High Lanterns
@@ -81,7 +78,7 @@ namespace Cinderport
             internal int id, kind, phase; // phase 0 idle, 1 growing back, 2 being picked
             internal Vector2 at;
             internal SpriteRenderer body, glow, shade;
-            internal BoxCollider2D solid;
+            internal Collider2D solid;
             internal Vector3 size;
             internal bool shown;
             internal float clock, glowLevel;
@@ -131,12 +128,12 @@ namespace Cinderport
                 var blocker = new GameObject("Supply block " + i) { layer = gameObject.layer };
                 blocker.transform.SetParent(transform, false);
                 blocker.transform.position = new Vector3(at.x, at.y, 0);
-                float baseScale = BodyScale[patch.kind];
-                float sx = baseScale > 0 ? Mathf.Abs(plot.size.x) / baseScale : 1f;
-                float sy = baseScale > 0 ? Mathf.Abs(plot.size.y) / baseScale : 1f;
-                plot.solid = blocker.AddComponent<BoxCollider2D>();
-                plot.solid.offset = new Vector2(0, FootprintLift[patch.kind] * sy);
-                plot.solid.size = new Vector2(FootprintSize[patch.kind].x * sx, FootprintSize[patch.kind].y * sy);
+                // A ready node blocks exactly where it is drawn at rest. The
+                // outline lives on its own body, so a pluck animation never
+                // moves it into the hero.
+                var outline = SpriteContour.Solid(plot.body);
+                outline.transform.SetParent(blocker.transform, true);
+                plot.solid = outline;
                 plot.shown = bag != null && bag.Ready(i);
                 Show(plot, plot.shown);
                 plots.Add(plot);
@@ -178,7 +175,7 @@ namespace Cinderport
                 }
                 if (area < 0 && plot.shown)
                 {
-                    float split = plot.at.y + (plot.solid ? plot.solid.offset.y : .24f);
+                    float split = plot.at.y + FootprintLift[plot.kind];
                     bool front = hero.y < split;
                     plot.body.sortingOrder = front ? 0 : 2;
                     plot.glow.sortingOrder = front ? 0 : 1;
@@ -205,8 +202,16 @@ namespace Cinderport
         bool Occupied(Plot plot)
         {
             if (!plot.solid) return false;
-            Vector2 centre = plot.at + plot.solid.offset;
-            Vector2 box = plot.solid.size + new Vector2(.18f, .18f);
+            var bounds = plot.solid.bounds;
+            // Disabled colliders report empty bounds: measure the outline itself.
+            if (bounds.size == Vector3.zero && plot.solid is PolygonCollider2D shape)
+            {
+                bounds = new Bounds(shape.transform.TransformPoint(shape.GetPath(0)[0]), Vector3.zero);
+                for (int k = 0; k < shape.pathCount; k++)
+                    foreach (var point in shape.GetPath(k)) bounds.Encapsulate(shape.transform.TransformPoint(point));
+            }
+            Vector2 centre = bounds.center;
+            Vector2 box = (Vector2)bounds.size + new Vector2(.18f, .18f);
             foreach (var hit in Physics2D.OverlapBoxAll(centre, box, 0))
             {
                 if (!hit || hit.isTrigger || hit == plot.solid) continue;

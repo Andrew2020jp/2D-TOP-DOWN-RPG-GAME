@@ -36,6 +36,7 @@ namespace Cinderport
             tex.Apply(false, true);
             var sprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, pivotY), ppu, 0, SpriteMeshType.FullRect);
             sprite.name = tex.name;
+            SpriteContour.Remember(tex, px);
             sprite.hideFlags = HideFlags.DontSave;
             return sprite;
         }

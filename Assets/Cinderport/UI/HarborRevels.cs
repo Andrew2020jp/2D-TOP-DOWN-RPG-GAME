@@ -118,6 +118,7 @@ namespace Cinderport
                 Panel(scene,x,y,size,size,tint,BossArt.SoftDisc);
             }
             var dressing=Instantiate(Activity.scenery,scene,false);
+            ReadActivityScenery(dressing);
             if(inLowglass && dawn)
             {
                 foreach(var image in dressing.GetComponentsInChildren<Image>())
@@ -155,6 +156,7 @@ namespace Cinderport
                 Panel(scene,at.x,at.y,78,17,Hex(0x0a1027,.58f),BossArt.Ellipse);
                 if(lit || !inLowglass && i==1) Glow(at.x,at.y+28,221,light,.83f);
                 var sprite=Place(icon,at.x,at.y,h,lamp && !lit?Hex(0x82889d):Color.white);
+                if(lamp || !inLowglass && i==1) AddActivitySolid(sprite);
                 if(i==2 || !inLowglass && i==5) sprite.rectTransform.localScale=new Vector3(-1,1,1);
                 string title=lamp?names[i]+(lit?"   Lit":"   Dark"):names[i];
                 var plate=Panel(scene,at.x,at.y+h+17,lamp?106:158,29,Hex(0x10152d,.95f));
@@ -206,10 +208,10 @@ namespace Cinderport
             var places=RevelPlaces;
             bool Open(Vector2 at)
             {
-                if(!Activity.walkArea.Contains(at)) return false;
+                if(!Activity.walkArea.Contains(at) || ActivityBlocked(at)) return false;
                 for(int i=0;i<places.Length;i++)
                 {
-                    if(!RevelPresent(i)) continue;
+                    if(!RevelPresent(i) || i==places.Length-1 || (inLowglass ? i>=3 : i==1)) continue;
                     var d=at-places[i];
                     if(Mathf.Abs(d.x)<43 && d.y> -18 && d.y<48) return false;
                 }

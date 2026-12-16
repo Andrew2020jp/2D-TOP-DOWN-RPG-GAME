@@ -70,9 +70,7 @@ namespace Cinderport
             b.speech = HarborArt.Place(transform,"Conversation",CueSprite(Cue.Talk),b.at,.75f,14);
             if (room == 0)
             {
-                var table = HarborArt.Place(transform,"Tea table",WorkshopArt.Tea,centre+Vector2.down*.34f,.9f,-3);
-                float width = table.bounds.size.x*.92f;
-                Block(centre.x,centre.y-.18f,width,.45f);
+                Solidify(HarborArt.Place(transform,"Tea table",WorkshopArt.Tea,centre+Vector2.down*.34f,.9f,-3));
             }
         }
 

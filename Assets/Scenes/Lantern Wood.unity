@@ -12948,7 +12948,7 @@ PrefabInstance:
       propertyPath: m_Name
       value: Barrel
       objectReference: {fileID: 0}
-    - target: {fileID: 6900158562413522689, guid: d87199197a87a9b41ba964914284b1ac, type: 3}
+    - target: {fileID: 1801158782070508284, guid: d87199197a87a9b41ba964914284b1ac, type: 3}
       propertyPath: m_IsTrigger
       value: 1
       objectReference: {fileID: 0}
@@ -19614,7 +19614,7 @@ PrefabInstance:
       propertyPath: m_Name
       value: Barrel (1)
       objectReference: {fileID: 0}
-    - target: {fileID: 6900158562413522689, guid: d87199197a87a9b41ba964914284b1ac, type: 3}
+    - target: {fileID: 1801158782070508284, guid: d87199197a87a9b41ba964914284b1ac, type: 3}
       propertyPath: m_IsTrigger
       value: 0
       objectReference: {fileID: 0}

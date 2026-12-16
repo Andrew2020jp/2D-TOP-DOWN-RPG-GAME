@@ -181,6 +181,7 @@ namespace Cinderport
                 Panel(scene,x,y,width,width*.23f,Hex(0x0c1020,.45f),BossArt.Ellipse);
             }
             var dressing=Instantiate(Activity.scenery,scene,false);
+            ReadActivityScenery(dressing);
             if(night) foreach(var image in dressing.GetComponentsInChildren<Image>())
                 image.color=image.color==Color.white ? shade : Hex(0xffad46,.66f);
             for(int i=0;i<CampPlaces.Length;i++)
@@ -194,6 +195,7 @@ namespace Cinderport
                 var sprite=i==0?CampArt.Tent:i==1?CampArt.Pot:i==2?CampArt.Fire:HarborArt.Trail(10);
                 if(i==2) campLight=Panel(scene,at.x,at.y+29,418,364,Hex(0xffac39,.55f),BossArt.SoftDisc);
                 var prop=Place(sprite,at.x,at.y,height,i==0 || i==1 || i==6?shade:Color.white);
+                if(i<3) AddActivitySolid(prop);
                 if(i==2) campFlame=prop;
                 if(i==6) prop.rectTransform.localRotation=Quaternion.Euler(0,0,90);
                 float y=at.y+height+20;
@@ -229,15 +231,9 @@ namespace Cinderport
         }
         bool CampOpen(Vector2 at)
         {
-            if(!Activity.walkArea.Contains(at)) return false;
-            if(Mathf.Abs(Mathf.Abs(at.x)-201)<51 && at.y> -145 && at.y< -103) return false;
-            for(int i=0;i<6;i++)
-            {
-                if(!CampPresent(i)) continue;
-                Vector2 delta=at-CampPoint(i);
-                if(i>=3) { if(delta.sqrMagnitude<54*54) return false; continue; }
-                if(Mathf.Abs(delta.x)<(i==0?109:45) && delta.y> -19 && delta.y<(i==0?92:48)) return false;
-            }
+            if(!Activity.walkArea.Contains(at) || ActivityBlocked(at)) return false;
+            for(int i=3;i<6;i++)
+                if(CampPresent(i) && (at-CampPoint(i)).sqrMagnitude<54*54) return false;
             return true;
         }
         void PlaceWalker()

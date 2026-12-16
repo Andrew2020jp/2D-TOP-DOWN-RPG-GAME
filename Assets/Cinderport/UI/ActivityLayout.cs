@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,6 +8,64 @@ namespace Cinderport
     {
         ExplorationStage Activity => game.World.Activity;
         internal void OpenClearing() => game.World.OpenStage(ExplorationStage.Camp,_=>EnterCampMap());
+
+        // These activities move the hero in canvas units while Physics2D is paused.
+        // Store the same outlines as the world props, in the walking plane of the UI.
+        readonly List<(Rect bounds, Vector2[] path)> activitySolids = new List<(Rect, Vector2[])>();
+
+        void ReadActivityScenery(Transform dressing)
+        {
+            activitySolids.Clear();
+            foreach(var image in dressing.GetComponentsInChildren<Image>())
+            {
+                // AuthorActivity names the panels after their original atlas cells.
+                // Persisted sprites themselves have content hashes for names.
+                string key=image.name;
+                if(key.StartsWith("Houses",System.StringComparison.Ordinal) || key=="Season_NightAwning" ||
+                   key=="Market7" || key=="Wharf7" || key=="Wharf6")
+                    AddActivitySolid(image);
+            }
+        }
+
+        void AddActivitySolid(Image image)
+        {
+            if(!image.sprite) return;
+            var tr=image.rectTransform;
+            var rect=tr.rect;
+            // All panels are direct children of the scene or its centred scenery layer.
+            var matrix=Matrix4x4.TRS(tr.localPosition,tr.localRotation,tr.localScale);
+            foreach(var loop in SpriteContour.Shape(image.sprite))
+            {
+                var path=new Vector2[loop.Length];
+                var min=Vector2.positiveInfinity;
+                var max=Vector2.negativeInfinity;
+                for(int i=0;i<loop.Length;i++)
+                {
+                    path[i]=matrix.MultiplyPoint3x4(Rect.NormalizedToPoint(rect,loop[i]));
+                    min=Vector2.Min(min,path[i]);
+                    max=Vector2.Max(max,path[i]);
+                }
+                activitySolids.Add((Rect.MinMaxRect(min.x,min.y,max.x,max.y),path));
+            }
+        }
+
+        bool ActivityBlocked(Vector2 feet)
+        {
+            foreach(var item in activitySolids)
+            {
+                if(!item.bounds.Contains(feet)) continue;
+                var path=item.path;
+                bool inside=false;
+                for(int j=0,k=path.Length-1;j<path.Length;k=j++)
+                {
+                    Vector2 a=path[j], b=path[k];
+                    if((a.y>feet.y)!=(b.y>feet.y) && feet.x<a.x+(b.x-a.x)*(feet.y-a.y)/(b.y-a.y))
+                        inside=!inside;
+                }
+                if(inside) return true;
+            }
+            return false;
+        }
 
 #if UNITY_EDITOR
         internal void TestShore(int id)

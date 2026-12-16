@@ -214,7 +214,7 @@ namespace Cinderport
             stallShade.color = new Color(.06f, .03f, .14f, .52f);
             stallShade.transform.localScale = new Vector3(2.15f, .58f, 1f);
 
-            HarborArt.Place(openObj.transform, "Awning", awningSprite, new Vector2(0f, .22f), 1.08f, -11);
+            Solidify(HarborArt.Place(openObj.transform, "Awning", awningSprite, new Vector2(0f, .22f), 1.08f, -11));
 
             var keeperOffset = new Vector2(nightMarket ? -.95f : .95f, -.12f);
             var keeperShade = HarborArt.Place(openObj.transform, "Keeper Shadow", BossArt.Ellipse, keeperOffset, 1f, -25);
@@ -226,18 +226,16 @@ namespace Cinderport
             stall.lanternGlow = HarborArt.Place(openObj.transform, "Stall Glow", BossArt.SoftDisc, new Vector2(0f, 1.05f), nightMarket ? 3.8f : 2.6f, -9);
             stall.lanternGlow.color = glowColor;
 
-            // Leave the counter in place at closing. The navigation grid and
-            // collider stay in sync, including when the player waits beside it.
-            TownBlock(at.x, at.y + .62f, 1.75f, .78f);
-
             var closedObj = new GameObject(label + " Closed");
             closedObj.transform.SetParent(transform, false);
             closedObj.transform.position = at;
             var signShade = HarborArt.Place(closedObj.transform, "Sign Shadow", BossArt.Ellipse, Vector2.zero, 1f, -25);
             signShade.color = new Color(.07f, .04f, .16f, .44f);
             signShade.transform.localScale = new Vector3(.82f, .24f, 1f);
-            HarborArt.Place(closedObj.transform, "Packed goods", HarborArt.Market(5), Vector2.up*.2f, 1.24f, -9);
-            HarborArt.Place(closedObj.transform, "Closed Sign", SeasonArt.ClosedSign, Vector2.zero, 1.05f, -7);
+            // Open or closed, the stall blocks where it is drawn. The walking
+            // directions avoid both shapes.
+            Solidify(HarborArt.Place(closedObj.transform, "Packed goods", HarborArt.Market(5), Vector2.up*.2f, 1.24f, -9));
+            Solidify(HarborArt.Place(closedObj.transform, "Closed Sign", SeasonArt.ClosedSign, Vector2.zero, 1.05f, -7));
 
             stall.openRoot = openObj;
             stall.closedRoot = closedObj;

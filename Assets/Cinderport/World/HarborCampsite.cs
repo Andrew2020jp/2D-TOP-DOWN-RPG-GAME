@@ -14,10 +14,7 @@ namespace Cinderport
             else if(field==HarborPeople.Crossing) CampfirePoint=new Vector2(-9.75f,1.1f);
             if(!CampfirePoint.HasValue) return;
             var at=CampfirePoint.Value;
-            var obj=HarborArt.Place(transform,"Trail camp",CampArt.Fire,at+Vector2.down*.28f,1.38f,2);
-            var box=obj.gameObject.AddComponent<BoxCollider2D>();
-            box.offset=new Vector2(0,.19f);
-            box.size=new Vector2(.66f,.42f);
+            Solidify(HarborArt.Place(transform,"Trail camp",CampArt.Fire,at+Vector2.down*.28f,1.38f,2));
             fieldEmbers=Glow(at+Vector2.up*.38f,2.9f,Color.clear);
             fieldEmbers.sortingOrder=3;
         }

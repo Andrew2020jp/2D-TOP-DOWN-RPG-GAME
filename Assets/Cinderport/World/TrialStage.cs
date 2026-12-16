@@ -55,6 +55,8 @@ namespace Cinderport
             },"#.:=+SMH123*",palette,0,17);
         }
 
+        void OnEnable() => SpriteContour.FitStage(gameObject);
+
         void Awake()
         {
             // The editor displays every floor side by side. Never briefly overlap the port.

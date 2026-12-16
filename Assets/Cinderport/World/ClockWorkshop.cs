@@ -37,10 +37,9 @@ namespace Cinderport
             void Furnish(string label,Sprite sprite,float x,float y,float scale=1)
             {
                 var at=new Vector2(x,y);
-                float w=sprite.bounds.size.x*scale,h=sprite.bounds.size.y*scale;
+                float w=sprite.bounds.size.x*scale;
                 Shadow(at,w,.38f).sortingOrder=0;
-                HarborArt.Place(transform,label,sprite,at,scale,1);
-                Block(x,y+h*.46f,w*.92f,h*.92f);
+                Solidify(HarborArt.Place(transform,label,sprite,at,scale,1));
             }
             pendulums=new Transform[3];
             void Clock(int i,float x,float y,float scale)

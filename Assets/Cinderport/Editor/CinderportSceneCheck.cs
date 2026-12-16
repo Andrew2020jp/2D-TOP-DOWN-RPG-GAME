@@ -106,6 +106,60 @@ namespace Cinderport
             }
         }
 
+        // Compare the authored collider directly with the imported PNG. Sample the
+        // sprite cell, including transparent corners, using its real pivot and flip.
+        static bool MatchesArt(SpriteRenderer art, PolygonCollider2D shape)
+        {
+            var sprite = art.sprite;
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!texture.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(sprite.texture)))) return false;
+                int mismatch = 0, occupied = 0;
+                const int samples = 48;
+                // Only outside air is walkable. Leave enclosed windows and the
+                // hollow centre of the well inside the solid.
+                var air = new bool[samples, samples];
+                var outside = new bool[samples, samples];
+                var queue = new Queue<Vector2Int>();
+                void Visit(int x, int y)
+                {
+                    if ((uint)x >= samples || (uint)y >= samples || !air[x,y] || outside[x,y]) return;
+                    outside[x,y] = true;
+                    queue.Enqueue(new Vector2Int(x,y));
+                }
+                for (int y = 0; y < samples; y++)
+                for (int x = 0; x < samples; x++)
+                {
+                    var px = Rect.NormalizedToPoint(sprite.rect, new Vector2((x+.5f)/samples,(y+.5f)/samples));
+                    air[x,y] = texture.GetPixel((int)px.x, (int)px.y).a < .5f;
+                    if (x == 0 || y == 0 || x == samples-1 || y == samples-1) Visit(x,y);
+                }
+                while (queue.Count > 0)
+                {
+                    var p = queue.Dequeue();
+                    Visit(p.x-1,p.y); Visit(p.x+1,p.y);
+                    Visit(p.x,p.y-1); Visit(p.x,p.y+1);
+                }
+                for (int y = 0; y < samples; y++)
+                for (int x = 0; x < samples; x++)
+                {
+                    var uv = new Vector2((x + .5f) / samples, (y + .5f) / samples);
+                    var px = Rect.NormalizedToPoint(sprite.rect, uv);
+                    bool visible = !outside[x,y];
+                    var point = (px - sprite.rect.min - sprite.pivot) / sprite.pixelsPerUnit;
+                    if (art.flipX) point.x *= -1;
+                    if (art.flipY) point.y *= -1;
+                    bool blocked = shape.OverlapPoint(art.transform.TransformPoint(point));
+                    if (visible || blocked) occupied++;
+                    if (visible != blocked) mismatch++;
+                }
+                // Allow for edge simplification and sampling at pixel centres.
+                return occupied > 0 && mismatch < occupied * .08f;
+            }
+            finally { UnityEngine.Object.DestroyImmediate(texture); }
+        }
+
         static void Check(Scene scene, HashSet<int> roster, HashSet<string> levels)
         {
             var roots = scene.GetRootGameObjects();
@@ -129,6 +183,20 @@ namespace Cinderport
                         .GetComponent<CapsuleCollider2D>();
                     Vector2 scale=body.transform.localScale;
                     Physics2D.SyncTransforms();
+                    foreach (var art in Find<SpriteRenderer>())
+                    {
+                        switch (art.name)
+                        {
+                            case "Cottage": case "Stall": case "Wharf shed": case "Pella's cottage":
+                            case "Sail loft": case "Old watch light": case "Ivo's fish stall":
+                            case "Canvas by the fire": case "Fresh catch": case "Sunshade":
+                            case "Net shelter": case "Drying nets": case "Water well":
+                                var solid = art.GetComponentInChildren<PolygonCollider2D>();
+                                Require(solid && solid.enabled && !solid.isTrigger && MatchesArt(art, solid),
+                                    "collision does not follow " + art.name);
+                                break;
+                        }
+                    }
                     void CheckArrival(Transform spawn,Transform door,float reach)
                     {
                         Vector2 at=spawn.position;
@@ -136,6 +204,9 @@ namespace Cinderport
                         var bounds=new Bounds(at+Vector2.Scale(body.offset,scale),Vector2.Scale(body.size,scale));
                         foreach(var wall in walls)
                             Require(!wall.bounds.Intersects(bounds),"arrival at "+door.name+" blocked by "+wall.name);
+                        foreach(var hit in Physics2D.OverlapCapsuleAll(bounds.center,bounds.size,body.direction,0))
+                            if(hit is PolygonCollider2D && !hit.isTrigger && !hit.transform.IsChildOf(spawn))
+                                Require(false,"arrival at "+door.name+" inside "+(hit.transform.parent ? hit.transform.parent.name : hit.name));
                     }
                     if(i>=ExplorationStage.CoastStart)
                     {
@@ -179,6 +250,15 @@ namespace Cinderport
                 }
                 Require(Find<SpriteRenderer>().All(r=>r.sprite && r.sharedMaterial),"trial sprite or material");
                 return;
+            }
+            if (scene.name == HarborPlaces.ChapelYard)
+            {
+                Physics2D.SyncTransforms();
+                var house = Find<SpriteRenderer>().Single(r => r.name == "house");
+                var wall = house.GetComponent<PolygonCollider2D>();
+                bool Blocked(float x, float y) => wall.OverlapPoint(house.transform.TransformPoint(new Vector2(x,y)));
+                Require(wall && wall.enabled && !wall.isTrigger && !Blocked(0,-9) && Blocked(-5,-9) && !Blocked(-7,13),
+                    "clock house doorway, wall or roof corner");
             }
             if (scene.name == HarborPlaces.ClockHouse)
                 Require(!Find<EnemyHealth>().Any(e => e.gameObject.activeInHierarchy) &&

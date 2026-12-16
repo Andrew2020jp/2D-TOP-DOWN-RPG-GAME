@@ -30,7 +30,7 @@ namespace Cinderport
                 Wall(centre+Vector2.left*8.3f,2,12); Wall(centre+Vector2.right*8.3f,2,12);
                 Wall(centre+Vector2.up*4.7f,21,2); Wall(centre+Vector2.down*5.55f,21,2);
                 layout.sites=new[]{Anchor("South exit",DepthPoint(0))};
-                HarborArt.Place(layout.sites[0],"Retreat",HarborPaving.FerrySign(),Vector2.zero,.85f,-5);
+                Solidify(HarborArt.Place(layout.sites[0],"Retreat",HarborPaving.FerrySign(),Vector2.zero,.85f,-5));
                 layout.guardian=HarborArt.Place(depthRoot.transform,"Guardian",WayfarerEnemy.TrialArt(SoloId),Vector2.up,2.9f,-5);
             }
             else
@@ -54,6 +54,9 @@ namespace Cinderport
                         feet.radius=.23f;
                         feet.offset=Vector2.up*.18f;
                     }
+                    // Signs, lanterns and the coffer block where they are drawn. The
+                    // stairs stay walkable and the sentry spirit wakes up on this spot.
+                    else if(i!=3 && i!=5) Solidify(markers[i]);
                     var halo=HarborArt.Place(depthRoot.transform,"Lantern",BossArt.SoftDisc,DepthPoint(i)-centre,2.3f,-12);
                     markers[i].transform.SetParent(layout.sites[i],true);
                     halo.transform.SetParent(layout.sites[i],true);

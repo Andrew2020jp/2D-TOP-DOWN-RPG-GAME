@@ -244,6 +244,7 @@ namespace Cinderport
             var glow = PlaceRebirthGlow(pos + Vector2.up * .45f, 1.9f, glowColor);
             glow.enabled = ready;
             var body = PlaceRebirthSprite(label, sprite, pos, 1f, PropOrder);
+            Solidify(body);
             rebirthSpots.Add(new RebirthSpot
             {
                 id = actionId,
@@ -302,7 +303,7 @@ namespace Cinderport
                 for (int i = 0; i < roadLanterns.Length; i++)
                 {
                     var lp = roadLanterns[i];
-                    PlaceRebirthSprite("Road Lantern " + i, HarborArt.Market(10), lp, 1.35f, PropOrder);
+                    Solidify(PlaceRebirthSprite("Road Lantern " + i, HarborArt.Market(10), lp, 1.35f, PropOrder));
                     var g = PlaceRebirthGlow(lp + Vector2.up * .95f, 2.4f, new Color(1f, .78f, .38f, .42f));
                     rebirthBobs.Add(new BobProp { tr = g.transform, basePos = g.transform.position, phase = i * 1.4f, amp = .03f, speed = 2.6f, glow = g, baseAlpha = .42f });
                 }
@@ -310,15 +311,14 @@ namespace Cinderport
                 // Caravan camp north of the road center so passage stays wide open.
                 var cartPos = new Vector2(4.2f, -.55f);
                 PlaceRebirthShadow(cartPos, 2.7f, .52f);
-                PlaceRebirthSprite("Silk Caravan Cart", HarborRebirthArt.CaravanCart, cartPos, 1f, PropOrder);
-                PlaceFootBlock(cartPos, 2.1f, .75f, .42f);
+                Solidify(PlaceRebirthSprite("Silk Caravan Cart", HarborRebirthArt.CaravanCart, cartPos, 1f, PropOrder));
 
                 var bannerPos = new Vector2(2.3f, -.8f);
-                PlaceRebirthSprite("Caravan Silk Banner", HarborRebirthArt.SilkBanner, bannerPos, 1f, PropOrder);
+                Solidify(PlaceRebirthSprite("Caravan Silk Banner", HarborRebirthArt.SilkBanner, bannerPos, 1f, PropOrder));
 
                 var cratesPos = new Vector2(6.5f, -.65f);
                 PlaceRebirthShadow(cratesPos, 1.2f, .35f);
-                PlaceRebirthSprite("Caravan Cargo", HarborArt.Prop(7), cratesPos, 1.05f, PropOrder);
+                Solidify(PlaceRebirthSprite("Caravan Cargo", HarborArt.Prop(7), cratesPos, 1.05f, PropOrder));
 
                 SpawnRebirthNpc(RbCaravanCrossing, "Milo", 27, new Vector2(4.2f, -2.1f));
                 SpawnRebirthNpc(RbCaravanDrover, "Toby", 29, new Vector2(6.6f, -2.2f));
@@ -328,10 +328,9 @@ namespace Cinderport
                 // Milo's Cinderport caravan depot in western Bell Square plaza.
                 var cartPos = new Vector2(-7.8f, -2.1f);
                 PlaceRebirthShadow(cartPos, 2.6f, .5f);
-                PlaceRebirthSprite("Harbor Caravan Cart", HarborRebirthArt.CaravanCart, cartPos, 1f, PropOrder);
-                PlaceFootBlock(cartPos, 2.1f, .72f, .42f);
+                Solidify(PlaceRebirthSprite("Harbor Caravan Cart", HarborRebirthArt.CaravanCart, cartPos, 1f, PropOrder));
 
-                PlaceRebirthSprite("Caravan Banner", HarborRebirthArt.SilkBanner, new Vector2(-9.6f, -2.3f), 1f, PropOrder);
+                Solidify(PlaceRebirthSprite("Caravan Banner", HarborRebirthArt.SilkBanner, new Vector2(-9.6f, -2.3f), 1f, PropOrder));
                 PlaceRebirthGlow(new Vector2(-7.8f, -.6f), 2.5f, new Color(1f, .76f, .38f, .35f));
 
                 SpawnRebirthNpc(RbCaravanPort, "Milo", 27, new Vector2(-6.2f, -2.6f));
@@ -378,6 +377,7 @@ namespace Cinderport
                 var pedestalPos = new Vector2(-1.8f, 3.6f);
                 PlaceRebirthShadow(pedestalPos, .9f, .28f);
                 var pedestal = PlaceRebirthSprite("Dawn Memorial Lantern", HarborRebirthArt.DawnPedestal, pedestalPos, 1f, PropOrder);
+                Solidify(pedestal);
                 var pedGlow = PlaceRebirthGlow(pedestalPos + Vector2.up * 1.1f, 3.0f, new Color(1f, .88f, .52f, .55f));
                 rebirthBobs.Add(new BobProp { tr = pedGlow.transform, basePos = pedGlow.transform.position, phase = .6f, amp = .04f, speed = 2.1f, glow = pedGlow, baseAlpha = .55f });
                 rebirthSpots.Add(new RebirthSpot { id = RbMorningLantern, kind = 0, point = pedestalPos, body = pedestal, glow = pedGlow });
@@ -416,7 +416,7 @@ namespace Cinderport
                 PlaceRebirthShadow(signPos, 1.0f, .28f);
                 var sign = PlaceRebirthSprite("Crystal Mine Signpost", HarborRebirthArt.MineSign, signPos, 1.05f, PropOrder);
                 var signGlow = PlaceRebirthGlow(signPos + Vector2.up * 1.15f, 2.2f, prismGlow);
-                PlaceFootBlock(signPos, .58f, .42f, .22f);
+                Solidify(sign);
                 rebirthSpots.Add(new RebirthSpot { id = RbMineSignPort, kind = 0, point = signPos, body = sign, glow = signGlow, outdoorPort = true });
 
                 SpawnRebirthNpc(RbMineSurveyor, "Garrick", 20, new Vector2(-30.5f, 20.6f));
@@ -429,6 +429,7 @@ namespace Cinderport
                 var signPos = new Vector2(2.5f, 3.8f);
                 PlaceRebirthShadow(signPos, 1.0f, .28f);
                 var sign = PlaceRebirthSprite("Crystal Waymarker", HarborRebirthArt.MineSign, signPos, 1.0f, PropOrder);
+                Solidify(sign);
                 var signGlow = PlaceRebirthGlow(signPos + Vector2.up * 1.1f, 2.1f, prismGlow);
                 rebirthSpots.Add(new RebirthSpot { id = RbMineSignBridge, kind = 0, point = signPos, body = sign, glow = signGlow });
 
@@ -509,22 +510,20 @@ namespace Cinderport
                 // Outdoor Master Kiln Forging Scene in Ember Row courtyard directly south of Bram.
                 var hearthPos = new Vector2(-29.0f, -2.35f);
                 PlaceRebirthShadow(hearthPos, 2.2f, .52f);
-                PlaceRebirthSprite("Master Kiln Hearth", HarborRebirthArt.KilnHearth, hearthPos, 1.05f, PropOrder);
-                PlaceFootBlock(hearthPos, 1.65f, .72f, .38f);
+                Solidify(PlaceRebirthSprite("Master Kiln Hearth", HarborRebirthArt.KilnHearth, hearthPos, 1.05f, PropOrder));
                 var hearthGlow = PlaceRebirthGlow(hearthPos + Vector2.up * .7f, 3.8f, new Color(1f, .54f, .16f, .58f));
                 rebirthBobs.Add(new BobProp { tr = hearthGlow.transform, basePos = hearthGlow.transform.position, phase = 0f, amp = .03f, speed = 5.2f, glow = hearthGlow, baseAlpha = .58f });
 
                 var anvilPos = new Vector2(-29.0f, -3.75f);
                 PlaceRebirthShadow(anvilPos, 1.45f, .36f);
                 var anvil = PlaceRebirthSprite("Master Kiln Anvil", HarborRebirthArt.MasterAnvil, anvilPos, 1f, PropOrder);
-                PlaceFootBlock(anvilPos, 1.05f, .52f, .26f);
+                Solidify(anvil);
                 var anvilGlow = PlaceRebirthGlow(anvilPos + Vector2.up * .85f, 1.9f, new Color(1f, .72f, .28f, .42f));
                 rebirthSpots.Add(new RebirthSpot { id = RbKilnAnvil, kind = 0, point = anvilPos, body = anvil, glow = anvilGlow, outdoorPort = true });
 
                 var troughPos = new Vector2(-30.9f, -3.55f);
                 PlaceRebirthShadow(troughPos, 1.25f, .32f);
-                PlaceRebirthSprite("Quench Trough", HarborRebirthArt.QuenchTrough, troughPos, 1f, PropOrder);
-                PlaceFootBlock(troughPos, 1.05f, .48f, .24f);
+                Solidify(PlaceRebirthSprite("Quench Trough", HarborRebirthArt.QuenchTrough, troughPos, 1f, PropOrder));
 
                 SpawnRebirthNpc(RbKilnApprentice, "Tamsin", 21, new Vector2(-27.3f, -3.6f));
                 kilnSparkOrigin = anvilPos + Vector2.up * .95f;
@@ -536,6 +535,7 @@ namespace Cinderport
                 var brazierPos = new Vector2(-9.5f, -3.0f);
                 PlaceRebirthShadow(brazierPos, 1.4f, .36f);
                 var brazier = PlaceRebirthSprite("Cooling Kiln Brazier", HarborRebirthArt.KilnHearth, brazierPos, .82f, PropOrder);
+                Solidify(brazier);
                 var bGlow = PlaceRebirthGlow(brazierPos + Vector2.up * .65f, 3.2f, new Color(1f, .62f, .22f, .52f));
                 rebirthBobs.Add(new BobProp { tr = bGlow.transform, basePos = bGlow.transform.position, phase = 1.2f, amp = .03f, speed = 4.4f, glow = bGlow, baseAlpha = .52f });
                 rebirthSpots.Add(new RebirthSpot { id = RbKilnBrazier, kind = 0, point = brazierPos, body = brazier, glow = bGlow });
@@ -556,7 +556,7 @@ namespace Cinderport
                 PlaceRebirthShadow(chartPos, 1.0f, .28f);
                 var chart = PlaceRebirthSprite("Shipping-Lane Chart", HarborArt.Market(9), chartPos, 1.45f, PropOrder);
                 var chartGlow = PlaceRebirthGlow(chartPos + Vector2.up * 1.15f, 2.1f, new Color(.35f, .92f, 1f, .38f));
-                PlaceFootBlock(chartPos, .62f, .44f, .24f);
+                Solidify(chart);
                 rebirthSpots.Add(new RebirthSpot { id = RbSeaChart, kind = 0, point = chartPos, body = chart, glow = chartGlow, outdoorPort = true });
 
                 // Floating sea-lane lantern buoys in open water marking the restored & eastern routes.
@@ -738,7 +738,12 @@ namespace Cinderport
                     if (spot.harvested == ready)
                     {
                         spot.harvested = !ready;
-                        if (spot.body) spot.body.sprite = HarvestArt(spot.kind, ready);
+                        if (spot.body)
+                        {
+                            spot.body.sprite = HarvestArt(spot.kind, ready);
+                            // A picked bower or spent vein blocks only where it is still drawn.
+                            SpriteContour.Solid(spot.body);
+                        }
                         if (spot.glow) spot.glow.enabled = ready;
                     }
                 }

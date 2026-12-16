@@ -105,6 +105,8 @@ namespace Cinderport
         internal void OpenSalvage(int index)
         {
             wildMarkers[index].sprite=HarborArt.Trail(9);
+            // The raised lid blocks where it is drawn.
+            SpriteContour.Solid(wildMarkers[index]);
             interior.halos[index].enabled=false;
         }
 
@@ -128,7 +130,11 @@ namespace Cinderport
                 if(!wildMarkers[i]) continue;
                 var s=Frontier.Sites[Wild.zone][i];
                 bool spent=(s.kind==Kind.Fish || s.kind==Kind.Ore) && !p.CanHarvestWild(s.id);
-                if(s.kind==Kind.Cache && p.WildStep(Wild.zone-3)>=5) wildMarkers[i].sprite=HarborArt.Trail(9);
+                if(s.kind==Kind.Cache && p.WildStep(Wild.zone-3)>=5 && wildMarkers[i].sprite!=HarborArt.Trail(9))
+                {
+                    wildMarkers[i].sprite=HarborArt.Trail(9);
+                    SpriteContour.Solid(wildMarkers[i]);
+                }
                 wildMarkers[i].color=spent?Color.gray:Color.white;
                 float d=Vector2.Distance(player.position,WildPoint(i));
                 if(shoreFolk[i])
@@ -241,15 +247,23 @@ namespace Cinderport
                 if(zone==0 && s.kind==Kind.Secret)
                 {
                     icon.sprite=HarborArt.Trail(7);
-                    WildPlace("Ivy keystone",HarborArt.Trail(7),at+new Vector2(-1.22f,-.32f),2.32f,-7).flipX=true;
+                    var keystone=WildPlace("Ivy keystone",HarborArt.Trail(7),at+new Vector2(-1.22f,-.32f),2.32f,-7);
+                    keystone.flipX=true;
+                    Solidify(keystone);
                     WildPlace("Moss",HarborArt.Prop(5),at+new Vector2(-.94f,-.4f),.8f,-5);
                 }
                 var halo=map.halos[i]=WildPlace("Beacon",BossArt.SoftDisc,at,2.7f,-13);
                 halo.color=new Color(.96f,.8f,.36f,.39f);
                 halo.transform.SetParent(site,true);
-                var box=site.gameObject.AddComponent<BoxCollider2D>();
-                box.offset=Vector2.up*.18f;
-                box.size=new Vector2(Mathf.Min(size,1.8f),.68f);
+                if(s.kind==Kind.NetKeeper || s.kind==Kind.Cook || s.kind==Kind.Elder ||
+                   s.kind==Kind.Trader || s.kind==Kind.Rest)
+                {
+                    // People stand on solid feet like every resident in the port.
+                    var box=site.gameObject.AddComponent<BoxCollider2D>();
+                    box.offset=Vector2.up*.18f;
+                    box.size=new Vector2(Mathf.Min(size,1.8f),.68f);
+                }
+                else Solidify(icon);
                 if(i==0 || s.kind==Kind.Route || s.kind==Kind.Secret || s.kind==Kind.Gate || s.kind==Kind.Port)
                 {
                     var step=s.y>0?Vector2.down:Vector2.up;
@@ -268,9 +282,7 @@ namespace Cinderport
         static Vector2 WildAt(int x,int y)=>new Vector2(x,y)*2;
         void WildBuilding(string label,int id,Vector2 at,float scale)
         {
-            var art=WildPlace(label,HarborArt.Building(id),at,scale,-17);
-            foreach(var band in HarborArt.BuildingBlocks(id,art))
-                WildBlock(wildRoot.transform.InverseTransformPoint(band.center),band.width,band.height);
+            Solidify(WildPlace(label,HarborArt.Building(id),at,scale,-17));
         }
         void WildBlock(Vector2 at,float width,float height)
         {
@@ -280,10 +292,12 @@ namespace Cinderport
         }
         void WildLamp(Vector2 at)
         {
-            WildPlace("Lantern",HarborArt.Prop(6),at,1.84f,-10);
+            Solidify(WildPlace("Lantern",HarborArt.Prop(6),at,1.84f,-10));
             wildLights.Add(WildPlace("Lantern glow",BossArt.SoftDisc,at+Vector2.up*1.34f,4.7f,37));
-            WildBlock(at,.52f,.36f);
         }
+        bool WildWater(Vector2 at)=>
+            Wild.terrain[Mathf.Clamp(Mathf.RoundToInt(at.x*.5f)+Wild.halfX,0,Wild.Width-1),
+                Mathf.Clamp(Mathf.RoundToInt(at.y*.5f)+Wild.halfY,0,Wild.Height-1)]==Ground.Water;
         void DrawFrontier()
         {
             WildMap=FrontierArt.Surface(Wild);
@@ -322,8 +336,7 @@ namespace Cinderport
                     for(int n=-1;n<=1;n++)
                     {
                         var at=WildAt(side*3,n*4);
-                        WildPlace("Ruins",HarborArt.Trail(Wild.zone==3?6:7),at,2.35f);
-                        WildBlock(at+Vector2.up*.38f,1.05f,.92f);
+                        Solidify(WildPlace("Ruins",HarborArt.Trail(Wild.zone==3?6:7),at,2.35f));
                     }
                 }
             }
@@ -335,7 +348,7 @@ namespace Cinderport
                 {
                     int side=x>0?-1:1;
                     var verge=WildAt(x+side,y+1);
-                    WildPlace("Trail sign",HarborArt.Market(9),verge,1.62f);
+                    Solidify(WildPlace("Trail sign",HarborArt.Market(9),verge,1.62f));
                     WildPlace("Verge",HarborArt.Prop(5),verge+Vector2.right*.85f,.89f);
                     WildPlace("Verge",HarborArt.Prop(5),verge+Vector2.left*.86f,.64f);
                 }
@@ -345,8 +358,7 @@ namespace Cinderport
                 DressReedwater();
                 WildLamp(new Vector2(47.4f,.85f));
                 WildLamp(new Vector2(47.4f,-.85f));
-                WildPlace("Ridge pine",HarborArt.Prop(4),new Vector2(43.8f,2.68f),3.65f);
-                WildBlock(new Vector2(43.8f,2.91f),.88f,.52f);
+                Solidify(WildPlace("Ridge pine",HarborArt.Prop(4),new Vector2(43.8f,2.68f),3.65f));
                 WildPlace("Reedwater ferry",HarborArt.Market(11),new Vector2(3.24f,-31.7f),3.9f,-19);
                 WildPlace("Skiff",HarborArt.Prop(2),new Vector2(-2.44f,-30.8f),2.66f,-20);
                 for(int y=-31;y<=-23;y+=4)
@@ -354,17 +366,13 @@ namespace Cinderport
                     WildLamp(new Vector2(-.91f,y));
                     WildLamp(new Vector2(.91f,y));
                 }
-                WildPlace("Catch",HarborArt.Market(5),new Vector2(-1.95f,-21.3f),1.3f);
-                WildBlock(new Vector2(-1.95f,-21.1f),1.36f,.56f);
-                WildPlace("Logs",HarborArt.Supply(0),new Vector2(9.84f,-21.92f),1.03f);
-                WildBlock(new Vector2(9.84f,-21.72f),1.04f,.46f);
-                WildPlace("Camp seat",HarborArt.Market(7),new Vector2(8,-20.2f),1.13f);
-                WildBlock(new Vector2(8,-20),1.74f,.52f);
+                Solidify(WildPlace("Catch",HarborArt.Market(5),new Vector2(-1.95f,-21.3f),1.3f));
+                Solidify(WildPlace("Logs",HarborArt.Supply(0),new Vector2(9.84f,-21.92f),1.03f));
+                Solidify(WildPlace("Camp seat",HarborArt.Market(7),new Vector2(8,-20.2f),1.13f));
                 foreach(var pt in new[]{new Vector2(1.75f,1.68f),new Vector2(2.15f,-21.72f),
                     new Vector2(-29,20.8f),new Vector2(30.5f,-1.65f)})
                 {
-                    WildPlace("Shore guide",HarborArt.Market(9),pt,1.72f);
-                    WildBlock(pt+Vector2.up*.18f,.46f,.36f);
+                    Solidify(WildPlace("Shore guide",HarborArt.Market(9),pt,1.72f));
                     WildPlace("Verge",HarborArt.Supply(1),pt+Vector2.right*.6f,.61f,-15);
                 }
                 // These clumps sit on the water side of the bank and never block a cast.
@@ -383,8 +391,7 @@ namespace Cinderport
                 for(int side=-1;side<=1;side+=2)
                 {
                     WildBuilding("Cottage",side<0?-2:-3,WildAt(side*6,5)+Vector2.down,5.6f);
-                    WildPlace("Stall",HarborArt.Market(side<0?0:1),WildAt(side*5,-1),2.75f);
-                    WildBlock(WildAt(side*5,-1)+Vector2.up*.7f,3.4f,1.5f);
+                    Solidify(WildPlace("Stall",HarborArt.Market(side<0?0:1),WildAt(side*5,-1),2.75f));
                     WildLamp(WildAt(side*5,4));
                     WildLamp(WildAt(side*4,-1));
                     for(int n=-2;n<=2;n++)
@@ -392,21 +399,17 @@ namespace Cinderport
                     for(int n=0;n<3;n++)
                     {
                         var fence=WildAt(side*(3+n),3);
-                        WildPlace("Hedge",HarborArt.Market(8),fence,1.04f);
-                        WildBlock(fence+Vector2.up*.25f,1.86f,.52f);
+                        Solidify(WildPlace("Hedge",HarborArt.Market(8),fence,1.04f));
                     }
-                    WildPlace("Flower cart",HarborArt.Market(6),WildAt(side*7,3),1.5f);
-                    WildBlock(WildAt(side*7,3)+Vector2.up*.4f,1.56f,.86f);
+                    Solidify(WildPlace("Flower cart",HarborArt.Market(6),WildAt(side*7,3),1.5f));
                     for(int n=-1;n<=1;n++)
                     {
                         var lamp=WildAt(side*2,n*4);
-                        WildPlace("Lamplight",HarborArt.Market(10),lamp,2.24f);
-                        WildBlock(lamp,.48f,.42f);
+                        Solidify(WildPlace("Lamplight",HarborArt.Market(10),lamp,2.24f));
                         wildLights.Add(WildPlace("Silk glow",BossArt.SoftDisc,lamp+Vector2.up*1.6f,4,37));
                     }
                 }
-                WildPlace("Well",HarborArt.Prop(8),WildAt(0,1),3);
-                WildBlock(WildAt(0,1)+Vector2.up*.75f,2.7f,1.6f);
+                Solidify(WildPlace("Well",HarborArt.Prop(8),WildAt(0,1),3));
             }
         }
 #endif

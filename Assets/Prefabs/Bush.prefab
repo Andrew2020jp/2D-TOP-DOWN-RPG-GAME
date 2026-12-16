@@ -10,9 +10,9 @@ GameObject:
   m_Component:
   - component: {fileID: 2042445891473140047}
   - component: {fileID: 743681792880037312}
-  - component: {fileID: 6900158562413522689}
   - component: {fileID: 1220417531983009570}
   - component: {fileID: -6368658647810165106}
+  - component: {fileID: 3004518187663008213}
   m_Layer: 0
   m_Name: Bush
   m_TagString: Untagged
@@ -87,8 +87,37 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!70 &6900158562413522689
-CapsuleCollider2D:
+--- !u!114 &1220417531983009570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3311731382971087398}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa7c232b7a0bb8b42aac0c83b5bd9b20, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  destroyVFX: {fileID: 5094454560097899913, guid: eebb42c6b02812040b0846dadcad0bec, type: 3}
+  treasureChest: 0
+--- !u!114 &-6368658647810165106
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3311731382971087398}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dec9ba7c9e3faa349bdd7bfb0435af29, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  goldCoin: {fileID: 8326743631552891254, guid: e3fb9a23140e514459283397dbadce8c, type: 3}
+  healthGlobe: {fileID: 8326743631552891254, guid: 5f2c1ca2ab50e0947b6776d85c9ec48b, type: 3}
+  staminaGlobe: {fileID: 8326743631552891254, guid: b90965e520794fa438b43c86cb068ecd, type: 3}
+--- !u!60 &3004518187663008213
+PolygonCollider2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -120,33 +149,48 @@ CapsuleCollider2D:
   m_UsedByEffector: 0
   m_UsedByComposite: 0
   m_Offset: {x: 0, y: 0}
-  m_Size: {x: 1, y: 1}
-  m_Direction: 1
---- !u!114 &1220417531983009570
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3311731382971087398}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aa7c232b7a0bb8b42aac0c83b5bd9b20, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  destroyVFX: {fileID: 5094454560097899913, guid: eebb42c6b02812040b0846dadcad0bec, type: 3}
---- !u!114 &-6368658647810165106
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3311731382971087398}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dec9ba7c9e3faa349bdd7bfb0435af29, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  goldCoin: {fileID: 8326743631552891254, guid: e3fb9a23140e514459283397dbadce8c, type: 3}
-  healthGlobe: {fileID: 8326743631552891254, guid: 5f2c1ca2ab50e0947b6776d85c9ec48b, type: 3}
-  staminaGlobe: {fileID: 8326743631552891254, guid: b90965e520794fa438b43c86cb068ecd, type: 3}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1, y: 1}
+    newSize: {x: 1, y: 1}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Points:
+    m_Paths:
+    - - {x: -0.34375, y: -0.484375}
+      - {x: 0.296875, y: -0.5}
+      - {x: 0.421875, y: -0.4375}
+      - {x: 0.5, y: -0.359375}
+      - {x: 0.5, y: -0.203125}
+      - {x: 0.46875, y: -0.171875}
+      - {x: 0.46875, y: -0.015625}
+      - {x: 0.4375, y: 0.015625}
+      - {x: 0.46875, y: 0.078125}
+      - {x: 0.46875, y: 0.171875}
+      - {x: 0.375, y: 0.265625}
+      - {x: 0.375, y: 0.359375}
+      - {x: 0.296875, y: 0.4375}
+      - {x: 0.234375, y: 0.4375}
+      - {x: 0.171875, y: 0.5}
+      - {x: 0.109375, y: 0.5}
+      - {x: 0.046875, y: 0.40625}
+      - {x: 0.015625, y: 0.4375}
+      - {x: -0.078125, y: 0.40625}
+      - {x: -0.140625, y: 0.46875}
+      - {x: -0.234375, y: 0.46875}
+      - {x: -0.296875, y: 0.375}
+      - {x: -0.328125, y: 0.375}
+      - {x: -0.46875, y: 0.265625}
+      - {x: -0.4375, y: 0.140625}
+      - {x: -0.5, y: 0.046875}
+      - {x: -0.5, y: -0.015625}
+      - {x: -0.46875, y: -0.046875}
+      - {x: -0.5, y: -0.109375}
+      - {x: -0.46875, y: -0.171875}
+      - {x: -0.5, y: -0.234375}
+      - {x: -0.5, y: -0.359375}
+      - {x: -0.390625, y: -0.46875}
+  m_UseDelaunayMesh: 0

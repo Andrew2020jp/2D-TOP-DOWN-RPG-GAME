@@ -46,6 +46,10 @@ namespace Cinderport
                     sr.color = Color.white;
                     sr.sortingOrder = 1;
                     cp.transform.localScale = new Vector3(1.38f, 1.38f, 1f);
+                    // The soldier's old body box no longer matches the signpost.
+                    foreach (var body in cp.GetComponents<Collider2D>())
+                        if (!body.isTrigger) body.enabled = false;
+                    Solidify(sr);
                 }
                 Shadow(pos, 1.05f, .30f);
                 if (!hasOutpost)
@@ -58,10 +62,10 @@ namespace Cinderport
 
             if (!hasOutpost && (field == HarborPlaces.SunkenGrove || field == HarborPlaces.LanternBridge))
             {
-                Vector2 pos = field == HarborPlaces.SunkenGrove ? new Vector2(3.2f, 6.4f) : new Vector2(.4f, 6.1f);
-                HarborArt.Place(transform, "Watch Outpost", HarborArt.Market(9), pos, 1.35f, 1);
+                // The northern arrival is on the bridge centreline. Keep its width clear.
+                Vector2 pos = field == HarborPlaces.SunkenGrove ? new Vector2(3.2f, 6.4f) : new Vector2(1.65f, 6.1f);
+                Solidify(HarborArt.Place(transform, "Watch Outpost", HarborArt.Market(9), pos, 1.35f, 1));
                 Shadow(pos, 1.02f, .28f);
-                Block(pos.x, pos.y + .26f, .56f, .44f);
                 outpostPoint = pos;
                 hasOutpost = true;
                 PutLight(Outpost, pos, field + " Outpost", new Vector2(.32f, 1.48f));
@@ -74,7 +78,7 @@ namespace Cinderport
                 var sign = HarborArt.Place(transform, "Old Crossing Stone", HarborArt.Market(9), crossingPortalPoint, 1.32f, 1);
                 sign.color = new Color(.84f, .96f, 1f);
                 Shadow(crossingPortalPoint, 1.0f, .28f);
-                Block(crossingPortalPoint.x, crossingPortalPoint.y + .25f, .54f, .42f);
+                Solidify(sign);
                 PutLight(CrossingPortal, crossingPortalPoint, "Old Crossing Gate", new Vector2(.32f, 1.45f));
             }
             if (hasOutpost || hasCrossingPortal) UpdateLights();

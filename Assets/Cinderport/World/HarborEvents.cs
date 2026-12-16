@@ -23,12 +23,14 @@ namespace Cinderport
                     // Keep the hollow stone on the open verge above the orchard canopy.
                     var foot=at-Vector2.up*.23f;
                     Shadow(foot,1.02f,.26f);
-                    HarborArt.Place(transform,EventNames[i],icons[i],foot,1.23f,-11);
-                    TownBlock(at.x,at.y-.04f,.78f,.38f);
+                    Solidify(HarborArt.Place(transform,EventNames[i],icons[i],foot,1.23f,-11));
                     Glow(foot+Vector2.up*.88f,1.32f,new Color(.34f,.83f,1,.46f));
                     continue;
                 }
-                HarborArt.Place(transform,EventNames[i],icons[i],at-Vector2.up*.28f,i==1?.38f:1.25f,-4);
+                var icon=HarborArt.Place(transform,EventNames[i],icons[i],at-Vector2.up*.28f,i==1?.38f:1.25f,-4);
+                // The buoy and the wake float at the pier's edge, where the water
+                // already stops the hero. The banner and lamp posts stand on land.
+                if(i>=2) Solidify(icon);
                 Glow(at+Vector2.up*.5f,2.3f,new Color(.34f,.95f,1,.48f));
             }
             if(!p.SupperDue)return;

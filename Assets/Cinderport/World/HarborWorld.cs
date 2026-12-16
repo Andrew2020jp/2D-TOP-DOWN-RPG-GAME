@@ -176,8 +176,17 @@ namespace Cinderport
         }
         void Lamp(float x,float y)
         {
-            Prop(6,new Vector2(x,y),1.56f);
+            Solidify(Prop(6,new Vector2(x,y),1.56f));
             Glow(new Vector2(x,y+1.14f),2.94f,new Color(1,.74f,.31f,.53f));
+        }
+        // Physical props block exactly where their picture is opaque. In the
+        // port the walking directions learn the same outline.
+        internal PolygonCollider2D Solidify(SpriteRenderer art)
+        {
+            if(!art || !art.sprite) return null;
+            var shape=SpriteContour.Solid(art);
+            if(built && area==0 && art.transform.position.x<100) SpriteContour.RegisterPath(shape);
+            return shape;
         }
 
         void Update()

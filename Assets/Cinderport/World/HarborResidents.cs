@@ -69,9 +69,11 @@ namespace Cinderport
                 default: return;
             }
             HasFerry = true;
-            var sign=SceneArt("Ferry") ?? HarborArt.Place(transform,"Ferry sign",HarborPaving.FerrySign(),Spots[Ferry]-Vector2.up*.43f,1,0);
+            var sign=SceneArt("Ferry");
+            if (!sign) sign=HarborArt.Place(transform,"Ferry sign",HarborPaving.FerrySign(),Spots[Ferry]-Vector2.up*.43f,1,0);
             // Draw above the original road tiles but behind the hero.
             sign.transform.localPosition+=Vector3.forward*.58f;
+            Solidify(sign);
             Glow(Spots[Ferry],2.15f,new Color(.25f,.9f,.97f,.47f)).sortingOrder = -1;
         }
 

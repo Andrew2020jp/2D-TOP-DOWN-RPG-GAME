@@ -176,6 +176,7 @@ namespace Cinderport
                 var prop=i==3?HarborRebirthArt.DawnPedestal:zone==0?HarborArt.Trail(8):zone==1?HarborArt.Prop(7):HarborArt.Prop(6);
                 map.markers[i]=Put(i==3?CoastBosses[zone]:CoastTasks[zone],prop,p.x,p.y,1.15f);
                 map.sites[i]=map.markers[i].transform;
+                Solidify(map.markers[i]);
                 map.halos[i]=Put("Signal",BossArt.SoftDisc,p.x,p.y+.5f,3,-16);
                 map.halos[i].color=new Color(1,.77f,.31f,.66f);
                 if(i==3) break;
@@ -191,9 +192,10 @@ namespace Cinderport
                 {
                     float x=side*(4+j*3),y=-9+j%2;
                     Sprite prop=zone==0?HarborArt.Prop(3):zone==1?HarborArt.Prop(7):HarborArt.Supply(2);
-                    Put("Jetty",prop,x,y,zone==0?2.5f:1.45f);
-                    Block(x,y+.24f,1.12f,.58f);
-                    Put("Signal lamp",HarborArt.Prop(6),side*(2+j*1.45f),10,1.55f);
+                    Solidify(Put("Jetty",prop,x,y,zone==0?2.5f:1.45f));
+                    float lampX=side*(2+j*1.45f);
+                    var lamp=Put("Signal lamp",HarborArt.Prop(6),lampX,10,1.55f);
+                    if(VoyageArt.Land(zone,Mathf.RoundToInt(lampX),10)) Solidify(lamp);
                 }
                 for(int j=0;j<14;j++)
                 {
@@ -202,8 +204,7 @@ namespace Cinderport
                     var prop=zone==0?HarborRebirthArt.BloomBowerFull:zone==1?HarborArt.Prop(5):HarborArt.Supply(2);
                     Put("Fringe",prop,x,y,.62f+j%3*.14f);
                 }
-                Put("Gatepost",zone==1?HarborRebirthArt.SilkBanner:zone==0?HarborArt.Prop(4):HarborArt.Supply(2),side*6,3,2.1f);
-                Block(side*6,3.25f,1,.55f);
+                Solidify(Put("Gatepost",zone==1?HarborRebirthArt.SilkBanner:zone==0?HarborArt.Prop(4):HarborArt.Supply(2),side*6,3,2.1f));
             }
             return map;
         }

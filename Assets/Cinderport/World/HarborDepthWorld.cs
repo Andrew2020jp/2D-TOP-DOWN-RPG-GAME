@@ -203,13 +203,15 @@ namespace Cinderport
                     if(DepthRooms[id]==RoomIndex && Vector2.Distance(player.position,interior.sites[0].position)<best) nearest=DepthDoor+id;
                 return;
             }
+            // A north-facing approach meets the top of the return sign first.
+            // Allow interaction there while keeping the arrival (1.8 away) clear.
             nearest=-1;best=1.42f;
             for(int i=0;i<(Maze==null ? 1:6);i++)
             {
                 if(Maze!=null) markers[i].color=DepthChecked(i)?Color.gray:Color.white;
                 if(DepthChecked(i) || (Rescuing && i!=0) || (FightingGuardian && i!=0)) continue;
                 float d=Vector2.Distance(player.position,DepthPoint(i));
-                if(d<best){best=d;nearest=DepthSite+i;}
+                if(d<(i==0?1.68f:Mathf.Min(best,1.42f))){best=d;nearest=DepthSite+i;}
             }
         }
         internal static bool IsDepth(int id)=>id>=DepthDoor && id<DepthSite+6;

@@ -10,6 +10,7 @@ namespace Cinderport
         Vector3 closedSize;
         Sprite closedLid;
         BoxCollider2D footprint, hitArea;
+        PolygonCollider2D solid;
 
         internal bool Opened => HarborGame.Instance.Progress.ChestOpened(id);
         internal Vector2 Centre => (Vector2)transform.position + footprint.offset;
@@ -31,6 +32,12 @@ namespace Cinderport
             // With the hero in front, share their sorting order and sit just
             // behind them, above the original ground tiles.
             art.transform.localPosition = Vector3.forward * .58f;
+            // The closed chest blocks exactly where it is drawn. The box only
+            // marks its centre now. A raised lid may cover the hero, who is
+            // sorted against the chest, so the solid keeps its closed shape.
+            footprint.enabled = false;
+            solid = SpriteContour.Solid(art);
+            solid.transform.SetParent(transform, true);
             hitArea = gameObject.AddComponent<BoxCollider2D>();
             hitArea.isTrigger = true;
             SetLid(Opened);
@@ -72,7 +79,7 @@ namespace Cinderport
             {
                 // The shadow goes away with the chest. Clear the colliders now,
                 // even if more than one hit arrives during this physics step.
-                footprint.enabled = hitArea.enabled = false;
+                footprint.enabled = hitArea.enabled = solid.enabled = false;
                 Destroy(gameObject);
                 BossArt.Burst(parent, at, new Color(.56f,.24f,.09f), new Color(1,.72f,.32f),
                     16, 1, 3, .06f, .14f, .44f, 1, .28f, order: 5);

@@ -38,7 +38,7 @@ namespace Cinderport
                 var marker=HarborArt.Place(transform,RoomNames[i+5],i==0 ? HarborArt.Supply(2) :
                     i==1 ? WharfDetails.Launch : i==2 ? TrialStage.StairArt(1,0) : HarborArt.Market(9),at,1.28f,-6);
                 if(i==2) moonStair=marker;
-                if(i==1) TownBlock(at.x,at.y+.52f,.85f,.59f);
+                else Solidify(marker);
                 Glow(at,1.65f,new Color(.4f,.9f,1,.5f));
             }
             evidence=HarborArt.Place(transform,"Tale",HarborArt.Trail(10),Vector2.zero,1,-5);
@@ -55,6 +55,8 @@ namespace Cinderport
             bool open=(HarborGame.Instance.Progress.hiddenCaches & (1<<i))!=0;
             caches[i].sprite=HarborArt.Trail(open?9:8);
             caches[i].transform.localScale=Vector3.one*(open?1.12f:.94f);
+            // An opened cache blocks where its raised lid is drawn.
+            SpriteContour.Solid(caches[i]);
         }
 
         void UpdateExpeditions(ref float best,ref int nearest)

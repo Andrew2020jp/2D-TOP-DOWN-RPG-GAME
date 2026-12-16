@@ -60,6 +60,8 @@ namespace Cinderport
             return sites.Length==(id>=TrailStart ? 5 : SiteCounts[id-Camp]) && (id==23 || walkArea.Contains(arrival.localPosition));
         }
         static readonly int[] SiteCounts={7,3,4,3,5,9,7,5,1,3};
+        void OnEnable() => SpriteContour.FitStage(gameObject);
+
         void Awake() => gameObject.SetActive(false);
     }
 

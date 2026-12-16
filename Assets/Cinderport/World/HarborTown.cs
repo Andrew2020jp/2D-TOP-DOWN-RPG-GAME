@@ -23,7 +23,7 @@ namespace Cinderport
         bool hasTownMarkers;
         internal Vector2 PostPoint(int id) => hasTownMarkers && (uint)id < postPoints.Length ? postPoints[id] : Posts[id];
         internal static Vector2 ActivePost(int id) => Current && Current.area == 0 ? Current.PostPoint(id) : Posts[id];
-        Vector2 DoorPoint(int id) => id==CoastRoom ? EventSites[0] : id==WildRoom ? Spots[Ferry]+Vector2.up*2.07f : id==DepthRoom ? DoorPoint(DepthRooms[Floor/4]) : id>=5 ? Thresholds[id-5] : id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
+        Vector2 DoorPoint(int id) => id==CoastRoom ? EventSites[0] : id==WildRoom ? Spots[Ferry]+Vector2.up*2.07f : id==DepthRoom ? DoorPoint(DepthRooms[Floor/4]) : id>=5 ? Thresholds[id-5]+Vector2.down*.62f : id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
         internal static Vector2 RoomCentre(int id) => new Vector2(128+id*54,0);
         readonly List<SpriteRenderer> sails=new List<SpriteRenderer>();
         readonly List<Vector2> moorings=new List<Vector2>();
@@ -63,8 +63,7 @@ namespace Cinderport
                     houseLamps.Add(warmth);
                 }
                 Shadow(at,house.width*1.15f,.66f);
-                foreach(var band in HarborArt.BuildingBlocks(house.art,art))
-                    TownBlock(band.center.x,band.center.y,band.width,band.height);
+                Solidify(art);
                 if(i==0) SetUpPost(at);
                 if(i==3) lighthouseTower=art;
                 if(i>=4 && i<=7) { doorPoints[i-4]=at+Vector2.down*1.15f; Welcome(at); }
@@ -76,8 +75,9 @@ namespace Cinderport
             Spots[Ferry]=Mark("Ferry",0,-32);
             boatBase=Mark("Ferry Boat",Spots[Ferry].x,Spots[Ferry].y-4.12f);
             boat=SceneArt("Ferry Boat") ?? Prop(2,boatBase,2.57f,-16);
-            if (!SceneArt("Ferry"))
-                HarborArt.Place(transform,"Ferry sign",HarborPaving.FerrySign(),Spots[Ferry]-Vector2.up*.62f,1.08f,-9);
+            var ferrySign=SceneArt("Ferry");
+            if (!ferrySign) ferrySign=HarborArt.Place(transform,"Ferry sign",HarborPaving.FerrySign(),Spots[Ferry]-Vector2.up*.62f,1.08f,-9);
+            Solidify(ferrySign);
             string[] names={"Mara","Bram","Sera","Pip"};
             for(int i=0;i<4;i++)
             {
@@ -89,9 +89,10 @@ namespace Cinderport
             }
             for(int i=0;i<2;i++)
             {
-                gates[i]=SceneArt(i==0 ? "Kiln Gate" : "Shrine Gate") ?? Prop(i,Spots[i+4],3.6f,-12);
+                gates[i]=SceneArt(i==0 ? "Kiln Gate" : "Shrine Gate");
+                if(!gates[i]) gates[i]=Prop(i,Spots[i+4],3.6f,-12);
                 lights[i]=Glow(Spots[i+4]+Vector2.up*1.2f,4.3f,i==0?new Color(1,.4f,.08f,.6f):new Color(.05f,.9f,1f,.6f));
-                TownBlock(Spots[i+4].x,Spots[i+4].y+1.41f,2.54f,1.20f);
+                Solidify(gates[i]);
             }
             Vector2 beaconSource=(Vector2)lighthouseTower.transform.position+new Vector2(-.66f,4.61f);
             beacon=Glow(beaconSource,4.55f,new Color(1,.8f,.29f,.9f));
@@ -101,8 +102,9 @@ namespace Cinderport
             {
                 Vector2 pt=Mark("Post "+i,Posts[i].x,Posts[i].y);
                 postPoints[i]=pt;
-                if (!SceneArt("Post "+i))
-                    HarborArt.Place(transform,"Sign for "+PortPlan.Titles[i],HarborArt.Market(9),pt,1.61f,-7);
+                var sign=SceneArt("Post "+i);
+                if (!sign) sign=HarborArt.Place(transform,"Sign for "+PortPlan.Titles[i],HarborArt.Market(9),pt,1.61f,-7);
+                Solidify(sign);
                 Shadow(pt,1.01f,.29f);
             }
             hasTownMarkers=true;
@@ -169,30 +171,20 @@ namespace Cinderport
             Shadow(at,h*.79f,.52f);
             var tree=Prop(copper?4:3,at,h,-19);
             trees.Add(tree);
+            // Keep the path under the canopy open. Only the trunk stops movement.
             TownBlock(x,y+h*.15f,h*.36f,h*.29f);
         }
         void Flowers(float x,float y,float h=1f) => Prop(5,new Vector2(x,y),h,-23);
-        void Cargo(float x,float y,float h=1.4f)
-        {
-            var stack=Prop(7,new Vector2(x,y),h,-11);
-            CargoFootprint(stack);
-        }
+        void Cargo(float x,float y,float h=1.4f) => Solidify(Prop(7,new Vector2(x,y),h,-11));
 
-        void CargoFootprint(SpriteRenderer stack)
-        {
-            // The atlas has clear corners above the side barrels. Keep the
-            // stepped top solid without blocking the space beside the rope.
-            var b=stack.bounds;
-            TownBlock(b.center.x,b.min.y+b.size.y*.32f,b.size.x*.88f,b.size.y*.60f);
-            TownBlock(b.center.x,b.min.y+b.size.y*.76f,b.size.x*.54f,b.size.y*.32f);
-        }
+        // Stalls and cargo follow the artwork. Sailboats float on
+        // the water, which already blocks the hero.
         void Bazaar(int id,float x,float y,float h,float width=0)
         {
             var pt=new Vector2(x,y);
             if(id!=11) Shadow(pt,h*.82f,.32f);
             var sr=HarborArt.Place(transform,"Quay "+id,HarborArt.Market(id),pt,h,id==11?-22:-12);
-            if(id==5) CargoFootprint(sr);
-            else if(width>0) TownBlock(x,y+h*.19f,width,h*.38f);
+            if(id==5 || width>0) Solidify(sr);
             if(id==11) { sails.Add(sr); moorings.Add(pt); }
             if(id==10 || id==2)
             {
@@ -212,8 +204,9 @@ namespace Cinderport
         {
             // Bell Square and its two reading rooms.
             Shadow(new Vector2(0,-2.75f),2.55f,.72f);
-            HarborCurrent.Over(Prop(8,new Vector2(0,-3.07f),2.45f),HarborCurrent.Surface.Fountain);
-            TownBlock(0,-2.42f,2.18f,1.06f);
+            var fountain=Prop(8,new Vector2(0,-3.07f),2.45f);
+            HarborCurrent.Over(fountain,HarborCurrent.Surface.Fountain);
+            Solidify(fountain);
             Bazaar(6,-4.9f,-5.34f,1.78f,1.53f);
             Bazaar(7,5.54f,-5.53f,1.2f,1.52f);
             Bazaar(10,4.62f,2.04f,2.13f);

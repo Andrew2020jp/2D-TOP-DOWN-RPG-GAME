@@ -75,6 +75,7 @@ namespace Cinderport
             var sign=Place("Exit sign",HarborPaving.FerrySign(),new Vector2(1.05f,-4.87f),.72f,-7);
             sign.color=new Color(1,.87f,.62f);
             sign.transform.SetParent(map.exit,true);
+            Solidify(sign);
             map.arrival=Place("Arrival",HarborArt.Trail(10),RoomArrival(id),.62f,0).transform;
             map.markers=new SpriteRenderer[Vaults.Length];
             for(int i=0;i<Vaults.Length;i++)
@@ -82,9 +83,7 @@ namespace Cinderport
                 var at=Vaults[i]-RoomCentre(id);
                 if(Mathf.Abs(at.x)>8) continue;
                 var cache=map.markers[i]=Place("Smuggler cache "+i,HarborArt.Trail(8),at,.94f,-5);
-                var box=cache.gameObject.AddComponent<BoxCollider2D>();
-                box.size=new Vector2(.9f,.58f)/.94f;
-                box.offset=Vector2.up*(.31f/.94f);
+                Solidify(cache);
             }
             if(id<4)
             {
@@ -92,11 +91,13 @@ namespace Cinderport
                 Vector2 at=new Vector2(-4.6f,-3.35f);
                 var portal=Place(id==1?"Reedwater chart":HarborDepths.Names[trial],id==1?HarborArt.Market(9):HarborArt.Trail(10),at,id==1?1.44f:1.35f);
                 if(id!=1) portal.color=Lamps[trial];
+                Solidify(portal);
                 Glow(at+Vector2.up*.5f,2,id==1?new Color(.2f,.86f,.77f,.5f):Lamps[trial]*.65f).transform.SetParent(portal.transform,true);
                 map.sites=new[]{portal.transform};
                 if(id==1)
                 {
                     var page=Place("Loose page",HarborArt.Trail(10),new Vector2(5.5f,1.7f),.65f,2);
+                    Solidify(page);
                     Glow(page.transform.position,.85f,new Color(1,.83f,.32f,.7f)).transform.SetParent(page.transform,true);
                     map.sites=new[]{portal.transform,page.transform};
                 }
@@ -115,26 +116,26 @@ namespace Cinderport
             }
             if(id==6)
             {
-                void CargoAt(string label,Sprite sprite,float x,float y,float height,float width)
+                void CargoAt(string label,Sprite sprite,float x,float y,float height)
                 {
-                    var obj=Place(label,sprite,new Vector2(x,y),height,-7);
-                    var box=obj.gameObject.AddComponent<BoxCollider2D>();
-                    box.size=new Vector2(width,.46f)/height;
-                    box.offset=Vector2.up*(.23f/height);
+                    Solidify(Place(label,sprite,new Vector2(x,y),height,-7));
                 }
-                CargoAt("Beached skiff",HarborArt.Prop(2),-1.7f,1.35f,2.1f,1.45f);
-                CargoAt("Mail sacks",HarborArt.Market(5),.1f,1.17f,1.27f,1.1f);
-                CargoAt("Salvage",HarborArt.Prop(7),5.9f,.8f,1.6f,1.22f);
-                CargoAt("Signal lamp",HarborArt.Prop(6),-5.5f,-2.75f,1.85f,.42f);
+                CargoAt("Beached skiff",HarborArt.Prop(2),-1.7f,1.35f,2.1f);
+                CargoAt("Mail sacks",HarborArt.Market(5),.1f,1.17f,1.27f);
+                CargoAt("Salvage",HarborArt.Prop(7),5.9f,.8f,1.6f);
+                CargoAt("Signal lamp",HarborArt.Prop(6),-5.5f,-2.75f,1.85f);
                 Glow(new Vector2(-5.5f,-1.34f),2.1f,new Color(1,.65f,.3f,.5f));
             }
             if(id>=8)
             {
                 var dealer=Place(id==8?"Bronzesmith":"Glassmaker",HarborArt.Resident(id+2),Vector2.up,1);
                 map.sites=new[]{dealer.transform};
-                Place("Display counter",HarborArt.Market(5),Vector2.up*.18f,1.14f,-4).transform.SetParent(dealer.transform,true);
+                var counter=Place("Display counter",HarborArt.Market(5),Vector2.up*.18f,1.14f,-4);
+                counter.transform.SetParent(dealer.transform,true);
+                Solidify(counter);
+                // The dealer stands behind the counter on solid feet like every resident.
                 var box=dealer.gameObject.AddComponent<BoxCollider2D>();
-                box.offset=Vector2.down*.36f;box.size=new Vector2(1.38f,.96f);
+                box.offset=FolkBlockOffset;box.size=FolkBlockSize;
             }
             return map;
         }
