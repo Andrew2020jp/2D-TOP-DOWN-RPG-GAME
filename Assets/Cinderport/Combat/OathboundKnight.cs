@@ -13,6 +13,7 @@ namespace Cinderport
         bool moonlit, facingLeft, cracked, guardBeat, strikeLeft;
         float nextDeflect;
         int chain;
+        bool Kneeling => Guard?.Open==true;
         bool Frenzy => health*5<=maximum;
         enum Footwork { Approach, Sidestep, Retreat, Pursuit }
         Footwork step;
@@ -108,7 +109,7 @@ namespace Cinderport
             get
             {
                 if(vowTime>0) return "The Broken Oath    /    Watch the moonlight";
-                if(Guard.Open) return "Kneeling    /    Catch your breath. Only counters hurt him.";
+                if(Kneeling) return "Kneeling    /    Catch your breath. Only counters hurt him.";
                 if(followThrough && !aiming) return "Blade up    /    Watch for the second wave";
                 if(!aiming) return "Perfect guard  ["+HarborSettings.GuardHint+"]   >   Counter  ["+HarborSettings.AttackHint+"]";
                 if(guardBeat) return "[ "+HarborSettings.GuardHint+" ]   Guard now!";
@@ -140,12 +141,12 @@ namespace Cinderport
             if(!CounterOnly || !isActiveAndEnabled || damage<=0 || !HeroDefense.Instance ||
                 !HeroDefense.Instance.ConsumeKnightParry(this)) return;
             if(ApplyHit(HarborProgress.KnightCounterDamage(damage),HitKind.Critical)<=0 || health<=0) return;
-            // A counter to the second crest can land after the first one
-            // filled the meter. Credit it on standing, when the meter reopens.
-            if(Guard.Open) bankedCounter=true;
-            else Guard.AddPressure(1);
             voice.PlayOneShot(BossArt.Synth("chime"),.44f);
-            if(!followThrough && Guard.Pressure>=BossGuard.Capacity) Kneel();
+            // Check HP after damage. The threshold riposte may also be the sixth,
+            // before the next KnightTick starts the one-off vow.
+            if(EncounterPhase==2) return;
+            Guard.AddPressure(1);
+            if(Guard.Pressure>=BossGuard.Capacity) Kneel();
         }
 
         void Kneel()
@@ -244,11 +245,6 @@ namespace Cinderport
         void KnightTick(float dt,Vector2 at,Vector2 player,float speed)
         {
             walking=false;
-            if(bankedCounter && !Guard.Open)
-            {
-                Guard.AddPressure(1);
-                bankedCounter=false;
-            }
             if(!moonlit && EncounterPhase==2)
             {
                 BeginMoonlight();
@@ -260,16 +256,8 @@ namespace Cinderport
             }
             if(!aiming)
             {
-                // A sixth counter can cancel the retreat before a wave.
-                // Give the crescent room to travel after the knight stands.
-                if(moonlit && moonBeat==0 && rising>0 && step==Footwork.Approach && !Guard.Open)
-                {
-                    ready=.26f;
-                    DrawBack(player);
-                    ready+=rising/6;
-                }
                 ready-=dt;
-                if(!Guard.Open && !followThrough) Advance(dt,at,player,speed);
+                if(!Kneeling && !followThrough) Advance(dt,at,player,speed);
                 if(ready<=0) Telegraph(player);
             }
             if(aiming && wave) TickWave(dt,player);
@@ -429,13 +417,7 @@ namespace Cinderport
                 return;
             }
             followThrough=false;
-            // A guard break resets the combo length but not the next move.
             if(moonlit) moonBeat=(moonBeat+1)%(Frenzy?6:5);
-            if(Guard.Pressure>=BossGuard.Capacity)
-            {
-                Kneel();
-                return;
-            }
             bool reset=chain>=(Frenzy?6:moonlit?5:3);
             ready=reset && !missed ? (Frenzy?.16f:moonlit?.20f:.43f) :
                 Frenzy?.11f:moonlit?.12f:.14f;
@@ -543,7 +525,7 @@ namespace Cinderport
         {
             body.color=blink>0 && HarborSettings.Flashes ? MoonBlue : Color.white;
             recoil=Mathf.Max(0,recoil-dt);
-            if(!Guard.Open) rising=Mathf.Max(0,rising-dt*6);
+            if(!Kneeling) rising=Mathf.Max(0,rising-dt*6);
             bentLegs.enabled=locket.enabled=rising>0;
             reflection.enabled=moonlit && rising<=0;
             shade.transform.localScale=new Vector3(1.84f,.39f,1)*(1-.26f*Lift(windup));

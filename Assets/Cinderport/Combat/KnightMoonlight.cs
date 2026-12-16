@@ -10,7 +10,7 @@ namespace Cinderport
         int moonBeat;
         float vowTime, previousWaveTime;
         Vector2 previousTarget;
-        bool wave, heavy, returnCut, followThrough, descending, bankedCounter;
+        bool wave, heavy, returnCut, followThrough, descending;
         KnightWave crescent;
         HarborParty.Strike waveStrike;
         System.Predicate<Vector2> waveContact;
@@ -25,8 +25,10 @@ namespace Cinderport
         void BeginMoonlight()
         {
             // A late riposte can cross half health during the following wind-up.
-            // Cancel that attack once. The six-counter meter keeps its progress.
+            // Only the vow interrupts it. Retire the guard meter and its HUD pips
+            // for the rest of the duel so ripostes never stop a red-eye combo.
             ClearTelegraph();
+            Guard=null;
             moonlit=true;
             // Keep the same eye anchor and occlusion as the blue visor in every pose.
             if(!redEyes) redEyes=SeasonArt.Paint("Ember eyes",new[]{
@@ -57,9 +59,6 @@ namespace Cinderport
         void VowPose(float dt,Vector2 player)
         {
             float before=VowDuration-vowTime;
-            // If the threshold was also the sixth riposte, hold the clasp for
-            // the rest of the break instead of playing a second kneel.
-            if(Guard.Open && before>=.72f) dt=0;
             vowTime=Mathf.Max(0,vowTime-dt);
             float t=VowDuration-vowTime;
             if(before<.64f && t>=.64f)
