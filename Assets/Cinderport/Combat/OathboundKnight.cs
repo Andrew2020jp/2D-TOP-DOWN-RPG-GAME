@@ -93,6 +93,7 @@ namespace Cinderport
                 new Color32(63,69,83,255),new Color32(115,121,137,255)},0,17);
             bentLegs=BossArt.NewSprite(transform,"Folded greaves",foldedLegs,Color.white,-6);
             bentLegs.transform.localPosition=Vector3.down*1.16f;
+            PrepareMoonlight();
             KnightPose(0);
         }
 
@@ -106,12 +107,17 @@ namespace Cinderport
         {
             get
             {
+                if(vowTime>0) return "The Broken Oath    /    Watch the moonlight";
                 if(Guard.Open) return "Kneeling    /    Catch your breath. Only counters hurt him.";
                 if(!aiming) return "Perfect guard  ["+HarborSettings.GuardHint+"]   >   Counter  ["+HarborSettings.AttackHint+"]";
                 if(guardBeat) return "[ "+HarborSettings.GuardHint+" ]   Guard now!";
-                string attack=windup>duration-echoLead ? "Watch the reflection" :
-                    vault ? "Plunge" : charge ? "Rush" : risingCut ? "Rising cut" : "Sweep";
-                return attack+"    /    Perfect guard at impact    /    Counters only";
+                if(wave) return windup>crescent.Travel ? "Moonlight gathers    /    Wait for the wave" :
+                    "Moonlight wave    /    Sidestep or guard on contact";
+                if(heavy && windup>.24f) return "Moonfall    /    Wait for the downswing";
+                if(windup>duration-echoLead) return "Watch the reflection    /    Wait for the strike";
+                string attack=vault ? "Plunge" : charge ? (moonlit ? "Moonrush" : "Rush") :
+                    risingCut ? "Rising cut" : "Sweep";
+                return attack+"    /    Guard at impact    /    Counters only";
             }
         }
 
@@ -155,10 +161,25 @@ namespace Cinderport
             var away=stepFrom-player;
             stepTime=ready;
             step=missed ? Footwork.Pursuit : Footwork.Approach;
+            if(moonlit && moonBeat==0 && !missed)
+            {
+                ready=Mathf.Max(ready,.26f);
+                DrawBack(player);
+                return;
+            }
             if(missed || away.sqrMagnitude>9) return;
             var outward=away.sqrMagnitude>.001f ? away.normalized : -aim;
             var side=Vector2.Perpendicular(outward)*(cast%4<2?1:-1);
-            if((cast+1)%5==4)
+            if(moonlit && charge)
+            {
+                // Plant on the flank we reached so the return cut comes from the opposite side.
+                float sideX=outward.x<0 ? -1 : 1;
+                step=Footwork.Sidestep;
+                stepTo=KeepOnLanding(player+new Vector2(sideX*1.94f,.24f));
+                if(Mathf.Abs(stepTo.x-player.x)<.85f) stepTo=KeepOnLanding(stepFrom+side*1.18f);
+                return;
+            }
+            if(moonlit ? moonBeat==4 : (cast+1)%5==4)
             {
                 step=Footwork.Retreat;
                 stepTo=KeepOnLanding(stepFrom+outward*Mathf.Min(2.15f,ready*9));
@@ -214,27 +235,32 @@ namespace Cinderport
             walking=false;
             if(!moonlit && EncounterPhase==2)
             {
-                moonlit=true;
-                ferryArt.Dim(true);
-                reflection.enabled=true;
-                voice.PlayOneShot(BossArt.Synth("handbell"),.45f);
-                Ripple(at);
+                BeginMoonlight();
+            }
+            if(vowTime>0)
+            {
+                VowPose(dt,player);
+                return;
             }
             if(!aiming)
             {
+                // A sixth counter can cancel the retreat before a wave.
+                // Give the crescent room to travel after the knight stands.
+                if(moonlit && moonBeat==0 && rising>0 && step==Footwork.Approach && !Guard.Open)
+                {
+                    ready=.26f;
+                    DrawBack(player);
+                    ready+=rising/6;
+                }
                 ready-=dt;
                 if(!Guard.Open) Advance(dt,at,player,speed);
                 if(ready<=0) Telegraph(player);
             }
-            if(aiming)
+            if(aiming && wave) TickWave(dt,player);
+            else if(aiming)
             {
                 windup=Mathf.Max(0,windup-dt);
-                if(!guardBeat && windup<=HeroDefense.PerfectWindow)
-                {
-                    guardBeat=true;
-                    dial.color=CandleGold;
-                    voice.PlayOneShot(BossArt.Synth("buckler"),.42f);
-                }
+                if(windup<=HeroDefense.PerfectWindow) SignalGuard();
                 float progress=1-windup/duration;
                 if(vault && !airborne && windup<=FlightTime)
                 {
@@ -270,12 +296,19 @@ namespace Cinderport
             chain++;
             guardBeat=airborne=false;
             bool pursuing=step==Footwork.Pursuit;
-            vault=cast%5==4 && !pursuing;
-            charge=!vault && (pursuing || (player-origin).sqrMagnitude>8 || (moonlit ? cast%5 is 1 or 2 : cast%3 is 1 or 2));
+            wave=moonlit && moonBeat==0 && !pursuing;
+            vault=(moonlit ? moonBeat==4 : cast%5==4) && !pursuing;
+            charge=!wave && !vault && (pursuing || (player-origin).sqrMagnitude>8 ||
+                (moonlit ? moonBeat is 1 or 2 : cast%3 is 1 or 2));
+            heavy=moonlit && !charge && moonBeat==3;
+            risingCut=moonlit && !charge && moonBeat==5;
+            echoLead=moonlit?.34f:0;
             strikeLeft=facingLeft;
+            returnCut=moonlit && moonBeat==2;
+            if(wave) { BeginWave(player); return; }
             // A missed swing leads into a longer chase. Lock the entire lane
             // once, so a second sidestep still works and the reflection is honest.
-            float overrun=pursuing ? 3.2f : 1.1f;
+            float overrun=pursuing ? 3.2f : moonlit ? 1.86f : 1.1f;
             impact=vault ? KeepOnLanding(player) : charge ?
                 KeepOnLanding(origin+aim*Mathf.Max(Vector2.Distance(origin,player)+overrun,2.6f)) : origin+aim*.94f;
             if(vault)
@@ -295,12 +328,10 @@ namespace Cinderport
                 charge=false;
                 impact=origin+aim*.94f;
             }
-            risingCut=moonlit && !charge && !vault && cast%5==0;
-            echoLead=moonlit?.34f:0;
             // A delayed cut breaks the rhythm. Fast pairs still leave enough
             // time for a fresh guard press after the 0.7s anti-mash interval.
-            bool delayed=cast%4==3;
-            duration=windup=delayed ? (moonlit?.96f:1.11f) : vault ? (moonlit?.84f:.98f) :
+            bool delayed=!moonlit && cast%4==3;
+            duration=windup=heavy ? (Frenzy?.99f:1.13f) : delayed ? 1.11f : vault ? (moonlit?.84f:.98f) :
                 Frenzy?.68f : moonlit?.72f : charge?.8f:.89f;
             radius=charge?LaneRadius:vault?1.62f:2.14f;
             hue=charge?MoonBlue:vault?Violet:new Color(1,.55f,.27f);
@@ -313,12 +344,13 @@ namespace Cinderport
             landingRing.enabled=vault;
             if(vault) landingRing.transform.localScale=Vector3.one*(2*radius);
             aiming=warning.enabled=dial.enabled=true;
-            voice.PlayOneShot(BossArt.Synth(charge?"blip":vault?"handbell":"buckler"),.38f);
+            voice.PlayOneShot(BossArt.Synth(heavy?"shield strike":charge?"blip":vault?"handbell":"buckler"),.38f);
         }
 
         void ClearTelegraph()
         {
             nearCap.enabled=farCap.enabled=landingRing.enabled=aiming=warning.enabled=dial.enabled=false;
+            moonlight.Clear();
             airborne=false;
         }
 
@@ -334,16 +366,25 @@ namespace Cinderport
             }
             int damage=moonlit?3:2;
             new HarborParty.Strike().Test(damage,Hit);
-            bool missed=!Hit(player);
+            FinishStrike(player,!Hit(player),damage);
+        }
+
+        void FinishStrike(Vector2 player,bool missed,int damage)
+        {
             int guards=HeroDefense.Instance ? HeroDefense.Instance.PerfectGuards : 0;
             // A normal block starts the hero's usual one-second immunity.
             // End it before the next guard window (fastest pair is ~0.79s apart).
             if(!missed) PlayerHealth.Instance.ResolveHit(damage,transform,true,recoveryLimit:.55f);
             if(!this || !isActiveAndEnabled) return;
             parried=HeroDefense.Instance && HeroDefense.Instance.PerfectGuards>guards;
-            voice.PlayOneShot(BossArt.Synth(charge?"splash":vault?"thud":"whoosh"),.58f);
+            voice.PlayOneShot(BossArt.Synth(wave?"moon breath":charge?"splash":vault||heavy?"thud":"whoosh"),.58f);
             var angle=Quaternion.Euler(0,0,Mathf.Atan2(aim.y,aim.x)*Mathf.Rad2Deg);
-            if(charge)
+            if(wave)
+            {
+                InlandFade.Create(transform.parent,BossArt.FineRing,impact,Vector3.one*.38f,
+                    Vector3.one*1.83f,MoonBlue,HarborSettings.Flashes?.68f:.34f,.26f,-7);
+            }
+            else if(charge)
             {
                 for(int i=1;i<=3;i++) Ripple(Vector2.Lerp(origin,impact,.25f*i));
             }
@@ -356,10 +397,12 @@ namespace Cinderport
             else
             {
                 InlandFade.Create(transform.parent,BossArt.CounterWave,impact,Vector3.one*2,Vector3.one*radius*2,
-                    CandleGold,HarborSettings.Flashes?.8f:.46f,.24f,-7,rotation:angle);
+                    moonlit ? MoonBlue : CandleGold,HarborSettings.Flashes?.8f:.46f,.24f,-7,rotation:angle);
             }
             BossArt.Burst(transform.parent,impact,hue,CandleGold,HarborSettings.Flashes?15:7,1,4,.04f,.12f,.34f,0,.64f,false,-6);
             recoil=.32f;
+            // A guard break resets the combo length but not the next move.
+            if(moonlit) moonBeat=(moonBeat+1)%(Frenzy?6:5);
             bool reset=chain>=(Frenzy?6:moonlit?5:3);
             ready=reset && !missed ? (moonlit?.28f:.43f) : Frenzy?.11f:.14f;
             if(reset) chain=0;
@@ -376,6 +419,13 @@ namespace Cinderport
         // its wind-up longer without stretching the final, parryable swing.
         KnightMotion.Frame ActionPose(float remaining)
         {
+            if(wave) return WavePose(remaining);
+            if(heavy)
+            {
+                // Hold the raised blade still. Only the final 0.22 s is the drop.
+                float lift=Mathf.Clamp01((duration-remaining)/.43f);
+                return KnightMotion.At(Clip.Moonfall,remaining>.22f ? .5f*lift : .5f+.5f*(1-remaining/.22f));
+            }
             if(vault)
             {
                 float progress=remaining>FlightTime ? .2f*(duration-remaining)/(duration-FlightTime) :
@@ -385,6 +435,7 @@ namespace Cinderport
             if(charge)
             {
                 if(remaining>RushTime) return KnightMotion.At(Clip.Coil,(duration-remaining)/(duration-RushTime));
+                if(returnCut) return KnightMotion.At(Clip.ReturnCut,1-remaining/RushTime);
                 var thrust=aim.y>.55f ? Clip.DriveHigh : aim.y<-.55f ? Clip.DriveLow : Clip.Drive;
                 return KnightMotion.At(thrust,1-remaining/RushTime);
             }
@@ -463,6 +514,7 @@ namespace Cinderport
             shade.transform.localScale=new Vector3(1.84f,.39f,1)*(1-.26f*Lift(windup));
             body.transform.localScale=restingScale;
             body.transform.localRotation=Quaternion.identity;
+            if(moonlit) UpdateMoonlight();
             if(rising>0)
             {
                 float sign=facingLeft?-1:1;

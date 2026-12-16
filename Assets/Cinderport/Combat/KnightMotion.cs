@@ -7,13 +7,17 @@ namespace Cinderport
     // the two sides of the turn in the legacy attack strip (B16 and frame 8).
     internal static class KnightMotion
     {
-        internal enum Clip { Step, Retreat, Coil, Drive, Sweep, Vault, Rebound, Turn, RisingCut, DriveHigh, DriveLow }
+        internal enum Clip { Step, Retreat, Coil, Drive, Sweep, Vault, Rebound, Turn, RisingCut, DriveHigh, DriveLow,
+            Vow, ReturnCut, Moonfall }
 
         internal readonly struct Frame
         {
             internal readonly Sprite sprite;
-            internal readonly Vector2 eye;
-            internal Frame(Sprite sprite,Vector2 eye) { this.sprite=sprite; this.eye=eye; }
+            internal readonly Vector2 eye, guard, tip, hand;
+            public Frame(Sprite sprite,Vector2 eye,Vector2 guard,Vector2 tip,Vector2 hand)
+            {
+                this.sprite=sprite; this.eye=eye; this.guard=guard; this.tip=tip; this.hand=hand;
+            }
         }
 
         // Screen pixels from the belt. The back and front ankles are pinned
@@ -97,7 +101,7 @@ namespace Cinderport
                 new Pose( 23,10,  -2,  9, 19, -21,32, 17,32,14),
                 new Pose( 27,11,  -6, 11, 20, -22,32, 17,32,22),
                 new Pose( 25, 9,  11,  8, 18, -23,32, 17,32,33),
-                new Pose( 19, 6,  19, -3, -5, -23,30, 16,32,38),
+                new Pose( 19, 6,  13,  2,  0, -23,30, 16,32,38),
                 new Pose(  9, 2,  15,-16,-41, -20,29, 16,32,42),
                 new Pose( -1, 0,   7,-24,-72, -15,29, 14,32,40),
                 new Pose( -6,-1,   2,-25,-99, -15,31, 12,32,31)
@@ -113,6 +117,39 @@ namespace Cinderport
                 new Pose(38, 9, 22,  4,20, -29,26, 17,32,63),
                 new Pose(36,10, 22,  5,23, -30,27, 19,32,58),
                 new Pose(31,10, 20,  6,22, -25,32, 20,32,38)
+            },
+            new [] { // The back knee touches the stone. The near hand closes over the locket.
+                new Pose(  8, 2,  12, -2,-16, -18,32, 14,32,13),
+                new Pose( 14, 7,  16,  3, -3, -20,32, 15,32,16),
+                new Pose( 18,11,  17,  6,  9, -21,32, 16,32,16),
+                new Pose( 23,14,  18,  9, 15, -22,32, 16,32,10),
+                new Pose( 30,16,  20, 12, 16, -22,32, 16,32, 8),
+                new Pose( 36,16,  20, 12, 16, -22,32, 16,32, 5),
+                new Pose( 29,16,  20, 12, 16, -22,32, 16,32, 7),
+                new Pose( 15,15,  19,  9, 13, -22,32, 16,32,12),
+                new Pose(  7,10,  18,  5,  4, -21,32, 16,32,20),
+                new Pose( -3, 4,  13,  0,-15, -19,32, 14,32,27)
+            },
+            new [] { // Cut across the body on the return pass.
+                new Pose( 11, 7,  -4,-17,-145, -22,32, 16,32,24),
+                new Pose( 22, 7,   2,-23,-113, -25,30, 17,32,39),
+                new Pose( 30, 8,  17,-19, -66, -28,24, 19,32,59),
+                new Pose( 35, 9,  24, -8, -21, -30,23, 20,32,66),
+                new Pose( 33,11,  24,  3,   9, -28,26, 22,32,54),
+                new Pose( 24,10,  16,  8,  17, -25,31, 21,32,38)
+            },
+            new [] { // Lift, hold at the apex, then drive down in a few frames.
+                new Pose(  8, 5,  12,  1, -28, -17,32, 16,32,18),
+                new Pose(  2, 3,  13,-10, -53, -16,32, 16,32,10),
+                new Pose( -4, 1,  10,-18, -72, -16,32, 15,32, 6),
+                new Pose( -9, 0,   5,-26, -91, -15,32, 15,32, 3),
+                new Pose(-14, 0,  -2,-29,-115, -15,32, 15,32, 5),
+                new Pose(-16, 1,  -5,-30,-123, -16,32, 15,32, 9),
+                new Pose( -5, 0,   7,-28, -99, -18,32, 18,32,18),
+                new Pose( 12, 3,  19,-19, -62, -20,32, 19,32,30),
+                new Pose( 22, 7,  23, -7, -23, -22,32, 21,32,42),
+                new Pose( 34,12,  23,  7,  19, -22,32, 21,32,48),
+                new Pose( 37,14,  20, 12,  18, -22,32, 21,32,35)
             }
         };
 
@@ -227,9 +264,10 @@ namespace Cinderport
                     }
             }
 
-            void Leg(Vector2 hip,Vector2 ankle,bool near)
+            void Leg(Vector2 hip,Vector2 ankle,bool near,bool kneeling)
             {
                 var knee=Joint(hip,ankle,17,-1);
+                if(kneeling && !near) knee=Vector2.Lerp(knee,new Vector2(-5,31),Mathf.InverseLerp(5,15,hip.y));
                 var dark=front[65*180+25];
                 Link(hip,knee,4.6f,dark,front[66*180+30]);
                 Link(knee,ankle,3.7f,front[83*180+44],front[83*180+(near?48:46)]);
@@ -240,10 +278,14 @@ namespace Cinderport
             {
                 System.Array.Clear(canvas,0,canvas.Length);
                 Vector2 hip=new Vector2(0,p.drop), shoulder=hip+Turn(new Vector2(-8,-19),p.lean);
-                Leg(hip+Vector2.left*5,p.back,false);
-                Leg(hip+Vector2.right*5,p.front,true);
+                Leg(hip+Vector2.left*5,p.back,false,clip==Clip.Vow);
+                Leg(hip+Vector2.right*5,p.front,true,false);
                 var collar=hip+Turn(new Vector2(-7,-14),p.lean);
                 Piece(arm,39,43,34,37,61,43,collar,p.cape);
+                Vector2 hand=p.grip;
+                if(clip==Clip.Vow)
+                    hand=Vector2.Lerp(p.grip,hip+Turn(new Vector2(5,-14),p.lean),
+                        Mathf.Clamp01(Mathf.Min(index,9-index)/3f));
                 if(clip==Clip.Turn)
                 {
                     var grip=p.grip;
@@ -253,7 +295,7 @@ namespace Cinderport
                     int shorten=index==0?22:48;
                     Piece(arm,99+shorten,39,66-shorten,5,94+shorten,41,grip,p.blade);
                 }
-                else Arms(p,hip,shoulder);
+                else Arms(p,hip,shoulder,hand);
                 int x=tile%Columns*W,y=tile/Columns*H;
                 tile++;
                 atlas.SetPixels32(x,y,W,H,canvas);
@@ -261,10 +303,12 @@ namespace Cinderport
                     FerryStage.PixelsPerUnit,0,SpriteMeshType.FullRect);
                 sprite.name="B16 "+clip+" "+index;
                 var eye=hip+Turn(new Vector2(2,-28),p.lean);
-                return new Frame(sprite,new Vector2(eye.x,-eye.y-5)*FerryStage.PixelSize);
+                Vector2 Local(Vector2 point) => new Vector2(point.x,-point.y-5)*FerryStage.PixelSize;
+                var axis=Turn(Vector2.right,p.blade);
+                return new Frame(sprite,Local(eye),Local(p.grip+axis*5),Local(p.grip+axis*70),Local(hand));
             }
 
-            void Arms(Pose p,Vector2 hip,Vector2 shoulder)
+            void Arms(Pose p,Vector2 hip,Vector2 shoulder,Vector2 hand)
             {
                 var farShoulder=hip+Turn(new Vector2(6,-17),p.lean);
                 var other=p.grip-Turn(Vector2.right*5,p.blade);
@@ -272,9 +316,9 @@ namespace Cinderport
                 Link(farShoulder,farElbow,3.2f,arm[43*180+81],arm[41*180+84]);
                 Link(farElbow,other,3,arm[43*180+81],arm[41*180+84]);
                 Piece(front,18,16,28,44,34,55,hip,p.lean);
-                var elbow=Joint(shoulder,p.grip,12,1);
+                var elbow=Joint(shoulder,hand,12,1);
                 Link(shoulder,elbow,3.7f,arm[43*180+81],arm[39*180+81]);
-                Link(elbow,p.grip,3.2f,arm[43*180+83],arm[41*180+84]);
+                Link(elbow,hand,3.2f,arm[43*180+83],arm[41*180+84]);
                 Piece(front,20,32,12,10,26,37,shoulder,p.lean);
                 Piece(arm,91,34,74,16,94,41,p.grip,p.blade);
             }

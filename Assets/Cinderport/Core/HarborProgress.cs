@@ -8,7 +8,7 @@ namespace Cinderport
     {
         // An independent optional encounter. Old saves have no flag and can play it.
         // Companions cannot parry for the hero, so the duel has a fixed health pool.
-        public const int KnightHealth=360;
+        public const int KnightHealth=1000;
         public static int KnightCounterDamage(int damage) => damage<=0 ? 0 : 18+Math.Min(9,damage);
         public bool knightFreed;
         public bool FreeKnight()

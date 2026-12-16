@@ -139,6 +139,7 @@ class Checks
         Armory();
         Mail();
         Aftermath();
+        MoonlightWave();
         SkillLoadout();
         Companions();
         ChapterCaps();
@@ -1141,19 +1142,72 @@ class Checks
         Assert(p.IncidentFor(0)<0 && p.incidentMask==4095);
     }
 
+    static void MoonlightWave()
+    {
+        var shot=new KnightWave(5,9,false,0);
+        Assert(shot.start==2.8f && shot.focus==1.04f);
+        foreach(float y in new[]{.6f,-.6f,.8f,-.8f,1f,-1f})
+        {
+            var angled=new KnightWave(5,9,true,y);
+            float x=(float)Math.Sqrt(1-y*y);
+            // Signed distance to the lip changes sign along the actual
+            // horizontal blade on the frame where the crescent is born.
+            float near=.44f,far=Math.Min(2.8f,KnightWave.HalfSpan/Math.Abs(y));
+            Assert(near*x+KnightWave.Curve(near*y)<angled.start);
+            Assert(far*x+KnightWave.Curve(far*y)>=angled.start);
+            Assert(angled.focus==.86f && angled.start>0 && angled.start<shot.start);
+            Assert(angled.Swept(5,0,.02f,-.02f));
+        }
+        // Move past the entire edge in one tick, run along its outside, or
+        // slip across the bowed center with both endpoints ahead of the tips.
+        Assert(shot.Crossed(5.1f,0,4.3f,0,.02f,-.06f));
+        Assert(!shot.Crossed(5.1f,1.3f,4.3f,1.3f,.02f,-.06f));
+        Assert(shot.Crossed(4.9f,-1,4.9f,1,.01f,-.01f));
+        Assert(!shot.Crossed(5.2f,-1,5.2f,1,.01f,-.01f));
+        Assert(!shot.Crossed(4,0,3,0,.02f,-.06f));
+        Assert(!shot.Crossed(5.1f,2,4,1.23f,.02f,-.06f));
+        Assert(shot.Crossed(1,0,1.3f,0,shot.Travel+.01f,shot.Travel-.01f));
+        Assert(!shot.Crossed(1,0,-1,0,shot.Travel+.03f,shot.Travel-.01f));
+        Assert(!shot.Crossed(-2,0,-1,0,shot.Travel+.01f,shot.Travel-.01f));
+        foreach(bool frenzy in new[]{false,true})
+        foreach(float range in new[]{0f,.45f,2.5f,5f,11f})
+        {
+            var wave=new KnightWave(range,range+1,frenzy,0);
+            Assert(wave.Duration>.7f && wave.Travel>=0 && wave.end<=range+1+KnightWave.Sag);
+            Assert(!wave.Swept(0,0,wave.Duration,wave.Travel+.001f));
+            Assert(!wave.Swept(-1,0,wave.Duration,-1));
+            Assert(!wave.Swept(range,KnightWave.HalfSpan+.01f,wave.Duration,-1));
+            Assert(!wave.Swept(range+2,0,wave.Duration,-1));
+            foreach(int fps in new[]{12,30,60,144})
+            foreach(float side in new[]{0f,.7f,-.7f,KnightWave.HalfSpan,-KnightWave.HalfSpan})
+            {
+                float step=1f/fps;
+                float time=wave.Duration;
+                while(time>-.6f && !wave.Swept(range,side,time,time-step)) time-=step;
+                float due=wave.UntilContact(range,side,time);
+                Assert(time>-.6f && due>=-.0001f && due<=step+.0001f);
+                Assert(wave.Crossed(range,side,range,side,time,time-step));
+                Assert(wave.Crossed(range+.2f,side,range,side,time,time-step));
+                Assert(wave.Swept(range,side,wave.Travel+.1f,-.4f));
+                Assert(!wave.Swept(range,side,-.3f,-.4f));
+            }
+        }
+    }
+
     static void Aftermath()
     {
         Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 16);
         var knight = new HarborProgress();
         Assert(HarborAftermath.Knight == 15 && !HarborAftermath.Unlocked(knight,15));
         Assert(knight.FreeKnight() && !knight.FreeKnight() && knight.Valid && knight.skillDust==5);
+        Assert(HarborProgress.KnightHealth==1000 && HarborProgress.KnightCounterDamage(4)==22);
         Assert(HarborProgress.KnightCounterDamage(0)==0 && HarborProgress.KnightCounterDamage(-1)==0);
         Assert(HarborProgress.KnightCounterDamage(int.MaxValue)==27);
         for(int weapon=0;weapon<HarborArmory.WeaponCount;weapon++)
         {
             int damage=HarborProgress.KnightCounterDamage(HarborArmory.Riposte(weapon).damage);
             int counters=(HarborProgress.KnightHealth+damage-1)/damage;
-            Assert(counters>=14 && counters<=17 && damage<=HarborProgress.BossHitLimit(HarborProgress.KnightHealth));
+            Assert(counters>=38 && counters<=53 && damage<=HarborProgress.BossHitLimit(HarborProgress.KnightHealth));
         }
         Assert(knight.Copy().knightFreed && HarborAftermath.Unlocked(knight.Copy(),15));
         Assert(HarborAftermath.UnlockedCount(knight)==1 && knight.InlandCount==0 && !knight.CoastWon(0));
