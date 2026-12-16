@@ -54,6 +54,7 @@ public class EconomyManager : Singleton<EconomyManager>
 
     public void UpdateGoldUI()
     {
+        if (Cinderport.HarborGame.Instance) return;
         if (goldText == null)
         {
             GameObject goldTextObject = GameObject.Find(COIN_AMOUNT_TEXT);

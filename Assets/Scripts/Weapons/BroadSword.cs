@@ -6,7 +6,6 @@ public class BroadSword : MonoBehaviour, IWeapon
 {
     [SerializeField] private GameObject slashAnimPrefab;
     [SerializeField] private Transform slashAnimSpawnPoint;
-    [SerializeField] private float broadSwordAttackCD = 5f;
     [SerializeField] private WeaponInfo weaponInfo;
     public WeaponAudioController audioController;
 
@@ -26,9 +25,9 @@ public class BroadSword : MonoBehaviour, IWeapon
         slashAnimSpawnPoint = GameObject.Find("SlashSpawnPoint").transform;
     }
 
-    private void Update()
+    private void OnDisable()
     {
-        MouseFollowWithOffset();
+        if (slashAnim) Destroy(slashAnim);
     }
 
     public WeaponInfo GetWeaponInfo()
@@ -39,13 +38,11 @@ public class BroadSword : MonoBehaviour, IWeapon
     public void Attack()
     {
         myAnimator.SetTrigger("Attack");
+        weaponCollider.gameObject.SetActive(false);
         weaponCollider.gameObject.SetActive(true);
-        slashAnim = Instantiate(slashAnimPrefab, slashAnimSpawnPoint.position, Quaternion.identity);
-        slashAnim.transform.parent = this.transform.parent;
-        Debug.Log("Start playing audio?");
+        slashAnim = Instantiate(slashAnimPrefab, slashAnimSpawnPoint.position, transform.parent.rotation, transform.parent);
         if (audioController != null)
         {
-            Debug.Log("Playing Audio");
             audioController.PlayAttackSound();
         }
     }
@@ -58,39 +55,11 @@ public class BroadSword : MonoBehaviour, IWeapon
 
     public void SwingUpFlipAnimEvent()
     {
-        slashAnim.gameObject.transform.rotation = Quaternion.Euler(-180, 0, 0);
-
-        if (PlayerController.Instance.FacingLeft)
-        {
-            slashAnim.GetComponent<SpriteRenderer>().flipX = true;
-        }
+        if (slashAnim) slashAnim.transform.localRotation = Quaternion.Euler(180, 0, 0);
     }
 
     public void SwingDownFlipAnimEvent()
     {
-        slashAnim.gameObject.transform.rotation = Quaternion.Euler(0, 0, 0);
-
-        if (PlayerController.Instance.FacingLeft)
-        {
-            slashAnim.GetComponent<SpriteRenderer>().flipX = true;
-        }
-    }
-
-    private void MouseFollowWithOffset()
-    {
-        // aims with mouse or gamepad right stick
-        Vector2 direction = AimInput.GetAimDirection(PlayerController.Instance.transform.position);
-        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-
-        if (direction.x < 0f)
-        {
-            ActiveWeapon.Instance.transform.rotation = Quaternion.Euler(0, -180, 180 - angle);
-            weaponCollider.transform.rotation = Quaternion.Euler(0, -180, 0);
-        }
-        else
-        {
-            ActiveWeapon.Instance.transform.rotation = Quaternion.Euler(0, 0, angle);
-            weaponCollider.transform.rotation = Quaternion.Euler(0, 0, 0);
-        }
+        if (slashAnim) slashAnim.transform.localRotation = Quaternion.identity;
     }
 }

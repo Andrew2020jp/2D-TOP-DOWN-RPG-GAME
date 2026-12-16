@@ -1,53 +1,47 @@
-using System.Collections;
 using System.Collections.Generic;
+using Cinderport;
 using UnityEngine;
 
 public class DamageSource : MonoBehaviour
 {
-    /*
-    private int damageAmount;
+    private int damage;
+    private HitKind kind;
+    private bool blade;
+    private readonly HashSet<Component> struck = new HashSet<Component>();
 
-    private void Start()
+    private void OnEnable()
     {
-        MonoBehaviour currenActiveWeapon = ActiveWeapon.Instance.CurrentActiveWeapon;
-        damageAmount = (currenActiveWeapon as IWeapon).GetWeaponInfo().weaponDamage;
-    }
-
-    private void OnTriggerEnter2D(Collider2D other)
-    {
-        EnemyHealth enemyHealth = other.gameObject.GetComponent<EnemyHealth>();
-        enemyHealth?.TakeDamage(damageAmount);
-    }
-    */
-
-    private void OnTriggerEnter2D(Collider2D other)
-    {
-        EnemyHealth enemyHealth = other.gameObject.GetComponent<EnemyHealth>();
-        SlimeKingAI slimeKing = other.gameObject.GetComponent<SlimeKingAI>();
-
-        if (enemyHealth != null || slimeKing != null)
+        // Projectiles keep their launch stats. The reusable blade reads them each time it opens.
+        struck.Clear();
+        damage = 0;
+        blade = PlayerController.Instance && PlayerController.Instance.GetWeaponCollider() == transform;
+        kind = HitKind.Normal;
+        var active = ActiveWeapon.Instance;
+        if (!active || !(active.CurrentActiveWeapon is IWeapon weapon)) return;
+        damage = weapon.GetWeaponInfo().StrikeDamage;
+        if (blade && active.HeavyStrike) kind = HitKind.Slam;
+        else if (blade && active.SwordComboStep == 3)
         {
-            MonoBehaviour currentActiveWeapon = ActiveWeapon.Instance.CurrentActiveWeapon;
-
-            if (currentActiveWeapon != null)
-            {
-                // 1. Get the base damage from the WeaponInfo ScriptableObject
-                int baseDamage = (currentActiveWeapon as IWeapon).GetWeaponInfo().weaponDamage;
-
-                // 2. Add the buff from the Stat Manager
-                // We use Mathf.RoundToInt because Damage is an int, but buffs might be floats
-                int finalDamage = Mathf.RoundToInt(PlayerStatManager.Instance.GetAdjustedDamage(baseDamage));
-
-                // 3. Apply the buffed damage
-                if (enemyHealth != null)
-                {
-                    enemyHealth.TakeDamage(finalDamage);
-                }
-                else
-                {
-                    slimeKing.TakeDamage(finalDamage);
-                }
-            }
+            damage += Mathf.Max(1, damage / 2);
+            kind = HitKind.Slam;
         }
+    }
+
+    private void OnTriggerEnter2D(Collider2D other) => Hit(other);
+
+    private void Hit(Collider2D other)
+    {
+        if (!isActiveAndEnabled || damage <= 0 || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
+        var target = ArmoryStrike.Target(other);
+        if (!target || struck.Contains(target)) return;
+        if (blade && !ArmoryStrike.Visible(transform.position, other, target)) return;
+        struck.Add(target);
+        ArmoryStrike.Apply(target, damage, kind, kind == HitKind.Slam ? 7f : -1f);
+    }
+
+    // Consecutive swings can reopen before physics observes a trigger exit.
+    private void OnTriggerStay2D(Collider2D other)
+    {
+        if (blade) Hit(other);
     }
 }

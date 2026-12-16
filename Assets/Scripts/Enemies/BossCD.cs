@@ -13,9 +13,10 @@ public class BossCD : MonoBehaviour
     // We also make it a coroutine to be extra safe and wait one frame.
     IEnumerator Start()
     {
-        // Wait for a single frame. This ensures the FlagHolder
-        // (which is persistent) is fully ready in the new scene.
-        yield return null;
+        // FlagHolder initializes in Awake and HarborGame restores timers in sceneLoaded,
+        // so hide a boss on cooldown before its first Update can attack or lock the exit.
+        if (FlagHolder.Instance == null)
+            yield return null;
 
         // Check if the FlagHolder instance exists
         if (FlagHolder.Instance == null)

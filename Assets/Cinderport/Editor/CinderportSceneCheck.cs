@@ -1,0 +1,409 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace Cinderport
+{
+    // Unity -batchmode -projectPath ... -executeMethod Cinderport.CinderportSceneCheck.Run -quit
+    // Run in a dedicated batch process, one scene at a time.
+    public static class CinderportSceneCheck
+    {
+        public static void Run()
+        {
+            if (!Application.isBatchMode)
+                throw new InvalidOperationException("Run the scene check in a dedicated Unity batch process.");
+            foreach (HarborSong song in Enum.GetValues(typeof(HarborSong)))
+            {
+                if (song < 0) continue;
+                string file = Path.Combine(Application.streamingAssetsPath, "Cinderport", "Music", song + ".ogg");
+                using var stream = File.OpenRead(file);
+                using var reader = new BinaryReader(stream);
+                if (stream.Length < 4 || new string(reader.ReadChars(4)) != "OggS")
+                    throw new InvalidDataException("Invalid soundtrack file " + file);
+            }
+            int count = 0;
+            var roster = new HashSet<int>();
+            var entries = EditorBuildSettings.scenes.Where(entry => entry.enabled).ToArray();
+            var levels = new HashSet<string>(entries.Select(entry => Path.GetFileNameWithoutExtension(entry.path)));
+            if (levels.Count != entries.Length) throw new InvalidOperationException("Duplicate scene name");
+            for(int id=0;id<3;id++)
+                foreach(bool arena in new[]{false,true})
+                    if(!levels.Contains(TrialStage.SceneName(id*4,arena)))
+                        throw new InvalidOperationException("Missing companion trial scene");
+            for(int i=0;i<ExplorationStage.Count;i++)
+                if(!levels.Contains(ExplorationStage.Title(i)))
+                    throw new InvalidOperationException("Missing map "+ExplorationStage.Title(i));
+            foreach (var entry in entries)
+            {
+                var scene = EditorSceneManager.OpenScene(entry.path, OpenSceneMode.Single);
+                Check(scene, roster, levels);
+                Debug.Log("Cinderport scene OK " + scene.name);
+                count++;
+            }
+            if (count == 0) throw new InvalidOperationException("No enabled scenes");
+            if (roster.Count != HarborProgress.FolkCount)
+                throw new InvalidOperationException("Missing residents in enabled scenes");
+            Debug.Log("Cinderport scenes checked " + count);
+        }
+
+        // The original behaviours must stay wired in the scenes. A health
+        // bar alone is not evidence that a guardian still has its moves.
+        static void CheckGuardian(InlandBoss boss, int id, Action<bool,string> require)
+        {
+            T Active<T>() where T : Behaviour
+            {
+                var part = boss.GetComponent<T>();
+                require(part && part.isActiveAndEnabled, "inactive " + typeof(T).Name);
+                return part;
+            }
+            UnityEngine.Object Link(Component script, string key) =>
+                new SerializedObject(script).FindProperty(key).objectReferenceValue;
+            if (id != 3) Active<EnemyHealth>();
+            if (id == 2 || id == 4)
+            {
+                var flag = Active<FlagRaiser>();
+                string key = id == 2 ? "CrystalKnight" : "SpiderBoss";
+                require(flag.isSpecialPathBlockerBoss == (id == 2) && flag.bossId == key &&
+                    Active<BossCD>().bossId == key, "independent keep timers and crossing gate");
+            }
+            switch (id)
+            {
+                case 0:
+                    var king = Active<SlimeKingAI>();
+                    require(king.slimePrefab && king.numberOfSlimesToSpawn > 0 &&
+                        king.teleportCooldown > 0 && king.spawnHealthThreshold > 0, "slime summons and teleport");
+                    break;
+                case 1:
+                    var ghost = Active<BigGhostAi>();
+                    require(Link(Active<EnemyAI>(), "enemyType") == ghost && Link(ghost,"minionPrefab") &&
+                        Link(ghost,"burstShooter") == Active<Shooter>(), "ghost barrage and summons");
+                    break;
+                case 2:
+                    var shooter = Active<Shooter>();
+                    require(Link(Active<CrystalKnightAI>(), "enemyType") == shooter &&
+                        Link(shooter,"bulletPrefab"), "knight sweep");
+                    break;
+                case 3:
+                    var grape = Active<BossShrink>();
+                    var projectile = Link(grape, "projectilePrefab") as GameObject;
+                    require(!boss.GetComponent<EnemyHealth>() && projectile &&
+                        Link(Active<GrapeBossAI>(), "enemyType") == grape, "volley survival fight");
+                    require(!projectile.GetComponentsInChildren<AudioSource>(true).Any(s => s.clip && s.playOnAwake),
+                        "sound plays on every grape spawn");
+                    break;
+                case 4:
+                    var spider = Active<SpiderBossAI>();
+                    require(!spider.phaseTwo && spider.poisonProjectilePrefab &&
+                        !boss.GetComponent<PoisonProjectile>(), "spider phases and venom");
+                    break;
+            }
+        }
+
+        // Compare the authored collider directly with the imported PNG. Sample the
+        // sprite cell, including transparent corners, using its real pivot and flip.
+        static bool MatchesArt(SpriteRenderer art, PolygonCollider2D shape)
+        {
+            var sprite = art.sprite;
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!texture.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(sprite.texture)))) return false;
+                int mismatch = 0, occupied = 0;
+                const int samples = 48;
+                // Only outside air is walkable. Leave enclosed windows and the
+                // hollow centre of the well inside the solid.
+                var air = new bool[samples, samples];
+                var outside = new bool[samples, samples];
+                var queue = new Queue<Vector2Int>();
+                void Visit(int x, int y)
+                {
+                    if ((uint)x >= samples || (uint)y >= samples || !air[x,y] || outside[x,y]) return;
+                    outside[x,y] = true;
+                    queue.Enqueue(new Vector2Int(x,y));
+                }
+                for (int y = 0; y < samples; y++)
+                for (int x = 0; x < samples; x++)
+                {
+                    var px = Rect.NormalizedToPoint(sprite.rect, new Vector2((x+.5f)/samples,(y+.5f)/samples));
+                    air[x,y] = texture.GetPixel((int)px.x, (int)px.y).a < .5f;
+                    if (x == 0 || y == 0 || x == samples-1 || y == samples-1) Visit(x,y);
+                }
+                while (queue.Count > 0)
+                {
+                    var p = queue.Dequeue();
+                    Visit(p.x-1,p.y); Visit(p.x+1,p.y);
+                    Visit(p.x,p.y-1); Visit(p.x,p.y+1);
+                }
+                for (int y = 0; y < samples; y++)
+                for (int x = 0; x < samples; x++)
+                {
+                    var uv = new Vector2((x + .5f) / samples, (y + .5f) / samples);
+                    var px = Rect.NormalizedToPoint(sprite.rect, uv);
+                    bool visible = !outside[x,y];
+                    var point = (px - sprite.rect.min - sprite.pivot) / sprite.pixelsPerUnit;
+                    if (art.flipX) point.x *= -1;
+                    if (art.flipY) point.y *= -1;
+                    bool blocked = shape.OverlapPoint(art.transform.TransformPoint(point));
+                    if (visible || blocked) occupied++;
+                    if (visible != blocked) mismatch++;
+                }
+                // Allow for edge simplification and sampling at pixel centres.
+                return occupied > 0 && mismatch < occupied * .08f;
+            }
+            finally { UnityEngine.Object.DestroyImmediate(texture); }
+        }
+
+        static void Check(Scene scene, HashSet<int> roster, HashSet<string> levels)
+        {
+            var roots = scene.GetRootGameObjects();
+            T[] Find<T>() where T : Component =>
+                roots.SelectMany(root => root.GetComponentsInChildren<T>(true)).ToArray();
+            void Require(bool ok, string why)
+            {
+                if (!ok) throw new InvalidOperationException(scene.name + " - " + why);
+            }
+            for(int i=0;i<ExplorationStage.Count;i++)
+            {
+                if(scene.name!=ExplorationStage.Title(i)) continue;
+                var map=Find<ExplorationStage>().Single();
+                Require(map.id==i && map.HasLayout() && !Find<Camera>().Any(),"map layout, arrival or camera");
+                if(i<ExplorationStage.Camp || i>=ExplorationStage.CoastStart && i<ExplorationStage.TrailStart)
+                {
+                    var walls=Find<BoxCollider2D>().Where(b=>b.enabled && !b.isTrigger).ToArray();
+                    Require(walls.Length>=4,"missing map collisions");
+                    Require(Find<SpriteRenderer>().All(r=>r.sprite && r.sharedMaterial),"missing scenery");
+                    var body=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Management/Player.prefab")
+                        .GetComponent<CapsuleCollider2D>();
+                    Vector2 scale=body.transform.localScale;
+                    Physics2D.SyncTransforms();
+                    foreach (var art in Find<SpriteRenderer>())
+                    {
+                        switch (art.name)
+                        {
+                            case "Cottage": case "Stall": case "Wharf shed": case "Pella's cottage":
+                            case "Sail loft": case "Old watch light": case "Ivo's fish stall":
+                            case "Canvas by the fire": case "Fresh catch": case "Sunshade":
+                            case "Net shelter": case "Drying nets": case "Water well":
+                                var solid = art.GetComponentInChildren<PolygonCollider2D>();
+                                Require(solid && solid.enabled && !solid.isTrigger && MatchesArt(art, solid),
+                                    "collision does not follow " + art.name);
+                                break;
+                        }
+                    }
+                    void CheckArrival(Transform spawn,Transform door,float reach)
+                    {
+                        Vector2 at=spawn.position;
+                        Require(Vector2.Distance(at,door.position)>reach,"arrival triggers "+door.name);
+                        var bounds=new Bounds(at+Vector2.Scale(body.offset,scale),Vector2.Scale(body.size,scale));
+                        foreach(var wall in walls)
+                            Require(!wall.bounds.Intersects(bounds),"arrival at "+door.name+" blocked by "+wall.name);
+                        foreach(var hit in Physics2D.OverlapCapsuleAll(bounds.center,bounds.size,body.direction,0))
+                            if(hit is PolygonCollider2D && !hit.isTrigger && !hit.transform.IsChildOf(spawn))
+                                Require(false,"arrival at "+door.name+" inside "+(hit.transform.parent ? hit.transform.parent.name : hit.name));
+                    }
+                    if(i>=ExplorationStage.CoastStart)
+                    {
+                        CheckArrival(map.arrival,map.exit,1.92f);
+                        foreach(var site in map.sites) CheckArrival(site,map.exit,1.8f);
+                        foreach(var guard in map.approaches) CheckArrival(guard,map.exit,1.8f);
+                    }
+                    else if(i<ExplorationStage.FrontierStart) CheckArrival(map.arrival,map.exit,1.92f);
+                    else
+                    {
+                        int zone=i-ExplorationStage.FrontierStart;
+                        var grid=new Frontier(zone);
+                        for(int j=0;j<map.sites.Length;j++)
+                        {
+                            if(map.approaches[j]) CheckArrival(map.approaches[j],map.sites[j],1.95f);
+                            var site=Frontier.Sites[zone][j];
+                            if(site.kind!=Frontier.Kind.Fish) continue;
+                            var tile=Vector2Int.RoundToInt(map.Point(j)*.5f);
+                            Require(grid.FishingBank(tile.x,tile.y,out _),site.name+" needs a bank beside water");
+                        }
+                    }
+                }
+                return;
+            }
+            // Additive trial scenes reuse the port camera, global light, player and HUD.
+            var stages=Find<TrialStage>();
+            if(stages.Length>0)
+            {
+                Require(!Find<Camera>().Any(c=>c.isActiveAndEnabled && c.CompareTag("MainCamera")),
+                    "trial overrides the shared port camera");
+                bool arena=stages[0].arena;
+                Require(stages.Length==(arena?1:4) && stages.Select(t=>t.floor).Distinct().Count()==stages.Length,"trial floors");
+                foreach(var stage in stages)
+                {
+                    Require(stage.arena==arena && stage.gameObject.activeSelf && !stage.transform.parent &&
+                        TrialStage.SceneName(stage.floor,arena)==scene.name,"trial identity");
+                    Require(stage.arrival && stage.sites.Length==(arena?1:6) && stage.sites.All(t=>t) &&
+                        stage.GetComponents<BoxCollider2D>().Length>=4,"trial spawn, sites and walls");
+                    Require(arena ? stage.guardian && stage.floor%4==3 : stage.patrols && stage.patrols.childCount>0,
+                        "trial enemies");
+                }
+                Require(Find<SpriteRenderer>().All(r=>r.sprite && r.sharedMaterial),"trial sprite or material");
+                return;
+            }
+            if (scene.name == HarborPlaces.ChapelYard)
+            {
+                Physics2D.SyncTransforms();
+                var house = Find<SpriteRenderer>().Single(r => r.name == "house");
+                var wall = house.GetComponent<PolygonCollider2D>();
+                bool Blocked(float x, float y) => wall.OverlapPoint(house.transform.TransformPoint(new Vector2(x,y)));
+                Require(wall && wall.enabled && !wall.isTrigger && !Blocked(0,-9) && Blocked(-5,-9) && !Blocked(-7,13),
+                    "clock house doorway, wall or roof corner");
+            }
+            if (scene.name == HarborPlaces.ClockHouse)
+                Require(!Find<EnemyHealth>().Any(e => e.gameObject.activeInHierarchy) &&
+                        !Find<WayfarerEnemy>().Any(e => e.gameObject.activeInHierarchy), "Enemies in Fen's workshop");
+            // Death and transition clips belong to gameplay events, including on inactive spawns.
+            foreach (var source in Find<AudioSource>())
+            {
+                if (!source.clip || !source.playOnAwake) continue;
+                Require(!source.GetComponent<EnemyAudioController>() && !source.GetComponent<AreaExit>() &&
+                    !source.GetComponent<ToRandomScene>(), "autoplay on " + source.name + " / " + source.clip.name);
+            }
+            foreach (var exit in Find<AreaExit>())
+            {
+                var destination = new SerializedObject(exit).FindProperty("sceneToLoad").stringValue;
+                Require(levels.Contains(destination), "missing exit destination on " + exit.name + " -> " + destination);
+            }
+            foreach (var maze in Find<ToRandomScene>())
+            {
+                var choices = new SerializedObject(maze).FindProperty("scenesToLoad");
+                Require(choices.arraySize > 0, "empty random exit");
+                for (int i = 0; i < choices.arraySize; i++)
+                    Require(levels.Contains(choices.GetArrayElementAtIndex(i).stringValue), "missing maze destination");
+            }
+            var rows = Find<SkillCooldownUI>();
+            if (scene.name == "Main Menu")
+            {
+                var title = Find<HarborTitle>().Single();
+                Require(rows.Length == 0 && title.resume && title.story && title.roam &&
+                    title.settings && title.quit && title.choices && title.status, "title references");
+                return;
+            }
+            var cameras = Find<Camera>().Where(c=>c.isActiveAndEnabled && c.CompareTag("MainCamera")).ToArray();
+            Require(cameras.Length==1, "expected one active main camera");
+            var camera = cameras[0];
+            Require(!camera.targetTexture && camera.targetDisplay==0 && camera.cullingMask!=0 &&
+                camera.rect.width>0 && camera.rect.height>0 && camera.orthographic && camera.orthographicSize>0,
+                "main camera cannot display the map");
+            Require(Find<Light2D>().Any(light => light.isActiveAndEnabled &&
+                light.lightType == Light2D.LightType.Global && light.intensity > 0f), "missing global light");
+            if (scene.name == "Cinderport" || scene.name == HarborPlaces.Eastwatch)
+            {
+                var world = Find<HarborWorld>().Single().transform;
+                for (int i = 0; i < HarborCompanions.Count; i++)
+                {
+                    if (!HarborCompanions.HomeInScene(i, scene.name)) continue;
+                    var profile = HarborCompanions.All[i];
+                    var marker = world.Find("Companion " + profile.key);
+                    var sr = marker ? marker.GetComponent<SpriteRenderer>() : null;
+                    Require(marker && marker.gameObject.activeSelf && sr && sr.sprite, "missing companion marker " + profile.key);
+                    var sheet = Resources.LoadAll<Sprite>("Companions/" + profile.key);
+                    Require(sheet != null && sheet.Length == 9, "missing 9-frame companion sheet " + profile.key);
+                    var attack = Resources.LoadAll<Sprite>("Companions/" + profile.key + "Attack");
+                    Require(attack != null && attack.Length == 3, "missing 3-frame companion attack sheet " + profile.key);
+                    foreach (string group in new[] { "Motion", "Idle" })
+                    {
+                        var motion = Resources.LoadAll<Sprite>("Companions/Companion"+group);
+                        for (int pose = 0; pose < 4; pose++)
+                        {
+                            string key = profile.key + group + "_" + pose;
+                            var drawing = motion.SingleOrDefault(sprite => sprite.name == key);
+                            Require(drawing && drawing.texture.filterMode == FilterMode.Point &&
+                                drawing.pivot.y < drawing.rect.height * .1f, "missing or misaligned companion pose " + key);
+                        }
+                    }
+                }
+            }
+            if (scene.name == "Cinderport")
+            {
+                var lamps = new SerializedObject(Find<HarborWorld>().Single()).FindProperty("roadLamps");
+                var seen = new HashSet<SpriteRenderer>();
+                Require(lamps.arraySize == HarborProgress.InlandBossCount, "one post lamp per road");
+                for (int i = 0; i < lamps.arraySize; i++)
+                {
+                    var lamp = lamps.GetArrayElementAtIndex(i).objectReferenceValue as SpriteRenderer;
+                    Require(lamp && lamp.sprite && seen.Add(lamp), "missing or duplicate lamp " + i);
+                }
+            }
+            if (scene.name == HarborPlaces.OldCrossing)
+            {
+                Require(Find<Transform>().Count(t => t.name == "Ferry Arrival") == 1, "ferry landing");
+                var pair = new SerializedObject(Find<CrossingBells>().Single());
+                var near = pair.FindProperty("nearBell").objectReferenceValue as SpriteRenderer;
+                var far = pair.FindProperty("farBell").objectReferenceValue as SpriteRenderer;
+                Require(near && far && near != far && near.sprite && far.sprite, "Linn's crossing bells");
+            }
+
+            int bossId = HarborMarket.InlandIdForScene(scene.name);
+            if (bossId >= 0)
+            {
+                var bosses = Find<InlandBoss>();
+                Require(bosses.Length == 1 && bosses[0].isActiveAndEnabled, "inland boss bridge");
+                Require(Find<AreaExit>().Length > 0, "no return path from keep");
+                Require(!Find<GameEnding>().Any(ending => ending.enabled), "old ending on an open road");
+                CheckGuardian(bosses[0], bossId, Require);
+            }
+
+            var inventory = Find<ActiveInventory>().Single();
+            var canvas = Find<UIFade>().Single().transform;
+            foreach (string name in new[] { "Heart Container", "Stamina Container", "Gold Coin Container" })
+            {
+                var panel = canvas.Find(name);
+                Require(!panel || !panel.gameObject.activeSelf, "legacy HUD still active: " + name);
+            }
+            var residents = Find<HarborResident>();
+            if (scene.name == HarborPlaces.LanternWood || scene.name == HarborPlaces.Eastwatch)
+            {
+                var expected = scene.name == HarborPlaces.LanternWood ? new[] { "Linn", "Orin", "Moss" } : new[] { "Nessa", "Ada", "Bryn" };
+                Require(expected.All(name => residents.Any(n => n.Valid && n.Character == name)), "opening residents");
+            }
+            if (residents.Length > 0)
+            {
+                var world = Find<HarborWorld>().Single();
+                var group = new SerializedObject(world).FindProperty("residents").objectReferenceValue as Transform;
+                Require(group && group.name == "NPCs" && !group.parent, "missing NPCs root");
+                Require(residents.Select(n => n.Id).Distinct().Count() == residents.Length, "duplicate NPC");
+                foreach (var npc in residents)
+                {
+                    var sprite = npc.GetComponent<SpriteRenderer>();
+                    Require(npc.Valid && npc.isActiveAndEnabled && npc.transform.IsChildOf(group) &&
+                        sprite && sprite.enabled && sprite.sprite, "missing NPC link or sprite on " + npc.name);
+                    roster.Add(npc.Id);
+                }
+            }
+            Require(rows.Length == 1 && rows[0].isActiveAndEnabled && rows[0].gameObject == inventory.gameObject,
+                "one bar per inventory");
+            var row = inventory.transform.Find("Loadout");
+            Require(row && row.gameObject.activeInHierarchy && row.childCount == 6, "visible equipment row");
+            Require(Find<InventorySlot>().Length == HarborArmory.LegacyCount, "stale equipment slots");
+            float right = float.NegativeInfinity;
+            for (int i = 0; i < HarborArmory.LegacyCount; i++)
+            {
+                var source = i == 0 ? row.Find("Slot 1") : inventory.transform.Find("Reserve/Slot " + (i+1));
+                Require(source && (i == 0 || !source.gameObject.activeInHierarchy) &&
+                    source.GetComponent<InventorySlot>().GetWeaponInfo() && source.Find("Icon").GetComponent<Image>().sprite,
+                    "missing weapon source " + i);
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                var cell = (RectTransform)row.Find("Slot " + (i + 1));
+                Require(cell && cell.anchoredPosition.y == 0 && cell.anchoredPosition.x + cell.rect.xMin >= right,
+                    "misaligned cell " + (i + 1));
+                right = cell.anchoredPosition.x + cell.rect.xMax;
+                Require((i >= 4 || cell.Find("Icon").GetComponent<Image>().sprite) &&
+                    cell.Find("Binding").GetComponentInChildren<TMPro.TMP_Text>(true), "icon or key missing");
+            }
+        }
+    }
+}

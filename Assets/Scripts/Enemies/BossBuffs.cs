@@ -11,6 +11,15 @@ public class BossBuffs : MonoBehaviour
 
     public void GrantBossBuffs()
     {
+        if (PlayerHealth.Instance != null && PlayerHealth.Instance.isDead) return;
+        string id = null;
+        if (TryGetComponent<BossCD>(out var cooldown) && !string.IsNullOrEmpty(cooldown.bossId))
+            id = cooldown.bossId;
+        else if (TryGetComponent<FlagRaiser>(out var raiser) && !string.IsNullOrEmpty(raiser.bossId))
+            id = raiser.bossId;
+        if (!string.IsNullOrEmpty(id) && !Cinderport.HarborGame.ClaimOriginalBossBuff(id))
+            return;
+
         Debug.Log($"[BossBuffs] Attempting to grant buffs from: {gameObject.name}");
 
         if (PlayerStatManager.Instance == null)
@@ -22,10 +31,10 @@ public class BossBuffs : MonoBehaviour
             Debug.LogError("CRITICAL: PlayerHealth instance is missing!");
         }
 
-        if (hpIncrease > 0)
+        if (hpIncrease > 0 && PlayerHealth.Instance != null)
             PlayerHealth.Instance.BuffMaxHealth(hpIncrease);
 
-        if (damageReductionPercent > 0)
+        if (damageReductionPercent > 0 && PlayerHealth.Instance != null)
             PlayerHealth.Instance.BuffDefense(damageReductionPercent);
 
         if (staminaIncrease > 0 && Stamina.Instance != null)

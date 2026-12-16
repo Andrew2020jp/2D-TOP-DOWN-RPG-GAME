@@ -7,6 +7,8 @@ public class AreaExit : MonoBehaviour
 {
     [SerializeField] private string sceneToLoad;
     [SerializeField] private string sceneTransitionName;
+    public string Destination => Cinderport.HarborPlaces.Name(sceneToLoad);
+    internal string Entrance => sceneTransitionName;
 
     [Header("Audio Settings")]
     [Tooltip("If empty, it will try to load 'AreaExitDefault' from the Resources folder.")]
@@ -37,22 +39,17 @@ public class AreaExit : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (Cinderport.HarborGame.Blocked || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
         if (other.gameObject.GetComponent<PlayerController>())
         {
-            // 3. Play Audio Logic
-            if (areaSource != null)
+            if (Cinderport.HarborGame.Instance)
             {
-                // We prioritize the 'exitSound' variable (which might now be the loaded Resource)
-                if (exitSound != null)
-                {
-                    areaSource.PlayOneShot(exitSound);
-                }
-                // Fallback to the component's clip if for some reason the above failed
-                else if (areaSource.clip != null)
-                {
-                    areaSource.PlayOneShot(areaSource.clip);
-                }
+                if (!Cinderport.HarborGame.Instance.Cross(sceneToLoad, sceneTransitionName)) return;
+                PlayExitSound();
+                return;
             }
+
+            PlayExitSound();
 
             // 4. Handle visual transitions
             SceneManagement.Instance.SetTransitionName(sceneTransitionName);
@@ -60,6 +57,19 @@ public class AreaExit : MonoBehaviour
 
             // 5. Start the timer
             StartCoroutine(LoadSceneRoutine());
+        }
+    }
+
+    private void PlayExitSound()
+    {
+        if (areaSource == null) return;
+        if (exitSound != null)
+        {
+            areaSource.PlayOneShot(exitSound);
+        }
+        else if (areaSource.clip != null)
+        {
+            areaSource.PlayOneShot(areaSource.clip);
         }
     }
 

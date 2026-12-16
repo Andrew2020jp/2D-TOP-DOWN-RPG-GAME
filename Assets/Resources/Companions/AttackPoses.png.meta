@@ -1,0 +1,312 @@
+fileFormatVersion: 2
+guid: ef304d52df3149f786b411c45abf2b3e
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 258
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 3
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: AriaPose_0
+      rect:
+        serializedVersion: 2
+        x: 115
+        y: 898
+        width: 230
+        height: 316
+      alignment: 9
+      pivot: {x: 0.5521739, y: 0.0221519}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfd8aaccaccf430fae91d2a37d349143
+      internalID: 3069786464846468197
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AriaPose_1
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 898
+        width: 272
+        height: 316
+      alignment: 9
+      pivot: {x: 0.42647058, y: 0.0221519}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa1f7d2382674b759110e535cebe6199
+      internalID: 634936355072202655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AriaPose_2
+      rect:
+        serializedVersion: 2
+        x: 876
+        y: 898
+        width: 320
+        height: 316
+      alignment: 9
+      pivot: {x: 0.390625, y: 0.0221519}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5931d3e16d2c4977a8d888fb9dbee76c
+      internalID: 402689609967664582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelPose_0
+      rect:
+        serializedVersion: 2
+        x: 125
+        y: 476
+        width: 224
+        height: 326
+      alignment: 9
+      pivot: {x: 0.42857143, y: 0.02147239}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab9c67c92d4a4514b619e818b80a8868
+      internalID: -6658373070900269685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelPose_1
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 476
+        width: 298
+        height: 326
+      alignment: 9
+      pivot: {x: 0.39932886, y: 0.02147239}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ec479439308472a81300434d8deafec
+      internalID: 6856855037805774711
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelPose_2
+      rect:
+        serializedVersion: 2
+        x: 877
+        y: 476
+        width: 333
+        height: 326
+      alignment: 9
+      pivot: {x: 0.36936936, y: 0.02147239}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc39f4f1442b4dd4b75e0ad33e23a5aa
+      internalID: -326202889870059708
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaPose_0
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 72
+        width: 290
+        height: 320
+      alignment: 9
+      pivot: {x: 0.47241378, y: 0.021875}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4022e08ea5984fd19c325516d12c5513
+      internalID: 7532391300740420182
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaPose_1
+      rect:
+        serializedVersion: 2
+        x: 474
+        y: 72
+        width: 302
+        height: 320
+      alignment: 9
+      pivot: {x: 0.40397352, y: 0.021875}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1832eacd3eb743739d965697a7a1f269
+      internalID: 7163273690846548979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaPose_2
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 72
+        width: 321
+        height: 320
+      alignment: 9
+      pivot: {x: 0.36448598, y: 0.021875}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b6e89a9711944748da09c92109f0f6e
+      internalID: -7480119370196247898
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    nameFileIdTable:
+      AriaPose_0: 3069786464846468197
+      AriaPose_1: 634936355072202655
+      AriaPose_2: 402689609967664582
+      KaelPose_0: -6658373070900269685
+      KaelPose_1: 6856855037805774711
+      KaelPose_2: -326202889870059708
+      LunaPose_0: 7532391300740420182
+      LunaPose_1: 7163273690846548979
+      LunaPose_2: -7480119370196247898
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

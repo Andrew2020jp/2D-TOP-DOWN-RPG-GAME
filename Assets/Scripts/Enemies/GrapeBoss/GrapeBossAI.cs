@@ -17,15 +17,16 @@ public class GrapeBossAI : MonoBehaviour
     void Update()
     {
         // Check if the player exists and is within attack range
-        if (PlayerController.Instance == null) return;
+        if (!Cinderport.InlandCombat.CanAct || !PlayerController.Instance || !(enemyType is IEnemy pattern)) return;
 
         float distanceToPlayer = Vector2.Distance(transform.position, PlayerController.Instance.transform.position);
 
+        if (enemyType is BossShrink boss && !boss.CanBeginVolley) return;
         if (distanceToPlayer <= attackRange && canAttack)
         {
             // Set cooldown flag and trigger the attack
             canAttack = false;
-            (enemyType as IEnemy).Attack();
+            pattern.Attack();
             StartCoroutine(AttackCooldownRoutine());
         }
     }

@@ -29,8 +29,8 @@ public class resetfunction : MonoBehaviour
             Debug.Log("Stamina has been reset.");
         }
 
-        // 重新加载 Scene1
-        SceneManager.LoadScene("Scene1");
+        // 重新加载 Lantern Wood
+        SceneManager.LoadScene(Cinderport.HarborPlaces.BuildName(Cinderport.HarborPlaces.LanternWood));
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
@@ -40,12 +40,6 @@ public class resetfunction : MonoBehaviour
         {
             EconomyManager.Instance.UpdateGoldUI();
             Debug.Log("Gold UI has been updated.");
-        }
-
-        if (Stamina.Instance != null)
-        {
-            Stamina.Instance.UpdateStaminaImages();
-            Debug.Log("Stamina UI has been updated.");
         }
 
         // 找到玩家对象
@@ -88,7 +82,7 @@ public class resetfunction : MonoBehaviour
 
         // 取消订阅事件
         SceneManager.sceneLoaded -= OnSceneLoaded;
-        PlayerHealth.Instance.TOWN_TEXT = "Scene1";
-        Debug.Log("Scene1 reloaded and player reset.");
+        PlayerHealth.Instance.TOWN_TEXT = Cinderport.HarborPlaces.LanternWood;
+        Debug.Log("Lantern Wood reloaded and player reset.");
     }
 }

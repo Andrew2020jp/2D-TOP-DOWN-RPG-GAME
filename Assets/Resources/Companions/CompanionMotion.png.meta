@@ -1,0 +1,378 @@
+fileFormatVersion: 2
+guid: 2d6faa3345f349b0be27d28d5e4dc1b0
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 250
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 3
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: AriaMotion_0
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 738
+        width: 282
+        height: 318
+      alignment: 9
+      pivot: {x: 0.52482270, y: 0.05031447}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ab260ef42304e43a2a3e0beb845a54b
+      internalID: 1667393609551598294
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AriaMotion_1
+      rect:
+        serializedVersion: 2
+        x: 405
+        y: 738
+        width: 267
+        height: 318
+      alignment: 9
+      pivot: {x: 0.46067416, y: 0.05031447}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9437f558d8542ac8421c31235d9d88b
+      internalID: 2644347666896211974
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AriaMotion_2
+      rect:
+        serializedVersion: 2
+        x: 716
+        y: 738
+        width: 315
+        height: 318
+      alignment: 9
+      pivot: {x: 0.46349206, y: 0.05031447}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03b311837fa94cd9a39a4b26fa55bfba
+      internalID: 4200407758325764299
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AriaMotion_3
+      rect:
+        serializedVersion: 2
+        x: 1050
+        y: 738
+        width: 370
+        height: 318
+      alignment: 9
+      pivot: {x: 0.53513514, y: 0.05031447}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5de1d81711204918ae764baf3d77e051
+      internalID: 246260458911044419
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelMotion_0
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 386
+        width: 286
+        height: 328
+      alignment: 9
+      pivot: {x: 0.51398601, y: 0.04878049}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ebf082ff75846e5b41b4e2b4ab056ab
+      internalID: 2508588043144237757
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelMotion_1
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 386
+        width: 273
+        height: 328
+      alignment: 9
+      pivot: {x: 0.47252747, y: 0.04878049}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4e6db952c324df6a7ac12c75c1f68f2
+      internalID: 1033838706194567968
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelMotion_2
+      rect:
+        serializedVersion: 2
+        x: 714
+        y: 386
+        width: 333
+        height: 328
+      alignment: 9
+      pivot: {x: 0.47747748, y: 0.04878049}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef1b508c72d14eb294a4404dd3d51fab
+      internalID: 881888006705615756
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelMotion_3
+      rect:
+        serializedVersion: 2
+        x: 1112
+        y: 386
+        width: 292
+        height: 328
+      alignment: 9
+      pivot: {x: 0.42808219, y: 0.04878049}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6828f2f1e7454959b04416a386e07123
+      internalID: 511426663488819577
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaMotion_0
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 27
+        width: 312
+        height: 337
+      alignment: 9
+      pivot: {x: 0.53205128, y: 0.04747774}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3cedb321f1a2484eba46695a7d1587cd
+      internalID: 766763938423067109
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaMotion_1
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 27
+        width: 299
+        height: 337
+      alignment: 9
+      pivot: {x: 0.42809365, y: 0.04747774}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83382c638ac04c5bb985ff39c151d0d8
+      internalID: 3660561999213220145
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaMotion_2
+      rect:
+        serializedVersion: 2
+        x: 701
+        y: 27
+        width: 343
+        height: 337
+      alignment: 9
+      pivot: {x: 0.46064140, y: 0.04747774}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bb65da998f34fa89ec4d5856f0f86b3
+      internalID: 2544885637240247014
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaMotion_3
+      rect:
+        serializedVersion: 2
+        x: 1055
+        y: 27
+        width: 382
+        height: 337
+      alignment: 9
+      pivot: {x: 0.47382199, y: 0.04747774}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ad8af9686174936a32d9ac1a45ce528
+      internalID: 2697461305247240646
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    nameFileIdTable:
+      AriaMotion_0: 1667393609551598294
+      AriaMotion_1: 2644347666896211974
+      AriaMotion_2: 4200407758325764299
+      AriaMotion_3: 246260458911044419
+      KaelMotion_0: 2508588043144237757
+      KaelMotion_1: 1033838706194567968
+      KaelMotion_2: 881888006705615756
+      KaelMotion_3: 511426663488819577
+      LunaMotion_0: 766763938423067109
+      LunaMotion_1: 3660561999213220145
+      LunaMotion_2: 2544885637240247014
+      LunaMotion_3: 2697461305247240646
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

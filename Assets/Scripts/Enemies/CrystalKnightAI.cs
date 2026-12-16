@@ -25,6 +25,7 @@ public class CrystalKnightAI : MonoBehaviour
     }
 
     private State state;
+    internal bool IsResting => state == State.Resting;
     private EnemyPathfinding enemyPathfinding;
     private float timer; // A general-purpose timer for states
 
@@ -39,16 +40,19 @@ public class CrystalKnightAI : MonoBehaviour
     private void Update()
     {
         // This is the "brain" that controls the knight's actions each frame
-        MovementStateControl();
+        if (Cinderport.InlandCombat.CanAct && enemyPathfinding) MovementStateControl();
     }
 
     private void MovementStateControl()
     {
-        // Decrease the timer for the current state unless we are attacking
-        if (state != State.Attacking)
+        if (PlayerController.Instance == null)
         {
-            timer -= Time.deltaTime;
+            enemyPathfinding.StopMoving();
+            return;
         }
+
+        // Firing must not suspend the chase/rest cycle.
+        timer -= Time.deltaTime;
 
         switch (state)
         {
@@ -109,26 +113,37 @@ public class CrystalKnightAI : MonoBehaviour
 
     private void Attacking()
     {
+        if (timer <= 0)
+        {
+            state = State.Resting;
+            timer = restTime;
+            enemyPathfinding.StopMoving();
+            return;
+        }
         // If the player moves out of attack range, go back to chasing them
         if (Vector2.Distance(transform.position, PlayerController.Instance.transform.position) > attackRange)
         {
             state = State.Chasing;
-            timer = chaseTime; // Start a new chase cycle
             return;
         }
 
         // If we are allowed to move while attacking, continue to chase the player
         if (!stopMovingWhileAttacking)
         {
-            Vector2 directionToPlayer = (PlayerController.Instance.transform.position - transform.position).normalized;
-            enemyPathfinding.MoveTo(directionToPlayer);
+            // Leave a sword-length opening at the gate instead of continuously
+            // pushing the player into the shore between the two statues.
+            Vector2 delta = PlayerController.Instance.transform.position - transform.position;
+            if (delta.sqrMagnitude > 2.6f * 2.6f) enemyPathfinding.MoveTo(delta.normalized);
+            else enemyPathfinding.StopMoving();
         }
 
         // If the knight is ready to attack, perform the attack
         if (canAttack)
         {
             canAttack = false;
-            (enemyType as IEnemy).Attack();
+            if (enemyType is IEnemy pattern) pattern.Attack();
+            if (timer > 1.6f && TryGetComponent<Cinderport.InlandBoss>(out var encounter))
+                encounter.MarkAttack();
             StartCoroutine(AttackCooldownRoutine());
         }
     }

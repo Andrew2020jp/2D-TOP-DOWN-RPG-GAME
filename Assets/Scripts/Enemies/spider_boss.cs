@@ -31,9 +31,17 @@ public class SpiderBossAI : MonoBehaviour
 
     // Prevent multiple overlapping attack coroutines
     private bool isAttacking = false;
+    private bool isLeaping = false;
+
+    [Header("Leap")]
+    // The authored one-step impulse. A kinematic body gets the same travel by sweeping.
+    public float leapForce = 700f;
 
     [Header("Phase 2 Settings (HP < 50%)")]
     public bool phaseTwo = false;
+    // The saved scene has phaseTwo ticked, which skipped the half-health change entirely.
+    // When set, every fight starts in phase one and enters phase two at half health.
+    public bool startInPhaseOne = true;
     public float phase2MoveSpeed = 3.5f;
     public float phase2SpitCooldown = 1.2f;
     public float phase2LeapCooldown = 3.5f;
@@ -46,17 +54,106 @@ public class SpiderBossAI : MonoBehaviour
 
     // Optional pathfinding component (CrystalKnight style). If present, use it for movement.
     private EnemyPathfinding enemyPathfinding;
+    // Player attacks hit EnemyHealth first, so phase two follows that pool when present.
+    private EnemyHealth health;
+
+    // Phase-one values, restored when a new fight starts.
+    private float baseMoveSpeed, baseSpitCooldown, baseLeapCooldown;
+    // The scene's Animator controller only has an "attack" trigger; calls to missing
+    // parameters would log a warning every frame.
+    private bool animWalking, animSpit, animLeap, animPhase2, animDie, animAttack;
+    private static readonly RaycastHit2D[] leapHits = new RaycastHit2D[8];
+
+    private void Awake()
+    {
+        health = GetComponent<EnemyHealth>();
+        enemyPathfinding = GetComponent<EnemyPathfinding>();
+        if (rb == null) rb = GetComponent<Rigidbody2D>();
+        baseMoveSpeed = moveSpeed;
+        baseSpitCooldown = spitCooldown;
+        baseLeapCooldown = leapCooldown;
+        if (startInPhaseOne) phaseTwo = false;
+    }
 
     private void Start()
     {
-        currentHP = maxHP;
+        if (health) maxHP = health.StartingHealth;
+        currentHP = health ? health.CurrentHealth : maxHP;
         currentState = BossState.Idle;
-        enemyPathfinding = GetComponent<EnemyPathfinding>();
+        player = ResolvePlayer();
+        ReadAnimatorParameters();
+    }
+
+    private void ReadAnimatorParameters()
+    {
+        if (anim == null || anim.runtimeAnimatorController == null) return;
+        foreach (AnimatorControllerParameter p in anim.parameters)
+        {
+            bool trigger = p.type == AnimatorControllerParameterType.Trigger;
+            if (p.name == "Walking" && p.type == AnimatorControllerParameterType.Bool) animWalking = true;
+            else if (p.name == "Spit" && trigger) animSpit = true;
+            else if (p.name == "Leap" && trigger) animLeap = true;
+            else if (p.name == "Phase2" && trigger) animPhase2 = true;
+            else if (p.name == "Die" && trigger) animDie = true;
+            else if (p.name == "attack" && trigger) animAttack = true;
+        }
+    }
+
+    private void SetWalking(bool on)
+    {
+        if (animWalking && anim) anim.SetBool("Walking", on);
+    }
+
+    // Spit and Leap use their own triggers when the controller has them, else its "attack".
+    private void PlayAttack(string trigger, bool has)
+    {
+        if (!anim) return;
+        if (has) anim.SetTrigger(trigger);
+        else if (animAttack) anim.SetTrigger("attack");
+    }
+
+    // The player persists across scenes: the scene's own Player is destroyed as a duplicate
+    // on load, and a respawn can replace the body. Always follow the live instance.
+    private Transform ResolvePlayer()
+    {
+        if (PlayerController.Instance) return PlayerController.Instance.transform;
+        if (player) return player;
+        var playerObj = GameObject.FindGameObjectWithTag("Player");
+        return playerObj ? playerObj.transform : null;
+    }
+
+    // A disabled or deactivated boss drops its attack and can resume cleanly later.
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        EndLeap();
+        isAttacking = false;
+        if (enemyPathfinding != null) enemyPathfinding.MoveTo(Vector2.zero);
+        currentState = BossState.Idle;
     }
 
     private void Update()
     {
+        if (health)
+        {
+            if (health.Defeated)
+            {
+                StopAllCoroutines();
+                EndLeap();
+                return;
+            }
+            // The pool can be rescaled after Start, so the half-health line follows it.
+            maxHP = health.StartingHealth;
+            currentHP = health.CurrentHealth;
+        }
+        if (!player || (PlayerController.Instance && player != PlayerController.Instance.transform))
+            player = ResolvePlayer();
         if (player == null) return;
+        if (Cinderport.HarborGame.Blocked || (PlayerHealth.Instance && PlayerHealth.Instance.isDead))
+        {
+            if (!isAttacking && !isLeaping) StopMovement();
+            return;
+        }
 
         // Make the boss face the player every frame (rotate visual if set)
         FacePlayer();
@@ -78,6 +175,7 @@ public class SpiderBossAI : MonoBehaviour
 
             // Change this section in your Update() Switch
             case BossState.Chase:
+                if (isAttacking || isLeaping) break;
                 ChasePlayer();
 
                 // Check Leap first (Long range)
@@ -100,7 +198,7 @@ public class SpiderBossAI : MonoBehaviour
                 break;
 
             case BossState.Leap:
-                StartCoroutine(LeapAttack());
+                // LeapAttack owns this state until it lands.
                 break;
         }
     }
@@ -136,13 +234,13 @@ public class SpiderBossAI : MonoBehaviour
     // ----------------------- BEHAVIOUR FUNCTIONS --------------------------
     void ChasePlayer()
     {
-        anim.SetBool("Walking", true);
+        SetWalking(true);
         Vector2 dir = (player.position - transform.position).normalized;
 
         // If there's an EnemyPathfinding component use it (same pattern as CrystalKnightAI).
         if (enemyPathfinding != null)
         {
-            enemyPathfinding.MoveTo(dir);
+            enemyPathfinding.Chase(dir, moveSpeed);
             return;
         }
 
@@ -157,19 +255,19 @@ public class SpiderBossAI : MonoBehaviour
     {
         if (rb != null) rb.velocity = Vector2.zero;
         if (enemyPathfinding != null) enemyPathfinding.MoveTo(Vector2.zero);
-        anim.SetBool("Walking", false);
+        SetWalking(false);
     }
 
     IEnumerator SpitAttack()
     {
         isAttacking = true;
         currentState = BossState.Attack;
-        anim.SetBool("Walking", false);
-        anim.SetTrigger("Spit");
+        SetWalking(false);
+        PlayAttack("Spit", animSpit);
 
         yield return new WaitForSeconds(0.3f); // Wait for animation
 
-        if (poisonProjectilePrefab != null && shootPoint != null)
+        if (player != null && poisonProjectilePrefab != null && shootPoint != null)
         {
             // 1. Calculate direction to the player
             Vector2 direction = (player.position - shootPoint.position).normalized;
@@ -180,6 +278,11 @@ public class SpiderBossAI : MonoBehaviour
 
             // 3. Spawn with the calculated rotation
             Instantiate(poisonProjectilePrefab, shootPoint.position, rotation);
+            if (phaseTwo)
+            {
+                for (int offset = -24; offset <= 24; offset += 48)
+                    Instantiate(poisonProjectilePrefab, shootPoint.position, Quaternion.Euler(0, 0, angle + offset));
+            }
         }
 
         spitTimer = spitCooldown;
@@ -191,32 +294,100 @@ public class SpiderBossAI : MonoBehaviour
 
     IEnumerator LeapAttack()
     {
-        currentState = BossState.Idle;
-        anim.SetTrigger("Leap");
+        isLeaping = true;
+        currentState = BossState.Leap;
+        PlayAttack("Leap", animLeap);
 
         yield return new WaitForSeconds(0.4f);
 
+        if (player == null)
+        {
+            EndLeap();
+            currentState = BossState.Idle;
+            yield break;
+        }
+
         Vector2 leapDirection = (player.position - transform.position).normalized;
-        if (rb != null)
-            rb.AddForce(leapDirection * 700f);
+        // The pathfinder moves the body every physics step and would cancel the jump.
+        if (enemyPathfinding != null) enemyPathfinding.enabled = false;
+        if (rb != null && rb.bodyType == RigidbodyType2D.Dynamic)
+        {
+            rb.AddForce(leapDirection * leapForce);
+            leapTimer = leapCooldown;
+            yield return new WaitForSeconds(0.5f);
+        }
+        else if (rb != null)
+        {
+            // A kinematic body ignores forces: travel at the speed one impulse step would give.
+            float speed = leapForce * Time.fixedDeltaTime / Mathf.Max(0.0001f, rb.mass);
+            leapTimer = leapCooldown;
+            float t = 0f;
+            while (t < 0.5f)
+            {
+                yield return new WaitForFixedUpdate();
+                t += Time.fixedDeltaTime;
+                SweepMove(leapDirection * speed * Time.fixedDeltaTime);
+            }
+        }
         else
+        {
             transform.position = (Vector2)transform.position + leapDirection * 2f; // fallback impulse
-
-        leapTimer = leapCooldown;
-
-        yield return new WaitForSeconds(0.5f);
+            leapTimer = leapCooldown;
+            yield return new WaitForSeconds(0.5f);
+        }
 
         // Stops the sliding movement
-        if (rb != null)
-            rb.velocity = Vector2.zero;
+        EndLeap();
+        if (TryGetComponent<Cinderport.InlandBoss>(out var encounter))
+        {
+            StopMovement();
+            encounter.OpenAfterAttack(1.25f);
+            while (encounter && encounter.PausedAfterLeap) yield return null;
+        }
 
         currentState = BossState.Chase;
+    }
+
+    // Kinematic sweep that stops short of walls instead of passing through them.
+    void SweepMove(Vector2 delta)
+    {
+        float dist = delta.magnitude;
+        if (dist <= 0f) return;
+        Vector2 dir = delta / dist;
+        int n = rb.Cast(dir, leapHits, dist + 0.02f);
+        for (int i = 0; i < n; i++)
+        {
+            Collider2D c = leapHits[i].collider;
+            if (c == null || c.isTrigger || c.attachedRigidbody == rb) continue;
+            if (c.GetComponentInParent<Cinderport.HarborCompanionBody>() != null) continue;
+            if (player != null && c.transform.IsChildOf(player)) continue;
+            dist = Mathf.Min(dist, Mathf.Max(0f, leapHits[i].distance - 0.02f));
+        }
+        rb.MovePosition(rb.position + dir * dist);
+    }
+
+    void EndLeap()
+    {
+        if (rb != null && rb.bodyType != RigidbodyType2D.Static) rb.velocity = Vector2.zero;
+        if (enemyPathfinding != null && !enemyPathfinding.enabled && isLeaping)
+        {
+            enemyPathfinding.MoveTo(Vector2.zero);
+            enemyPathfinding.enabled = true;
+        }
+        isLeaping = false;
     }
 
     // ----------------------- DAMAGE & PHASE CHANGE ------------------------
 
     public void TakeDamage(float dmg)
     {
+        if (health)
+        {
+            health.TakeDamage(Mathf.CeilToInt(dmg));
+            currentHP = health.CurrentHealth;
+            return;
+        }
+        if (currentHP <= 0 || dmg <= 0) return;
         currentHP -= dmg;
         if (currentHP <= 0)
             Die();
@@ -229,12 +400,22 @@ public class SpiderBossAI : MonoBehaviour
         spitCooldown = phase2SpitCooldown;
         leapCooldown = phase2LeapCooldown;
 
-        anim.SetTrigger("Phase2");
+        if (animPhase2 && anim) anim.SetTrigger("Phase2");
+    }
+
+    // For an encounter that restarts the fight without reloading the scene.
+    public void ResetToPhaseOne()
+    {
+        phaseTwo = false;
+        moveSpeed = baseMoveSpeed;
+        spitCooldown = baseSpitCooldown;
+        leapCooldown = baseLeapCooldown;
     }
 
     void Die()
     {
-        anim.SetTrigger("Die");
+        if (!GetComponent<EnemyHealth>()) Cinderport.HarborGame.AwardExperience(60);
+        if (animDie && anim) anim.SetTrigger("Die");
         if (rb != null) rb.simulated = false;
         this.enabled = false;
     }

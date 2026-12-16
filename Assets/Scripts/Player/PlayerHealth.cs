@@ -8,8 +8,21 @@ using Cinemachine;
 public class PlayerHealth : Singleton<PlayerHealth>
 {
     public bool isDead { get; private set; }
-    public bool IsAtFullHealth { get { return currentHealth >= maxHealth; } }
+    public bool IsAtFullHealth => currentHealth >= MaxLife;
     public bool IsShieldActive { get; private set; }
+    public int Life => currentHealth;
+    private int guardCredit;
+    private int HealthBonus => Cinderport.HarborGame.Instance ? Cinderport.HarborGame.Instance.Growth.HealthBonus : 0;
+    public int MaxLife => maxHealth + HealthBonus;
+    public float DefenseMultiplier => damageReductionMultiplier;
+
+    public void RestoreLife(int maximum, int life, float defense)
+    {
+        maxHealth = Mathf.Max(1, maximum - HealthBonus);
+        currentHealth = Mathf.Clamp(life, 1, MaxLife);
+        damageReductionMultiplier = Mathf.Clamp(defense, .1f, 1f);
+        UpdateHealthSlider();
+    }
 
     [SerializeField] private int maxHealth = 3;
     [SerializeField] private float knockBackThrustAmount = 10f;
@@ -28,7 +41,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
     public GameObject player;
 
     const string HEALTH_SLIDER_TEXT = "Health Slider";
-    public string TOWN_TEXT = "Scene1";
+    public string TOWN_TEXT = Cinderport.HarborPlaces.LanternWood;
     readonly int DEATH_HASH = Animator.StringToHash("Death");
 
     protected override void Awake()
@@ -43,13 +56,16 @@ public class PlayerHealth : Singleton<PlayerHealth>
     private void Start()
     {
         isDead = false;
-        currentHealth = maxHealth;
+        currentHealth = MaxLife;
 
         UpdateHealthSlider();
     }
 
     private void OnCollisionStay2D(Collision2D other)
     {
+        if (other.gameObject.TryGetComponent<EnemyHealth>(out var eh) &&
+            (eh.Defeated || eh.CurrentHealth == 0 || Cinderport.EnemyStatus.StunnedOn(eh))) return;
+        if (other.gameObject.TryGetComponent<Cinderport.InlandBoss>(out var inlandBoss) && inlandBoss.SuppressContact) return;
         EnemyAI enemy = other.gameObject.GetComponent<EnemyAI>();
 
         if (enemy)
@@ -63,9 +79,10 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     public void HealPlayer()
     {
-        if (currentHealth < maxHealth)
+        if (currentHealth < MaxLife)
         {
             currentHealth += 1;
+            Cinderport.CombatJuice.Heal(transform.position, 1);
             UpdateHealthSlider();
         }
     }
@@ -85,22 +102,57 @@ public class PlayerHealth : Singleton<PlayerHealth>
         IsShieldActive = false;
     }
 
-    public void TakeDamage(int damageAmount, Transform hitTransform)
+    public void TakeDamage(int damageAmount, Transform hitTransform) => ResolveHit(damageAmount, hitTransform, true);
+
+    internal void ResolveHit(int damageAmount, Transform hitTransform, bool canParry)
     {
-        if (!canTakeDamage || IsShieldActive) { return; }
+        if (isDead || Cinderport.HarborGame.Blocked || Cinderport.ArenaView.Missing || !canTakeDamage || IsShieldActive) { return; }
 
+        if (Cinderport.HarborGame.Instance)
+            damageAmount = Cinderport.HarborGame.Instance.FightingBoss
+                ? Cinderport.HarborProgress.BossImpact(damageAmount)
+                : Cinderport.HarborProgress.FieldImpact(damageAmount);
+
+        // Rolls, perfect guards and counters ignore the hit; a held guard reduces it.
+        bool blocked = false;
+        var defense = Cinderport.HeroDefense.Instance;
+        if (defense && defense.gameObject == gameObject)
+        {
+            damageAmount = defense.Absorb(damageAmount, hitTransform, out blocked, canParry);
+            if (damageAmount < 0) { return; }
+        }
+
+        if (Cinderport.HarborWorld.Solo) { Cinderport.HarborWorld.Solo.SoloHurt(damageAmount); return; }
         // Calculate reduced damage (Rounding to nearest int since your health is int)
-        int finalDamage = Mathf.RoundToInt(damageAmount * damageReductionMultiplier);
+        float mult = damageReductionMultiplier * (Cinderport.HarborGame.GuardBuffActive ? Cinderport.HarborMarket.GuardBuffMultiplier : 1f);
+        int finalDamage = Mathf.RoundToInt(damageAmount * mult);
         if (finalDamage < 1 && damageAmount > 0) finalDamage = 1; // Ensure they take at least 1 damage
+        float thrust = knockBackThrustAmount * Cinderport.HeroDefense.KnockScale(blocked);
 
-        ScreenShakeManager.Instance.ShakeScreen();
-        knockback.GetKnockedBack(hitTransform, knockBackThrustAmount);
-        StartCoroutine(flash.FlashRoutine());
+        // Keep the crystal arena's repeated hits from carrying the player
+        // all the way back across the entrance between movement inputs.
+        if (Cinderport.HarborGame.Instance && Cinderport.HarborGame.Instance.SceneName == Cinderport.HarborPlaces.CrystalKeep)
+            thrust = Mathf.Min(thrust, 4f);
+        if (Cinderport.HarborGame.Instance)
+            finalDamage = Cinderport.HarborGame.Instance.Growth.Mitigate(finalDamage, ref guardCredit);
+        if (finalDamage > 0 && !blocked && Cinderport.HarborParty.CoverHero(this)) finalDamage--;
         canTakeDamage = false;
-
-        currentHealth -= finalDamage; // Use finalDamage here
-
         StartCoroutine(DamageRecoveryRoutine());
+        if (finalDamage == 0)
+        {
+            // A held guard shows its own feedback and only pushes the player back a little.
+            if (blocked) { if (hitTransform) knockback.GetKnockedBack(hitTransform, thrust); }
+            else Cinderport.HarborGame.Guarded();
+            return;
+        }
+        if (defense) defense.InterruptDrink();
+        var party=Cinderport.HarborGame.Instance ? Cinderport.HarborGame.Instance.Party : null;
+        if(party) party.CancelAid();
+        ScreenShakeManager.Instance.ShakeScreen();
+        knockback.GetKnockedBack(hitTransform, thrust);
+        StartCoroutine(flash.FlashRoutine());
+        Cinderport.CombatJuice.HitPlayer(transform.position, Mathf.Min(currentHealth, finalDamage));
+        currentHealth -= finalDamage;
         UpdateHealthSlider();
         CheckIfPlayerDeath();
     }
@@ -110,7 +162,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
         if (currentHealth <= 0 && !isDead)
         {
             isDead = true;
-            Destroy(ActiveWeapon.Instance.gameObject);
+            if (ActiveWeapon.Instance) Destroy(ActiveWeapon.Instance.gameObject);
             currentHealth = 0;
             Debug.Log("Player Death");
             GetComponent<Animator>().SetTrigger(DEATH_HASH);
@@ -120,9 +172,17 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     private IEnumerator DeathLoadSceneRoutine()
     {
-        yield return new WaitForSeconds(2f);
+        yield return new WaitForSecondsRealtime(1.35f);
+        // Never replace a scene already loading through a gate with a legacy reload.
+        while (Cinderport.HarborGame.Instance && Cinderport.HarborGame.Instance.Busy) yield return null;
+        if (!isDead || (Cinderport.HarborGame.Instance && Cinderport.HarborGame.Instance.InMenu)) yield break;
+        if (Cinderport.HarborGame.Instance)
+        {
+            Cinderport.HarborGame.Instance.Interface.Defeat();
+            yield break;
+        }
         Destroy(gameObject);
-        SceneManager.LoadScene(TOWN_TEXT);
+        SceneManager.LoadScene(Cinderport.HarborPlaces.BuildName(TOWN_TEXT));
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
@@ -151,17 +211,18 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     private void UpdateHealthSlider()
     {
-        if (healthSlider == null)
-        {
-            healthSlider = GameObject.Find(HEALTH_SLIDER_TEXT).GetComponent<Slider>();
-        }
+        if (Cinderport.HarborGame.Instance) return;
+        if (!healthSlider)
+            healthSlider = GameObject.Find(HEALTH_SLIDER_TEXT)?.GetComponent<Slider>();
+        if (!healthSlider) return;
 
-        healthSlider.maxValue = maxHealth;
+        healthSlider.maxValue = MaxLife;
         healthSlider.value = currentHealth;
     }
 
     public void BuffMaxHealth(int amount)
     {
+        if (isDead || amount <= 0) return;
         maxHealth += amount;
         currentHealth += amount; // Heal the player for the amount gained
         UpdateHealthSlider();

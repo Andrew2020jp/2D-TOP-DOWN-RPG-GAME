@@ -35,4 +35,14 @@ public class BossDestroy : MonoBehaviour
             targetGameObject.SetActive(true);
         }
     }
+
+    // BossCD hides a boss that is still on its respawn timer. Keep the exit
+    // open then too, even if a slow first frame let the close routine run.
+    private void OnDisable()
+    {
+        if (targetGameObject != null)
+        {
+            targetGameObject.SetActive(true);
+        }
+    }
 }

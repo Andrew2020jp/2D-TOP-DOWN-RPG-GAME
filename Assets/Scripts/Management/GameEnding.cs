@@ -2,82 +2,30 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using TMPro;
 
-// Watches the final boss scene; when the boss dies, fades in an ending screen
-// and returns to the main menu on any key press. The watcher spawns itself via
-// the bootstrap below, so no scene or prefab wiring is needed.
+// Reserved for a future story ending. Only an explicit call can start it.
+// Defeating a keeper, collecting relics or leaving an area never ends a session.
 public class GameEnding : MonoBehaviour
 {
-    // Scenes whose boss death triggers the ending. Add more scene names here
-    // if another boss should also end the game.
-    private static readonly string[] finalBossScenes = { "Scene Boss-Andrew" };
-
-    // The boss is identified by its GameObject name containing this text
-    // (matches the "Big Ghost " prefab instance, but not its summoned "Ghost" minions).
-    private const string BOSS_NAME_CONTAINS = "Big Ghost";
-
     private const string MAIN_MENU_SCENE = "Main Menu";
     private const float DELAY_BEFORE_FADE = 2f;
     private const float FADE_DURATION = 1.5f;
 
-    private Transform boss;
-    private bool bossSeen = false;
-    private bool endingStarted = false;
-    private bool canReturnToMenu = false;
+    private bool endingStarted;
+    private bool canReturnToMenu;
     private CanvasGroup canvasGroup;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void Bootstrap()
+    public void PlayEnding()
     {
-        SceneManager.sceneLoaded += OnSceneLoaded;
-    }
-
-    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        foreach (string sceneName in finalBossScenes)
-        {
-            if (scene.name == sceneName)
-            {
-                new GameObject("Game Ending Watcher").AddComponent<GameEnding>();
-                return;
-            }
-        }
+        if (endingStarted) return;
+        endingStarted = true;
+        StartCoroutine(EndingRoutine());
     }
 
     private void Update()
     {
-        if (endingStarted)
-        {
-            if (canReturnToMenu && Input.anyKeyDown)
-            {
-                ReturnToMainMenu();
-            }
-            return;
-        }
-
-        if (!bossSeen)
-        {
-            FindBoss();
-        }
-        else if (boss == null)
-        {
-            endingStarted = true;
-            StartCoroutine(EndingRoutine());
-        }
-    }
-
-    private void FindBoss()
-    {
-        EnemyHealth[] enemies = FindObjectsOfType<EnemyHealth>();
-        foreach (EnemyHealth enemy in enemies)
-        {
-            if (enemy.name.Contains(BOSS_NAME_CONTAINS))
-            {
-                boss = enemy.transform;
-                bossSeen = true;
-                return;
-            }
-        }
+        if (canReturnToMenu && Input.anyKeyDown) ReturnToMainMenu();
     }
 
     private IEnumerator EndingRoutine()
@@ -100,6 +48,7 @@ public class GameEnding : MonoBehaviour
     private void ReturnToMainMenu()
     {
         Time.timeScale = 1f;
+        if (Cinderport.HarborGame.Instance) Cinderport.HarborGame.Instance.Save();
 
         if (ActiveWeapon.Instance != null)
         {
@@ -133,16 +82,16 @@ public class GameEnding : MonoBehaviour
         background.color = Color.black;
         StretchToFill(background.rectTransform);
 
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        TMP_FontAsset font = TMP_Settings.defaultFontAsset;
 
-        Text title = CreateChild<Text>(canvasObject.transform, "Title");
+        TextMeshProUGUI title = CreateChild<TextMeshProUGUI>(canvasObject.transform, "Title");
         SetUpText(title, font, "The End", 96, Color.white, new Vector2(0f, 120f));
 
-        Text subtitle = CreateChild<Text>(canvasObject.transform, "Subtitle");
+        TextMeshProUGUI subtitle = CreateChild<TextMeshProUGUI>(canvasObject.transform, "Subtitle");
         SetUpText(subtitle, font, "You defeated the final boss.\nThanks for playing!",
             34, new Color(0.8f, 0.8f, 0.8f), new Vector2(0f, -20f));
 
-        Text hint = CreateChild<Text>(canvasObject.transform, "Hint");
+        TextMeshProUGUI hint = CreateChild<TextMeshProUGUI>(canvasObject.transform, "Hint");
         SetUpText(hint, font, "Press any key to return to the main menu",
             24, new Color(0.6f, 0.6f, 0.6f), new Vector2(0f, -200f));
     }
@@ -154,13 +103,13 @@ public class GameEnding : MonoBehaviour
         return child.AddComponent<T>();
     }
 
-    private void SetUpText(Text text, Font font, string content, int size, Color color, Vector2 anchoredPosition)
+    private void SetUpText(TextMeshProUGUI text, TMP_FontAsset font, string content, int size, Color color, Vector2 anchoredPosition)
     {
         text.font = font;
         text.text = content;
         text.fontSize = size;
         text.color = color;
-        text.alignment = TextAnchor.MiddleCenter;
+        text.alignment = TextAlignmentOptions.Center;
 
         RectTransform rectTransform = text.rectTransform;
         rectTransform.sizeDelta = new Vector2(1600f, 200f);

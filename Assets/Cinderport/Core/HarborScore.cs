@@ -1,0 +1,199 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using static Cinderport.HarborSong;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace Cinderport
+{
+    // Two decks keep transitions continuous. The scene music from the original
+    // game is a third source, faded back up whenever the player returns inland.
+    internal sealed class HarborScore : MonoBehaviour
+    {
+        const float FadeSeconds = .9f;
+        readonly AudioSource[] decks = new AudioSource[2];
+        readonly HarborSong[] track = { Auto, Auto };
+        readonly float[] level = new float[2];
+        readonly HashSet<HarborSong> unavailable = new HashSet<HarborSong>();
+        HarborSong selected = Auto, target = Auto, playing = Native;
+        bool fetching, cueStarted;
+        float field = 1;
+        MusicManager manager;
+        internal int Current => (int)playing;
+        internal string Title => playing.Title();
+
+        void Awake()
+        {
+            for (int i=0;i<decks.Length;i++)
+            {
+                var source=gameObject.AddComponent<AudioSource>();
+                source.spatialBlend=0;
+                source.loop=true;
+                source.playOnAwake=false;
+                source.volume=0;
+                decks[i]=source;
+            }
+        }
+
+        void SelectCue(HarborSong id)
+        {
+            selected = id;
+            cueStarted = false;
+        }
+        internal void FollowScene() => SelectCue(Auto);
+        internal void Celebrate() => SelectCue(Victory);
+        internal void PlayShanty() => SelectCue(Shanty);
+
+        HarborSong Choose(HarborGame game)
+        {
+            if (game.InMenu) return Beacon;
+            // Combat has ended, but keep the same score until the victory card is ready.
+            if (game.AwaitingVictoryScene && target >= 0) return target;
+            var world=game.World;
+            int encounter = game.ActiveEncounter;
+            if ((uint)encounter < HarborAftermath.Count) return HarborAftermath.All[encounter].battle;
+            if (game.Interface && game.Interface.SearchLead>=0) return HarborMusic.Companion(game.Interface.SearchLead);
+            if (selected == Victory) return Victory;
+            if (world && world.Inside)
+            {
+                if (world.InDepth) return HarborMusic.Companion(world.SoloId);
+                if (world.AtSea) return Saltglass;
+                if (world.InFrontier) return Rainwatch;
+                switch (world.RoomIndex)
+                {
+                    case 4: case 7: return Moonvault;
+                    case 5: case 8: return Cinder;
+                    case 6: case 9: return Saltglass;
+                    default: return Hearth;
+                }
+            }
+            if (selected != Auto) return selected;
+            switch (game.Area)
+            {
+                case 0:
+                    if (game.Progress.stage >= HarborProgress.Complete) return Homecoming;
+                    return game.Progress.sawStorm ? Rainwatch : Lamplight;
+                case 1: case 2: return Homecoming;
+                case 3: return Cinder;
+                case 4: return Saltglass;
+                default: return Native;
+            }
+        }
+
+        void Update()
+        {
+            var g=HarborGame.Instance;
+            if (!g) return;
+            if (!g.Busy)
+            {
+                target=Choose(g);
+                if (selected!=Auto && (target!=selected || unavailable.Contains(selected))) FollowScene();
+                if (target == Native || unavailable.Contains(target)) playing=Native;
+                else if (track[0]==target || track[1]==target) playing=target;
+                else if (!fetching) StartCoroutine(Fetch(target));
+            }
+            bool quiet=g.World && g.World.MistAtPier || g.Interface && g.Interface.OnGhostShip;
+            float step=Time.unscaledDeltaTime/(playing==Victory ? .36f : FadeSeconds);
+            for(int i=0;i<2;i++)
+            {
+                var deck=decks[i];
+                bool on=!quiet && track[i]>=0 && track[i]==playing;
+                if (on && deck.loop && !deck.isPlaying) deck.Play();
+                if (on && !deck.loop && selected==playing)
+                {
+                    // Start just once, including when the clip was already cached. Time the
+                    // return from playback, so disk latency never eats the end of a fanfare.
+                    if (!cueStarted)
+                    {
+                        deck.timeSamples = 0;
+                        deck.Play();
+                        cueStarted=true;
+                    }
+                    else if (!deck.isPlaying || deck.clip.samples-deck.timeSamples<=FadeSeconds*deck.clip.frequency)
+                        FollowScene();
+                }
+                level[i]=Mathf.MoveTowards(level[i],on?1:0,step);
+                deck.volume=HarborSettings.Music*.48f*Mathf.Sqrt(level[i]);
+                if (level[i]<=0 && !on && deck.isPlaying) deck.Stop();
+            }
+            float next=Mathf.MoveTowards(field, !quiet && playing==Native ? 1 : 0,step);
+            if (MusicManager.Instance && (next!=field || manager!=MusicManager.Instance))
+            {
+                manager=MusicManager.Instance;
+                manager.Mix(next);
+            }
+            field=next;
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Web Audio reads the clip data asynchronously. Keep its bundle until the deck is replaced.
+        readonly Dictionary<AudioClip,AssetBundle> bundles = new Dictionary<AudioClip,AssetBundle>();
+#endif
+        IEnumerator Fetch(HarborSong id)
+        {
+            fetching=true;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            string url=Application.streamingAssetsPath+"/WebTracks/"+id.ToString().ToLowerInvariant()+".bundle";
+            using (var request=UnityWebRequestAssetBundle.GetAssetBundle(url))
+            {
+                yield return request.SendWebRequest();
+                var bundle=request.result==UnityWebRequest.Result.Success ?
+                    DownloadHandlerAssetBundle.GetContent(request) : null;
+                AudioClip clip=bundle ? bundle.LoadAsset<AudioClip>(id.ToString()) : null;
+                if (clip) bundles.Add(clip,bundle);
+                else if (bundle) bundle.Unload(true);
+                string error=request.error ?? url;
+#else
+            string path=Path.Combine(Application.streamingAssetsPath,"Cinderport","Music", id+".ogg");
+            using (var req=UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri,AudioType.OGGVORBIS))
+            {
+                yield return req.SendWebRequest();
+                AudioClip clip=req.result==UnityWebRequest.Result.Success ? DownloadHandlerAudioClip.GetContent(req) : null;
+                string error=req.error;
+#endif
+                if (!clip)
+                {
+                    unavailable.Add(id);
+                    Debug.LogWarning("Cannot load "+id+". Keeping the scene soundtrack. "+error);
+                }
+                else if(target!=id) ReleaseClip(clip);
+                else
+                {
+                    // Keep the louder part of any unfinished fade.
+                    int use=level[0]<=level[1]?0:1;
+                    var deck=decks[use];
+                    deck.Stop();
+                    if (deck.clip) ReleaseClip(deck.clip);
+                    level[use]=0;
+                    deck.volume=0;
+                    clip.name=id.Title();
+                    deck.clip=clip;
+                    deck.loop=id.Loops();
+                    track[use]=playing=id;
+                }
+            }
+            fetching=false;
+        }
+
+        void ReleaseClip(AudioClip clip)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (bundles.TryGetValue(clip,out var bundle))
+            {
+                bundles.Remove(clip);
+                bundle.Unload(true);
+            }
+#else
+            Destroy(clip);
+#endif
+        }
+
+        void OnDestroy()
+        {
+            if (manager) manager.Mix(1);
+            foreach(var source in decks) if (source && source.clip) ReleaseClip(source.clip);
+        }
+    }
+}

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// This component tells the FlagHolder when this object is destroyed.
+// Record a confirmed defeat, never a scene unload or a trip back to the menu.
 // It now supports both the *permanent flag* and the *respawn cooldown* system.
 public class FlagRaiser : MonoBehaviour
 {
@@ -13,7 +13,7 @@ public class FlagRaiser : MonoBehaviour
     public bool isSpecialPathBlockerBoss = false;
 
 
-    private void OnDestroy()
+    public void MarkDefeated()
     {
         // Check if an Instance exists in case we are quitting the application.
         if (FlagHolder.Instance == null)

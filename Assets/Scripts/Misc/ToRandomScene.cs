@@ -40,36 +40,39 @@ public class ToRandomScene : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (Cinderport.HarborGame.Blocked || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
         if (other.gameObject.GetComponent<PlayerController>() && !loadStarted)
         {
-            loadStarted = true; // Mark that the load process has begun
-
-            if (areaSource != null)
-            {
-                // Priority 1: Use the specific clip assigned in this script
-                if (exitSound != null)
-                {
-                    areaSource.PlayOneShot(exitSound);
-                }
-                // Priority 2: Use the clip assigned in the Inspector's Audio Source component
-                else if (areaSource.clip != null)
-                {
-                    areaSource.PlayOneShot(areaSource.clip);
-                }
-            }
-
-            // --- Core Change: Randomly select an index ---
-            // This will pick a random number between 0 and the number of scenes available.
-            // For two scenes, this will be either 0 or 1.
             int randomIndex = Random.Range(0, scenesToLoad.Length);
 
-            // Set the transition name using the same random index
+            if (Cinderport.HarborGame.Instance)
+            {
+                loadStarted = Cinderport.HarborGame.Instance.Cross(scenesToLoad[randomIndex], sceneTransitionNames[randomIndex]);
+                if (loadStarted) PlayExitSound();
+                return;
+            }
+
+            loadStarted = true;
+            PlayExitSound();
             SceneManagement.Instance.SetTransitionName(sceneTransitionNames[randomIndex]);
 
             UIFade.Instance.FadeToBlack(); // fade to black when exiting area
 
             // Start the coroutine, passing in the randomly selected scene name
             StartCoroutine(LoadSceneRoutine(scenesToLoad[randomIndex]));
+        }
+    }
+
+    private void PlayExitSound()
+    {
+        if (areaSource == null) return;
+        if (exitSound != null)
+        {
+            areaSource.PlayOneShot(exitSound);
+        }
+        else if (areaSource.clip != null)
+        {
+            areaSource.PlayOneShot(areaSource.clip);
         }
     }
 

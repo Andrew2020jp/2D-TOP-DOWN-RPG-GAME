@@ -1,137 +1,80 @@
-using System.Collections;
-using System.Collections.Generic;
+using Cinderport;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class Stamina : Singleton<Stamina>
 {
-    public int CurrentStamina { get; private set; }
-
-    [SerializeField] private Sprite fullStaminaImage, emptyStaminaImage;
-    [SerializeField] private int timeBetweenStaminaRefresh = 3;
-    [SerializeField] private GameObject staminaIconPrefab;
-
-    private Transform staminaContainer;
-    private int startingStamina = 3;
-    private int maxStamina;
-    const string STAMINA_CONTAINER_TEXT = "Stamina Container";
+    public const int RollCost = 28, HealCost = 24;
+    int capacity = HeroGrowth.StartStamina;
+    float energy, recoverAt;
+    bool recovering;
+    int Bonus => HarborGame.Instance ? HarborGame.Instance.Growth.StaminaBonus : 0;
+    public int CurrentStamina => Mathf.FloorToInt(energy);
+    public int MaxStamina => capacity + Bonus;
 
     protected override void Awake()
     {
         base.Awake();
-
-        maxStamina = startingStamina;
-        CurrentStamina = startingStamina;
+        ResetStamina();
     }
 
-    private void Start()
+    void Update()
     {
-        staminaContainer = GameObject.Find(STAMINA_CONTAINER_TEXT).transform;
-    }
-
-    public void UseStamina()
-    {
-        CurrentStamina--;
-        UpdateStaminaImages();
-    }
-
-    public void RefreshStamina()
-    {
-        if (CurrentStamina < maxStamina) 
+        if (energy < MaxStamina && Time.time >= recoverAt && !HarborGame.Blocked &&
+            !(HeroDefense.Instance && HeroDefense.Instance.Guarding))
         {
-            CurrentStamina++;
+            if (!recovering && Time.deltaTime > 0)
+            {
+                HarborParty.Passive(HarborCompanions.Kael);
+                recovering = true;
+            }
+            var game = HarborGame.Instance;
+            float bonus = game ? game.Progress.ExtraEnergyRegen : 0;
+            energy = Mathf.Min(MaxStamina, energy + (34f + bonus) * Time.deltaTime);
         }
-        UpdateStaminaImages();
+        else if (!HarborGame.Blocked) recovering = false;
+    }
+
+    // Spending the last visible point also breaks the guard, even during fractional regen.
+    internal bool Brace(int damage)
+    {
+        int cost = HeroGrowth.GuardDrain(damage);
+        if (CurrentStamina > cost) return Spend(cost);
+        energy = 0;
+        recoverAt = Time.time + .8f;
+        return false;
+    }
+
+    public bool Spend(int cost)
+    {
+        if (cost <= 0 || energy < cost) return false;
+        energy -= cost;
+        recoverAt = Time.time + (CurrentStamina == 0 ? .85f : .55f);
+        return true;
+    }
+
+    public void RefreshStamina(int amount = 24)
+    {
+        energy = Mathf.Min(MaxStamina, energy + Mathf.Max(0, amount));
     }
 
     public void ResetStamina()
     {
-        CurrentStamina = maxStamina;
-        StopAllCoroutines();
+        energy = MaxStamina;
+        recoverAt = 0;
     }
 
-    // --- CHANGE 'private' to 'public' AND ADD A NULL CHECK ---
-    public void UpdateStaminaImages()
+    public void Restore(int maximum, int current)
     {
-        if (staminaContainer == null) { /* ... keep your existing find logic ... */ }
-
-        // Use the actual number of children currently in the container 
-        // to avoid index out of bounds errors
-        int childCount = staminaContainer.childCount;
-
-        for (int i = 0; i < maxStamina; i++)
-        {
-            // Safety check: skip if the UI hasn't caught up to the logic yet
-            if (i >= childCount) break;
-
-            Transform child = staminaContainer.GetChild(i);
-            Image image = child.GetComponent<Image>();
-
-            if (image != null)
-            {
-                image.sprite = (i <= CurrentStamina - 1) ? fullStaminaImage : emptyStaminaImage;
-            }
-        }
-
-        if (CurrentStamina < maxStamina)
-        {
-            StopAllCoroutines();
-            StartCoroutine(RefreshStaminaRoutine());
-        }
+        capacity = Mathf.Clamp(maximum - Bonus, HeroGrowth.StartStamina, HeroGrowth.MaxBaseStamina);
+        energy = Mathf.Clamp(current, 0, MaxStamina);
+        recoverAt = 0;
     }
 
-    private IEnumerator RefreshStaminaRoutine()
-    {
-        while (true)
-        {
-            yield return new WaitForSeconds(timeBetweenStaminaRefresh);
-            RefreshStamina();
-        }
-    }
-
+    // Existing charms and boss rewards are authored in legacy stamina ranks.
     public void IncreaseMaxStamina(int amount)
     {
-        for (int i = 0; i < amount; i++)
-        {
-            maxStamina++;
-
-            if (staminaIconPrefab != null && staminaContainer != null)
-            {
-                // Instantiate and wait a frame or force the hierarchy to update
-                GameObject newIcon = Instantiate(staminaIconPrefab, staminaContainer);
-                newIcon.name = "Stamina Image " + maxStamina;
-            }
-        }
-
-        CurrentStamina = maxStamina;
-
-        // Use a slight delay to let Unity's UI/Transform system catch up
-        StartCoroutine(UpdateUIAfterFrame());
+        if (amount <= 0) return;
+        capacity = Mathf.Min(HeroGrowth.MaxBaseStamina, capacity + amount * HeroGrowth.StaminaPerRank);
+        ResetStamina();
     }
-
-    private IEnumerator UpdateUIAfterFrame()
-    {
-        yield return new WaitForEndOfFrame();
-        UpdateStaminaImages();
-    }
-
-    /*
-    private void UpdateStaminaImages()
-    {
-        for(int i = 0; i < maxStamina; i++)
-        {
-            if(i <= CurrentStamina - 1) {
-                staminaContainer.GetChild(i).GetComponent<Image>().sprite = fullStaminaImage;
-            } else {
-                staminaContainer.GetChild(i).GetComponent<Image>().sprite = emptyStaminaImage;
-            }
-        }
-
-        if(CurrentStamina < maxStamina)
-        {
-            StopAllCoroutines();
-            StartCoroutine(RefreshStaminaRoutine());
-        }
-    }
-    */
 }

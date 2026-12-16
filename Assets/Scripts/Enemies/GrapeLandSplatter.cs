@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class GrapeLandSplatter : MonoBehaviour
 {
+    internal const float HitWindow = .2f;
     private SpriteFade spriteFade;
 
     private void Awake()
@@ -15,13 +16,14 @@ public class GrapeLandSplatter : MonoBehaviour
     {
         StartCoroutine(spriteFade.SlowFadeRoutine());
 
-        Invoke("DisableCollider", 0.2f);
+        Invoke(nameof(DisableCollider), HitWindow);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        Cinderport.HarborParty.Trigger(other, 1);
         PlayerHealth playerHealth = other.gameObject.GetComponent<PlayerHealth>();
-        playerHealth?.TakeDamage(1, transform);
+        if (playerHealth) playerHealth.TakeDamage(1, transform);
     }
 
     private void DisableCollider()

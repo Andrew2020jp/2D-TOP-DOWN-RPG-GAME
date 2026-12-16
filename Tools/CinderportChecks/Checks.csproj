@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Cinderport/Core/HarborProgress.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborDepths.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborRecruitment.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborFrontier.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborCrossroads.cs" />
+
+    <Compile Include="../../Assets/Cinderport/Core/HarborExpeditions.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborCalendar.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborCamp.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborRebirthState.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborMarket.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborArmory.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborMail.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborAftermath.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborMusic.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborCompanions.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/SupplyPack.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HeroGrowth.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/TravelerGait.cs" />
+    <Compile Include="../../Assets/Cinderport/Core/HarborErrands.cs" />
+    <Compile Include="../../Assets/Cinderport/World/HarborLore.cs" />
+  </ItemGroup>
+</Project>

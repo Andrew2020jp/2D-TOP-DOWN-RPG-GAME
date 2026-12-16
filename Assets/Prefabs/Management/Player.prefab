@@ -19,6 +19,8 @@ GameObject:
   - component: {fileID: 4189064704889348536}
   - component: {fileID: 3378337842344286749}
   - component: {fileID: 4067084398933626882}
+  - component: {fileID: 6386322166028092665}
+  - component: {fileID: 7120740338026361628}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -85,7 +87,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_Sprite: {fileID: -1473747248, guid: 77c034b90f6aa3941a109a71266f139f, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 860fa0f1576b3ceb469092bdbb0c143a, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -240,7 +242,7 @@ MonoBehaviour:
   damageReductionMultiplier: 1
   vcam: {fileID: 0}
   player: {fileID: 0}
-  TOWN_TEXT: Scene1
+  TOWN_TEXT: Lantern Wood
 --- !u!114 &3378337842344286749
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -602,3 +604,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eaa5591184d07104fb47382a743dc429, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &6386322166028092665
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1601039467818896049}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d46e944baad9d5f0852f7e74af421d7c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!114 &7120740338026361628
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1601039467818896049}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7f61ae7854cbf38a93d199293770d86, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:

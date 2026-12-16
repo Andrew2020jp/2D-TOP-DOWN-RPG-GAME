@@ -19,7 +19,7 @@ public class MusicManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
-            DontDestroyOnLoad(gameObject); // This keeps the object alive when changing scenes
+            if (!transform.parent) DontDestroyOnLoad(gameObject); // This keeps the object alive when changing scenes
 
             // Setup the audio source
             audioSource = GetComponent<AudioSource>();
@@ -31,7 +31,7 @@ public class MusicManager : MonoBehaviour
             // Configure
             audioSource.loop = true;
             audioSource.playOnAwake = false;
-            audioSource.volume = musicVolume;
+            ApplyVolume();
 
             PlayMusic();
         }
@@ -41,6 +41,19 @@ public class MusicManager : MonoBehaviour
             // This prevents having two songs playing at once.
             Destroy(gameObject);
         }
+    }
+
+    private float sceneMix = 1f;
+
+    internal void Mix(float amount)
+    {
+        sceneMix = Mathf.Sqrt(Mathf.Clamp01(amount));
+        ApplyVolume();
+    }
+
+    public void ApplyVolume()
+    {
+        if (audioSource != null) audioSource.volume = musicVolume * sceneMix * Cinderport.HarborSettings.Music;
     }
 
     public void PlayMusic()

@@ -1,0 +1,107 @@
+Shader "Cinderport/Surface Current"
+{
+    Properties
+    {
+        [PerRendererData] _MainTex ("Surface", 2D) = "white" {}
+        _Flow ("Drift, pixel density, surface", Vector) = (3,0,16,0)
+        _ActivityTime ("Activity clock", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "Queue"="Transparent" "RenderType"="Transparent" "CanUseSpriteAtlas"="True" "IgnoreProjector"="True" }
+        Cull Off
+        ZWrite Off
+        ZTest LEqual
+        Blend SrcAlpha OneMinusSrcAlpha
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+            #include "UnityCG.cginc"
+
+            sampler2D _MainTex;
+            float4 _Flow;
+            float _ActivityTime;
+            struct Varyings { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 pixel : TEXCOORD1; float2 local : TEXCOORD2; };
+
+            Varyings vert(float4 pos : POSITION, float2 uv : TEXCOORD0)
+            {
+                Varyings o;
+                o.pos = UnityObjectToClipPos(pos);
+                o.uv = uv;
+                o.local = pos.xy;
+                o.pixel = _Flow.z > 0 ? mul(unity_ObjectToWorld,pos).xy * _Flow.z : uv * float2(320,180);
+                return o;
+            }
+
+            // Keep the original surface and its lighting. Only the moving crests,
+            // reflected light and darker troughs contribute to this pass.
+            float4 frag(Varyings i) : SV_Target
+            {
+                float mode = _Flow.w;
+                float4 base = tex2D(_MainTex,i.uv);
+                float3 c = base.rgb;
+                #ifndef UNITY_COLORSPACE_GAMMA
+                    c = LinearToGammaSpace(c);
+                #endif
+                float2 edge = abs(i.uv - .5);
+                float mask = base.a;
+                if (mode == 0) // Tiles. Reject bank pixels and clear corners.
+                    mask *= step(.48,c.b-c.r) * step(.23,c.b-c.g);
+                else if (mode == 1) // Town sea and canals
+                    mask *= step(.085,c.g-c.r) * step(.204,c.b-c.r) * step(c.g-.04,c.b);
+                else if (mode == 2) // River, including the shallows
+                    mask *= step(.07,c.g-c.r) * step(.18,c.b-c.r);
+                else if (mode == 3) // Pier or cavern. Exclude sky, planks and chamber floor.
+                    mask *= step(i.uv.y,.796) * step(.13,c.b-c.g) * step(c.r,.115);
+                else if (mode == 4 || mode == 5) // Shrine and causeway
+                {
+                    float outside = mode == 4 ? max(edge.x-.403,edge.y-.394) : edge.y-.342;
+                    mask *= step(0,outside) * smoothstep(.07,.25,c.b-c.r) * step(c.g,c.b);
+                }
+                else if (mode == 6 || mode == 7) // Kiln channels and furnace streams
+                {
+                    float outside = mode == 6 ? max(edge.x-.422,edge.y-.365) : edge.y-.35;
+                    mask *= step(0,outside) * smoothstep(.64,.95,c.r) * step(.16,c.g) * step(c.b,.22);
+                }
+                else if (mode == 9) // Fountain spray and basin. The sprite is a slice of the wharf atlas.
+                    mask *= step(.19,c.b-c.r) * step(.12,c.g-c.r) * step(.37,i.local.y);
+                else if (mode == 10)
+                    mask *= step(i.uv.y,22.0/180.0);
+                else if (mode == 11) // Island surf
+                    mask *= step(0,max(edge.y-.34,edge.x-.395)) * step(.2,c.g-c.r) * step(.23,c.b-c.r);
+                else if (mode == 12) // Moonvault water at the bottom of the stairs
+                    mask *= step(i.uv.y,.15) * step(edge.x,.32) * step(.28,c.b-c.r);
+                clip(mask-.015);
+
+                float t = _Flow.z > 0 ? _Time.y : _ActivityTime;
+                float2 p = floor(i.pixel);
+                float2 v = _Flow.xy;
+                bool hot = mode == 6 || mode == 7;
+                if (mode == 6 && edge.x>.422) v = float2(0,-4);
+                bool jet = mode == 9 && i.local.y>.48 && i.local.y<.77;
+                if (jet) v=float2(0,-40);
+                float2 q = p-v*t;
+                // Shear the two travelling wave fronts so the bands meet and split.
+                float a = sin(q.x*.32 + q.y*.76 + 1.45*sin(q.x*.14-q.y*.17+t*.36));
+                float b = sin(q.y*1.52 - q.x*.18 + 1.25*sin(q.x*.29+q.y*.13-t*.63));
+                float swell = sin(q.y*.48 + q.x*.075 + 1.7*cos(q.x*.11+t*.45));
+                float h = .46*a + .29*b + .25*swell;
+                float glint = smoothstep(.55,.87,h);
+                float shadow = smoothstep(.35,.84,-h);
+                float strength = jet ? .78 : hot ? .44 : mode == 0 ? .24 : .30;
+                float3 crest = hot ? float3(1,.79,.13) : float3(.34,.9,.96);
+                float3 deep = hot ? float3(.61,.033,.006) : float3(.008,.04,.11);
+                float3 tint = h>0 ? crest : deep;
+                if (jet) tint = h>0 ? float3(.93,1,1) : float3(.025,.36,.72);
+                #ifdef UNITY_COLORSPACE_GAMMA
+                    tint = LinearToGammaSpace(tint);
+                #endif
+                return float4(tint,mask*strength*(glint + shadow*.64 + .19*abs(h)));
+            }
+            ENDCG
+        }
+    }
+}

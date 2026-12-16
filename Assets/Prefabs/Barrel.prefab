@@ -10,9 +10,9 @@ GameObject:
   m_Component:
   - component: {fileID: 2042445891473140047}
   - component: {fileID: 743681792880037312}
-  - component: {fileID: 6900158562413522689}
   - component: {fileID: 1220417531983009570}
   - component: {fileID: -495839198851090503}
+  - component: {fileID: 1801158782070508284}
   m_Layer: 0
   m_Name: Barrel
   m_TagString: Untagged
@@ -87,8 +87,37 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!70 &6900158562413522689
-CapsuleCollider2D:
+--- !u!114 &1220417531983009570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3311731382971087398}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa7c232b7a0bb8b42aac0c83b5bd9b20, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  destroyVFX: {fileID: 5094454560097899913, guid: d2eed0a82f402904aa0db5a60c03d6f9, type: 3}
+  treasureChest: 0
+--- !u!114 &-495839198851090503
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3311731382971087398}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dec9ba7c9e3faa349bdd7bfb0435af29, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  goldCoin: {fileID: 8326743631552891254, guid: e3fb9a23140e514459283397dbadce8c, type: 3}
+  healthGlobe: {fileID: 8326743631552891254, guid: 5f2c1ca2ab50e0947b6776d85c9ec48b, type: 3}
+  staminaGlobe: {fileID: 8326743631552891254, guid: b90965e520794fa438b43c86cb068ecd, type: 3}
+--- !u!60 &1801158782070508284
+PolygonCollider2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -119,34 +148,26 @@ CapsuleCollider2D:
   m_IsTrigger: 0
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: -0.0105724335, y: -0.3753247}
-  m_Size: {x: 0.8784189, y: 0.9894305}
-  m_Direction: 0
---- !u!114 &1220417531983009570
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3311731382971087398}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aa7c232b7a0bb8b42aac0c83b5bd9b20, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  destroyVFX: {fileID: 5094454560097899913, guid: d2eed0a82f402904aa0db5a60c03d6f9, type: 3}
---- !u!114 &-495839198851090503
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3311731382971087398}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dec9ba7c9e3faa349bdd7bfb0435af29, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  goldCoin: {fileID: 8326743631552891254, guid: e3fb9a23140e514459283397dbadce8c, type: 3}
-  healthGlobe: {fileID: 8326743631552891254, guid: 5f2c1ca2ab50e0947b6776d85c9ec48b, type: 3}
-  staminaGlobe: {fileID: 8326743631552891254, guid: b90965e520794fa438b43c86cb068ecd, type: 3}
+  m_Offset: {x: 0, y: 0}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1, y: 2}
+    newSize: {x: 1, y: 1}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Points:
+    m_Paths:
+    - - {x: -0.25, y: -0.96875}
+      - {x: 0.21875, y: -1}
+      - {x: 0.4375, y: -0.78125}
+      - {x: 0.4375, y: -0.28125}
+      - {x: 0.3125, y: -0.03125}
+      - {x: 0.15625, y: 0.125}
+      - {x: -0.15625, y: 0.125}
+      - {x: -0.3125, y: -0.03125}
+      - {x: -0.4375, y: -0.28125}
+      - {x: -0.4375, y: -0.78125}
+  m_UseDelaunayMesh: 0

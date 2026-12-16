@@ -21,6 +21,7 @@ public class Pickup : MonoBehaviour
 
     private Vector3 moveDir;
     private Rigidbody2D rb;
+    private bool collected;
 
     private void Awake()
     {
@@ -63,8 +64,10 @@ public class Pickup : MonoBehaviour
 
     private void OnTriggerStay2D(Collider2D other)
     {
+        if (collected || (PlayerHealth.Instance && PlayerHealth.Instance.isDead)) return;
         if (other.gameObject.GetComponent<PlayerController>())
         {
+            collected = true;
             DetectPickupType();
             PickupAudioController audioCtrl = GetComponent<PickupAudioController>();
             if (audioCtrl != null)

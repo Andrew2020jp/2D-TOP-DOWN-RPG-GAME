@@ -17,7 +17,7 @@ public class PlayerStatManager : Singleton<PlayerStatManager>
     }
 
     // Helper methods to get the "Real" stats
-    public float GetAdjustedDamage(float baseDamage) => baseDamage + attackBuffFlat;
+    public float GetAdjustedDamage(float baseDamage) => baseDamage + attackBuffFlat + Cinderport.HarborGame.HarborBonus;
 
     public float GetAdjustedCooldown(float baseCooldown)
     {

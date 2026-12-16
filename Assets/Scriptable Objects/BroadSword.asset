@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: BroadSword
   m_EditorClassIdentifier: 
   weaponPrefab: {fileID: 7559269650776647684, guid: f938828346559d94e96b0d483bf9878e, type: 3}
-  weaponCooldown: 5
-  weaponDamage: 150
-  weaponRange: 10
+  weaponCooldown: 1.65
+  weaponDamage: 10
+  weaponRange: 2.4

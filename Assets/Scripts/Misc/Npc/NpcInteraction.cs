@@ -30,7 +30,8 @@ public class NpcInteraction : MonoBehaviour
 
     void Update()
     {
-        if (playerInRange && Input.GetKeyDown(KeyCode.E))
+        if (playerInRange && PlayerHealth.Instance && !PlayerHealth.Instance.isDead &&
+            !Cinderport.HarborGame.Blocked && Cinderport.HarborSettings.Interact)
         {
             dialogBox.TriggerDialog();
         }

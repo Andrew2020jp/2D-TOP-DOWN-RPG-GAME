@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class Sword : MonoBehaviour, IWeapon
@@ -26,9 +24,9 @@ public class Sword : MonoBehaviour, IWeapon
         slashAnimSpawnPoint = GameObject.Find("SlashSpawnPoint").transform;
     }
 
-    private void Update()
+    private void OnDisable()
     {
-        MouseFollowWithOffset();
+        if (slashAnim) Destroy(slashAnim);
     }
 
     public WeaponInfo GetWeaponInfo()
@@ -39,9 +37,17 @@ public class Sword : MonoBehaviour, IWeapon
     public void Attack()
     {
         myAnimator.SetTrigger("Attack");
+        // Even at high Focus, a new cut starts a fresh hit window.
+        weaponCollider.gameObject.SetActive(false);
         weaponCollider.gameObject.SetActive(true);
-        slashAnim = Instantiate(slashAnimPrefab, slashAnimSpawnPoint.position, Quaternion.identity);
-        slashAnim.transform.parent = this.transform.parent;
+        slashAnim = Instantiate(slashAnimPrefab, slashAnimSpawnPoint.position, transform.parent.rotation, transform.parent);
+        bool finishing = ActiveWeapon.Instance && (ActiveWeapon.Instance.HeavyStrike || ActiveWeapon.Instance.SwordComboStep == 3);
+        if (finishing)
+        {
+            slashAnim.transform.localScale *= 1.2f;
+            if (slashAnim.TryGetComponent<SpriteRenderer>(out var arc))
+                arc.color = new Color(1f, .82f, .45f);
+        }
         if (audioController != null)
         {
             audioController.PlayAttackSound();
@@ -56,39 +62,11 @@ public class Sword : MonoBehaviour, IWeapon
 
     public void SwingUpFlipAnimEvent()
     {
-        slashAnim.gameObject.transform.rotation = Quaternion.Euler(-180, 0, 0);
-
-        if (PlayerController.Instance.FacingLeft)
-        {
-            slashAnim.GetComponent<SpriteRenderer>().flipX = true;
-        }
+        if (slashAnim) slashAnim.transform.localRotation = Quaternion.Euler(180, 0, 0);
     }
 
     public void SwingDownFlipAnimEvent()
     {
-        slashAnim.gameObject.transform.rotation = Quaternion.Euler(0, 0, 0);
-
-        if (PlayerController.Instance.FacingLeft)
-        {
-            slashAnim.GetComponent<SpriteRenderer>().flipX = true;
-        }
-    }
-
-    private void MouseFollowWithOffset()
-    {
-        // aims with mouse or gamepad right stick
-        Vector2 direction = AimInput.GetAimDirection(PlayerController.Instance.transform.position);
-        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-
-        if (direction.x < 0f)
-        {
-            ActiveWeapon.Instance.transform.rotation = Quaternion.Euler(0, -180, 180 - angle);
-            weaponCollider.transform.rotation = Quaternion.Euler(0, -180, 0);
-        }
-        else
-        {
-            ActiveWeapon.Instance.transform.rotation = Quaternion.Euler(0, 0, angle);
-            weaponCollider.transform.rotation = Quaternion.Euler(0, 0, 0);
-        }
+        if (slashAnim) slashAnim.transform.localRotation = Quaternion.identity;
     }
 }

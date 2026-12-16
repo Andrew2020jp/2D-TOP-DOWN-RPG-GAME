@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class Projectile : MonoBehaviour
@@ -16,7 +14,9 @@ public class Projectile : MonoBehaviour
         startPosition = transform.position;
     }
 
-    private void Update()
+    // Advance once per physics step. At low frame rates a whole rendered
+    // frame of motion could skip both edges of a chest between trigger checks.
+    private void FixedUpdate()
     {
         MoveProjectile();
         DetectFireDistance();
@@ -34,20 +34,28 @@ public class Projectile : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (isEnemyProjectile) Cinderport.HarborParty.Trigger(other, 1);
         EnemyHealth enemyHealth = other.gameObject.GetComponent<EnemyHealth>();
         SlimeKingAI slimeKing = other.gameObject.GetComponent<SlimeKingAI>();
+        var guardian = other.GetComponent<Cinderport.HarborBoss>();
         Indestructible indestructible = other.gameObject.GetComponent<Indestructible>();
         PlayerHealth player = other.gameObject.GetComponent<PlayerHealth>();
 
-        if (!other.isTrigger && (enemyHealth || slimeKing || indestructible || player))
+        if (!isEnemyProjectile && other.GetComponent<Cinderport.WayfarerEnemy>())
         {
-            if ((player && isEnemyProjectile) || ((enemyHealth || slimeKing) && !isEnemyProjectile)){
-                player?.TakeDamage(1, transform);
-                Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
+            if (particleOnHitPrefabVFX) Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
+            Destroy(gameObject);
+            return;
+        }
+        if (!other.isTrigger && (enemyHealth || slimeKing || guardian || indestructible || player))
+        {
+            if ((player && isEnemyProjectile) || ((enemyHealth || slimeKing || guardian) && !isEnemyProjectile)){
+                if (player) player.TakeDamage(1, transform);
+                if (particleOnHitPrefabVFX) Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
                 Destroy(gameObject);
             } else if (!other.isTrigger && indestructible)
             {
-                Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
+                if (particleOnHitPrefabVFX) Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
                 Destroy(gameObject);
             }
         }
@@ -63,6 +71,6 @@ public class Projectile : MonoBehaviour
 
     private void MoveProjectile()
     {
-        transform.Translate(Vector3.right * Time.deltaTime * moveSpeed);
+        transform.Translate(Vector3.right * Time.fixedDeltaTime * moveSpeed);
     }
 }
