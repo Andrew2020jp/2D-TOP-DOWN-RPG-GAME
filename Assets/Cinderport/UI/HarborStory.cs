@@ -104,7 +104,8 @@ namespace Cinderport
                 TitleButton(titleScreen.story,StartStory,save==null);
                 TitleButton(titleScreen.roam,FreeRoam);
                 TitleButton(titleScreen.settings,()=>Settings(0));
-                TitleButton(titleScreen.quit,Application.Quit);
+                titleScreen.quit.gameObject.SetActive(false);
+                TitleActions(root,-326,save==null ? -152 : -184);
                 Select(0);
                 return;
             }
@@ -123,8 +124,50 @@ namespace Cinderport
             ActionButton(column,"New story",0,y,324,StartStory,save==null,54);
             ActionButton(column,"Free roam",0,y-64,324,FreeRoam,false,54);
             ActionButton(column,"Settings",0,y-128,324,()=>Settings(0),false,54);
-            ActionButton(column,"Quit",0,y-192,324,Application.Quit,false,54);
+            TitleActions(column,0,y-192);
             Label(column,info,0,y-252,449,49,16,Cream,TextAnchor.MiddleCenter,true);
+            Select(0);
+        }
+
+        void TitleActions(Transform parent,float x,float y)
+        {
+            bool web=Application.platform==RuntimePlatform.WebGLPlayer;
+            ActionButton(parent,"Quests",web?x:x-84,y,web?324:156,()=>QuestList(0),false,54);
+            if(!web) ActionButton(parent,"Quit",x+84,y,156,Application.Quit,false,54);
+        }
+
+        void QuestList(int offset)
+        {
+            Begin(Page.Journal,Main);
+            var save=game.LastSave;
+            var p=save?.quest ?? new HarborProgress { journey=true, apprentice=true, basicsStep=1 };
+            var scene=save?.scene ?? HarborGame.Home;
+            var goal=p.stage>=HarborProgress.Legend ? "Main story complete" :
+                HarborPlaces.Goal(scene,Array.IndexOf(HarborWorld.Names,scene),p,save?.bag ?? new SupplyPack());
+            var available=new System.Collections.Generic.List<int>();
+            for(int i=0;i<HarborProgress.TaleCount;i++) if(p.CanTrack(i)) available.Add(i);
+            var frame=Frame(root,0,0,960,614);
+            var blue=Hex(0x77caff);
+            Label(frame,"Quests",0,264,870,46,32,Cream,TextAnchor.MiddleLeft,true);
+            Label(frame,save==null?"New story":scene,0,264,870,40,18,Cream,TextAnchor.MiddleRight);
+            Label(frame,"MAIN QUEST",0,207,870,30,17,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,goal,0,168,870,54,22,Gold,TextAnchor.MiddleLeft);
+            Panel(frame,0,126,870,1,Edge);
+            Label(frame,"SIDE QUESTS    /    CINDERPORT",0,95,870,30,17,blue,TextAnchor.MiddleLeft,true);
+            const int count=5;
+            for(int row=0;row<count && offset+row<available.Count;row++)
+            {
+                int id=available[offset+row];
+                var tale=HarborTales.All[id];
+                float y=46-row*54;
+                Label(frame,tale.title,-256,y,358,50,19,blue,TextAnchor.MiddleLeft,true);
+                Label(frame,BeatHint(tale.beats[p.TaleStep(id)]),184,y,502,50,17,blue,TextAnchor.MiddleLeft);
+            }
+            if(available.Count==0) Label(frame,"All harbor stories complete.",0,23,870,44,21,blue);
+            ActionButton(frame,"Back",-344,-250,180,Main,true);
+            if(offset>0) ActionButton(frame,"Previous",42,-250,164,()=>QuestList(offset-count));
+            Label(frame,(offset/count+1)+" / "+Math.Max(1,(available.Count+count-1)/count),188,-250,108,40,18,Cream);
+            if(offset+count<available.Count) ActionButton(frame,"Next",344,-250,180,()=>QuestList(offset+count));
             Select(0);
         }
 

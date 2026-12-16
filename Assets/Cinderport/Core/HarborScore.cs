@@ -130,24 +130,34 @@ namespace Cinderport
         IEnumerator Fetch(HarborSong id)
         {
             fetching=true;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Unity WebGL cannot stream the desktop Ogg files. Load the imported AAC clips on demand.
+            var request=Resources.LoadAsync<AudioClip>("WebMusic/"+id);
+            yield return request;
+            {
+                AudioClip clip=request.asset as AudioClip;
+                string error="WebMusic/"+id;
+#else
             string path=Path.Combine(Application.streamingAssetsPath,"Cinderport","Music", id+".ogg");
             using (var req=UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri,AudioType.OGGVORBIS))
             {
                 yield return req.SendWebRequest();
                 AudioClip clip=req.result==UnityWebRequest.Result.Success ? DownloadHandlerAudioClip.GetContent(req) : null;
+                string error=req.error;
+#endif
                 if (!clip)
                 {
                     unavailable.Add(id);
-                    Debug.LogWarning("Cannot load "+id+". Keeping the scene soundtrack. "+req.error);
+                    Debug.LogWarning("Cannot load "+id+". Keeping the scene soundtrack. "+error);
                 }
-                else if(target!=id) Destroy(clip);
+                else if(target!=id) ReleaseClip(clip);
                 else
                 {
                     // Keep the louder part of any unfinished fade.
                     int use=level[0]<=level[1]?0:1;
                     var deck=decks[use];
                     deck.Stop();
-                    if (deck.clip) Destroy(deck.clip);
+                    if (deck.clip) ReleaseClip(deck.clip);
                     level[use]=0;
                     deck.volume=0;
                     clip.name=id.Title();
@@ -159,10 +169,19 @@ namespace Cinderport
             fetching=false;
         }
 
+        static void ReleaseClip(AudioClip clip)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            Resources.UnloadAsset(clip);
+#else
+            Destroy(clip);
+#endif
+        }
+
         void OnDestroy()
         {
             if (manager) manager.Mix(1);
-            foreach(var source in decks) if (source && source.clip) Destroy(source.clip);
+            foreach(var source in decks) if (source && source.clip) ReleaseClip(source.clip);
         }
     }
 }

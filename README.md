@@ -1,5 +1,7 @@
 # README
 
+[Play Cinderport in your browser](https://andrew2020jp.github.io/2D-TOP-DOWN-RPG-GAME/) · [WebGL build notes](Tools/WebGL/README.md)
+
 ## AI agents and contributors — create a Unity scene for every new map
 
 **每次新增地图都必须在 `Assets/Scenes/` 创建独立、可编辑的 `.unity` 场景。** 城镇、野外、室内、营地、迷宫和 Boss 房都适用。只在现有场景里用脚本临时生成地图，或提交空场景占位，均不算完成。
@@ -48,11 +50,11 @@
 
 键盘按 **1 / 2** 直选武器，按 **X** 切换。**Q、E、R** 直接施放对应栏的法术。手柄默认跳过空栏，仅装备一个法术时直接施放即可。要给三个法术各用一个键，可在 **Settings → Controls → 手柄 → Spell controls** 选 **Direct cast**。两种布局都用 **Z** 或按下右摇杆锁定，再按解除，锁定时拨右摇杆切换目标。直放模式按下左摇杆换武器，若左摇杆已设为格挡则用 LT / L2 换武器。十字键左右只切换有库存的物品，不会消耗它们。
 
-存档 v9 将旧五格配装迁移到两个随身槽。保留原武器目录和强化等级。预制体的五份旧武器资源仍用于构建收藏，不能按随身槽数量删除。更多信息见 [战斗和配装](Docs/Chapter1-Combat.md)。
+存档 v9 将旧五格配装迁移到两个随身槽。保留原武器目录和强化等级。预制体的五份旧武器资源仍用于构建收藏，不能按随身槽数量删除。更多信息见 [战斗和配装](Documentation/Chapter1-Combat.md)。
 
 ### Chapter One music / 第一章配乐
 
-15 位 Boss 的战斗曲按图鉴顺序登记在 [第一章曲目表](Docs/Chapter-One.md#boss-战斗曲)。测试时从探索区进入战斗，让战斗曲至少循环一次。击败 Boss 后，战斗曲应直接过渡到一次胜利演奏，随后恢复地图音乐。打开图鉴回看插画时保留当前配乐。
+15 位 Boss 的战斗曲按图鉴顺序登记在 [第一章曲目表](Documentation/Chapter-One.md#boss-战斗曲)。测试时从探索区进入战斗，让战斗曲至少循环一次。击败 Boss 后，战斗曲应直接过渡到一次胜利演奏，随后恢复地图音乐。打开图鉴回看插画时保留当前配乐。
 
 ### Boss lighting regression check / Boss 房灯光回归
 

@@ -117,7 +117,7 @@
 
 #### 01 · 西部熔炉 · 掌心的火 / A Flame to Carry
 
-![熔炉守卫垂下双拳，旅人跪在炉前接住一粒火种](Docs/Art/Kiln-Warden-Aftermath.png)
+![熔炉守卫垂下双拳，旅人跪在炉前接住一粒火种](Documentation/Art/Kiln-Warden-Aftermath.png)
 
 > “I thought it would burn.”
 
@@ -127,7 +127,7 @@
 
 #### 02 · 潮汐神殿 · 第一次倒影 / The Moon Held Still
 
-![戴冠水母垂下触须，旅人蹲在苔石上望着水面完整的月影](Docs/Art/Tide-Oracle-Aftermath.png)
+![戴冠水母垂下触须，旅人蹲在苔石上望着水面完整的月影](Documentation/Art/Tide-Oracle-Aftermath.png)
 
 > “The moon held still.”
 
@@ -135,7 +135,7 @@
 
 #### 03 · 史莱姆王大厅 · 大了一圈 / It Almost Fits
 
-![巨大的王冠落在石地上，一只小史莱姆从冠底探出眼睛，旅人笑着伸手停在半空](Docs/Art/Slime-King-Aftermath.png)
+![巨大的王冠落在石地上，一只小史莱姆从冠底探出眼睛，旅人笑着伸手停在半空](Documentation/Art/Slime-King-Aftermath.png)
 
 > “It almost fits.”
 
@@ -143,7 +143,7 @@
 
 #### 04 · 幽灵庭院 · 换班 / Morning Watch
 
-![庭院大门敞开迎向晨曦，幽灵轻飘散入霞光，门槛上留下一枚金色印章](Docs/Art/Dread-Magistrate-Aftermath.png)
+![庭院大门敞开迎向晨曦，幽灵轻飘散入霞光，门槛上留下一枚金色印章](Documentation/Art/Dread-Magistrate-Aftermath.png)
 
 > “Morning watch. At last.”
 
@@ -151,7 +151,7 @@
 
 #### 05 · 水晶要塞 · 红点 / It Followed Me Home
 
-![旅人举起心形棱镜，一道细小红光映上鼻尖，双金角浮空水晶骑士静映在右侧晶壁中](Docs/Art/Crystal-Warden-Aftermath.png)
+![旅人举起心形棱镜，一道细小红光映上鼻尖，双金角浮空水晶骑士静映在右侧晶壁中](Documentation/Art/Crystal-Warden-Aftermath.png)
 
 > “It followed me home.”
 
@@ -159,7 +159,7 @@
 
 #### 06 · 荆棘要塞 · 第一滴雨 / One Drop
 
-![藤蔓间的紫金荆棘杯接住一滴清雨并抽出新芽，戴礼帽的葡萄巨兽在一旁安睡](Docs/Art/Briar-Sovereign-Aftermath.png)
+![藤蔓间的紫金荆棘杯接住一滴清雨并抽出新芽，戴礼帽的葡萄巨兽在一旁安睡](Documentation/Art/Briar-Sovereign-Aftermath.png)
 
 > “One drop. Then another.”
 
@@ -167,7 +167,7 @@
 
 #### 07 · 蜘蛛巢穴 · 通往早市的路 / Wheels on the Road
 
-![洞口蛛网垂落，旅人右手提着小星盘望向山谷与早市货车，绿影蜘蛛退入阴影](Docs/Art/Brood-Weaver-Aftermath.png)
+![洞口蛛网垂落，旅人右手提着小星盘望向山谷与早市货车，绿影蜘蛛退入阴影](Documentation/Art/Brood-Weaver-Aftermath.png)
 
 > “Wheels on the road again.”
 
@@ -175,7 +175,7 @@
 
 #### 08 · 棱镜矿洞 · 地底的钟 / The Bell Below
 
-![矿洞里的旅人望着铜心蟹放下的金色发条](Docs/Art/Copper-Heart-Aftermath.png)
+![矿洞里的旅人望着铜心蟹放下的金色发条](Documentation/Art/Copper-Heart-Aftermath.png)
 
 > “The last tick sounded like a knock.”
 
@@ -183,7 +183,7 @@
 
 #### 09 · 满月遗迹 · 天际的一缕丝 / A Thread of Sky
 
-![旅人与噬月蛾隔水相望，月丝在两者之间发亮](Docs/Art/Moon-Eater-Aftermath.png)
+![旅人与噬月蛾隔水相望，月丝在两者之间发亮](Documentation/Art/Moon-Eater-Aftermath.png)
 
 > “For one minute, every star went still.”
 
@@ -191,41 +191,41 @@
 
 #### 10 · 沉船墓场 · 全员登船 / All aboard
 
-![Kael 与旅人坐在渡船边，旧铜潜水盔映着天际归航的帆船](Docs/Art/Drowned-Captain-Aftermath.png)
+![Kael 与旅人坐在渡船边，旧铜潜水盔映着天际归航的帆船](Documentation/Art/Drowned-Captain-Aftermath.png)
 
 > Kael counts the passengers twice. This time the captain makes it home.
 
 #### 11 · 坠星穹顶 · 苍穹重开 / An open sky
 
-![Luna 与旅人趴在草地上，仰望由星光织成的巨鳐游过破损的穹顶](Docs/Art/Star-Eater-Aftermath.png)
+![Luna 与旅人趴在草地上，仰望由星光织成的巨鳐游过破损的穹顶](Documentation/Art/Star-Eater-Aftermath.png)
 
 > Luna closes her atlas. The last star finds its own way back.
 
 #### 12 · 荆棘之心 · 初花 / The first bloom
 
-![Aria 与旅人轻抚白鹿，卸下的荆棘项圈间开出了白花](Docs/Art/Thorn-Matron-Aftermath.png)
+![Aria 与旅人轻抚白鹿，卸下的荆棘项圈间开出了白花](Documentation/Art/Thorn-Matron-Aftermath.png)
 
 > Aria leaves the collar in the moss. The grove can breathe again.
 
 #### 13 · 琥珀浅滩 · 正北 / True north
 
-![阳光下的海湾与背负琥珀的巨龟](Docs/Art/Saltback-Aftermath.png)
+![阳光下的海湾与背负琥珀的巨龟](Documentation/Art/Saltback-Aftermath.png)
 
 > All three needles turn together. The old shell slips beneath the foam.
 
 #### 14 · 沉船底舱 · 最后一封信 / Last delivery
 
-![信鸥飞过沉船](Docs/Art/The-Letter-Gull-Aftermath.png)
+![信鸥飞过沉船](Documentation/Art/The-Letter-Gull-Aftermath.png)
 
 > One dry letter. The gull knows the way.
 
 #### 15 · 星辉防波堤 · 第二片天空 / A second sky
 
-![灯塔下游过的星鳐](Docs/Art/Astral-Ray-Aftermath.png)
+![灯塔下游过的星鳐](Documentation/Art/Astral-Ray-Aftermath.png)
 
 > The lamps go out one by one. The stars keep swimming.
 
-**播放约定**　十五幅无字插画在 [Docs/Art](Docs/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴按三行五列排列。前九格沿用原通关记录，第十至十二格记录伙伴试炼，最后三格记录海上探索。首胜先保存战绩再播放 CG，原七场重战仍会播放。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
+**播放约定**　十五幅无字插画在 [Documentation/Art](Documentation/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴按三行五列排列。前九格沿用原通关记录，第十至十二格记录伙伴试炼，最后三格记录海上探索。首胜先保存战绩再播放 CG，原七场重战仍会播放。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
 
 <a id="play"></a>
 ## 04　游玩中的可读性

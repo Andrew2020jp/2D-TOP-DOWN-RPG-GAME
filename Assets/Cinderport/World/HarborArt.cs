@@ -29,16 +29,33 @@ namespace Cinderport
             new RectInt(134,793,174,428), new RectInt(422,832,393,373), new RectInt(835,809,416,410)
         };
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern int CinderportReadSheet(string name, [System.Runtime.InteropServices.Out] byte[] destination);
+#endif
+
+        static byte[] ReadSheet(string name)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            int size = CinderportReadSheet(name, null);
+            if (size <= 0) throw new FileNotFoundException(name + ".png");
+            var bytes = new byte[size];
+            CinderportReadSheet(name, bytes);
+            return bytes;
+#else
+            return File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath, "Cinderport", name + ".png"));
+#endif
+        }
+
         static Texture2D Sheet(string name)
         {
             if (Sheets.TryGetValue(name, out var cached) && cached) return cached;
-            var path = Path.Combine(Application.streamingAssetsPath, "Cinderport", name + ".png");
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             // Read collision masks before discarding CPU pixels. Avoid a synchronous
             // GPU readback when the town or a new stage is first opened.
             bool solid = name == "Districts" || name == "Houses" || name == "Wharf" ||
                          name == "Market" || name == "Waystones" || name == "Supplies";
-            if (!tex.LoadImage(File.ReadAllBytes(path), !solid)) throw new InvalidDataException(path);
+            if (!tex.LoadImage(ReadSheet(name), !solid)) throw new InvalidDataException(name + ".png");
             if (solid)
             {
                 SpriteContour.Remember(tex, tex.GetPixels32());

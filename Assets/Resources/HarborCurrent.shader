@@ -38,16 +38,16 @@ Shader "Cinderport/Surface Current"
 
             // Keep the original surface and its lighting. Only the moving crests,
             // reflected light and darker troughs contribute to this pass.
-            half4 frag(Varyings i) : SV_Target
+            float4 frag(Varyings i) : SV_Target
             {
                 float mode = _Flow.w;
-                half4 base = tex2D(_MainTex,i.uv);
-                half3 c = base.rgb;
+                float4 base = tex2D(_MainTex,i.uv);
+                float3 c = base.rgb;
                 #ifndef UNITY_COLORSPACE_GAMMA
                     c = LinearToGammaSpace(c);
                 #endif
                 float2 edge = abs(i.uv - .5);
-                half mask = base.a;
+                float mask = base.a;
                 if (mode == 0) // Tiles. Reject bank pixels and clear corners.
                     mask *= step(.48,c.b-c.r) * step(.23,c.b-c.g);
                 else if (mode == 1) // Town sea and canals
@@ -89,17 +89,17 @@ Shader "Cinderport/Surface Current"
                 float b = sin(q.y*1.52 - q.x*.18 + 1.25*sin(q.x*.29+q.y*.13-t*.63));
                 float swell = sin(q.y*.48 + q.x*.075 + 1.7*cos(q.x*.11+t*.45));
                 float h = .46*a + .29*b + .25*swell;
-                half glint = smoothstep(.55,.87,h);
-                half shadow = smoothstep(.35,.84,-h);
-                half strength = jet ? .78 : hot ? .44 : mode == 0 ? .24 : .30;
-                half3 crest = hot ? half3(1,.79,.13) : half3(.34,.9,.96);
-                half3 deep = hot ? half3(.61,.033,.006) : half3(.008,.04,.11);
-                half3 tint = h>0 ? crest : deep;
-                if (jet) tint = h>0 ? half3(.93,1,1) : half3(.025,.36,.72);
+                float glint = smoothstep(.55,.87,h);
+                float shadow = smoothstep(.35,.84,-h);
+                float strength = jet ? .78 : hot ? .44 : mode == 0 ? .24 : .30;
+                float3 crest = hot ? float3(1,.79,.13) : float3(.34,.9,.96);
+                float3 deep = hot ? float3(.61,.033,.006) : float3(.008,.04,.11);
+                float3 tint = h>0 ? crest : deep;
+                if (jet) tint = h>0 ? float3(.93,1,1) : float3(.025,.36,.72);
                 #ifdef UNITY_COLORSPACE_GAMMA
                     tint = LinearToGammaSpace(tint);
                 #endif
-                return half4(tint,mask*strength*(glint + shadow*.64 + .19*abs(h)));
+                return float4(tint,mask*strength*(glint + shadow*.64 + .19*abs(h)));
             }
             ENDCG
         }
