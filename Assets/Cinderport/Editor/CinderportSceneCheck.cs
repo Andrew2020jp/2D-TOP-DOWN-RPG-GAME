@@ -298,6 +298,17 @@ namespace Cinderport
                 "main camera cannot display the map");
             Require(Find<Light2D>().Any(light => light.isActiveAndEnabled &&
                 light.lightType == Light2D.LightType.Global && light.intensity > 0f), "missing global light");
+            int firstLight = HarborWorld.FirstWishLight(scene.name);
+            if (firstLight >= 0)
+            {
+                var world = Find<HarborWorld>().Single().transform;
+                for (int i = firstLight; i < firstLight + 2; i++)
+                {
+                    var lamp = world.Find("Wish light " + i);
+                    Require(lamp && lamp.gameObject.activeInHierarchy && lamp.TryGetComponent<SpriteRenderer>(out var sr) && sr.enabled &&
+                        sr.sprite && !lamp.GetComponent<Collider2D>(), "missing or blocked wish light " + i);
+                }
+            }
             if (scene.name == "Cinderport" || scene.name == HarborPlaces.Eastwatch)
             {
                 var world = Find<HarborWorld>().Single().transform;

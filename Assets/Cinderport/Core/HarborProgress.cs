@@ -311,6 +311,21 @@ namespace Cinderport
             bossBuffs |= 1 << id;
             return true;
         }
+        // Each map owns two adjacent bits, in the order of the scene markers.
+        public const int WishLightCount = 20, WishDust = 2, WishGold = 5;
+        public int wishLights;
+        public int LightsRead => Count(wishLights);
+        public bool HasReadLight(int id) => (uint)id < WishLightCount && (wishLights & (1 << id)) != 0;
+        public bool TryReadLight(int id, out bool paired)
+        {
+            paired = false;
+            if ((uint)id >= WishLightCount || HasReadLight(id)) return false;
+            wishLights |= 1 << id;
+            paired = HasReadLight(id ^ 1);
+            if (paired) AddDust(WishDust);
+            return true;
+        }
+
         public const int ChestCount = 8;
         public int Salvaged => Count(chests);
         public bool ChestOpened(int id) => (uint)id < ChestCount && (chests & (1 << id)) != 0;
@@ -506,6 +521,7 @@ namespace Cinderport
                              (stage < Legend || AllInlandCleared) &&
                              (uint)signals <= 15 &&
                              SignalMask(0) != 2 && SignalMask(1) != 2 && (uint)heralds <= 15 &&
+                             (uint)wishLights < (1 << WishLightCount) &&
                              (uint)chests < (1 << ChestCount) && (brokenChests & ~chests) == 0 &&
                              (uint)bossBuffs < (1 << BossBuffCount) &&
                              (uint)companions < (1 << CompanionCount) && (following & ~companions) == 0 &&

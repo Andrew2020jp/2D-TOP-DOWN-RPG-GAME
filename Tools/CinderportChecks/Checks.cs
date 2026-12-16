@@ -133,6 +133,7 @@ class Checks
         Supplies();
         ShopAndRelics();
         Chests();
+        WishLights();
         BossBuffs();
         Districts();
         Armory();
@@ -672,6 +673,33 @@ class Checks
         Assert(a.SyncProgress(p)==1<<HarborArmory.Scattergun && a.SyncProgress(p)==0);
         Assert(a.Valid && a.UnlockedCount==10 && !a.IsUnlocked(HarborArmory.Spear));
         Assert(a.SyncProgress(new HarborProgress())==1<<HarborArmory.Spear && a.Valid);
+    }
+
+    static void WishLights()
+    {
+        for (int first=0; first<=1; first++)
+        {
+            var p = new HarborProgress();
+            Assert(p.Valid && p.LightsRead==0);
+            Assert(!p.TryReadLight(-1,out _) && !p.TryReadLight(HarborProgress.WishLightCount,out _));
+            // Read one note in every zone before returning for the other half.
+            for (int i=first; i<HarborProgress.WishLightCount; i+=2)
+            {
+                Assert(p.TryReadLight(i,out bool pair) && !pair && p.HasReadLight(i));
+                Assert(!p.TryReadLight(i,out pair) && !pair && p.skillDust==0);
+            }
+            var saved=p.Copy();
+            for (int i=first^1; i<HarborProgress.WishLightCount; i+=2)
+            {
+                Assert(!saved.HasReadLight(i) && saved.HasReadLight(i^1));
+                Assert(p.TryReadLight(i,out bool pair) && pair && p.Valid);
+                Assert(!p.TryReadLight(i,out pair) && !pair);
+                Assert(p.skillDust==(i/2+1)*HarborProgress.WishDust);
+            }
+            Assert(p.LightsRead==HarborProgress.WishLightCount && saved.skillDust==0 && saved.Valid);
+        }
+        Assert(!new HarborProgress { wishLights=-1 }.Valid);
+        Assert(!new HarborProgress { wishLights=1<<HarborProgress.WishLightCount }.Valid);
     }
 
     static void Chests()

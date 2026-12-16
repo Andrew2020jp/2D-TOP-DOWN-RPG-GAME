@@ -211,6 +211,7 @@ namespace Cinderport
             if(game.World.IsRebirth(id)) return game.World.RebirthLabel(id);
             if(game.World.IsCrossingAction(id)) return game.World.CrossingLabel(id);
             if(HarborWorld.IsBriarStop(id)) return HarborWorld.BriarStopLabel(id);
+            if(HarborWorld.IsWishLight(id)) return HarborWorld.WishLightLabel(id);
             if(id==HarborWorld.CampfireId) return "Enter camp";
             if(HarborWorld.IsCoastAction(id)) return game.World.CoastLabel(id);
             if(HarborWorld.IsFrontier(id)) return game.World.FrontierLabel(id);

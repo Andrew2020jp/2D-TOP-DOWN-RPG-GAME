@@ -18,6 +18,7 @@ namespace Cinderport
         Action back, advance;
         TMP_Text toast, prompt, objective, bossName, hint;
         float toastEnd;
+        TMP_Text wishHint;
 
         internal void Clear()
         {
@@ -33,7 +34,7 @@ namespace Cinderport
             refreshPauseKeys=null;
             fishingNeedle=null;
             drill = 0;
-            prompt=objective=bossName=hint=toast=null;
+            prompt=objective=bossName=hint=toast=wishHint=null;
             page=Page.None;
             buttons.Clear();
             focus=0;
@@ -395,9 +396,24 @@ namespace Cinderport
         internal void Notify(string message)
         {
             if(!toast || (message==game.Objective && objective && HarborSettings.ShowHints)) return;
+            if(wishHint) wishHint.transform.parent.gameObject.SetActive(false);
             toast.text=message;
             toastEnd=Time.unscaledTime+3;
             toast.transform.parent.gameObject.SetActive(true);
+        }
+
+        internal void ShowWish(string message, string hint)
+        {
+            if (!toast) return;
+            Notify(message);
+            if (!wishHint)
+            {
+                var strip=Panel(toast.transform.parent,0,35,620,30,Hex(0x0c122a,.91f));
+                wishHint=Label(strip.transform,"",0,0,600,28,16,Gold,TextAnchor.MiddleCenter,true);
+            }
+            wishHint.text=hint+"     /     Journal   >   Errands";
+            wishHint.transform.parent.gameObject.SetActive(true);
+            toastEnd=Time.unscaledTime+5;
         }
 
         internal void Talk(int npc)

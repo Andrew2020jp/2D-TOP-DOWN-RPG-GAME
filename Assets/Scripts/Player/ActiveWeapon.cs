@@ -47,7 +47,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         if (blade && meleeContact) meleeContact.rotation = rotation;
     }
 
-    private int equipFrame, lightFrame = -1;
+    private int equipFrame, attackFrame = -1;
     private bool hidden;
     private float drawUntil;
     private Transform meleeContact, restingBlade;
@@ -67,6 +67,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             var defense = HeroDefense.Instance;
             if (HarborGame.Blocked || (defense && defense.BlocksBuffer)) return;
             padAttack = context.control.device is Gamepad;
+            attackFrame = Time.frameCount;
             lightBufferedUntil = float.NegativeInfinity;
             heavyBufferedUntil = Time.time + .2f;
         };
@@ -106,7 +107,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             return;
         }
         if (!held || (defense && defense.BlocksBuffer)) return;
-        lightFrame = Time.frameCount;
+        attackFrame = Time.frameCount;
         heavyBufferedUntil = float.NegativeInfinity;
         lightBufferedUntil = Time.time + .18f;
     }
@@ -114,7 +115,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     internal void ClearPending()
     {
         lightBufferedUntil = heavyBufferedUntil = float.NegativeInfinity;
-        lightFrame = -1;
+        attackFrame = -1;
     }
 
     private void CancelAttack()
@@ -170,7 +171,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         }
         strikeUntil = 0;
         HeavyStrike = false;
-        if (lightFrame != Time.frameCount) ClearPending();
+        if (attackFrame != Time.frameCount) ClearPending();
         ClearSwordChain();
         active = next;
         active.actor.gameObject.SetActive(true);

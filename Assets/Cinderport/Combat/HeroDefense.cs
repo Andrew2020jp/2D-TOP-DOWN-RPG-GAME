@@ -166,6 +166,7 @@ namespace Cinderport
         // Clears every action and effect; used on death, scene changes and when disabled.
         internal void Cancel()
         {
+            if (controller) controller.ClearPendingSpell();
             rollQueuedUntil = -1;
             if (rolling) EndRoll();
             releaseGuard = false;
@@ -272,6 +273,7 @@ namespace Cinderport
 
             InterruptDrink();
             rollQueuedUntil = -1;
+            if (controller) controller.ClearPendingSpell();
             if (ActiveWeapon.Instance) ActiveWeapon.Instance.ClearPending();
             rolling = true;
             if (HarborGame.Instance && HarborGame.Instance.Party)
@@ -315,6 +317,8 @@ namespace Cinderport
         void EndRoll()
         {
             rolling = false;
+            // Preserve the last .18s of dodge input through the mandatory recovery gap.
+            if (RollPending) rollQueuedUntil += RollRecover;
             if (HarborGame.Instance && HarborGame.Instance.Party)
                 HarborGame.Instance.Party.SetRollPassThrough(false);
             nextRollAt = Time.time + RollRecover;

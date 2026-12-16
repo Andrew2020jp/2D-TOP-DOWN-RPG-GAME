@@ -168,6 +168,7 @@ namespace Cinderport
             BuildCampfire();
             BuildRebirth();
             BuildBriarTrail();
+            BuildWishLights();
             BuildSeasons();
             BuildCrossings();
             if(area==0) { BuildExpeditions(); BuildHarborEvents(); BuildTownLife(); }
@@ -241,6 +242,7 @@ namespace Cinderport
             UpdateForage(ref best,ref nearest);
             CheckCampfire(ref best,ref nearest);
             CheckBriarTrail(ref best,ref nearest);
+            CheckWishLights(ref best,ref nearest);
             UpdateRebirth(ref best,ref nearest);
             UpdateSeasons(ref best,ref nearest);
             UpdateCrossings(ref best,ref nearest);

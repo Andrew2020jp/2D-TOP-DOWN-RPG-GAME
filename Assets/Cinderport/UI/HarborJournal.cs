@@ -341,7 +341,39 @@ namespace Cinderport
                 "Visit every district, then meet Doran in Bell Square.",-124,-200,598,38,18,Mint,TextAnchor.MiddleLeft);
             Label(frame,p.wish!=0 ? "On my paper boat    /    "+HarborPeople.Wishes[p.wish] :
                 "Finch folds paper boats at South Pier.",-124,-239,598,38,18,Cream,TextAnchor.MiddleLeft);
-            ActionButton(frame,"Back",322,-219,196,close,true);
+            ActionButton(frame,"Back",322,-245,210,close,true,40);
+            ActionButton(frame,"Wish lights "+p.LightsRead+"/"+HarborProgress.WishLightCount,322,-197,210,
+                ()=>WishBook(()=>Errands(close),Mathf.Max(0,HarborWorld.FirstWishLight(game.SceneName))/10),false,40);
+            Select(0);
+        }
+
+        void WishBook(Action close,int sheet)
+        {
+            Begin(Page.People,close);
+            var p=game.Progress;
+            var frame=Frame(root,0,0,960,604);
+            Label(frame,"Wish lights    "+p.LightsRead+" / "+HarborProgress.WishLightCount,-239,241,378,54,29,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,"Find both notes in any order.    +"+HarborProgress.WishGold+" gold    +"+HarborProgress.WishDust+" skill dust",
+                189,241,478,48,18,Mint,TextAnchor.MiddleRight);
+            Panel(frame,0,202,854,2,Edge);
+            for (int i=0; i<5; i++)
+            {
+                int index=sheet*5+i;
+                var pair=HarborWorld.WishPairs[index];
+                var row=Panel(frame,0,156-i*78,854,70,Blue).transform;
+                bool complete=p.HasReadLight(index*2) && p.HasReadLight(index*2+1);
+                Label(row,pair.map,-317,0,186,42,20,complete ? Gold : Cream,TextAnchor.MiddleLeft,true);
+                for (int side=0; side<2; side++)
+                {
+                    bool read=p.HasReadLight(index*2+side);
+                    int y=side==0 ? 15 : -15;
+                    Label(row,side==0 ? "Wish" : "Reply",-182,y,70,30,17,side==0 ? Gold : Mint,TextAnchor.MiddleLeft,true);
+                    Label(row,read ? pair.Line(side) : pair.Hint(side),132,y,554,30,18,read ? Cream : Grey,TextAnchor.MiddleLeft);
+                }
+            }
+            ActionButton(frame,"Back",-326,-238,202,close,true);
+            Label(frame,(sheet+1)+"   /   2",0,-238,118,42,19,Cream);
+            ActionButton(frame,sheet==0 ? "Next" : "Previous",326,-238,202,()=>WishBook(close,1-sheet));
             Select(0);
         }
 

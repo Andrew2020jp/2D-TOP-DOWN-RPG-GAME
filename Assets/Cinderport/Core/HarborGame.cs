@@ -712,6 +712,7 @@ namespace Cinderport
             else if (HarborWorld.WorkshopGuest(id) && SceneName==HarborPlaces.ClockHouse) ui.Talk(id);
             else if (World && HarborCampWorld.IsSite(id) && World.Nearby==id) HarborCampWorld.Visit(id);
             else if (World && HarborWorld.IsBriarStop(id)) World.VisitBriarStop(id);
+            else if (World && HarborWorld.IsWishLight(id)) World.ReadWishLight(id);
             else if (World && World.IsRebirth(id)) World.RebirthAction(id);
             else if (World && World.IsCrossingAction(id)) World.CrossingAction(id);
             else if (World && id==HarborWorld.CampfireId && World.Nearby==id) ui.Camp(ui.Play);
