@@ -214,7 +214,8 @@ namespace Cinderport
                 next=Vector2.Lerp(stepFrom,stepTo,Mathf.SmoothStep(0,1,1-ready/stepTime));
             else if(delta.magnitude>1.49f)
             {
-                float pace=step==Footwork.Pursuit ? 12f : moonlit ? 6.8f : 5.35f;
+                float pace=step==Footwork.Pursuit ? (Frenzy ? 17f : moonlit ? 15f : 12f) :
+                    Frenzy ? 10.6f : moonlit ? 9.2f : 5.35f;
                 next=KeepOnLanding(Vector2.MoveTowards(at,player,Mathf.Min(dt*speed*pace,delta.magnitude-1.35f)));
             }
             transform.position=next;
@@ -344,11 +345,12 @@ namespace Cinderport
                 charge=false;
                 impact=origin+aim*.94f;
             }
-            // A delayed cut breaks the rhythm. Fast pairs still leave enough
-            // time for a fresh guard press after the 0.7s anti-mash interval.
             bool delayed=!moonlit && cast%4==3;
-            duration=windup=heavy ? (Frenzy?.99f:1.13f) : delayed ? 1.11f : vault ? (moonlit?.84f:.98f) :
-                Frenzy?.68f : moonlit?.72f : charge?.8f:.89f;
+            // Keep the fastest link above the 0.70 s guard lockout, even when
+            // the last recovery frame also ticks the next wind-up.
+            duration=windup=heavy ? (Frenzy?.84f:.94f) : delayed ? 1.11f :
+                vault ? (Frenzy?.72f:moonlit?.77f:.98f) :
+                Frenzy?.66f : moonlit?.68f : charge?.8f:.89f;
             radius=charge?LaneRadius:vault?1.62f:2.14f;
             hue=charge?MoonBlue:vault?Violet:new Color(1,.55f,.27f);
             dial.color=Color.Lerp(hue,Color.white,.5f);
@@ -389,7 +391,7 @@ namespace Cinderport
         {
             int guards=HeroDefense.Instance ? HeroDefense.Instance.PerfectGuards : 0;
             // A normal block starts the hero's usual one-second immunity.
-            // End it before the next guard window (fastest pair is ~0.79s apart).
+            // End it before the next guard window (fastest pair is ~0.77s apart).
             if(!missed) PlayerHealth.Instance.ResolveHit(damage,transform,true,recoveryLimit:.55f);
             if(!this || !isActiveAndEnabled) return;
             parried=HeroDefense.Instance && HeroDefense.Instance.PerfectGuards>guards;
@@ -435,7 +437,8 @@ namespace Cinderport
                 return;
             }
             bool reset=chain>=(Frenzy?6:moonlit?5:3);
-            ready=reset && !missed ? (moonlit?.28f:.43f) : Frenzy?.11f:.14f;
+            ready=reset && !missed ? (Frenzy?.16f:moonlit?.20f:.43f) :
+                Frenzy?.11f:moonlit?.12f:.14f;
             if(reset) chain=0;
             PlanStep(player,reset,missed);
         }

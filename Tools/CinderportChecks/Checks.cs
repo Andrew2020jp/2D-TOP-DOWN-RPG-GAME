@@ -1145,7 +1145,13 @@ class Checks
     static void MoonlightWave()
     {
         var shot=new KnightWave(5,9,false,0);
-        Assert(shot.start==2.8f && shot.focus==1.04f);
+        Assert(shot.start==2.8f && shot.focus==.90f);
+        // At 4 units/s a short sidestep can still be inside the faster crest.
+        foreach(float sign in new[]{-1f,1f})
+        {
+            Assert(shot.Swept(5,sign*1.12f,shot.Travel+.01f,-.4f));
+            Assert(!shot.Swept(5,sign*1.44f,shot.Travel+.01f,-.4f));
+        }
         foreach(bool left in new[]{false,true})
         foreach(bool down in new[]{false,true})
         foreach(float y in new[]{.6f,-.6f,.8f,-.8f,1f,-1f})
@@ -1158,7 +1164,7 @@ class Checks
             float axis=left ? y : -y;
             Assert(near*x+KnightWave.Edge(near*axis,angled.sweep)<angled.start);
             Assert(far*x+KnightWave.Edge(far*axis,angled.sweep)>=angled.start);
-            Assert(angled.focus==(down?.70f:.86f) && angled.start>0 && angled.start<shot.start);
+            Assert(angled.focus==(down?.70f:.79f) && angled.start>0 && angled.start<shot.start);
             Assert(angled.Swept(5,0,.02f,-.02f));
             float up=left?-1:1;
             Assert((angled.UntilContact(5,up,0)<angled.UntilContact(5,-up,0))==!down);
@@ -1181,6 +1187,7 @@ class Checks
             var wave=new KnightWave(range,range+1,frenzy,0,false,down);
             Assert(wave.Duration>=.7f && wave.Travel>=0 && wave.end<=range+1+KnightWave.Sag+KnightWave.Slant);
             if(down) Assert(.12f+wave.focus>.8f);
+            if(!frenzy) Assert(new KnightWave(range,range+1,true,0,false,down).Duration<wave.Duration);
             Assert(!wave.Swept(0,0,wave.Duration,wave.Travel+.001f));
             Assert(!wave.Swept(-1,0,wave.Duration,-1));
             Assert(!wave.Swept(range,KnightWave.HalfSpan+.01f,wave.Duration,-1));

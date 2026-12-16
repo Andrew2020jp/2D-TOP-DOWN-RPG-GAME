@@ -6,6 +6,7 @@ namespace Cinderport
     public sealed partial class WayfarerEnemy
     {
         const float VowDuration=1.24f;
+        static Sprite redEyes;
         int moonBeat;
         float vowTime, previousWaveTime;
         Vector2 previousTarget;
@@ -27,6 +28,21 @@ namespace Cinderport
             // Cancel that attack once. The six-counter meter keeps its progress.
             ClearTelegraph();
             moonlit=true;
+            // Keep the same eye anchor and occlusion as the blue visor in every pose.
+            if(!redEyes) redEyes=SeasonArt.Paint("Ember eyes",new[]{
+                "..aaa...aaa..",
+                ".abbba.abbba.",
+                "abrrrbbbrrrba",
+                "abrhhrbrhhrba",
+                ".abrrr.rrrba.",
+                "..abbaaabba..",
+                "...aa...aa..."
+            },"abrh",new Color32[]{new Color32(255,0,0,38),new Color32(223,0,0,124),
+                new Color32(255,16,12,255),new Color32(255,117,75,255)},.5f,16);
+            visor.sprite=redEyes;
+            visor.color=Color.white;
+            visor.transform.localScale=restingScale;
+            visor.sortingOrder=fracture.sortingOrder+1;
             chain=0;
             recoil=rising=0;
             vowTime=VowDuration;
@@ -66,7 +82,7 @@ namespace Cinderport
             visor.transform.localPosition=body.transform.localPosition+(Vector3)MirrorPoint(pose.eye,facingLeft);
             fracture.enabled=cracked;
             fracture.transform.localPosition=visor.transform.localPosition+Vector3.up*.05f;
-            fracture.color=Color.Lerp(CandleGold,MoonBlue,Mathf.InverseLerp(.57f,.72f,t));
+            fracture.color=Color.Lerp(CandleGold,MoonlightArt.Ember,Mathf.InverseLerp(.57f,.72f,t));
             locket.enabled=t>=.14f && t<1.04f;
             locket.transform.localPosition=body.transform.localPosition+(Vector3)MirrorPoint(pose.hand,facingLeft)+Vector3.down*.06f;
             locket.transform.localScale=Vector3.one*.35f;

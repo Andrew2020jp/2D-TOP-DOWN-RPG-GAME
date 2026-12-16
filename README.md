@@ -59,9 +59,9 @@ Open the project in Unity 2022.3.41f1. Choose **Cinderport → Play From Main Me
 
 ### The Last Ferry / 末班渡船
 
-At **Old Crossing**, look for a candle in a paper boat southwest of the ferry sign. Interact to challenge the optional **Oathbound Knight**. Only a counter after a perfect guard can hurt him. At 500 of 1,000 HP he kneels and clasps his locket. Watch the moonlight run along his blade. He sends one crescent up from the water, then aims again and cuts down from overhead. Sidestep each wave or guard on contact and counter from a distance. At 200 HP he chains six moves. The eastern route to Spider Den stays open.
+At **Old Crossing**, look for a candle in a paper boat southwest of the ferry sign. Interact to challenge the optional **Oathbound Knight**. Only a counter after a perfect guard can hurt him. At 500 of 1,000 HP his eyes turn red as he kneels and clasps his locket. Once he stands, he closes the gap faster and leaves less time between swings. Watch the moonlight run along his blade. He sends one crescent up from the water, then aims again and cuts down from overhead. Sidestep each wave or guard on contact and counter from a distance. At 200 HP he speeds up again and chains six moves. The eastern route to Spider Den stays open.
 
-在 **Old Crossing** 的渡船路牌西南方找到带烛光的纸船，按交互键即可挑战隐藏 Boss **失约骑士**。只有精准格挡后按攻击键反击才能伤到他。骑士有 1,000 HP，降至 500 HP 时跪地握住挂坠。月光沿剑身聚到剑尖，他从水面上挑放出第一道剑波，再瞄准一次，从头顶下劈放出第二道。两发都能横移躲开，也都能精准格挡后隔水反击。降至 200 HP 时他会连出六招。可以向东直达蜘蛛巢穴，跳过挑战。编辑器入口为 **Cinderport → Open Scene → Inland → The Last Ferry**。
+在 **Old Crossing** 的渡船路牌西南方找到带烛光的纸船，按交互键即可挑战隐藏 Boss **失约骑士**。只有精准格挡后按攻击键反击才能伤到他。骑士有 1,000 HP，降至 500 HP 时双眼转红，跪地握住挂坠。起身后他追得更紧，出剑间隔也更短。月光沿剑身聚到剑尖，他从水面上挑放出第一道剑波，再瞄准一次，从头顶下劈放出第二道。两发都能横移躲开，也都能精准格挡后隔水反击。降至 200 HP 时他会再次提速，连出六招。可以向东直达蜘蛛巢穴，跳过挑战。编辑器入口为 **Cinderport → Open Scene → Inland → The Last Ferry**。
 
 ### Chapter One music / 第一章配乐
 

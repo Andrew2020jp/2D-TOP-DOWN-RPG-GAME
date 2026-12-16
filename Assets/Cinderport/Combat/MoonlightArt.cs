@@ -6,6 +6,7 @@ namespace Cinderport
     // kept under the encounter root and reused across casts.
     internal sealed class MoonlightArt
     {
+        internal static readonly Color Ember=new Color(1,.08f,.04f);
         static readonly Color Ice=new Color(.38f,.83f,1);
         static readonly Color Silver=new Color(.89f,.98f,1);
         static Sprite moon, glint, lane, beam;
@@ -139,10 +140,11 @@ namespace Cinderport
                 Mathf.SmoothStep(1,0,Mathf.InverseLerp(.9f,1.23f,time));
             var at=Vector2.Lerp(hand,mask,Mathf.InverseLerp(.5f,.68f,time));
             float k=HarborSettings.Flashes?1:.52f;
-            Show(halo,at,1.85f,1.85f,Ice,.82f*light*k);
-            Show(star,at,.56f,.56f,Silver,.82f*light*k);
+            float ignite=Mathf.InverseLerp(.53f,.68f,time);
+            Show(halo,at,1.85f,1.85f,Color.Lerp(Ice,Ember,ignite),.82f*light*k);
+            Show(star,at,.56f,.56f,Silver,.82f*light*k*(1-ignite));
             Show(pool,Vector2.down*1.12f,4,.75f,Ice,light*.68f*k);
-            Show(blade,mask,1.2f,.04f,Silver,Mathf.Clamp01(1-Mathf.Abs(time-.72f)/.22f)*.78f*k);
+            Show(blade,mask,1.2f,.04f,Ember,Mathf.Clamp01(1-Mathf.Abs(time-.72f)/.22f)*.78f*k);
         }
 
         internal void Charge(Vector2 guard,Vector2 tip,float t)

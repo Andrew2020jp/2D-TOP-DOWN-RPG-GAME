@@ -6,7 +6,7 @@ namespace Cinderport
     // for the pixels, the guard cue and the swept contact test.
     internal readonly struct KnightWave
     {
-        internal const float HalfSpan=1.25f, Sag=.72f, Slant=.38f, Speed=7.4f;
+        internal const float HalfSpan=1.25f, Sag=.72f, Slant=.38f, Speed=8.6f;
         internal readonly float range, start, end, focus;
         internal readonly int sweep;
         internal float Travel => (range-start)/Speed;
@@ -27,7 +27,7 @@ namespace Cinderport
             float reach=blade*(float)Math.Sqrt(1-slope*slope)+Edge(side,sweep);
             start=Math.Min(Math.Min(tip,reach),range*.62f);
             end=Math.Min(wallDistance+Sag+Slant,range+4.2f);
-            focus=descending ? (frenzy?.70f:.78f) : (frenzy?.86f:1.04f);
+            focus=descending ? (frenzy?.70f:.72f) : (frenzy?.79f:.90f);
         }
 
         static float Curve(float side) => Sag*side*side/(HalfSpan*HalfSpan);
