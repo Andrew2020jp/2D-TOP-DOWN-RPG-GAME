@@ -174,7 +174,7 @@ namespace Cinderport
                 if(scene.name!=ExplorationStage.Title(i)) continue;
                 var map=Find<ExplorationStage>().Single();
                 Require(map.id==i && map.HasLayout() && !Find<Camera>().Any(),"map layout, arrival or camera");
-                if(i<ExplorationStage.Camp || i>=ExplorationStage.CoastStart && i<ExplorationStage.TrailStart)
+                if(i<ExplorationStage.Camp || i>=ExplorationStage.CoastStart && i<ExplorationStage.TrailStart || i>=ExplorationStage.HiddenStart)
                 {
                     var walls=Find<BoxCollider2D>().Where(b=>b.enabled && !b.isTrigger).ToArray();
                     Require(walls.Length>=4,"missing map collisions");
@@ -208,7 +208,38 @@ namespace Cinderport
                             if(hit is PolygonCollider2D && !hit.isTrigger && !hit.transform.IsChildOf(spawn))
                                 Require(false,"arrival at "+door.name+" inside "+(hit.transform.parent ? hit.transform.parent.name : hit.name));
                     }
-                    if(i>=ExplorationStage.CoastStart)
+                    if(i==ExplorationStage.Knight)
+                    {
+                        var ferry=map.GetComponent<FerryStage>();
+                        Require((Vector2)map.sites[0].localScale==Vector2.one*FerryStage.Scale,
+                            "B16 preview scale differs from the live knight");
+                        foreach(var idle in ferry.idle)
+                            Require(idle.pixelsPerUnit==FerryStage.PixelsPerUnit && idle.rect.size==new Vector2(100,100),
+                                "rescaled or resliced B16 idle pose "+idle.name);
+                        // The motion rig reads two 180 x 100 cells at native resolution.
+                        foreach(int index in new[]{6,8})
+                        {
+                            var pose=ferry.attack[index];
+                            Require(pose.texture.isReadable && pose.rect.size==new Vector2(180,100)
+                                && pose.pixelsPerUnit==FerryStage.PixelsPerUnit && pose.name=="hooded knight attack_"+index,
+                                "unreadable or resliced B16 pose "+index);
+                        }
+                        CheckArrival(map.arrival,map.exit,1.7f);
+                        CheckArrival(map.sites[0],map.exit,1.7f);
+                        Require(Vector2.Distance(map.sites[0].position,map.arrival.position)>3f,"knight starts too close");
+                    }
+                    else if(i>=ExplorationStage.HiddenStart)
+                    {
+                        CheckArrival(map.arrival,map.exit,1.7f);
+                        for(int k=0;k<3;k++)
+                        {
+                            var art=map.markers[k];
+                            var solid=art.GetComponentInChildren<PolygonCollider2D>();
+                            Require(art.transform==map.sites[k] && solid && !solid.isTrigger && solid.enabled &&
+                                MatchesArt(art,solid),"hidden room prop or collision "+k);
+                        }
+                    }
+                    else if(i>=ExplorationStage.CoastStart)
                     {
                         CheckArrival(map.arrival,map.exit,1.92f);
                         foreach(var site in map.sites) CheckArrival(site,map.exit,1.8f);
@@ -298,6 +329,17 @@ namespace Cinderport
                 "main camera cannot display the map");
             Require(Find<Light2D>().Any(light => light.isActiveAndEnabled &&
                 light.lightType == Light2D.LightType.Global && light.intensity > 0f), "missing global light");
+            int firstLight = HarborWorld.FirstWishLight(scene.name);
+            if (firstLight >= 0)
+            {
+                var world = Find<HarborWorld>().Single().transform;
+                for (int i = firstLight; i < firstLight + 2; i++)
+                {
+                    var lamp = world.Find("Wish light " + i);
+                    Require(lamp && lamp.gameObject.activeInHierarchy && lamp.TryGetComponent<SpriteRenderer>(out var sr) && sr.enabled &&
+                        sr.sprite && !lamp.GetComponent<Collider2D>(), "missing or blocked wish light " + i);
+                }
+            }
             if (scene.name == "Cinderport" || scene.name == HarborPlaces.Eastwatch)
             {
                 var world = Find<HarborWorld>().Single().transform;

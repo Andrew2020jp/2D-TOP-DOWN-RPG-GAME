@@ -14,6 +14,7 @@ namespace Cinderport
         Collider2D body;
         SpriteRenderer marker;
         bool stickReady;
+        int? retargetScene;
         float markerHeight;
         float blocked;
         bool Valid => body && body.enabled && body.gameObject.activeInHierarchy && HarborCompanionCombat.IsValidHostile(foe);
@@ -34,10 +35,20 @@ namespace Cinderport
 
         void Release()
         {
+            retargetScene = null;
             foe = null;
             body = null;
             blocked = 0;
             if (marker) marker.enabled = false;
+        }
+
+        // Wait until the whole strike has resolved. A cleave can remove several candidates.
+        internal static void Killed(Component victim)
+        {
+            if (!current || current.foe != victim) return;
+            current.Release();
+            if (HarborSettings.AutoLock && HarborWorld.Current)
+                current.retargetScene = HarborWorld.Current.GetInstanceID();
         }
 
         static bool Visible(Camera cam, Vector3 p)
@@ -47,13 +58,13 @@ namespace Cinderport
             return v.z > 0 && v.x > 0 && v.y > 0 && v.x < 1 && v.y < 1;
         }
 
-        void Pick(Vector2 aim, bool switching)
+        void Pick(Vector2 aim, bool switching, float radius=10f)
         {
             Vector2 here = transform.position;
             Vector2 origin = switching ? (Vector2)body.bounds.center : here;
             var cam = Camera.main;
             float best = float.MaxValue;
-            int n = Physics2D.OverlapCircleNonAlloc(here, 10, hits);
+            int n = Physics2D.OverlapCircleNonAlloc(here, radius, hits);
             Component pick = null;
             Collider2D collider = null;
             for (int i=0; i<n; ++i)
@@ -93,6 +104,14 @@ namespace Cinderport
                 if (marker) marker.enabled = false;
                 stickReady = false;
                 return;
+            }
+            if (retargetScene.HasValue)
+            {
+                bool resume=HarborWorld.Current && retargetScene.Value==HarborWorld.Current.GetInstanceID();
+                retargetScene=null;
+                if (HarborSettings.LockPressed) return;
+                if (resume && HarborSettings.AutoLock) Pick(Vector2.zero,false,7f);
+                stickReady=false;
             }
             if (!Valid) Release();
             var pad = Gamepad.current;

@@ -9,20 +9,25 @@ namespace Cinderport
 {
     public sealed partial class HarborUI : MonoBehaviour
     {
-        enum Page { None, Main, Play, Pause, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Pack, Waylight, Shop, Campsite, Ocean, Rescue, Revels, LanternShip, Entrance, Defeat }
+        enum Page { None, Main, Play, Pause, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Pack, Waylight, Shop, Campsite, Ocean, Rescue, Revels, LanternShip, Entrance, Defeat, Farewell }
         Page page;
         internal bool IsPlaying => page == Page.Play;
+        internal bool ShowingFarewell => page == Page.Farewell;
         HarborGame game => HarborGame.Instance;
         int changedAt, talkId, line;
         string[] lines;
         Action back, advance;
         TMP_Text toast, prompt, objective, bossName, hint;
         float toastEnd;
+        TMP_Text wishHint;
 
         internal void Clear()
         {
             if (titleScreen) titleScreen.gameObject.SetActive(false);
             loadingDestination=null;
+            if(farewellActor) Destroy(farewellActor.gameObject);
+            farewellActor=null;
+            farewellVeil=null;
             eventPause=null;
             afterEntrance=null;
             portrait=null;
@@ -33,7 +38,7 @@ namespace Cinderport
             refreshPauseKeys=null;
             fishingNeedle=null;
             drill = 0;
-            prompt=objective=bossName=hint=toast=null;
+            prompt=objective=bossName=hint=toast=wishHint=null;
             page=Page.None;
             buttons.Clear();
             focus=0;
@@ -56,10 +61,11 @@ namespace Cinderport
                 EventSystem.current.sendNavigationEvents=next==Page.Play;
                 EventSystem.current.SetSelectedGameObject(null);
             }
-            Time.timeScale=game.InMenu || next==Page.Play || next==Page.Loading ? 1 : 0;
+            if(next!=Page.Farewell)
+                Time.timeScale=game.InMenu || next==Page.Play || next==Page.Loading ? 1 : 0;
             game.SuppressInput();
             if(game.InMenu && next!=Page.Story && next!=Page.Loading && (next!=Page.Main || !titleScreen)) Backdrop();
-            if(next!=Page.Main && next!=Page.Play && next!=Page.Story && next!=Page.Loading)
+            if(next!=Page.Main && next!=Page.Play && next!=Page.Story && next!=Page.Loading && next!=Page.Farewell)
                 Fill(root,Hex(0x060c20,dim),true);
         }
 
@@ -123,6 +129,7 @@ namespace Cinderport
             var pad=Gamepad.current;
             var keyboard=Keyboard.current;
             bool escape=(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
+            if(page==Page.Farewell) { TickFarewell(pad,keyboard,escape); return; }
             if(page==Page.Entrance) { TickEntrance(pad,keyboard,escape); return; }
             if(page==Page.Defeat) DefeatHints();
             if(page==Page.Skills) RefreshBookHints();
@@ -308,7 +315,9 @@ namespace Cinderport
                 objective.transform.parent.gameObject.SetActive(false);
             }
             ResetBattleHud();
-            counterPrompt=HudText(0,105,348,38,21,Gold);
+            // The knight can already be winding up again while a counter is
+            // available. Reuse the hidden cue's row instead of covering his arms.
+            counterPrompt=HudText(0,world && world.AtLastFerry ? BossCueY : 105,348,38,21,Gold);
             counterTimer=MeterStrip(counterPrompt.transform.parent, -17, 336, 3, Gold);
             counterPrompt.transform.parent.gameObject.SetActive(false);
             toast=BottomText(208,620,40,19,Mint);
@@ -335,6 +344,7 @@ namespace Cinderport
         }
 
         TMP_Text counterPrompt;
+        bool raisedPrompts;
 
         void UpdateHud()
         {
@@ -342,15 +352,29 @@ namespace Cinderport
             if(game.Area<0) UpdateFieldCompass(); else UpdateCompass();
             UpdateJourneyHud();
             ShowLevelReady();
+            var world=game.World;
             bool counter=!HarborWorld.Solo && drill==0 && HeroDefense.Instance && HeroDefense.Instance.CounterReady;
+            // Both prompts use the same space at the ferry. A new strike
+            // takes priority over the unspent counter from the last one.
+            if(counter && HarborSettings.ShowHints && world && world.RoomBoss && world.RoomBoss.KnightGuardCue)
+                counter=false;
             counterPrompt.transform.parent.gameObject.SetActive(counter);
             if(counter)
             {
                 counterPrompt.text="[ "+HarborSettings.AttackHint+" ]    Counter now!";
                 counterTimer.sizeDelta=new Vector2(336*HeroDefense.Instance.CounterFraction,3);
             }
-            var world=game.World;
             if(toast) toast.transform.parent.gameObject.SetActive(Time.unscaledTime<toastEnd);
+            // Leave room around the hero when a field camera is clamped to the south edge.
+            if(toast && prompt && (game.Area<0 || (world && world.AtLastFerry)) && PlayerController.Instance && Camera.main)
+            {
+                float y=Camera.main.WorldToViewportPoint(PlayerController.Instance.transform.position).y;
+                if(y<.39f) raisedPrompts=true;
+                else if(y>.46f) raisedPrompts=false;
+                float bottom=raisedPrompts ? root.rect.height-252 : 160;
+                ((RectTransform)prompt.transform.parent).anchoredPosition=new Vector2(0,bottom);
+                ((RectTransform)toast.transform.parent).anchoredPosition=new Vector2(0,bottom+48);
+            }
             string aid=null;
             if(game.Party)
             {
@@ -395,9 +419,26 @@ namespace Cinderport
         internal void Notify(string message)
         {
             if(!toast || (message==game.Objective && objective && HarborSettings.ShowHints)) return;
+            if(wishHint) wishHint.transform.parent.gameObject.SetActive(false);
             toast.text=message;
             toastEnd=Time.unscaledTime+3;
             toast.transform.parent.gameObject.SetActive(true);
+        }
+
+        internal void ShowWish(string message, string hint, bool paired)
+        {
+            if (paired && fieldPinKey==WishPin) fieldPinKey=fieldPinLabel=null;
+            if (!toast) return;
+            Notify(message);
+            if (!wishHint)
+            {
+                var strip=Panel(toast.transform.parent,0,35,620,30,Hex(0x0c122a,.91f));
+                wishHint=Label(strip.transform,"",0,0,600,28,16,Gold,TextAnchor.MiddleCenter,true);
+            }
+            wishHint.text=hint+(paired ? "     /     Journal   >   Errands" :
+                "     /     [ "+HarborSettings.MapHint+" ]  Pin on map");
+            wishHint.transform.parent.gameObject.SetActive(true);
+            toastEnd=Time.unscaledTime+5;
         }
 
         internal void Talk(int npc)
@@ -458,20 +499,31 @@ namespace Cinderport
             Select(market?2:1);
         }
 
-        internal void Won(int index,int gold,int xp,string gear = null)
+        internal void Won(int index,int gold,int xp,string gear,(int parts,int cores,int shards,int dust) loot)
         {
             Action go=()=>game.Travel(HarborWorld.Names[0]);
             Begin(Page.Victory,go);
-            var card=Frame(root,0,0,640,376);
-            Label(card,index==0?"Kiln Warden defeated":"Tide Oracle defeated",0,106,550,70,35,Gold,TextAnchor.MiddleCenter,true);
+            var card=Frame(root,0,0,738,416);
+            Label(card,index==0?"Kiln Warden defeated":"Tide Oracle defeated",0,141,630,60,35,Gold,TextAnchor.MiddleCenter,true);
             string reward = gold == 0 ? "Rematch" : "+" + gold + " gold";
             if (xp > 0) reward += "    /    +" + xp + " XP";
-            Label(card,reward+"    /    Game saved",0,59,554,34,22,Mint);
-            Label(card,"Forge drops    /    Boss core + Cinder shards",0,27,554,26,17,Gold);
-            Label(card,game.Progress.NeedsLens ? "The lens is cracked. Take the ferry to Bell Ruins." : HarborLore.Objective(game.Progress.stage),0,-14,565,58,20,Cream);
-            if (gear != null) Label(card,"Unlocked   /   "+gear,0,-62,560,29,19,Gold,TextAnchor.MiddleCenter,true);
-            ActionButton(card,"Return to Cinderport",0,-115,330,go,true);
-            Select(0);
+            Label(card,reward+"    /    Game saved",0,94,640,34,21,Mint);
+            string part=HarborArmory.Materials[index==0 ? HarborArmory.Spark : HarborArmory.Spirit];
+            string Amount(int added) => added>0 ? " +"+added : " (full)";
+            Label(card,part+Amount(loot.parts)+"     Boss core"+Amount(loot.cores)+"     Cinder shard"+Amount(loot.shards)+
+                "     Skill dust"+Amount(loot.dust),0,56,650,30,17,Cream);
+            if (gear!=null) Label(card,"Unlocked   /   "+gear,0,23,640,29,19,Gold,TextAnchor.MiddleCenter,true);
+            Panel(card,0,-3,646,2,Edge);
+            bool lens=game.Progress.NeedsLens;
+            string next=lens ? "Pip cups the flame in his glove. The beacon lens is cracked.\nSail to Bell Ruins and take the west arch to Fen's workshop." :
+                index==1 && gold>0 && game.Progress.journey ? "The last of the salt slips off the glass.\nBring the clear lens to Captain Mara in Bell Square." :
+                HarborPlaces.Goal(HarborWorld.Names[0],0,game.Progress,game.Bag);
+            Label(card,next,0,-57,660,86,20,Cream);
+            bool sail=lens && HarborPlaces.CanLoad(HarborPlaces.BellRuins);
+            ActionButton(card,"Return to Cinderport",sail ? -166 : 0,-141,314,go,!sail);
+            if (sail)
+                ActionButton(card,"Sail to Bell Ruins",166,-141,314,()=>game.Sail(HarborPlaces.BellRuins),true);
+            Select(sail ? 1 : 0);
         }
     }
 }

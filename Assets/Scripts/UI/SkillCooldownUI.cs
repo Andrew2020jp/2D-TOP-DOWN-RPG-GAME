@@ -252,7 +252,8 @@ public class SkillCooldownUI : MonoBehaviour
         var active = ActiveWeapon.Instance;
         var game = HarborGame.Instance;
         bool show = !HarborWorld.Solo && player && inventory && active && PlayerHealth.Instance && !PlayerHealth.Instance.isDead &&
-            game && !game.Busy && !game.InMenu && Time.timeScale > 0;
+            game && !game.Busy && !game.InMenu && Time.timeScale > 0 &&
+            !(game.Interface && game.Interface.ShowingFarewell);
         if (bar.gameObject.activeSelf != show) bar.gameObject.SetActive(show);
         if (!show)
         {

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Cinderport
 {
-    // Crisp 24x24 pixel sprites and runtime WeaponInfo catalog for the 6 new armory weapons.
+    // Crisp 24x24 pixel sprites and runtime WeaponInfo catalog for the armory weapons.
     // Built at runtime with zero external asset dependency so Unity Editor and standalone builds match.
     internal static class ArmoryArt
     {
@@ -60,6 +60,34 @@ namespace Cinderport
             Sprite sp = null;
             switch (weaponId)
             {
+                case HarborArmory.Oathblade:
+                    sp = DrawGrid("OathbladeIcon", new[] {
+                        ".....................kkk",
+                        "....................kppk",
+                        "...................kpssk",
+                        "..................kpsmk.",
+                        ".................kpsmk..",
+                        "................kpsmk...",
+                        "...............kpsmk....",
+                        "..............kpsmk.....",
+                        ".............kpsmk......",
+                        "............kpsmk.......",
+                        "...........kpsmk........",
+                        "..........kpsmk.........",
+                        ".........kpsmk..........",
+                        "....kk..kpsmk...........",
+                        "....kskkpsmk............",
+                        "....kmskcmk.............",
+                        ".....kmygsk.............",
+                        ".....kdkgmsk............",
+                        "....kwkkkksk............",
+                        "...kuk...kkk............",
+                        "..kwk...................",
+                        ".ksk....................",
+                        ".kmk....................",
+                        "..k....................."
+                    }, 16);
+                    break;
                 case HarborArmory.Spear:
                     sp = DrawGrid("HarborSpearIcon", new[] {
                         "..................kkk...",
@@ -308,6 +336,7 @@ namespace Cinderport
                 ArmoryWeaponBase actor = null;
                 switch (id)
                 {
+                    case HarborArmory.Oathblade: actor = go.AddComponent<Oathblade>(); break;
                     case HarborArmory.Spear: actor = go.AddComponent<HarborSpear>(); break;
                     case HarborArmory.Scattergun: actor = go.AddComponent<FlintlockScattergun>(); break;
                     case HarborArmory.TwinDaggers: actor = go.AddComponent<TwinDaggers>(); break;

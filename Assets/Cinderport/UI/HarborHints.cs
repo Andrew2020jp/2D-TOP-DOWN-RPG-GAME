@@ -90,8 +90,8 @@ namespace Cinderport
                     complete=progress>=1;
                     break;
                 case 4:
-                    basicsAction.text="[ "+HarborSettings.RollHint+" ]    Roll";
-                    basicsDetail.text="Move with "+HarborSettings.MoveHint+". Roll just before impact ("+Stamina.RollCost+" stamina).";
+                    basicsAction.text="[ "+HarborSettings.RollHint+" ]    Roll    /    "+Stamina.RollCost+" stamina";
+                    basicsDetail.text="Roll just before impact to recover stamina and gain Fury.";
                     complete=ready && defense.Rolls!=initialRolls;
                     break;
             }
@@ -134,8 +134,9 @@ namespace Cinderport
             else if (game.Area>=3) tip=HarborSettings.GuardHint+"   Guard     /     "+HarborSettings.AttackHint+"   Attack";
             else if (p.NeedsLens && game.SceneName==HarborPeople.Ruins) tip="Through the west arch to Chapel Yard";
             else if (game.SceneName==HarborPlaces.OldCrossing)
-                tip=p.Replied(4) ? "Linn's thread hangs just north of the ferry." :
-                    "Head east to Spider Den, or rest at the ferry waylight.";
+                tip=game.OathbladeWaiting ? "The candle boat leads back to the knight's sword." : p.Replied(4) ? "Linn's thread hangs just north of the ferry." :
+                    p.knightFreed ? "Head east to Spider Den, or rest at the ferry waylight." :
+                    "Spider Den lies east. A candle floats west of the ferry.";
             else if (p.stage==HarborProgress.Inland) tip="Inland relics " + p.InlandCount + " / 5   /   Rest & shop at watch outposts";
             else tip=HarborSettings.MapHint+"   Map     /     "+(HarborSettings.UsingPad?"Start   Menu":"Tab   Journal");
             var box=Panel(root,0,205,466,90,Hex(0x0b142b,.87f)).rectTransform;
@@ -211,6 +212,12 @@ namespace Cinderport
             if(game.World.IsRebirth(id)) return game.World.RebirthLabel(id);
             if(game.World.IsCrossingAction(id)) return game.World.CrossingLabel(id);
             if(HarborWorld.IsBriarStop(id)) return HarborWorld.BriarStopLabel(id);
+            if(HarborWorld.IsWishLight(id)) return HarborWorld.WishLightLabel(id);
+            if(id==HarborWorld.InspectEcho) return game.World.EchoLabel;
+            if(id==HarborWorld.RoadAction) return game.World.RoadLabel;
+            if(id==HarborWorld.TakeBlade) return "Take the Oathblade";
+            if(id==HarborWorld.CandleBoat) return game.OathbladeWaiting ? "Return for the Oathblade" : p.knightFreed ? "Read the note" : "Challenge the knight    /    Counters only";
+            if(HarborWorld.HiddenAction(id)) return game.World.HiddenLabel(id);
             if(id==HarborWorld.CampfireId) return "Enter camp";
             if(HarborWorld.IsCoastAction(id)) return game.World.CoastLabel(id);
             if(HarborWorld.IsFrontier(id)) return game.World.FrontierLabel(id);
@@ -238,7 +245,7 @@ namespace Cinderport
                 return (HarborMail.Pending(p,resident)>=0?"Deliver letter to ":"Talk to ")+HarborPeople.Name(resident);
             }
             if(id==HarborWorld.Signpost) return "Travel to a known district";
-            if(id==HarborWorld.StepOutside) return game.World.RoomIndex==HarborWorld.ArchiveRoom ? "Return to the library" : "Step outside";
+            if(id==HarborWorld.StepOutside) return game.World.AtLastFerry ? "Return to Old Crossing" : game.World.RoomIndex==HarborWorld.ArchiveRoom ? "Return to the library" : "Step outside";
             if(id>=HarborWorld.Door && id<HarborWorld.StepOutside) return "Enter "+HarborWorld.RoomNames[id-HarborWorld.Door];
             if(id==HarborWorld.Practice) return p.trained?"Practice again":"Practice roll, guard and counter";
             if(id==HarborWorld.Treasure) return "Open chest   /   Attack to break";

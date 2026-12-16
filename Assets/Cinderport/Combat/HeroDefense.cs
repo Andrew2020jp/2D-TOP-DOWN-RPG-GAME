@@ -19,6 +19,8 @@ namespace Cinderport
         // ---- tuning ----
         const float RollTime = .3f;            // full tumble
         const float RollSafe = .20f;           // invulnerable part of the roll
+        const float PerfectRollWindow = .12f;
+        const int RollRefund = 8;
         const float RollRecover = .12f;        // gap before the next roll
         const float RollDistanceScale = .85f;  // of the original dash distance
         const float RollMinDistance = 1.6f;
@@ -87,7 +89,7 @@ namespace Cinderport
         readonly RaycastHit2D[] casts = new RaycastHit2D[12];
 
         // ---- state ----
-        bool rolling, guarding, wasDead;
+        bool rolling, guarding, wasDead, rollRewarded;
         float rollStart, rollElapsed, rollDone, rollDistance, nextRollAt, nextGhostAt;
         Vector2 rollDir = Vector2.right;
         float guardPressedAt = -10, previousPressAt = -10, guardBrokenUntil;
@@ -106,6 +108,9 @@ namespace Cinderport
         readonly AudioSource[] voices = new AudioSource[3];
         int voice;
         readonly List<Pulse> pulses = new List<Pulse>();
+        // A timed guard earns one answer against this exact attacker. A spell
+        // or arrow already in flight must not inherit the counter animation.
+        WayfarerEnemy parriedKnight;
         readonly HashSet<Component> struck = new HashSet<Component>();
         readonly List<Component> targets = new List<Component>();
 
@@ -166,6 +171,7 @@ namespace Cinderport
         // Clears every action and effect; used on death, scene changes and when disabled.
         internal void Cancel()
         {
+            if (controller) controller.ClearPendingSpell();
             rollQueuedUntil = -1;
             if (rolling) EndRoll();
             releaseGuard = false;
@@ -173,6 +179,7 @@ namespace Cinderport
             DrinkKind = -1;
             heavyUntil = 0;
             counterUntil = counteringUntil = safeUntil = guardBrokenUntil = 0;
+            parriedKnight = null;
             guardPressedAt = previousPressAt = -10;
             if (main) main.enabled = true;
             if (rollPivot) rollPivot.gameObject.SetActive(false);
@@ -272,8 +279,10 @@ namespace Cinderport
 
             InterruptDrink();
             rollQueuedUntil = -1;
+            if (controller) controller.ClearPendingSpell();
             if (ActiveWeapon.Instance) ActiveWeapon.Instance.ClearPending();
             rolling = true;
+            rollRewarded = false;
             if (HarborGame.Instance && HarborGame.Instance.Party)
                 HarborGame.Instance.Party.SetRollPassThrough(true);
             guarding = false;
@@ -315,6 +324,8 @@ namespace Cinderport
         void EndRoll()
         {
             rolling = false;
+            // Preserve the last .18s of dodge input through the mandatory recovery gap.
+            if (RollPending) rollQueuedUntil += RollRecover;
             if (HarborGame.Instance && HarborGame.Instance.Party)
                 HarborGame.Instance.Party.SetRollPassThrough(false);
             nextRollAt = Time.time + RollRecover;
@@ -378,12 +389,20 @@ namespace Cinderport
 
         // Every hit on the hero passes through here. Returns -1 when the hit is
         // ignored entirely, otherwise the damage that remains after guarding.
-        internal int Absorb(int damage, Transform source, out bool blocked, bool canParry=true)
+        internal int Absorb(int damage, Transform source, out bool blocked, bool canParry=true, bool contact=false)
         {
             blocked = false;
             if (damage <= 0 || !Alive) return damage;
             float now = Time.time;
-            if (rolling && now - rollStart <= RollSafe) return -1;
+            if (rolling && now - rollStart <= RollSafe)
+            {
+                // Only a timed dodge of an incoming strike counts. Overlapping
+                // hazards, body contact and a previous parry cannot pay twice.
+                if (!rollRewarded && canParry && !contact && now >= safeUntil &&
+                    now - rollStart <= PerfectRollWindow && !HarborWorld.Solo)
+                    PerfectRoll();
+                return -1;
+            }
             if (Countering || now < safeUntil) return -1;
             if (rolling) EndRoll(); // caught in the landing
             if (Staggered || releaseGuard) return damage;
@@ -413,15 +432,34 @@ namespace Cinderport
 
         internal static float KnockScale(bool blocked) => blocked ? GuardKnockScale : 1f;
 
+        void PerfectRoll()
+        {
+            rollRewarded = true;
+            if (Stamina.Instance) Stamina.Instance.RefreshStamina(RollRefund);
+            if (controller) controller.Charge(5);
+            var mint = new Color(.45f, 1f, .85f);
+            Vector2 at = Centre;
+            Spawn(BossArt.FineRing, at, .75f, 2f, mint, Bright ? .9f : .45f, .24f, 5);
+            if (Bright)
+                BossArt.Burst(fxRoot.transform, at, mint, Color.white, 7, 1.3f, 3f, .04f, .08f, .24f, order:SortOrder+5);
+            Popup("PERFECT ROLL", mint);
+            Play("chime", .38f, 1.45f);
+        }
+
         void Perfect(Transform source)
         {
             float now = Time.time;
             perfectGuards++;
             if (controller) controller.Charge(15);
             if (Stamina.Instance) Stamina.Instance.RefreshStamina(18);
+            parriedKnight = source && source.TryGetComponent<WayfarerEnemy>(out var attacker) &&
+                attacker.CounterOnly ? attacker : null;
             counterUntil = now + CounterWindow;
             safeUntil = now + PerfectSafe;
-            // Consume this edge, but retain its time for the next press's lockout.
+            // The knight's next gold cue can start less than 0.7 s after a
+            // late parry. Spend that successful press completely. Any extra
+            // tap still starts the usual mash lockout.
+            if (parriedKnight) guardPressedAt = -10;
             previousPressAt = guardPressedAt;
             EnsureFx();
             Vector2 centre = Centre;
@@ -561,13 +599,25 @@ namespace Cinderport
             safeUntil = Mathf.Max(safeUntil, counteringUntil);
             guarding = false;
             counters++;
-            CounterDirection = AimInput.AttackDirection(Centre, Mathf.Max(move.radius, move.reach), true, pad);
+            var knight = parriedKnight;
+            Vector2 toKnight = knight ? (Vector2)knight.transform.position - Centre : Vector2.zero;
+            CounterDirection = toKnight.sqrMagnitude>.001f ? toKnight.normalized :
+                AimInput.AttackDirection(Centre, Mathf.Max(move.radius, move.reach), true, pad);
             if (controller) controller.FaceAttack(CounterDirection, CounterTime);
-            Strike(move, CounterDirection);
+            Strike(move, CounterDirection, knight);
             return true;
         }
 
-        void Strike(HarborArmory.Counter move, Vector2 dir)
+        // Spend the guard at the damage boundary. Even a second callback in
+        // the same counter animation cannot deal damage or add another pip.
+        internal bool ConsumeKnightParry(WayfarerEnemy attacker)
+        {
+            if (!Countering || !attacker || attacker != parriedKnight) return false;
+            parriedKnight = null;
+            return true;
+        }
+
+        void Strike(HarborArmory.Counter move, Vector2 dir, WayfarerEnemy knight)
         {
             EnsureFx();
             Vector2 origin = Centre;
@@ -589,7 +639,11 @@ namespace Cinderport
             struck.Clear();
             targets.Clear();
             Gather(Physics2D.OverlapCircleAll(origin, move.radius), origin);
-            for (int i = 0; i < move.lanes; i++)
+            // Moonrise resolves its close parry now. Its traveling crescent owns
+            // the second hit, so distant targets never take an instant lane hit.
+            bool moonrise = committedWeapon == HarborArmory.Oathblade;
+            if (moonrise) ArmoryProjectile.MoonWave(origin,dir,move.reach,damage,false,move.width);
+            for (int i = 0; !moonrise && i < move.lanes; i++)
             {
                 float heading = angle + move.Angle(i);
                 var rotation = Quaternion.Euler(0, 0, heading);
@@ -598,13 +652,17 @@ namespace Cinderport
                     new Vector2(move.reach, move.width), heading), origin);
                 CounterLane(origin, axis, rotation, move.reach, color);
             }
+            // A rush may have crossed through the hero by the time attack is pressed.
+            // Keep the parried knight in reach, even for a short or radial counter.
+            if (knight && knight.isActiveAndEnabled && struck.Add(knight)) targets.Add(knight);
             foreach (var target in targets)
             {
                 if (!target) continue;
                 Vector2 at = target.transform.position;
                 try
                 {
-                    ArmoryStrike.Apply(target, damage, kind, kind == HitKind.Thrust ? 18f : -1f);
+                    if (target==knight) knight.AnswerParry(damage);
+                    else ArmoryStrike.Apply(target, damage, kind, moonrise ? 0 : kind == HitKind.Thrust ? 18f : -1f);
                 }
                 catch (Exception e) { Debug.LogException(e, this); }
                 BossArt.Burst(fxRoot.transform, at, color, Bright ? Color.white : PerfectColor,
@@ -673,6 +731,11 @@ namespace Cinderport
             label.rectTransform.sizeDelta = new Vector2(6, 1);
             label.outlineWidth = .22f;
             label.outlineColor = new Color32(20, 12, 30, 255);
+            // World-space TMP sets depth testing on the shared UI font in Awake.
+            // The outline now has its own material. Restore overlay text before
+            // a canvas resize can hide the victory caption and menu labels.
+            if (label.font && label.font.material && label.fontSharedMaterial != label.font.material)
+                label.font.material.SetFloat(ShaderUtilities.ShaderTag_ZTestMode, (float)UnityEngine.Rendering.CompareFunction.Disabled);
             var textRenderer = label.GetComponent<MeshRenderer>();
             textRenderer.sortingOrder = 60;
             text.SetActive(false);

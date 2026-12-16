@@ -341,7 +341,41 @@ namespace Cinderport
                 "Visit every district, then meet Doran in Bell Square.",-124,-200,598,38,18,Mint,TextAnchor.MiddleLeft);
             Label(frame,p.wish!=0 ? "On my paper boat    /    "+HarborPeople.Wishes[p.wish] :
                 "Finch folds paper boats at South Pier.",-124,-239,598,38,18,Cream,TextAnchor.MiddleLeft);
-            ActionButton(frame,"Back",322,-219,196,close,true);
+            ActionButton(frame,"Back",322,-245,210,close,true,40);
+            ActionButton(frame,"Wish lights "+p.LightsRead+"/"+HarborProgress.WishLightCount,322,-197,210,
+                ()=>WishBook(()=>Errands(close),Mathf.Max(0,HarborWorld.FirstWishLight(game.SceneName))/10),false,40);
+            Select(0);
+        }
+
+        void WishBook(Action close,int sheet)
+        {
+            Begin(Page.People,close);
+            var p=game.Progress;
+            var frame=Frame(root,0,0,960,604);
+            Label(frame,"Wish lights    "+p.LightsRead+" / "+HarborProgress.WishLightCount,-239,241,378,54,29,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,"Find both notes in any order.    +"+HarborProgress.WishGold+" gold    +"+HarborProgress.WishDust+" skill dust",
+                189,241,478,48,18,Mint,TextAnchor.MiddleRight);
+            Panel(frame,0,202,854,2,Edge);
+            for (int i=0; i<5; i++)
+            {
+                int index=sheet*5+i;
+                var pair=HarborWorld.WishPairs[index];
+                var row=Panel(frame,0,156-i*78,854,70,Blue).transform;
+                bool complete=p.HasReadLight(index*2) && p.HasReadLight(index*2+1);
+                Label(row,pair.map,-317,0,186,42,20,complete ? Gold : Cream,TextAnchor.MiddleLeft,true);
+                for (int side=0; side<2; side++)
+                {
+                    bool read=p.HasReadLight(index*2+side);
+                    int y=side==0 ? 15 : -15;
+                    Label(row,side==0 ? "Wish" : "Reply",-182,y,70,30,17,side==0 ? Gold : Mint,TextAnchor.MiddleLeft,true);
+                    Label(row,read ? pair.Line(side) : pair.Hint(side),132,y,554,30,18,read ? Cream : Grey,TextAnchor.MiddleLeft);
+                }
+            }
+            ActionButton(frame,"Back",-326,-238,202,close,true);
+            if (game.World && game.World.TryWishTarget(out int note,out _) && note/10==sheet)
+                ActionButton(frame,(note&1)==0 ? "Show wish on map" : "Show reply on map",0,-238,300,()=>MapWish(note));
+            else Label(frame,(sheet+1)+"   /   2",0,-238,118,42,19,Cream);
+            ActionButton(frame,sheet==0 ? "Next" : "Previous",326,-238,202,()=>WishBook(close,1-sheet));
             Select(0);
         }
 
@@ -471,26 +505,25 @@ namespace Cinderport
             {
                 var entry=HarborAftermath.All[i];
                 bool won=HarborAftermath.Unlocked(p,i);
-                bool trial=i>=HarborAftermath.TrialOffset;
-                bool secret=i>=HarborAftermath.SecretOffset && !trial;
-                float x=(i%5-2)*246, y=158-(i/5)*157;
+                bool secret=i>=HarborAftermath.SecretOffset && i<HarborAftermath.TrialOffset;
+                float x=(i%4-1.5f)*303, y=177-(i/4)*118;
                 string name=BossTitle(i);
-                var card=Panel(frame,x,y,241,144,Ink).rectTransform;
+                var card=Panel(frame,x,y,294,111,Ink).rectTransform;
                 if(won)
                 {
-                    Panel(card,-60,23,109,66,Color.white,HarborArt.Full(entry.art)).preserveAspect=true;
-                    Label(card,name,55,42,116,40,16,Gold,TextAnchor.MiddleCenter,true);
-                    Label(card,entry.place,55,3,116,35,14,Cream);
+                    Panel(card,-87,20,110,62,Color.white,HarborArt.Full(entry.art)).preserveAspect=true;
+                    Label(card,name,53,33,180,36,16,Gold,TextAnchor.MiddleCenter,true);
+                    Label(card,entry.place,53,6,180,25,14,Cream);
                     int id=i, focusIndex=buttons.Count;
-                    ActionButton(card,"Replay   /   "+entry.title,0,-44,221,
-                        ()=>ShowAftermath(id,()=>VictoryGallery(close,focusIndex)),false,39).name="Aftermath "+i;
+                    ActionButton(card,"Replay   /   "+entry.title,0,-32,278,
+                        ()=>ShowAftermath(id,()=>VictoryGallery(close,focusIndex)),false,37).name="Aftermath "+i;
                 }
                 else
                 {
                     if(secret)
-                        Panel(card,0,22,84,76,Hex(0x414663),HarborArt.Full(i==7?"CopperHeart":"MoonEater")).preserveAspect=true;
-                    else Label(card,name,0,19,224,48,19,Cream,TextAnchor.MiddleCenter,true);
-                    Label(card,secret?"Hidden guardian":entry.place,0,-38,222,36,17,Grey);
+                        Panel(card,0,17,72,63,Hex(0x414663),HarborArt.Full(i==7?"CopperHeart":"MoonEater")).preserveAspect=true;
+                    else Label(card,i==HarborAftermath.Knight ? "A candle on the water" : name,0,17,270,46,19,Cream,TextAnchor.MiddleCenter,true);
+                    Label(card,secret?"Hidden guardian":i==HarborAftermath.Knight ? "Old Crossing   /   West of the ferry" : entry.place,0,-28,280,36,16,Grey);
                 }
             }
             ActionButton(frame,"Back",0,-269,232,close,true,44);

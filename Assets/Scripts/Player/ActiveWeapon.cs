@@ -47,7 +47,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         if (blade && meleeContact) meleeContact.rotation = rotation;
     }
 
-    private int equipFrame, lightFrame = -1;
+    private int equipFrame, attackFrame = -1;
     private bool hidden;
     private float drawUntil;
     private Transform meleeContact, restingBlade;
@@ -67,6 +67,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             var defense = HeroDefense.Instance;
             if (HarborGame.Blocked || (defense && defense.BlocksBuffer)) return;
             padAttack = context.control.device is Gamepad;
+            attackFrame = Time.frameCount;
             lightBufferedUntil = float.NegativeInfinity;
             heavyBufferedUntil = Time.time + .2f;
         };
@@ -106,7 +107,15 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
             return;
         }
         if (!held || (defense && defense.BlocksBuffer)) return;
-        lightFrame = Time.frameCount;
+        attackFrame = Time.frameCount;
+        if (!padAttack && !HarborWorld.Solo && CurrentActiveWeapon is Oathblade &&
+            Keyboard.current != null && Keyboard.current.shiftKey.isPressed)
+        {
+            held = false;
+            lightBufferedUntil = float.NegativeInfinity;
+            heavyBufferedUntil = Time.time + .2f;
+            return;
+        }
         heavyBufferedUntil = float.NegativeInfinity;
         lightBufferedUntil = Time.time + .18f;
     }
@@ -114,7 +123,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
     internal void ClearPending()
     {
         lightBufferedUntil = heavyBufferedUntil = float.NegativeInfinity;
-        lightFrame = -1;
+        attackFrame = -1;
     }
 
     private void CancelAttack()
@@ -170,7 +179,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         }
         strikeUntil = 0;
         HeavyStrike = false;
-        if (lightFrame != Time.frameCount) ClearPending();
+        if (attackFrame != Time.frameCount) ClearPending();
         ClearSwordChain();
         active = next;
         active.actor.gameObject.SetActive(true);
@@ -301,6 +310,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         var info = weapon.GetWeaponInfo();
         var stamina = Stamina.Instance;
         int energy = heavy ? HarborArmory.HeavyCost(info.Energy) : info.Energy;
+        bool oath = CurrentActiveWeapon is Oathblade;
         bool sword = CurrentActiveWeapon is Sword;
         bool reserveRoll = sword && held && !newPress;
         int reserve = reserveRoll && stamina ? Mathf.Min(stamina.MaxStamina, energy + Stamina.RollCost) : energy;
@@ -332,7 +342,7 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         if (heavy)
         {
             ClearSwordChain();
-            active.cooldown = Mathf.Max(.68f, active.cooldown * 1.5f);
+            active.cooldown = Mathf.Max(oath ? Oathblade.TwinRecovery : .68f, active.cooldown * 1.5f);
         }
         else if (sword)
         {
@@ -348,12 +358,14 @@ public class ActiveWeapon : Singleton<ActiveWeapon>
         ReleasePose();
         bool melee = CurrentActiveWeapon is Sword || CurrentActiveWeapon is BroadSword ||
             info.Id == HarborArmory.Spear || info.Id == HarborArmory.TwinDaggers || info.Id == HarborArmory.KilnHammer;
-        strike = AimInput.AttackDirection(transform.position, ReachOf(info), melee, heavy || padAttack);
+        if (oath && !heavy) melee = true;
+        float reach = oath && !heavy ? Oathblade.CloseReach : ReachOf(info);
+        strike = AimInput.AttackDirection(transform.position, reach, melee, padAttack || (heavy && !oath));
         strikeUntil = Time.time + Mathf.Min(heavy ? .42f : .32f, active.cooldown);
         PointWeapon(strike);
         PlayerController.Instance.FaceAttack(strike);
         weapon.Attack();
-        if (heavy)
+        if (heavy && !oath)
         {
             Vector2 at = (Vector2)transform.position + strike * .5f;
             var angle = Quaternion.Euler(0, 0, Mathf.Atan2(strike.y, strike.x) * Mathf.Rad2Deg);

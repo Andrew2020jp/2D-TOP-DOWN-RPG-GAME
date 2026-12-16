@@ -6,6 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Cinderport/Core/HarborProgress.cs" />
+    <Compile Include="../../Assets/Cinderport/Combat/KnightWave.cs" />
+    <Compile Include="../../Assets/Cinderport/Combat/KnightCombo.cs" />
     <Compile Include="../../Assets/Cinderport/Core/HarborDepths.cs" />
     <Compile Include="../../Assets/Cinderport/Core/HarborRecruitment.cs" />
     <Compile Include="../../Assets/Cinderport/Core/HarborFrontier.cs" />

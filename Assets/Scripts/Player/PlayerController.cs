@@ -47,6 +47,9 @@ public class PlayerController : Singleton<PlayerController>
     internal void Charge(int amount) => Fury = Mathf.Min(100, Fury + amount);
     internal int SkillAt(int slot) => HarborGame.Instance ? HarborGame.Instance.Progress.Skill(slot) : slot;
     private int spellSlot;
+    const float SpellBuffer = .18f;
+    int pendingSlot = -1, pendingSpell;
+    float spellDeadline;
     internal int SelectedSpellSlot
     {
         get
@@ -105,6 +108,7 @@ public class PlayerController : Singleton<PlayerController>
 
     private void OnDisable()
     {
+        ClearPendingSpell();
         Cinderport.HarborSettings.Unregister(playerControls);
         playerControls?.Disable();
     }
@@ -216,8 +220,14 @@ public class PlayerController : Singleton<PlayerController>
 
     internal void UseSkill(int index)
     {
-        if ((uint)index >= 3 || !InlandCombat.CanAct || Acting) return;
-        if (HarborWorld.Solo) { HarborWorld.Solo.SoloCast(index); return; }
+        if ((uint)index >= 3 || !InlandCombat.CanAct) return;
+        ClearPendingSpell();
+        if (HarborWorld.Solo)
+        {
+            if (!Acting) HarborWorld.Solo.SoloCast(index);
+            return;
+        }
+        if (SpellInterrupted) return;
         int id = SkillAt(index);
         if (!HarborGame.Instance) return;
         if (!HarborGame.Instance.CanUseSkill(id))
@@ -226,6 +236,50 @@ public class PlayerController : Singleton<PlayerController>
             return;
         }
         spellSlot = index;
+        float remaining = SkillRemaining(id);
+        if (Acting || remaining > 0)
+        {
+            if (remaining > SpellBuffer || !CanBufferSpell(id)) return;
+            pendingSlot = index;
+            pendingSpell = id;
+            spellDeadline = Time.time + SpellBuffer;
+            return;
+        }
+        CastSpell(id);
+    }
+
+    bool SpellInterrupted => (defense && (defense.Staggered || defense.Drinking || defense.RollPending)) ||
+        (knockback && knockback.GettingKnockedBack);
+
+    bool CanBufferSpell(int id)
+    {
+        if ((id == 0 && PlayerHealth.Instance.IsAtFullHealth) || (id == 2 && PlayerHealth.Instance.IsShieldActive)) return false;
+        var skill = HarborSkills.All[id];
+        if (id >= 7) return Fury >= skill.cost;
+        return skill.stamina ? Stamina.Instance && Stamina.Instance.CurrentStamina >= skill.cost :
+            HarborGame.Instance.Mana >= skill.cost;
+    }
+
+    internal void ClearPendingSpell() => pendingSlot = -1;
+
+    // Resolve after defense and cooldowns update. A dodge always takes priority.
+    // Keep the original spell identity across loadout changes and only pay on cast.
+    void LateUpdate()
+    {
+        if (pendingSlot < 0) return;
+        if (Time.time > spellDeadline || !InlandCombat.CanAct || SpellInterrupted || HarborWorld.Solo ||
+            !HarborGame.Instance || SkillAt(pendingSlot) != pendingSpell || !HarborGame.Instance.CanUseSkill(pendingSpell))
+        {
+            ClearPendingSpell();
+            return;
+        }
+        if (Acting || SkillRemaining(pendingSpell) > 0) return;
+        ClearPendingSpell();
+        CastSpell(pendingSpell);
+    }
+
+    void CastSpell(int id)
+    {
         switch (id)
         {
             case 0: Heal(); break;
@@ -236,7 +290,7 @@ public class PlayerController : Singleton<PlayerController>
                 var skill = HarborSkills.All[id];
                 if (id >= 7)
                 {
-                    if (Fury < 100) { HarborGame.Instance.Notify("Build Fury by landing hits or parrying."); return; }
+                    if (Fury < 100) { HarborGame.Instance.Notify("Build Fury with hits, perfect guards or perfect rolls."); return; }
                     Fury = 0;
                 }
                 else if (skill.stamina)

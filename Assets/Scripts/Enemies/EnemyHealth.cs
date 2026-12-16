@@ -53,6 +53,8 @@ public class EnemyHealth : MonoBehaviour
         damage = Mathf.Min(currentHealth, damage);
         currentHealth -= damage;
         CombatJuice.HitEnemy(transform.position, damage, kind);
+        if (!boss && currentHealth==0 && (GetComponent<EnemyAI>() || GetComponent<InlandEnemy>()))
+            CombatJuice.FinishingBlow(this,TryGetComponent<HarborNightMonster>(out var night) ? night.Body : GetComponent<SpriteRenderer>());
         if (TryGetComponent<IEnemyHooks>(out var hooks)) hooks.OnDamaged(damage);
         if (!boss && currentHealth > 0)
         {

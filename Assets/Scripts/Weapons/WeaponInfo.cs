@@ -23,7 +23,7 @@ public class WeaponInfo : ScriptableObject
         return PlayerStatManager.Instance ? Mathf.RoundToInt(PlayerStatManager.Instance.GetAdjustedDamage(value))
             : value + HarborGame.HarborBonus;
     }
-    public float Reach => weaponRange * (Rank >= 5 && (Id == HarborArmory.Spear || Id == HarborArmory.KilnHammer) ? 1.25f : 1f);
+    public float Reach => weaponRange * (Rank >= 5 && (Id == HarborArmory.Spear || Id == HarborArmory.KilnHammer || Id == HarborArmory.Oathblade) ? 1.25f : 1f);
     public float Cooldown => Mathf.Max(.1f, (Rank >= 5 && Id >= 0 && Id < HarborArmory.GoldGun ? .85f : 1f) * (PlayerStatManager.Instance
         ? PlayerStatManager.Instance.GetAdjustedCooldown(weaponCooldown) : weaponCooldown));
     public string Title

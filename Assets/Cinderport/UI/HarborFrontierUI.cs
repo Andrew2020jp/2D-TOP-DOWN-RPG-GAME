@@ -103,9 +103,18 @@ namespace Cinderport
                 if(target) Panel(f,320,y,334,zone==0?24:34,Gold);
                 Label(f,n+"    "+s.name,330,y,320,zone==0?24:36,zone==0?18:20,target?Ink:tint,TextAnchor.MiddleLeft,true);
             }
+            bool passage=w.HiddenPin(out Vector2 crack);
+            if(passage)
+            {
+                Vector2 pos=crack*unit;
+                nearSite|=Vector2.Distance(pos,you)<18;
+                var pin=Panel(chart,pos.x,pos.y,15,15,Ink).transform;
+                pin.localRotation=Quaternion.Euler(0,0,45);
+                Panel(pin,0,0,11,11,p.Discovered(zone+3)?Grey:Mint);
+            }
             float diameter=nearSite?38:18;
             Panel(chart,you.x,you.y,diameter,diameter,Color.white,BossArt.Ring);
-            Label(f,"White ring   /   You       Gold   /   Goal",316,-192,355,35,16,Cream);
+            Label(f,passage?"Ring: you    Gold: goal    Diamond: passage":"White ring   /   You       Gold   /   Goal",316,-192,355,35,16,Cream);
             Label(f,TrailHint(p,zone),-132,-253,739,65,19,Cream,TextAnchor.MiddleLeft);
             ActionButton(f,"Back",365,-251,245,close);
             Select(0);

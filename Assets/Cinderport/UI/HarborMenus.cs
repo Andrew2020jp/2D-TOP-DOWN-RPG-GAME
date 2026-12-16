@@ -80,6 +80,7 @@ namespace Cinderport
         void OpenAtlas(Action close)
         {
             if(HarborWorld.Solo && game.World.Maze==null) { Notify("Sanctum   /   Defeat the guardian."); return; }
+            if(game.World && game.World.AtLastFerry) { Notify(CurrentGoal(game.World)); return; }
             if(game.World && game.World.AtSea) CoastChart(close);
             else if(game.World && game.World.InFrontier) FrontierChart(close);
             else if(game.World && game.World.InDepth && game.World.Maze!=null) DepthChart(close);
@@ -92,6 +93,7 @@ namespace Cinderport
             if(world && world.RoomBoss) return world.RoomBoss.EncounterName+"    /    Exit sealed until victory";
             if(game.FightingBoss) return "Defeat the boss to open the exit.";
             if(!world) return game.Objective;
+            if(world.AtLastFerry) return game.OathbladeWaiting ? "Take the knight's sword from the water." : "South pier    /    Return to Old Crossing";
             if(world.AtSea) return world.CoastGoal;
             if(world.InFrontier) return world.WildTitle;
             if(world.InDepth) return world.DepthTitle;
@@ -107,6 +109,7 @@ namespace Cinderport
         {
             var world=game.World;
             if(!world || !world.Inside) return HarborPlaces.Name(game.SceneName);
+            if(world.AtLastFerry) return ExplorationStage.Title(ExplorationStage.Knight);
             if(world.AtSea) return HarborWorld.CoastNames[world.Coast];
             if(world.InFrontier) return Frontier.Names[world.Wild.zone];
             if(world.InDepth) return HarborDepths.Names[world.SoloId];
@@ -219,6 +222,7 @@ namespace Cinderport
             Item(10,"Save game",()=>{
                 game.Save(); Play();
                 Notify(game.InArena ? "Saved. Continue from Cinderport." :
+                    game.World && game.World.AtLastFerry ? "Saved. Continue at Old Crossing." :
                     game.World && game.World.AtSea ? "Saved. Continue at the shipyard." :
                     game.World && game.World.Inside ? "Saved at the front door." :
                     game.LastSave!=null && game.LastSave.useSpawn ? "Saved at your last checkpoint." : "Game saved.");
@@ -232,6 +236,7 @@ namespace Cinderport
             else if(HarborPlaces.IsBoss(game.SceneName))
                 Item(11,game.SceneName==HarborPlaces.CrystalKeep?"Retreat to bridge":"Retreat from fight",game.LeaveInlandArena);
             else if(canReturn) Item(11,game.Area>0?"Retreat to Cinderport":"Return to Cinderport",()=>game.Sail(HarborWorld.Names[0]));
+            else if(game.World && game.World.AtLastFerry) Item(11,"Return to Old Crossing",game.World.Outside);
             else if(game.World && game.World.AtSea) Item(11,"Board boat",game.World.BoardAgain);
             else if(game.Area==0 && game.World.Inside) Item(11,game.World.InFrontier?"Return to port":"Step outside",()=>{
                 game.World.Outside();

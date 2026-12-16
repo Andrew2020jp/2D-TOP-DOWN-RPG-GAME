@@ -20,6 +20,7 @@ namespace Cinderport
         Vector2 watchedPoint;
         float stationaryTime, nextPunish;
         bool secondLanding, wasRecovering;
+        InlandBossShow show;
         internal BossGuard Guard { get; private set; }
         internal bool Committed => king && Time.time < recoveryUntil;
         internal bool Recovering => !secondLanding && Time.time >= impactAt && Time.time < recoveryUntil;
@@ -28,6 +29,7 @@ namespace Cinderport
         internal void OpenAfterAttack(float seconds)
         {
             if (defeated || king || grape || knight) return;
+            if (show) show.Recover(seconds);
             recoveryUntil = Mathf.Max(Time.time, impactAt) + seconds;
             stationaryTime = 0;
         }
@@ -49,6 +51,7 @@ namespace Cinderport
             spider = GetComponent<SpiderBossAI>();
             king = GetComponent<SlimeKingAI>();
             knight = GetComponent<CrystalKnightAI>();
+            show = InlandBossShow.Attach(this, id);
             // Briar uses a survival timer measured in volleys rather than HP.
             if (health && !grape)
             {
@@ -71,6 +74,7 @@ namespace Cinderport
 
         internal void MarkAttack()
         {
+            if (!defeated && show) show.Attack();
             if (!isActiveAndEnabled || defeated || mark || !InlandCombat.CanAct ||
                 !InlandCombat.TryGetPlayerPoint(out Vector2 point)) return;
             bool late = Health * 2 <= MaxHealth;
@@ -79,6 +83,7 @@ namespace Cinderport
                 float windup = late ? .72f : .9f;
                 mark = InlandStrike.Circle(InlandCombat.FxRoot, null, point, late ? 1.75f : 1.45f,
                     windup, late ? 3 : 2, ThemeMain(0));
+                if (show) show.Telegraph(mark, windup);
                 impactAt = Time.time + windup;
                 recoveryUntil = impactAt + 1.55f;
                 secondLanding = late;
@@ -90,11 +95,13 @@ namespace Cinderport
                 Vector2 across = Vector2.Perpendicular(point - (Vector2)transform.position).normalized;
                 mark = InlandStrike.Line(InlandCombat.FxRoot, null, point - across * 4,
                     Mathf.Atan2(across.y, across.x) * Mathf.Rad2Deg, 8, 1.4f, 1.05f, 2, ThemeMain(1));
+                if (show) show.Telegraph(mark, 1.05f);
             }
             else if (late && knight)
             {
                 mark = InlandStrike.Circle(InlandCombat.FxRoot, null, point, 1.55f,
                     1.25f, 3, ThemeMain(2), falling:true);
+                if (show) show.Telegraph(mark, 1.25f);
             }
             if (mark) InlandCombat.Play("blip", .4f);
         }
@@ -119,6 +126,7 @@ namespace Cinderport
                 if (!secondLanding || Time.time < impactAt+.22f || mark) return;
                 secondLanding=false;
                 mark=InlandStrike.Circle(InlandCombat.FxRoot,null,point,1.6f,.9f,3,ThemeMain(0));
+                if (show) show.Telegraph(mark,.9f);
                 impactAt=Time.time+.9f;
                 recoveryUntil=impactAt+1.75f;
                 InlandCombat.Play("blip",.5f);
@@ -147,6 +155,7 @@ namespace Cinderport
                 mark=InlandStrike.Circle(InlandCombat.FxRoot,null,point,spider?1.85f:1.6f,
                     1.05f,late?3:2,ThemeMain(bossId),falling:knight);
             InlandCombat.Play("blip",.45f);
+            if (show) show.Telegraph(mark,bossId==1 ? 1f : 1.05f);
             impactAt=Time.time+(bossId==1 ? 1f : 1.05f);
             nextPunish=Time.time+4;
             stationaryTime=0;
@@ -202,6 +211,7 @@ namespace Cinderport
         {
             if (defeated || bossId < 0) return;
             defeated = true;
+            if (show) show.Cancel();
             LastStand.Cancel(this);
             var game = HarborGame.Instance;
             if (game && InlandCombat.PlayerAlive) game.RecordInlandVictory(bossId);
@@ -224,6 +234,7 @@ namespace Cinderport
 
         void Detach()
         {
+            if (show) show.Cancel();
             LastStand.Cancel(this);
             if (mark)
             {

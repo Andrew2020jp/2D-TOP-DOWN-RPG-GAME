@@ -371,22 +371,16 @@ namespace Cinderport
             {
                 if(p.NeedsPip) return new[] { "You're Pip's guest! He's been saving you a spot beside the lighthouse, on Beacon Isle." };
                 if(p.stage==0) return new[] {
-                    "One flash is a call for help. Pip's mother is out there aboard the Gull with half the town's fishing crew.",
-                    "The last time a storm came this fast, the reef froze. The Warden kept a fire alive beneath the town for forty nights.",
-                    "The west road leads to the Kiln Warden. Free the flame in its chest. The two seals will let you in.",
-                    "Take 10 gold and 40 XP. Visit Bram or try the practice post outside his smithy before you leave." };
+                    "One flash means distress. Pip's mum has half our fishing crew aboard the Gull. We need that beacon lit.",
+                    "The Kiln Warden kept a flame alive for forty nights. Head west, light both seals and bring me that flame." };
                 if(p.NeedsLens) return new[] { "We have the flame! But the lens has cracked. I can see the split from here.",
                     "Sail to Bell Ruins at the south pier. Take the west arch to Chapel Yard and find Fen in the house." };
-                if(p.stage==2) return new[] { "Old Fen kept the spare after all. Now we need the Oracle's clear water to polish it.",
-                    "The Oracle once bent the tide to hide the Gull from the ice. Bring the lens close enough for her to recognise it.",
-                    "Take the east gate through Saltwind Reach. You can still see the Gull from there." };
-                if(p.stage==3) return new[] { "Hold the lens steady, Pip. The flame goes here. Now, traveler, have you still got that bell?",
-                    "The light's turning! Your bounty is 30 gold, 40 XP and one point of lasting damage. Listen..." };
+                if(p.stage==2) return new[] { "The Oracle once bent the tide to shelter the Gull. Only her water can polish Fen's lens.",
+                    "Take the east gate through Saltwind Reach to the Tide Shrine. Keep an eye out for the Gull." };
+                if(p.stage==3) return new[] { "Hold the lens steady, Pip. A little higher. There. Traveler, have you still got that bell?" };
                 if(p.stage==HarborProgress.Complete) return new[] {
-                    "Pip's mum brought the mail back. There's one for Orin, right by the pond where you started.",
-                    "Five keepers hold the relics that light our roads. The post can't get through in the dark.",
-                    "Nila keeps a place set for a missing miner at the Brass Mug. Look under Stories in the pause menu if you can help.",
-                    "Pick any road in your journal. I'll pay for each relic. Carry the letters if you'd like." };
+                    "The Gull made it home. Her mail's still stranded here on the quay. Five keepers have our road relics.",
+                    "Choose a road in your journal. I'll pay for each relic. If you pass the Brass Mug, ask Nila about her miner." };
                 if(p.stage==HarborProgress.Inland && !p.AllInlandCleared) return new[] {
                     "That's "+p.InlandCount+" of 5 roads lit. Your journal shows who is waiting for the mail.",
                     "Rest with Sera and arm up at Bram's forge. The ferry now sails straight to Old Crossing." };
@@ -403,8 +397,7 @@ namespace Cinderport
             if(npc==3 && p.journey)
             {
                 if(p.NeedsPip) return new[] {
-                    "You came! I knew you'd hear the bell. I saved you the best spot. You can see the whole bay from here.",
-                    "Mum steers the Gull. That's her sail, just there, by the last bit of pink. Watch what happens at dusk." };
+                    "You heard my bell! See that sail in the last bit of pink? That's Mum on the Gull. Watch this." };
                 if(p.stage==0) return new[] { "She always flashes twice. Please, go find Captain Mara in Bell Square." };
                 if(p.NeedsLens) return new[] { "A crack right down the middle. I'll keep the flame safe. Please bring the spare from Fen." };
                 if(p.stage==3) return new[] { "Mara has the lens. I'm going up to the lantern room. Wait where you can see the water!" };

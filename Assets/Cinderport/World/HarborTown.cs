@@ -23,7 +23,7 @@ namespace Cinderport
         bool hasTownMarkers;
         internal Vector2 PostPoint(int id) => hasTownMarkers && (uint)id < postPoints.Length ? postPoints[id] : Posts[id];
         internal static Vector2 ActivePost(int id) => Current && Current.area == 0 ? Current.PostPoint(id) : Posts[id];
-        Vector2 DoorPoint(int id) => id==CoastRoom ? EventSites[0] : id==WildRoom ? Spots[Ferry]+Vector2.up*2.07f : id==DepthRoom ? DoorPoint(DepthRooms[Floor/4]) : id>=5 ? Thresholds[id-5]+Vector2.down*.62f : id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
+        Vector2 DoorPoint(int id) => id==FerryRoom ? Spots[Ferry]+Vector2.up*2.07f : id==CoastRoom ? EventSites[0] : id==WildRoom ? Spots[Ferry]+Vector2.up*2.07f : id==DepthRoom ? DoorPoint(DepthRooms[Floor/4]) : id>=5 ? Thresholds[id-5]+Vector2.down*.62f : id==ArchiveRoom ? DoorPoint(1) : hasTownMarkers && (uint)id < doorPoints.Length ? doorPoints[id] : Doorstep(id);
         internal static Vector2 RoomCentre(int id) => new Vector2(128+id*54,0);
         readonly List<SpriteRenderer> sails=new List<SpriteRenderer>();
         readonly List<Vector2> moorings=new List<Vector2>();
@@ -426,6 +426,12 @@ namespace Cinderport
                     nearest=ArchiveDoor;
                     return;
                 }
+                if(NearBlade)
+                {
+                    best=Vector2.Distance(here,lastFerry.Hilt);
+                    nearest=TakeBlade;
+                    return;
+                }
                 float d=Vector2.Distance(here,RoomExit);
                 if(d<best) { best=d; nearest=StepOutside; }
                 return;
@@ -464,6 +470,7 @@ namespace Cinderport
         internal void Outside()
         {
             if (!Inside || RoomBoss) return;
+            if(AtLastFerry) { HarborGame.Instance.Travel(HarborPlaces.OldCrossing); return; }
             LeaveRoom();
         }
 

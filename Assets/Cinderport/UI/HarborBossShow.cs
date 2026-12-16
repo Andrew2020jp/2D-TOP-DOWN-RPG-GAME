@@ -36,10 +36,11 @@ namespace Cinderport
             new EntranceTheme(0x9df4ae,"Under the roots, a wild heart stirs.","chime"),
             new EntranceTheme(0xffbf63,"The sandbank lifts its head.","thud"),
             new EntranceTheme(0x90ecff,"A cry splits the mist.","whoosh"),
-            new EntranceTheme(0xa8aaff,"The stars beneath the pier take wing.","starlight")
+            new EntranceTheme(0xa8aaff,"The stars beneath the pier take wing.","starlight"),
+            new EntranceTheme(0x7de5ff,"I promised I'd wait for her.\nOnly a perfect guard and counter can wound me.","handbell")
         };
 
-        static string BossTitle(int id) => id>=HarborAftermath.CoastOffset ? HarborWorld.CoastBosses[id-HarborAftermath.CoastOffset] :
+        internal static string BossTitle(int id) => id==HarborAftermath.Knight ? HarborWorld.KnightTitle : id>=HarborAftermath.CoastOffset ? HarborWorld.CoastBosses[id-HarborAftermath.CoastOffset] :
             id>=HarborAftermath.TrialOffset ? HarborDepths.Bosses[id-HarborAftermath.TrialOffset] :
             id>=HarborAftermath.SecretOffset ? HarborWorld.Guardians[id-HarborAftermath.SecretOffset] :
             id==0 ? "Kiln Warden" : id==1 ? "Tide Oracle" : HarborMarket.InlandBosses[id-HarborAftermath.InlandOffset].title;
@@ -50,7 +51,7 @@ namespace Cinderport
         bool struck;
         CanvasGroup stage, lettering, flourish;
         HarborBossCrest halo, wings;
-        Image portrait;
+        Image portrait, challenger;
         TMP_Text skipHint;
         string skipKey;
         Action afterEntrance;
@@ -125,6 +126,14 @@ namespace Cinderport
                     float zoom=id==2 ? 3.2f : id==5 ? 2.75f : id==6 ? 1.56f : id==3 ? 1.32f : 1;
                     portrait.rectTransform.sizeDelta*=zoom;
                 }
+                if(id==HarborAftermath.Knight)
+                {
+                    // Match the two standing silhouettes in the gallery with the original sprite frames.
+                    portrait.rectTransform.sizeDelta=Vector2.one*274;
+                    challenger=Panel(canvas,400,-32,158,190,Color.white,TravelerSkin.ChallengePose(false));
+                    challenger.preserveAspect=true;
+                    challenger.rectTransform.localScale=new Vector3(-1,1,1);
+                }
                 var title=Box(canvas,"Guardian name",-296,0,590,260);
                 lettering=title.gameObject.AddComponent<CanvasGroup>();
                 Label(title,HarborAftermath.All[id].place.ToUpperInvariant(),0,85,570,40,20,theme.tint,TextAnchor.MiddleCenter,true).characterSpacing=8;
@@ -183,7 +192,15 @@ namespace Cinderport
                 float land=Mathf.SmoothStep(0,1,(t-.13f)/.48f);
                 float baseline=showId==5 ? -115 : showId==2 ? 19 : 0;
                 float lift=(showId==6 ? 156 : -84)*(1-land)+5*Mathf.Sin(t*3);
-                portrait.rectTransform.anchoredPosition=new Vector2(294,baseline+lift);
+                if(showId==HarborAftermath.Knight)
+                {
+                    float step=Mathf.SmoothStep(0,1,(t-.29f)/.34f);
+                    portrait.rectTransform.anchoredPosition=new Vector2(212-58*(1-land),0);
+                    challenger.rectTransform.anchoredPosition=new Vector2(382+76*(1-step),-31);
+                    challenger.sprite=TravelerSkin.ChallengePose(step>.67f);
+                    challenger.color=Color.Lerp(Hex(0x101029),Color.white,step);
+                }
+                else portrait.rectTransform.anchoredPosition=new Vector2(294,baseline+lift);
                 portrait.color=Color.Lerp(Hex(0x101029),Color.white,land);
                 if(HarborSettings.Flashes && t>.61f && t<.94f)
                     portrait.color=Color.Lerp(Color.white,Themes[showId].tint,.34f*Mathf.Sin((t-.61f)*9.52f));
@@ -213,6 +230,39 @@ namespace Cinderport
             if (owner) BossAccent.Phase(owner.transform.position,Themes[showId].tint);
             Flourish(showId,false);
             if(sound) sound.PlayOneShot(BossArt.Synth(Themes[showId].cue),.24f);
+        }
+
+        WayfarerEnemy farewellActor;
+        Image farewellVeil;
+        float farewellTime;
+
+        internal void KnightFarewell(WayfarerEnemy actor,Action finish)
+        {
+            Begin(Page.Farewell,finish);
+            farewellActor=actor;
+            farewellTime=0;
+            farewellVeil=Fill(root,Color.clear,true);
+        }
+
+        void TickFarewell(Gamepad pad,Keyboard keys,bool escape)
+        {
+            // Keep the final counter and its particles running, but ignore new input.
+            game.SuppressInput();
+            if(PauseActivity(pad,keys,escape))
+            {
+                Time.timeScale=eventPause?0:1;
+                return;
+            }
+            float before=farewellTime;
+            farewellTime+=Time.deltaTime;
+            if(farewellActor)
+            {
+                farewellActor.FarewellPose(before,farewellTime);
+                farewellVeil.color=Hex(0x071222,Mathf.SmoothStep(0,1,
+                    Mathf.InverseLerp(2.67f,WayfarerEnemy.FarewellDuration,farewellTime)));
+                if(farewellTime<WayfarerEnemy.FarewellDuration) return;
+            }
+            VictoryScene(HarborAftermath.Knight,back);
         }
 
         internal void VictoryScene(int id,Action finish)

@@ -133,11 +133,14 @@ class Checks
         Supplies();
         ShopAndRelics();
         Chests();
+        WishLights();
         BossBuffs();
         Districts();
         Armory();
         Mail();
         Aftermath();
+        KnightCombos();
+        MoonlightWave();
         SkillLoadout();
         Companions();
         ChapterCaps();
@@ -612,7 +615,13 @@ class Checks
         Assert(!a.EquipToSlot(1,HarborArmory.Spear) && !a.EquipToSlot(-1,0) && !a.EquipToSlot(5,0));
         Assert(!a.IsUnlocked(-1) && !a.IsUnlocked(HarborArmory.WeaponCount));
         var all=ArmoryData.Create(true);
-        Assert(all.Valid && all.UnlockedCount==HarborArmory.WeaponCount);
+        Assert(all.Valid && all.UnlockedCount==11 && !all.IsUnlocked(HarborArmory.Oathblade));
+        var ferry = new HarborProgress();
+        Assert(!all.TakeOathblade(ferry) && ferry.FreeKnight());
+        Assert(all.SyncProgress(ferry)==0 && !all.IsUnlocked(HarborArmory.Oathblade));
+        Assert(all.TakeOathblade(ferry) && !all.TakeOathblade(ferry));
+        Assert(all.SyncProgress(ferry)==0 && all.Valid && all.UnlockedCount==HarborArmory.WeaponCount);
+        Assert(all.Copy().IsUnlocked(HarborArmory.Oathblade) && ferry.skillDust==5);
         for(int id=0;id<HarborArmory.Catalog.Length;id++)
         {
             var info=HarborArmory.Catalog[id];
@@ -632,10 +641,15 @@ class Checks
             var bag=new SupplyPack{wood=99,herbs=99,ore=99};
             var free=new HarborProgress();
             for(int i=0;i<6;i++) Assert(bag.AddMaterial(i,100)==99);
-            int energy=new[]{7,8,12,24,6,15,20,7,30,18,10}[id];
+            int energy=new[]{7,8,12,24,6,15,20,7,30,18,10,14}[id];
             Assert(HarborArmory.HeavyCost(energy)>energy && HarborArmory.HeavyDamage(Math.Max(1,info.baseDamage))>Math.Max(1,info.baseDamage));
             Assert(HarborArmory.Energy(id,0)==energy && HarborArmory.Energy(id,3)<energy);
             Assert(HarborArmory.Mana(id)==(id==1?3:id==10?4:0));
+            if(id==HarborArmory.Oathblade)
+            {
+                Assert(!HarborArmory.CanForge(id,free) && !weapon.TryCraft(id,-1,9999,bag,free,out _));
+                Assert(free.FreeKnight() && weapon.TakeOathblade(free));
+            }
             for(int rank=weapon.IsUnlocked(id)?0:-1;rank<HarborArmory.ChapterOneMax;rank++)
             {
                 var cost=weapon.Cost(id,free);
@@ -672,6 +686,48 @@ class Checks
         Assert(a.SyncProgress(p)==1<<HarborArmory.Scattergun && a.SyncProgress(p)==0);
         Assert(a.Valid && a.UnlockedCount==10 && !a.IsUnlocked(HarborArmory.Spear));
         Assert(a.SyncProgress(new HarborProgress())==1<<HarborArmory.Spear && a.Valid);
+    }
+
+    static void WishLights()
+    {
+        for (int first=0; first<=1; first++)
+        {
+            var p = new HarborProgress();
+            Assert(p.Valid && p.LightsRead==0);
+            Assert(p.MissingLight(-1)==-1 && p.MissingLight(HarborProgress.WishLightCount)==-1);
+            Assert(!p.TryReadLight(-1,out _) && !p.TryReadLight(HarborProgress.WishLightCount,out _));
+            // Read one note in every zone before returning for the other half.
+            for (int i=first; i<HarborProgress.WishLightCount; i+=2)
+            {
+                Assert(p.MissingLight(i&~1)==-1);
+                Assert(p.TryReadLight(i,out bool pair) && !pair && p.HasReadLight(i));
+                Assert(p.MissingLight(i&~1)==(i^1) && p.MissingLight(i|1)==-1);
+                Assert(!p.TryReadLight(i,out pair) && !pair && p.skillDust==0);
+            }
+            var saved=p.Copy();
+            for (int i=first^1; i<HarborProgress.WishLightCount; i+=2)
+            {
+                Assert(!saved.HasReadLight(i) && saved.HasReadLight(i^1));
+                Assert(p.TryReadLight(i,out bool pair) && pair && p.Valid);
+                Assert(saved.MissingLight(i&~1)==i && p.MissingLight(i&~1)==-1);
+                Assert(!saved.WishComplete(i/2) && p.WishComplete(i/2));
+                Assert(!p.TryReadLight(i,out pair) && !pair);
+                Assert(p.skillDust==(i/2+1)*HarborProgress.WishDust);
+            }
+            Assert(p.LightsRead==HarborProgress.WishLightCount && saved.skillDust==0 && saved.Valid);
+        }
+        var trail = new HarborProgress();
+        Assert(!trail.ClaimDiscovery(-1) && !trail.ClaimDiscovery(6) && trail.discoveries==0);
+        for (int i=0; i<6; i++)
+        {
+            Assert(!trail.Discovered(i) && trail.ClaimDiscovery(i) && trail.Valid);
+            trail=trail.Copy();
+            Assert(trail.Discovered(i) && !trail.ClaimDiscovery(i));
+        }
+        Assert(trail.discoveries==63 && !trail.Discovered(32) && !trail.Discovered(-1));
+        Assert(!new HarborProgress { discoveries=-1 }.Valid && !new HarborProgress { discoveries=64 }.Valid);
+        Assert(!new HarborProgress { wishLights=-1 }.Valid);
+        Assert(!new HarborProgress { wishLights=1<<HarborProgress.WishLightCount }.Valid);
     }
 
     static void Chests()
@@ -1098,9 +1154,134 @@ class Checks
         Assert(p.IncidentFor(0)<0 && p.incidentMask==4095);
     }
 
+    static void KnightCombos()
+    {
+        var combo=new KnightCombo(332);
+        Assert(combo.Count==3 && combo[0]==KnightMove.Rush && combo[1]==KnightMove.Rush && combo[2]==KnightMove.Feint);
+        for(int phase=0;phase<4;phase++)
+        {
+            bool red=phase>=1, frenzy=phase>=2, desperate=phase==3;
+            int starts=0, feints=0;
+            for(int round=0;round<64;round++)
+            {
+                var previous=combo[0];
+                bool opening=round==0 && (phase==1 || desperate);
+                combo.Roll(red,frenzy,desperate,opening);
+                Assert(combo.Count==(desperate?8:frenzy?6:red?5:3));
+                if(opening) Assert(combo[0]==(desperate?KnightMove.Rush:KnightMove.Waves));
+                else Assert(combo[0]!=previous);
+                starts|=1<<(int)combo[0];
+                int waves=0, returns=0, plunges=0, rises=0, cuts=0, rushes=0;
+                for(int i=0;i<combo.Count;i++)
+                {
+                    switch(combo[i])
+                    {
+                        case KnightMove.Feint: feints++; cuts++; break;
+                        case KnightMove.Moonfall: Assert(red); cuts++; break;
+                        case KnightMove.Sweep: Assert(!red); cuts++; break;
+                        case KnightMove.Rush: rushes++; break;
+                        case KnightMove.Waves:
+                            Assert(i+2<combo.Count && combo[i+1]==KnightMove.Rush && combo[i+2]==KnightMove.Return);
+                            waves++;
+                            break;
+                        case KnightMove.Return:
+                            Assert(i>0 && combo[i-1]==KnightMove.Rush);
+                            returns++;
+                            break;
+                        case KnightMove.Plunge: plunges++; break;
+                        case KnightMove.Rise: rises++; break;
+                    }
+                }
+                Assert(waves==(red?1:0) && returns==(desperate?2:red?1:0) && plunges==1 && rises==(frenzy?1:0));
+                Assert(cuts==1 && rushes==(desperate?2:1));
+            }
+            Assert(HarborArmory.CountBits(starts)>=3 && feints>0 && feints<64);
+        }
+    }
+
+    static void MoonlightWave()
+    {
+        var shot=new KnightWave(5,9,false,0);
+        Assert(shot.start==2.8f && shot.focus==.90f);
+        // At 4 units/s a short sidestep can still be inside the faster crest.
+        foreach(float sign in new[]{-1f,1f})
+        {
+            Assert(shot.Swept(5,sign*1.12f,shot.Travel+.01f,-.4f));
+            Assert(!shot.Swept(5,sign*1.44f,shot.Travel+.01f,-.4f));
+        }
+        foreach(bool left in new[]{false,true})
+        foreach(bool down in new[]{false,true})
+        foreach(float y in new[]{.6f,-.6f,.8f,-.8f,1f,-1f})
+        {
+            var angled=new KnightWave(5,9,true,y,left,down);
+            float x=(float)Math.Sqrt(1-y*y);
+            // Signed distance to the lip changes sign along the actual
+            // horizontal blade on the frame where the crescent is born.
+            float near=.44f,far=Math.Min(2.8f,KnightWave.HalfSpan/Math.Abs(y));
+            float axis=left ? y : -y;
+            Assert(near*x+KnightWave.Edge(near*axis,angled.sweep)<angled.start);
+            Assert(far*x+KnightWave.Edge(far*axis,angled.sweep)>=angled.start);
+            Assert(angled.focus==(down?.70f:.79f) && angled.start>0 && angled.start<shot.start);
+            Assert(angled.Swept(5,0,.02f,-.02f));
+            float up=left?-1:1;
+            Assert((angled.UntilContact(5,up,0)<angled.UntilContact(5,-up,0))==!down);
+        }
+        // Move past the entire edge in one tick, run along its outside, or
+        // slip across the bowed center with both endpoints ahead of the tips.
+        Assert(shot.Crossed(5.1f,0,4.3f,0,.02f,-.06f));
+        Assert(!shot.Crossed(5.1f,1.3f,4.3f,1.3f,.02f,-.06f));
+        Assert(shot.Crossed(4.9f,-1,4.9f,1,.01f,-.01f));
+        Assert(!shot.Crossed(5.2f,-1,5.2f,1,.01f,-.01f));
+        Assert(!shot.Crossed(4,0,3,0,.02f,-.06f));
+        Assert(!shot.Crossed(5.1f,2,4,1.23f,.02f,-.06f));
+        Assert(shot.Crossed(1,0,1.3f,0,shot.Travel+.01f,shot.Travel-.01f));
+        Assert(!shot.Crossed(1,0,-1,0,shot.Travel+.03f,shot.Travel-.01f));
+        Assert(!shot.Crossed(-2,0,-1,0,shot.Travel+.01f,shot.Travel-.01f));
+        foreach(bool frenzy in new[]{false,true})
+        foreach(bool down in new[]{false,true})
+        foreach(float range in new[]{0f,.45f,2.5f,5f,11f})
+        {
+            var wave=new KnightWave(range,range+1,frenzy,0,false,down);
+            Assert(wave.Duration>=.7f && wave.Travel>=0 && wave.end<=range+1+KnightWave.Sag+KnightWave.Slant);
+            if(down) Assert(.12f+wave.focus>.8f);
+            if(!frenzy) Assert(new KnightWave(range,range+1,true,0,false,down).Duration<wave.Duration);
+            Assert(!wave.Swept(0,0,wave.Duration,wave.Travel+.001f));
+            Assert(!wave.Swept(-1,0,wave.Duration,-1));
+            Assert(!wave.Swept(range,KnightWave.HalfSpan+.01f,wave.Duration,-1));
+            Assert(!wave.Swept(wave.end+.01f,0,wave.Duration,-1));
+            foreach(int fps in new[]{12,30,60,144})
+            foreach(float side in new[]{0f,.7f,-.7f,KnightWave.HalfSpan,-KnightWave.HalfSpan})
+            {
+                float step=1f/fps;
+                float time=wave.Duration;
+                while(time>-.6f && !wave.Swept(range,side,time,time-step)) time-=step;
+                float due=wave.UntilContact(range,side,time);
+                Assert(time>-.6f && due>=-.0001f && due<=step+.0001f);
+                Assert(wave.Crossed(range,side,range,side,time,time-step));
+                Assert(wave.Crossed(range+.2f,side,range,side,time,time-step));
+                Assert(wave.Swept(range,side,wave.Travel+.1f,-.4f));
+                Assert(!wave.Swept(range,side,-.3f,-.4f));
+            }
+        }
+    }
+
     static void Aftermath()
     {
-        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 15);
+        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 16);
+        var knight = new HarborProgress();
+        Assert(HarborAftermath.Knight == 15 && !HarborAftermath.Unlocked(knight,15));
+        Assert(knight.FreeKnight() && !knight.FreeKnight() && knight.Valid && knight.skillDust==5);
+        Assert(HarborProgress.KnightHealth==1000 && HarborProgress.KnightCounterDamage(4)==22);
+        Assert(HarborProgress.KnightCounterDamage(0)==0 && HarborProgress.KnightCounterDamage(-1)==0);
+        Assert(HarborProgress.KnightCounterDamage(int.MaxValue)==27);
+        for(int weapon=0;weapon<HarborArmory.WeaponCount;weapon++)
+        {
+            int damage=HarborProgress.KnightCounterDamage(HarborArmory.Riposte(weapon).damage);
+            int counters=(HarborProgress.KnightHealth+damage-1)/damage;
+            Assert(counters>=38 && counters<=53 && damage<=HarborProgress.BossHitLimit(HarborProgress.KnightHealth));
+        }
+        Assert(knight.Copy().knightFreed && HarborAftermath.Unlocked(knight.Copy(),15));
+        Assert(HarborAftermath.UnlockedCount(knight)==1 && knight.InlandCount==0 && !knight.CoastWon(0));
         var coast = new HarborProgress();
         Assert(coast.ValidHarborEvents && !coast.WinCoast(-1) && !coast.ClaimCoast(3,0));
         for(int z=0; z<3; z++)

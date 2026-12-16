@@ -156,6 +156,18 @@ namespace Cinderport
         [MenuItem("Cinderport/Open Scene/Activities/Echo Pines")]
         static void OpenEchoPines() => Open("Echo Pines");
 
+        [MenuItem("Cinderport/Open Scene/Reedwater/The Keel Archive")]
+        static void OpenKeelArchive() => Open("The Keel Archive");
+
+        [MenuItem("Cinderport/Open Scene/Reedwater/The Star Forge")]
+        static void OpenStarForge() => Open("The Star Forge");
+
+        [MenuItem("Cinderport/Open Scene/Inland/The Last Ferry")]
+        static void OpenLastFerry() => Open(ExplorationStage.Title(ExplorationStage.Knight));
+
+        [MenuItem("Cinderport/Open Scene/Reedwater/The Seed Vault")]
+        static void OpenSeedVault() => Open("The Seed Vault");
+
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected)]
         static void DrawMapBounds(ExplorationStage map,GizmoType type)
         {

@@ -222,31 +222,28 @@ namespace Cinderport
             if (id == HarborProgress.Orin && p.NeedsSupplies)
             {
                 if (bag.wood < 2 || bag.herbs < 1) return new[] {
-                    "My boat made it through forty Lantern Nights. This morning a duck put its foot through the floor.",
-                    "Bring two pieces of wood for a patch and a sprig of herbs. I'll brew you something for the road." };
+                    "Forty Lantern Nights afloat, then a duck steps through the floor! Bring two pieces of wood and one herb." };
                 return new[] {
-                    "Hold that plank steady. Now the other one. There! Dry as a duck's back.",
-                    "One sprig of river mint for your tonic. Keep the bottle. Two herbs from the trail will fill it again.",
-                    "Linn is waiting on the path east of here. She's got a letter for you that won't stop ringing." };
+                    "A duck put her foot through that plank. Hold it steady while I hammer. There! Dry as her back.",
+                    "Take this mint tonic. Two herbs will refill it. Hear that bell to the east? Linn's waiting for you." };
             }
             if (id == HarborProgress.Orin && p.NeedsLetter)
                 return new[] { "Hear that little bell? That's Linn over on the path. Tell her the old boat still floats." };
+            if (id == HarborProgress.Orin && p.WishComplete(0))
+                return new[] { "She wanted the front seat. I gave her two planks this time." };
             if (id == HarborProgress.Linn && p.NeedsSupplies)
                 return new[] { "I'm looking for a traveler with muddy boots. Help Orin patch the ferry first. I'll wait here." };
             if (id == HarborProgress.Linn && p.NeedsLetter) return new[] {
-                "A letter from Pip. He tied his own little bell to it. I've heard it all the way up the hill!",
-                "Take it east to Nessa in Eastwatch. She'll get you across to Cinderport for Lantern Night." };
+                "Pip tied his bell to your letter. It rang all the way uphill! Take it east to Nessa in Eastwatch." };
             if (id == HarborProgress.Nessa && p.NeedsLetter)
                 return new[] { "An invitation to Lantern Night? Linn took one up to the pond in Lantern Wood." };
             if (id == HarborProgress.Nessa && p.NeedsChart)
             {
                 if (bag.ore < 2) return new[] {
-                    "The sea fog swallows the whole coast by dusk. Our compass needle snapped last night.",
-                    "Find two chunks of ore along the west road. I'll cut us a fresh needle." };
+                    "Our compass needle snapped. Bring two chunks of ore from the west road before the fog rolls in." };
                 return new[] {
-                    "Set the ore here. See the needle swing east? That tiny tremble is the iron in the cliffs.",
-                    "The ferry sign is northeast. When you land, cross the east bridge to Pip on Beacon Isle.",
-                    "Bryn's practice post is by the east road if you want a lesson before you sail." };
+                    "See the needle tremble? That's the iron in the cliffs. She'll get us through the fog.",
+                    "The ferry's northeast. In Cinderport, cross the east bridge to Pip on Beacon Isle. Save me a bun!" };
             }
             if (p.NeedsPip && id == HarborProgress.Nessa)
                 return new[] { "Your compass points to the northeast ferry. Save me a bun from the quay!" };

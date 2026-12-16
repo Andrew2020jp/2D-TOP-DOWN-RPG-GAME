@@ -12,11 +12,66 @@ namespace Cinderport
         bool sanctuary, charge, seaActor;
         SpriteRenderer safeRing;
         float duration;
+        BossCast castArt;
+        float recoil;
+        Vector2 aim;
+        static readonly Color[] CastColors={
+            new Color(1,.57f,.2f), new Color(.87f,.6f,1), new Color(.38f,.92f,1), new Color(.77f,.58f,1),
+            new Color(.58f,1,.49f), new Color(1,.72f,.18f), new Color(1,.89f,.66f), new Color(.43f,.8f,1)
+        };
+
+        void BeginCast()
+        {
+            int art=EncounterId-HarborAftermath.SecretOffset;
+            if(castArt==null) castArt=new BossCast(transform,body);
+            aim=(impact-origin).normalized;
+            recoil=0;
+            castArt.Begin(BossCast.Motif.Copper+art,duration,CastColors[art],aim);
+        }
+
+        void CastPose(float dt)
+        {
+            if(castArt==null) return;
+            bool rush=trial>=0?dash:charge;
+            float progress=Mathf.Clamp01(1-windup/duration);
+            float prepare=aiming?Mathf.Sin(progress*Mathf.PI):0;
+            float kick=0;
+            if(!aiming && recoil>0)
+            {
+                float k=1-recoil/.32f;
+                kick=Mathf.Sin(k*Mathf.PI)*(1-k);
+                recoil=Mathf.Max(0,recoil-dt);
+            }
+            // The body leans back before a rush. Only the actual controller can
+            // move the collision root, the marked lane or the safe circle.
+            float lift=guardian==1 || trial==1 || coast==1 ? .32f : -.19f;
+            body.transform.localPosition+=(Vector3)(Vector2.up*(lift*prepare-.17f*kick)
+                +aim*((rush?-.29f:-.1f)*prepare+.31f*kick));
+            body.transform.localRotation=Quaternion.Euler(0,0,aim.x*(prepare*10-kick*16));
+            float squash=(lift>0?-.06f:.11f)*prepare-.075f*kick;
+            body.transform.localScale=Vector3.Scale(restingScale,new Vector3(1+squash,1-squash,1));
+            castArt.Tick(dt,aiming?(float?)windup:null);
+        }
+
+        void ReleaseCast()
+        {
+            recoil=.32f;
+            castArt.Tick(Time.deltaTime,0);
+            if((trial>=0?dash:charge) && HarborSettings.Flashes)
+            {
+                for(int i=1;i<=3;i++)
+                {
+                    var pos=Vector2.Lerp(origin,impact,i*.25f);
+                    InlandFade.Create(transform,body.sprite,pos,restingScale,restingScale*.8f,
+                        CastColors[EncounterId-HarborAftermath.SecretOffset],.1f+.045f*i,.12f+i*.05f,-8,body.flipX);
+                }
+            }
+        }
 
         internal bool ChapterBoss => trial >= 0 || (guardian < 2 && defeated != null);
-        internal int EncounterId => coast >= 0 ? HarborAftermath.CoastOffset + coast :
+        internal int EncounterId => ferryArt ? HarborAftermath.Knight : coast >= 0 ? HarborAftermath.CoastOffset + coast :
             trial >= 0 ? HarborAftermath.TrialOffset + trial : HarborAftermath.SecretOffset + guardian;
-        internal string EncounterName => coast>=0 ? HarborWorld.CoastBosses[coast] : trial >= 0 ? HarborDepths.Bosses[trial] : HarborWorld.Guardians[guardian];
+        internal string EncounterName => ferryArt ? HarborWorld.KnightTitle : coast>=0 ? HarborWorld.CoastBosses[coast] : trial >= 0 ? HarborDepths.Bosses[trial] : HarborWorld.Guardians[guardian];
         internal int EncounterPhase => trial >= 0 ? TrialPhase : health * 2 <= maximum ? 2 : 1;
         internal int MaxHealth => maximum;
         internal bool OpenToCounter { get; private set; }
@@ -25,6 +80,7 @@ namespace Cinderport
         {
             get
             {
+                if (ferryArt) return KnightCue;
                 if (!aiming) return null;
                 if (trial >= 0) return dash ? "Step out of the charge lane." : "Move clear of the marked ground.";
                 if (sanctuary) return "Moonfall! Get inside the green ring.";
@@ -124,6 +180,7 @@ namespace Cinderport
                     safeRing.transform.position=origin;
                     safeRing.transform.localScale=Vector3.one*radius*2;
                 }
+                if(major) BeginCast();
                 voice.PlayOneShot(BossArt.Synth("blip"),.35f);
             }
             windup-=dt;
@@ -135,6 +192,7 @@ namespace Cinderport
             dial.transform.localScale=Vector3.one*(radius*2*(sanctuary?1+windup/duration:Mathf.Max(0,windup/duration)));
             if (charge) transform.position=Vector2.Lerp(origin,impact,1-windup/.25f);
             if(windup>0) return;
+            if(major) ReleaseCast();
             aiming=warning.enabled=dial.enabled=safeRing.enabled=false;
             voice.PlayOneShot(BossArt.Synth(flowing?"splash":"thud"),.5f);
             BossArt.Burst(transform.parent,impact,hue,Color.white,20,1,4,.08f,.14f,.4f,0,radius*.65f);

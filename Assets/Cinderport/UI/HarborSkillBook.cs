@@ -117,7 +117,7 @@ namespace Cinderport
                 int stories=buttons.Count;
                 ActionButton(panel,"Browse side stories",0,-122,327,()=>OpenTales(4,()=>SkillBook(close,preview,stories)));
             }
-            Label(frame,note??(!open?"After learning a skill, choose its icon and a slot to equip it.":preview>=7?"Use slot 3. Hits and perfect guards build Fury.":"Choose a slot to equip or swap. Select the same slot to clear it."),
+            Label(frame,note??(!open?"After learning a skill, choose its icon and a slot to equip it.":preview>=7?"Use slot 3. Hits, perfect guards and perfect rolls build Fury.":"Choose a slot to equip or swap. Select the same slot to clear it."),
                 -117,-249,680,54,17,note==null?Grey:Mint,TextAnchor.MiddleLeft);
             ActionButton(frame,"Back",354,-249,208,close,false,46);
             bookDevice=-1;

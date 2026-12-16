@@ -900,6 +900,7 @@ namespace Cinderport
         int maxHp, attackCount;
         float ready, windup, windDuration, radius, blink, animClock;
 
+        internal SpriteRenderer Body => body;
         internal bool IsFullMoon => fullMoon;
         internal bool Alive => !dead && health && !health.Defeated && health.CurrentHealth > 0;
 

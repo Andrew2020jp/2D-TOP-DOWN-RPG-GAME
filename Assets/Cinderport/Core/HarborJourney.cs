@@ -116,7 +116,7 @@ namespace Cinderport
             {
                 int xp = Growth.Earn(8);
                 Save();
-                return "Ferry mended   /   +1 tonic" + (xp > 0 ? "   +" + xp + " XP" : "") + "   /   Visit Linn";
+                return "Ferry mended   /   +1 tonic" + (xp > 0 ? "   +" + xp + " XP" : "");
             }
             if (chart && p.chart)
             {
@@ -125,7 +125,7 @@ namespace Cinderport
                 int xp = Growth.RepairCompass();
                 Save();
                 return "Compass repaired" + (xp > 0 ? "   /   +" + xp + " XP" : "") +
-                    (LevelReady ? "   /   Level up at the ferry light" : "   /   Sail northeast");
+                    (LevelReady ? "   /   Level up at the ferry light" : "");
             }
             if (id == HarborProgress.Doran && p.TryStamp())
             {
@@ -144,7 +144,7 @@ namespace Cinderport
             }
             Save();
             if (mail >= 0) return "Reply from " + HarborPeople.Name(id) + "   /   Journal   /   Inland mail";
-            if (letter && p.letter) return "Pip's letter received. Follow the east road.";
+            if (letter && p.letter) return Objective;
             if (lens && p.lens) return "Spare lens received. Use the ferry by the door.";
             if (first && HarborProgress.CarriesVerse(id))
                 return p.CanReturnSong ? "Song complete. Bring all four verses to Grete." :

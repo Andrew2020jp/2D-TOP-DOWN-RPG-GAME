@@ -70,10 +70,10 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
         if (enemy)
         {
-            TakeDamage(1, other.transform);
+            ResolveHit(1, other.transform, true, contact:true);
         }else if(other.gameObject.TryGetComponent<SlimeKingAI>(out var bossEnemy))
         {
-            TakeDamage(bossEnemy.slimeKingContactDamage, other.transform);
+            ResolveHit(bossEnemy.slimeKingContactDamage, other.transform, true, contact:true);
         }
     }
 
@@ -104,7 +104,8 @@ public class PlayerHealth : Singleton<PlayerHealth>
 
     public void TakeDamage(int damageAmount, Transform hitTransform) => ResolveHit(damageAmount, hitTransform, true);
 
-    internal void ResolveHit(int damageAmount, Transform hitTransform, bool canParry)
+    internal void ResolveHit(int damageAmount, Transform hitTransform, bool canParry, bool contact=false,
+        float recoveryLimit = float.PositiveInfinity)
     {
         if (isDead || Cinderport.HarborGame.Blocked || Cinderport.ArenaView.Missing || !canTakeDamage || IsShieldActive) { return; }
 
@@ -118,7 +119,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
         var defense = Cinderport.HeroDefense.Instance;
         if (defense && defense.gameObject == gameObject)
         {
-            damageAmount = defense.Absorb(damageAmount, hitTransform, out blocked, canParry);
+            damageAmount = defense.Absorb(damageAmount, hitTransform, out blocked, canParry, contact);
             if (damageAmount < 0) { return; }
         }
 
@@ -137,7 +138,7 @@ public class PlayerHealth : Singleton<PlayerHealth>
             finalDamage = Cinderport.HarborGame.Instance.Growth.Mitigate(finalDamage, ref guardCredit);
         if (finalDamage > 0 && !blocked && Cinderport.HarborParty.CoverHero(this)) finalDamage--;
         canTakeDamage = false;
-        StartCoroutine(DamageRecoveryRoutine());
+        StartCoroutine(DamageRecoveryRoutine(Mathf.Min(damageRecoveryTime, recoveryLimit)));
         if (finalDamage == 0)
         {
             // A held guard shows its own feedback and only pushes the player back a little.
@@ -203,9 +204,9 @@ public class PlayerHealth : Singleton<PlayerHealth>
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
-    private IEnumerator DamageRecoveryRoutine()
+    private IEnumerator DamageRecoveryRoutine(float duration)
     {
-        yield return new WaitForSeconds(damageRecoveryTime);
+        yield return new WaitForSeconds(duration);
         canTakeDamage = true;
     }
 

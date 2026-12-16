@@ -168,6 +168,8 @@ namespace Cinderport
             BuildCampfire();
             BuildRebirth();
             BuildBriarTrail();
+            BuildWishLights();
+            BuildRoadEvent();
             BuildSeasons();
             BuildCrossings();
             if(area==0) { BuildExpeditions(); BuildHarborEvents(); BuildTownLife(); }
@@ -241,10 +243,13 @@ namespace Cinderport
             UpdateForage(ref best,ref nearest);
             CheckCampfire(ref best,ref nearest);
             CheckBriarTrail(ref best,ref nearest);
+            CheckWishLights(ref best,ref nearest);
             UpdateRebirth(ref best,ref nearest);
             UpdateSeasons(ref best,ref nearest);
             UpdateCrossings(ref best,ref nearest);
             HarborCampWorld.CheckSite(player.position,ref best,ref nearest);
+            if(echo) TickEcho(ref best,ref nearest);
+            if(roadEvent>=0) TickRoadEvent(ref best,ref nearest);
             if(area==0) { UpdateExpeditions(ref best,ref nearest); CheckDepth(ref best,ref nearest); UpdateFrontier(ref best,ref nearest); CheckHarborEvents(ref best,ref nearest); }
             if(AtSea) CheckCoast(ref best,ref nearest);
             if(area==0) TickTownLife();
@@ -306,7 +311,11 @@ namespace Cinderport
             var p = HarborGame.Instance.Progress;
             if (area == 0)
             {
-                if(RoomBoss || AtSea || InDepth || InFrontier) { position=default;label=null;return false; }
+                if(RoomBoss || AtSea || InDepth || InFrontier || (AtLastFerry && HarborGame.Instance.Interface.ShowingFarewell)) { position=default;label=null;return false; }
+                if(AtLastFerry && lastFerry && lastFerry.HasBlade)
+                {
+                    position=lastFerry.Hilt; label="Oathblade"; return true;
+                }
                 if(Inside && FriendTarget(out position,out label)) return true;
                 if(Inside && ChronicleTarget(out position,out label)) return true;
                 var beat=HarborTales.Current(p);

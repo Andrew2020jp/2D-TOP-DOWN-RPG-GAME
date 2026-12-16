@@ -105,6 +105,12 @@ namespace Cinderport
             };
         }
 
+        internal static Sprite ChallengePose(bool ready)
+        {
+            if(counterFrames==null || !counterFrames[0]) counterFrames=CounterFrames();
+            return counterFrames[ready?3:0];
+        }
+
         void CounterPose()
         {
             counterWeapon = defense.CounterWeapon;

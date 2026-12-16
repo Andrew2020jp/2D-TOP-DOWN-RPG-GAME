@@ -169,6 +169,10 @@ namespace Cinderport
             second.enabled = false;
             switch (id)
             {
+                case W.Oathblade:
+                    tilt = aim + Mathf.Lerp(-60,56,swing) - 45;
+                    scale = .72f;
+                    break;
                 case W.BroadSword:
                     tilt = ready ? (back ? 60 : 112) : step == 3 ? (back ? 63 : 12) :
                         aim + Mathf.Lerp(40,-55,swing);
@@ -228,7 +232,7 @@ namespace Cinderport
                     }
                     break;
             }
-            if (id == W.Spear || id == W.Scattergun || id == W.KilnHammer)
+            if (id == W.Oathblade || id == W.Spear || id == W.Scattergun || id == W.KilnHammer)
             {
                 float offset = id == W.Spear ? .22f : id == W.Scattergun ? .26f : .39f;
                 hand += (Vector2)(Quaternion.Euler(0,0,tilt+45) * Vector2.right) * offset;

@@ -78,7 +78,7 @@ namespace Cinderport
                 case "Driftglass Isle": case "The Sounding Sea": case "Amber Shoals":
                 case "Saltglass Cay": case "Beacon Reef":
                     return "LoadingCoast";
-                case SunkenGrove: case OldCrossing: case "Lantern Ford":
+                case SunkenGrove: case OldCrossing: case "The Last Ferry": case "Lantern Ford":
                 case "Cinder Aqueduct": case "The Sunken Hold":
                     return "LoadingGrove";
                 case BriarHollow: case ThornMaze: case "Glass Garden":

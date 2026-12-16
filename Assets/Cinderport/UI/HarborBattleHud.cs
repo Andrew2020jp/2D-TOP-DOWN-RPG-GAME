@@ -9,6 +9,7 @@ namespace Cinderport
     public sealed partial class HarborUI
     {
         const float BossWidth=460;
+        const float BossCueY=242;
         RectTransform bossMeter, recentDamage, counterTimer;
         readonly UnityEngine.UI.Image[] guardPips = new UnityEngine.UI.Image[BossGuard.Capacity];
         float bossTrailStart;
@@ -40,7 +41,7 @@ namespace Cinderport
             bossMeter=MeterStrip(plate,-15,BossWidth,10,game.Area==1?Hex(0xfd854a):game.Area==2?Mint:Gold);
             for(int i=0;i<guardPips.Length;i++)
                 guardPips[i]=Panel(plate,(i-2.5f)*77,-30,73,4,Edge);
-            hint=HudText(0,242,505,36,17,Cream);
+            hint=HudText(0,BossCueY,505,36,17,Cream);
         }
 
         void UpdateBossHud(HarborWorld world, bool counter)
@@ -53,7 +54,7 @@ namespace Cinderport
                 BossReadout(port.Title,port.Health,port.MaxHealth,port.Phase,counter ? null : LastStand.Cue(port,port.Hint));
             else if(room)
             {
-                string cue=room.OpenToCounter ? "[ "+HarborSettings.AttackHint+" ]   Strike now!" :
+                string cue=room.CounterOnly ? room.AttackCue : room.OpenToCounter ? "[ "+HarborSettings.AttackHint+" ]   Strike now!" :
                     room.AttackCue==null ? null : "[ "+HarborSettings.MoveHint+" ]   "+room.AttackCue;
                 BossReadout(room.EncounterName,room.TrialHealth,room.MaxHealth,room.EncounterPhase,
                     counter ? null : LastStand.Cue(room,cue));
@@ -74,7 +75,7 @@ namespace Cinderport
                 if (guard!=null) pip.color=guard.Open ? (i < guard.Remaining*BossGuard.Capacity ? Mint : Edge)
                     : i < guard.Pressure ? Gold : Edge;
             }
-            if (guard!=null && guard.Open && HarborSettings.ShowHints && !counter)
+            if (guard!=null && guard.Open && !(room && room.CounterOnly) && HarborSettings.ShowHints && !counter)
             {
                 hint.transform.parent.gameObject.SetActive(true);
                 hint.text="[ "+HarborSettings.AttackHint+" ]   Guard broken!   Finish now";

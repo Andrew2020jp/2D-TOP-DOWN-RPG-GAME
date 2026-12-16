@@ -89,6 +89,13 @@ namespace Cinderport
 
         internal int ReceiveHit(int amount, HitKind kind)
         {
+            if (!CounterOnly) return ApplyHit(amount,kind);
+            if (health>0 && amount>0 && !HarborGame.Blocked) Deflect();
+            return 0;
+        }
+
+        int ApplyHit(int amount, HitKind kind)
+        {
             if (health <= 0 || amount <= 0 || HarborGame.Blocked) return 0;
             if (ChapterBoss) amount=Mathf.Min(amount,HarborProgress.BossHitLimit(maximum));
             amount = Mathf.Min(health, amount);
@@ -96,7 +103,7 @@ namespace Cinderport
             if(ChapterBoss)
             {
                 if(health<=0) LastStand.Cancel(this);
-                else LastStand.TryBegin(this,health,maximum,coast>=0 ? coast+1 : trial>=0 ? trial : guardian+1,hue);
+                else if (!ferryArt) LastStand.TryBegin(this,health,maximum,coast>=0 ? coast+1 : trial>=0 ? trial : guardian+1,hue);
             }
             CombatJuice.HitEnemy(transform.position, amount, kind);
             SetLife();
@@ -105,6 +112,13 @@ namespace Cinderport
                 .8f,2.9f,.045f,.1f,.45f);
             if (health==0)
             {
+                if(ferryArt)
+                {
+                    BeginFarewell();
+                    defeated(guardian);
+                    return amount;
+                }
+                if(!ChapterBoss) CombatJuice.FinishingBlow(this,body);
                 gameObject.SetActive(false);
                 var game=HarborGame.Instance;
                 if (keeperDown!=null) keeperDown();
@@ -117,7 +131,7 @@ namespace Cinderport
                 else game.Dispel(id,scout);
                 Destroy(gameObject);
             }
-            else
+            else if (!CounterOnly)
             {
                 bool boss = ChapterBoss;
                 bool resisted = boss && kind == HitKind.Slam && Time.time < resistSlamUntil;
@@ -126,6 +140,9 @@ namespace Cinderport
                 if (kind == HitKind.Slam && trial<0 && !resisted)
                 {
                     aiming = warning.enabled = dial.enabled = false;
+                    castArt?.Cancel();
+                    recoil=0;
+                    body.transform.localRotation=Quaternion.identity;
                     body.transform.localScale = restingScale;
                     ready = OpenToCounter ? Mathf.Max(ready,.62f) : .62f;
                     if(safeRing) safeRing.enabled=false;
@@ -181,13 +198,25 @@ namespace Cinderport
                 }
                 return;
             }
+            if (ferryArt)
+            {
+                KnightTick(dt,transform.position,hero.position,status ? status.MoveScale : 1);
+                return;
+            }
+            if (fleeing) { Flee(dt*(status ? status.MoveScale : 1)); return; }
             float t=Time.time*3f+id;
             body.transform.localPosition=Vector3.up*(flowing ? .15f+.105f*Mathf.Sin(t) : .035f*Mathf.Sin(t));
             Vector2 p=hero.position;
             Vector2 at=transform.position;
             body.flipX=seaActor ? p.x<at.x : p.x>at.x;
-            if(trial>=0) { TrialTick(dt,at,p,status ? status.MoveScale : 1); return; }
-            if(defeated!=null) { GuardianTick(dt,at,p,status ? status.MoveScale : 1); return; }
+            if(trial>=0 || defeated!=null)
+            {
+                float speed=status ? status.MoveScale : 1;
+                if(trial>=0) TrialTick(dt,at,p,speed);
+                else GuardianTick(dt,at,p,speed);
+                if(ChapterBoss) CastPose(dt);
+                return;
+            }
             if (!aiming)
             {
                 bool alert=Vector2.Distance(home,p)<(scout?4.25f:6.5f);
