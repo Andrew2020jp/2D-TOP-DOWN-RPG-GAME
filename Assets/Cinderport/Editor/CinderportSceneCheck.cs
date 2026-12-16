@@ -210,6 +210,15 @@ namespace Cinderport
                     }
                     if(i==ExplorationStage.Knight)
                     {
+                        // The motion rig reads two 180 x 100 cells at native resolution.
+                        var cuts=map.GetComponent<FerryStage>().attack;
+                        foreach(int index in new[]{6,8})
+                        {
+                            var pose=cuts[index];
+                            Require(pose.texture.isReadable && pose.rect.size==new Vector2(180,100)
+                                && pose.pixelsPerUnit==16 && pose.name=="hooded knight attack_"+index,
+                                "unreadable or resliced B16 pose "+index);
+                        }
                         CheckArrival(map.arrival,map.exit,1.7f);
                         CheckArrival(map.sites[0],map.exit,1.7f);
                         Require(Vector2.Distance(map.sites[0].position,map.arrival.position)>3f,"knight starts too close");

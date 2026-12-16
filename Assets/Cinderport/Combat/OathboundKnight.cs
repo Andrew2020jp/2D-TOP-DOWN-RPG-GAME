@@ -1,4 +1,5 @@
 using UnityEngine;
+using Clip = Cinderport.KnightMotion.Clip;
 
 namespace Cinderport
 {
@@ -6,23 +7,29 @@ namespace Cinderport
     {
         FerryStage ferryArt;
         Rect landing;
-        SpriteRenderer reflection, visor, fracture, locket, bentLegs, nearCap, farCap;
+        SpriteRenderer reflection, visor, fracture, locket, bentLegs, nearCap, farCap, landingRing;
         Material waterMaterial;
         internal bool CounterOnly => ferryArt;
-        bool moonlit, facingLeft, cracked, guardBeat, pursuing;
+        bool moonlit, facingLeft, cracked, guardBeat, strikeLeft;
         float nextDeflect;
         int chain;
         bool Frenzy => health*5<=maximum;
-        float steps, echoLead, rising;
-        const float LaneRadius=.79f, RushTime=.22f;
+        enum Footwork { Approach, Sidestep, Retreat, Pursuit }
+        Footwork step;
+        bool vault, airborne, parried, walking, risingCut;
+        Vector2 stepFrom, stepTo, touchdown;
+        float stepTime, stride, echoLead, rising;
+        const float LaneRadius=.79f, RushTime=.22f, FlightTime=.52f;
         static readonly Color MoonBlue=new Color(.32f,.9f,1);
         static readonly Color CandleGold=new Color(1,.78f,.34f);
+        static readonly Color Violet=new Color(.77f,.59f,1);
         static Sprite fissure, foldedLegs, pendant;
         Sprite bowed;
 
         internal void BeginKnight(ExplorationStage map,FerryStage art,Transform target,System.Action<int> won)
         {
             ferryArt=art;
+            KnightMotion.Prepare(art);
             landing=map.walkArea;
             landing.position+=(Vector2)map.transform.position;
             BeginGuardian(0,map.sites[0].position,target,won);
@@ -45,6 +52,8 @@ namespace Cinderport
             farCap=BossArt.NewSprite(transform,"Rush end",BossArt.Disc,MoonBlue,-29);
             nearCap.transform.localScale=farCap.transform.localScale=Vector3.one*LaneRadius*2;
             nearCap.enabled=farCap.enabled=false;
+            landingRing=BossArt.NewSprite(transform,"Vault landing",BossArt.FineRing,Violet,-28);
+            landingRing.enabled=false;
             reflection.flipY=true;
             reflection.enabled=false;
             visor=BossArt.NewSprite(transform,"Watch light",BossArt.Square,MoonBlue,-4);
@@ -100,7 +109,8 @@ namespace Cinderport
                 if(Guard.Open) return "Kneeling    /    Catch your breath. Only counters hurt him.";
                 if(!aiming) return "Perfect guard  ["+HarborSettings.GuardHint+"]   >   Counter  ["+HarborSettings.AttackHint+"]";
                 if(guardBeat) return "[ "+HarborSettings.GuardHint+" ]   Guard now!";
-                string attack=windup>duration-echoLead ? "Watch the reflection" : charge ? "Rush" : "Sweep";
+                string attack=windup>duration-echoLead ? "Watch the reflection" :
+                    vault ? "Plunge" : charge ? "Rush" : risingCut ? "Rising cut" : "Sweep";
                 return attack+"    /    Perfect guard at impact    /    Counters only";
             }
         }
@@ -125,10 +135,10 @@ namespace Cinderport
             voice.PlayOneShot(BossArt.Synth("chime"),.44f);
             if(Guard.Pressure<BossGuard.Capacity) return;
             // Six counters earn a short breather, never a normal-damage window.
-            nearCap.enabled=farCap.enabled=aiming=warning.enabled=dial.enabled=false;
+            ClearTelegraph();
             ready=Guard.Recovery(this,0);
             chain=0;
-            pursuing=false;
+            step=Footwork.Approach;
             cracked=true;
             rising=1;
             Ripple(transform.position);
@@ -137,8 +147,71 @@ namespace Cinderport
         Vector2 KeepOnLanding(Vector2 at) => new Vector2(Mathf.Clamp(at.x,landing.xMin+.8f,landing.xMax-.8f),
             Mathf.Clamp(at.y,landing.yMin+1.04f,landing.yMax-.78f));
 
+        // Spend the existing recovery on footwork. A miss always takes priority
+        // over the planned step, including on the last hit of a chain.
+        void PlanStep(Vector2 player,bool reset,bool missed)
+        {
+            stepFrom=transform.position;
+            var away=stepFrom-player;
+            stepTime=ready;
+            step=missed ? Footwork.Pursuit : Footwork.Approach;
+            if(missed || away.sqrMagnitude>9) return;
+            var outward=away.sqrMagnitude>.001f ? away.normalized : -aim;
+            var side=Vector2.Perpendicular(outward)*(cast%4<2?1:-1);
+            if((cast+1)%5==4)
+            {
+                step=Footwork.Retreat;
+                stepTo=KeepOnLanding(stepFrom+outward*Mathf.Min(2.15f,ready*9));
+                if((stepTo-stepFrom).sqrMagnitude>.36f) return;
+            }
+            else if(!reset && !vault && cast%2!=0) return;
+
+            // Skirt the hero, choosing the open side at a wall. Do not cross
+            // through them or move the next warning after it has been locked.
+            step=Footwork.Sidestep;
+            float distance=Mathf.Min(1.85f,ready*7.6f);
+            Vector2 end=KeepOnLanding(stepFrom+side*distance);
+            if((end-stepFrom).sqrMagnitude<distance*distance*.64f)
+                end=KeepOnLanding(stepFrom-side*distance);
+            stepTo=end;
+        }
+
+        void Advance(float dt,Vector2 at,Vector2 player,float speed)
+        {
+            Vector2 next=at,delta=player-at;
+            if(step==Footwork.Retreat || step==Footwork.Sidestep)
+                next=Vector2.Lerp(stepFrom,stepTo,Mathf.SmoothStep(0,1,1-ready/stepTime));
+            else if(delta.magnitude>1.49f)
+            {
+                float pace=step==Footwork.Pursuit ? 12f : moonlit ? 6.8f : 5.35f;
+                next=KeepOnLanding(Vector2.MoveTowards(at,player,Mathf.Min(dt*speed*pace,delta.magnitude-1.35f)));
+            }
+            transform.position=next;
+            if(Mathf.Abs(player.x-next.x)>.1f) facingLeft=player.x<next.x;
+            walking=(next-at).sqrMagnitude>.000001f;
+            float previous=stride;
+            stride+=Vector2.Distance(at,next)/2.45f;
+            if((int)(previous*2)!=(int)(stride*2)) Ripple(next);
+        }
+
+        // Only the body rises. The contact shadow and the actual hit stay on
+        // the floor. The water samples this same path a fraction of a beat early.
+        Vector2 GroundAt(float remaining)
+        {
+            if(vault) return Vector2.Lerp(origin,touchdown,Mathf.SmoothStep(0,1,1-remaining/FlightTime));
+            return charge ? Vector2.Lerp(origin,impact,1-remaining/RushTime) : origin;
+        }
+
+        float Lift(float remaining)
+        {
+            if(!vault || !aiming) return 0;
+            float t=Mathf.Clamp01(1-remaining/FlightTime);
+            return 4*t*(1-t)*1.27f;
+        }
+
         void KnightTick(float dt,Vector2 at,Vector2 player,float speed)
         {
+            walking=false;
             if(!moonlit && EncounterPhase==2)
             {
                 moonlit=true;
@@ -150,19 +223,7 @@ namespace Cinderport
             if(!aiming)
             {
                 ready-=dt;
-                if(!Guard.Open)
-                {
-                    var delta=player-at;
-                    if(Mathf.Abs(delta.x)>.1f) facingLeft=delta.x<0;
-                    if(delta.magnitude>1.49f)
-                    {
-                        float pace=pursuing ? 12f : moonlit ? 6.8f : 5.35f;
-                        float advance=Mathf.Min(dt*speed*pace,delta.magnitude-1.35f);
-                        transform.position=KeepOnLanding(Vector2.MoveTowards(at,player,advance));
-                        steps+=dt;
-                        if(steps>.23f) { steps=0; Ripple(at); }
-                    }
-                }
+                if(!Guard.Open) Advance(dt,at,player,speed);
                 if(ready<=0) Telegraph(player);
             }
             if(aiming)
@@ -175,8 +236,13 @@ namespace Cinderport
                     voice.PlayOneShot(BossArt.Synth("buckler"),.42f);
                 }
                 float progress=1-windup/duration;
-                bool rush=charge && windup<RushTime;
-                if(rush) transform.position=Vector2.Lerp(origin,impact,1-windup/RushTime);
+                if(vault && !airborne && windup<=FlightTime)
+                {
+                    airborne=true;
+                    Ripple(origin);
+                    voice.PlayOneShot(BossArt.Synth("whoosh"),.29f);
+                }
+                transform.position=GroundAt(windup);
                 // Both markers stay in world space. The water and the armored body
                 // read the same locked endpoints, even when the player rolls away.
                 warning.transform.position=charge ? (origin+impact)*.5f : impact;
@@ -187,6 +253,7 @@ namespace Cinderport
                     farCap.transform.position=impact;
                     nearCap.color=farCap.color=warning.color;
                 }
+                if(vault) landingRing.transform.position=impact;
                 dial.transform.position=impact;
                 dial.transform.localScale=Vector3.one*(guardBeat ? radius*2 : radius*2*(1-progress));
                 if(windup<=0) KnightImpact(player);
@@ -201,38 +268,64 @@ namespace Cinderport
             if(aim.sqrMagnitude<.1f) aim=facingLeft ? Vector2.left : Vector2.right;
             cast++;
             chain++;
-            guardBeat=false;
-            charge=(player-origin).sqrMagnitude>8 || (moonlit ? cast%5 is 1 or 2 or 4 : cast%3 is 1 or 2);
+            guardBeat=airborne=false;
+            bool pursuing=step==Footwork.Pursuit;
+            vault=cast%5==4 && !pursuing;
+            charge=!vault && (pursuing || (player-origin).sqrMagnitude>8 || (moonlit ? cast%5 is 1 or 2 : cast%3 is 1 or 2));
+            strikeLeft=facingLeft;
             // A missed swing leads into a longer chase. Lock the entire lane
             // once, so a second sidestep still works and the reflection is honest.
             float overrun=pursuing ? 3.2f : 1.1f;
-            impact=charge ? KeepOnLanding(origin+aim*Mathf.Max(Vector2.Distance(origin,player)+overrun,2.6f)) :
-                origin+aim*.94f;
+            impact=vault ? KeepOnLanding(player) : charge ?
+                KeepOnLanding(origin+aim*Mathf.Max(Vector2.Distance(origin,player)+overrun,2.6f)) : origin+aim*.94f;
+            if(vault)
+            {
+                // From close range clear the hero and turn in the air. Choose
+                // both the landing and the facing now, never during the leap.
+                float side=facingLeft?1:-1;
+                touchdown=KeepOnLanding(impact+new Vector2(1.29f*side,.18f));
+                var across=KeepOnLanding(impact+new Vector2(-1.29f*side,.18f));
+                if(Mathf.Abs(touchdown.x-impact.x)<.85f ||
+                    ((touchdown-origin).sqrMagnitude<2.56f && Mathf.Abs(across.x-impact.x)>.85f))
+                    touchdown=across;
+                strikeLeft=touchdown.x>impact.x;
+            }
             if(charge && (impact-origin).sqrMagnitude<1f)
             {
                 charge=false;
                 impact=origin+aim*.94f;
             }
+            risingCut=moonlit && !charge && !vault && cast%5==0;
             echoLead=moonlit?.34f:0;
             // A delayed cut breaks the rhythm. Fast pairs still leave enough
             // time for a fresh guard press after the 0.7s anti-mash interval.
             bool delayed=cast%4==3;
-            duration=windup=delayed ? (moonlit?.96f:1.11f) : Frenzy?.68f : moonlit?.72f : charge?.8f:.89f;
-            radius=charge?LaneRadius:2.14f;
-            hue=charge?MoonBlue:new Color(1,.55f,.27f);
+            duration=windup=delayed ? (moonlit?.96f:1.11f) : vault ? (moonlit?.84f:.98f) :
+                Frenzy?.68f : moonlit?.72f : charge?.8f:.89f;
+            radius=charge?LaneRadius:vault?1.62f:2.14f;
+            hue=charge?MoonBlue:vault?Violet:new Color(1,.55f,.27f);
             dial.color=Color.Lerp(hue,Color.white,.5f);
             warning.sprite=charge?BossArt.Square:BossArt.Disc;
             var lane=impact-origin;
             warning.transform.rotation=charge ? Quaternion.Euler(0,0,Mathf.Atan2(lane.y,lane.x)*Mathf.Rad2Deg) : Quaternion.identity;
             warning.transform.localScale=charge ? new Vector3(lane.magnitude,2*radius,1) : Vector3.one*2*radius;
             nearCap.enabled=farCap.enabled=charge;
+            landingRing.enabled=vault;
+            if(vault) landingRing.transform.localScale=Vector3.one*(2*radius);
             aiming=warning.enabled=dial.enabled=true;
-            voice.PlayOneShot(BossArt.Synth(charge?"blip":"buckler"),.38f);
+            voice.PlayOneShot(BossArt.Synth(charge?"blip":vault?"handbell":"buckler"),.38f);
+        }
+
+        void ClearTelegraph()
+        {
+            nearCap.enabled=farCap.enabled=landingRing.enabled=aiming=warning.enabled=dial.enabled=false;
+            airborne=false;
         }
 
         void KnightImpact(Vector2 player)
         {
-            nearCap.enabled=farCap.enabled=aiming=warning.enabled=dial.enabled=false;
+            ClearTelegraph();
+            facingLeft=strikeLeft;
             var lane=impact-origin;
             bool Hit(Vector2 pos)
             {
@@ -241,16 +334,24 @@ namespace Cinderport
             }
             int damage=moonlit?3:2;
             new HarborParty.Strike().Test(damage,Hit);
-            pursuing=!Hit(player);
+            bool missed=!Hit(player);
+            int guards=HeroDefense.Instance ? HeroDefense.Instance.PerfectGuards : 0;
             // A normal block starts the hero's usual one-second immunity.
             // End it before the next guard window (fastest pair is ~0.79s apart).
-            if(!pursuing) PlayerHealth.Instance.ResolveHit(damage,transform,true,recoveryLimit:.55f);
+            if(!missed) PlayerHealth.Instance.ResolveHit(damage,transform,true,recoveryLimit:.55f);
             if(!this || !isActiveAndEnabled) return;
-            voice.PlayOneShot(BossArt.Synth(charge?"splash":"whoosh"),.58f);
+            parried=HeroDefense.Instance && HeroDefense.Instance.PerfectGuards>guards;
+            voice.PlayOneShot(BossArt.Synth(charge?"splash":vault?"thud":"whoosh"),.58f);
             var angle=Quaternion.Euler(0,0,Mathf.Atan2(aim.y,aim.x)*Mathf.Rad2Deg);
             if(charge)
             {
                 for(int i=1;i<=3;i++) Ripple(Vector2.Lerp(origin,impact,.25f*i));
+            }
+            else if(vault)
+            {
+                Ripple(touchdown);
+                InlandFade.Create(transform.parent,BossArt.FineRing,impact,Vector3.one*.52f,Vector3.one*radius*2,
+                    Violet,HarborSettings.Flashes?.76f:.4f,.21f,-7);
             }
             else
             {
@@ -260,8 +361,9 @@ namespace Cinderport
             BossArt.Burst(transform.parent,impact,hue,CandleGold,HarborSettings.Flashes?15:7,1,4,.04f,.12f,.34f,0,.64f,false,-6);
             recoil=.32f;
             bool reset=chain>=(Frenzy?6:moonlit?5:3);
-            ready=reset && !pursuing ? (moonlit?.28f:.43f) : Frenzy?.11f:.14f;
+            ready=reset && !missed ? (moonlit?.28f:.43f) : Frenzy?.11f:.14f;
             if(reset) chain=0;
+            PlanStep(player,reset,missed);
         }
 
         void Ripple(Vector2 at)
@@ -270,32 +372,82 @@ namespace Cinderport
                 new Vector3(.48f,.12f,1),new Vector3(2.65f,.69f,1),MoonBlue,.5f,.52f,-17);
         }
 
-        // Idle slices are 100 pixels wide, thrusts 180. Keep the pivot on the
-        // armor, not midway between the heel and the moving sword tip.
+        // Body and reflection share the animation clock. The delayed cut holds
+        // its wind-up longer without stretching the final, parryable swing.
+        KnightMotion.Frame ActionPose(float remaining)
+        {
+            if(vault)
+            {
+                float progress=remaining>FlightTime ? .2f*(duration-remaining)/(duration-FlightTime) :
+                    .2f+.8f*(1-remaining/FlightTime);
+                return KnightMotion.At(Clip.Vault,progress);
+            }
+            if(charge)
+            {
+                if(remaining>RushTime) return KnightMotion.At(Clip.Coil,(duration-remaining)/(duration-RushTime));
+                var thrust=aim.y>.55f ? Clip.DriveHigh : aim.y<-.55f ? Clip.DriveLow : Clip.Drive;
+                return KnightMotion.At(thrust,1-remaining/RushTime);
+            }
+
+            const float cut=.22f;
+            return KnightMotion.At(risingCut?Clip.RisingCut:Clip.Sweep,remaining>cut ? .5f*(duration-remaining)/(duration-cut) :
+                .5f+.5f*(1-remaining/cut));
+        }
+
+        KnightMotion.Frame RecoveryPose(out bool left,out bool turning)
+        {
+            float elapsed=.32f-recoil;
+            left=facingLeft;
+            turning=false;
+            if(strikeLeft!=facingLeft && elapsed<.11f)
+            {
+                left=elapsed<.065f ? strikeLeft : facingLeft;
+                if(elapsed>=.025f)
+                {
+                    turning=true;
+                    return KnightMotion.At(Clip.Turn,1-Mathf.Abs(elapsed-.065f)/.044f);
+                }
+            }
+            // Hold contact for a few frames before recoiling or planting a foot.
+            if(recoil>0 && elapsed<.045f) return ActionPose(0);
+            if(step==Footwork.Retreat) return KnightMotion.At(Clip.Retreat,1-ready/stepTime);
+            if(parried && recoil>0 && elapsed<.125f && step!=Footwork.Sidestep)
+                return KnightMotion.At(Clip.Rebound,(elapsed-.045f)/.08f);
+            if(walking) return KnightMotion.At(Clip.Step,Mathf.Repeat(stride,1));
+            if(recoil>0) return KnightMotion.At(Clip.Rebound,elapsed/.32f);
+            return default;
+        }
+
         void DrawKnight(SpriteRenderer sprite,float remaining,bool mirrored)
         {
-            float reach=charge?RushTime:.15f;
-            int frame=aiming ? Mathf.Clamp((int)(8*(duration-remaining)/(duration-reach)),0,8) :
-                recoil>0 ? 8+(int)(8*(1-recoil/.32f)) : -1;
-            sprite.sprite=frame<0 ? ferryArt.idle[(int)(Time.time*9)%8] : ferryArt.attack[frame];
-            sprite.flipX=facingLeft;
-            float x=(frame<0?14:frame>=8 && frame<14?30:frame>=4 && frame<8?58:54)*(facingLeft?-1:1)*FerryStage.Scale/16;
-            var offset=new Vector2(x,.22f);
+            bool left=facingLeft,turning=false;
+            var pose=aiming ? ActionPose(remaining) : RecoveryPose(out left,out turning);
+            if(aiming && vault && remaining<=.39f) left=strikeLeft;
+            float sign=left?-1:1;
+            float lift=Lift(remaining);
+            Vector2 offset=Vector2.up*.22f;
+            if(pose.sprite) sprite.sprite=pose.sprite;
+            else
+            {
+                sprite.sprite=ferryArt.idle[(int)(Time.time*9)%8];
+                offset.x=sign*14*FerryStage.Scale/16;
+            }
+            sprite.flipX=left;
             if(mirrored)
             {
-                float preview=aiming && echoLead>0 ? Mathf.Clamp01((reach+echoLead-windup)/reach) : 0;
-                Vector2 lead=Vector2.Lerp(origin,impact,preview)-(Vector2)transform.position;
-                if(aiming) offset+=lead;
+                if(aiming) offset+=GroundAt(remaining)-(Vector2)transform.position;
                 offset.x+=.052f*Mathf.Sin(Time.time*7);
-                offset.y=Mathf.Max(landing.yMin+.52f-transform.position.y,offset.y-1.93f);
+                offset.y=Mathf.Max(landing.yMin+.52f-transform.position.y,offset.y-1.93f-lift*.56f);
                 sprite.transform.localScale=new Vector3(FerryStage.Scale,FerryStage.Scale*.56f,1);
                 sprite.color=new Color(.36f,.86f,1,aiming?.89f:.52f);
             }
             else
             {
-                visor.enabled=frame<8 || frame>=14;
-                visor.transform.localPosition=new Vector3((frame>=4&&frame<8?.06f:.19f)*(facingLeft?-1:1),1.075f,0);
-                fracture.enabled=cracked && visor.enabled;
+                offset.y+=lift;
+                visor.enabled=!turning;
+                visor.transform.localPosition=pose.sprite ? offset+new Vector2(pose.eye.x*sign,pose.eye.y) :
+                    new Vector2(.19f*sign,1.075f);
+                fracture.enabled=cracked && !turning;
                 fracture.transform.localPosition=visor.transform.localPosition+Vector3.up*.05f;
             }
             sprite.transform.localPosition=offset;
@@ -308,6 +460,7 @@ namespace Cinderport
             if(!Guard.Open) rising=Mathf.Max(0,rising-dt*6);
             bentLegs.enabled=locket.enabled=rising>0;
             reflection.enabled=moonlit && rising<=0;
+            shade.transform.localScale=new Vector3(1.84f,.39f,1)*(1-.26f*Lift(windup));
             body.transform.localScale=restingScale;
             body.transform.localRotation=Quaternion.identity;
             if(rising>0)

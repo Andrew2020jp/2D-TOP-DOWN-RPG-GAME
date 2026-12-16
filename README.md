@@ -59,9 +59,9 @@ Open the project in Unity 2022.3.41f1. Choose **Cinderport → Play From Main Me
 
 ### The Last Ferry / 末班渡船
 
-At **Old Crossing**, look for a candle in a paper boat southwest of the ferry sign. Interact to challenge the optional **Oathbound Knight**. Only a counter after a perfect guard can hurt him. Watch his reflection once the lamps go out. The eastern route to Spider Den stays open.
+At **Old Crossing**, look for a candle in a paper boat southwest of the ferry sign. Interact to challenge the optional **Oathbound Knight**. Only a counter after a perfect guard can hurt him. A blue lane marks a rush, an orange circle marks a sweep or rising cut, and a violet double ring marks a plunge. Watch his reflection once the lamps go out. The eastern route to Spider Den stays open.
 
-在 **Old Crossing** 的渡船路牌西南方找到带烛光的纸船，按交互键即可挑战隐藏 Boss **失约骑士**。只有精准格挡后按攻击键反击才能伤到他。灯灭后注意水面倒影。可以直接向东走去蜘蛛巢穴，跳过挑战。编辑器入口为 **Cinderport → Open Scene → Inland → The Last Ferry**。
+在 **Old Crossing** 的渡船路牌西南方找到带烛光的纸船，按交互键即可挑战隐藏 Boss **失约骑士**。只有精准格挡后按攻击键反击才能伤到他。蓝色直道预示突进，橙圈预示横扫或上挑，紫色双圈标出跳劈落点。灯灭后注意水面倒影。可以直接向东走去蜘蛛巢穴，跳过挑战。编辑器入口为 **Cinderport → Open Scene → Inland → The Last Ferry**。
 
 ### Chapter One music / 第一章配乐
 
