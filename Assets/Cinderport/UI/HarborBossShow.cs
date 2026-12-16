@@ -232,6 +232,39 @@ namespace Cinderport
             if(sound) sound.PlayOneShot(BossArt.Synth(Themes[showId].cue),.24f);
         }
 
+        WayfarerEnemy farewellActor;
+        Image farewellVeil;
+        float farewellTime;
+
+        internal void KnightFarewell(WayfarerEnemy actor,Action finish)
+        {
+            Begin(Page.Farewell,finish);
+            farewellActor=actor;
+            farewellTime=0;
+            farewellVeil=Fill(root,Color.clear,true);
+        }
+
+        void TickFarewell(Gamepad pad,Keyboard keys,bool escape)
+        {
+            // Keep the final counter and its particles running, but ignore new input.
+            game.SuppressInput();
+            if(PauseActivity(pad,keys,escape))
+            {
+                Time.timeScale=eventPause?0:1;
+                return;
+            }
+            float before=farewellTime;
+            farewellTime+=Time.deltaTime;
+            if(farewellActor)
+            {
+                farewellActor.FarewellPose(before,farewellTime);
+                farewellVeil.color=Hex(0x071222,Mathf.SmoothStep(0,1,
+                    Mathf.InverseLerp(2.67f,WayfarerEnemy.FarewellDuration,farewellTime)));
+                if(farewellTime<WayfarerEnemy.FarewellDuration) return;
+            }
+            VictoryScene(HarborAftermath.Knight,back);
+        }
+
         internal void VictoryScene(int id,Action finish)
         {
             game.Score.Celebrate();

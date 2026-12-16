@@ -8,7 +8,7 @@ namespace Cinderport
     internal static class KnightMotion
     {
         internal enum Clip { Step, Retreat, Coil, Drive, Sweep, Vault, Rebound, Turn, RisingCut, DriveHigh, DriveLow,
-            Vow, ReturnCut, Moonfall, MoonDescent }
+            Vow, ReturnCut, Moonfall, MoonDescent, Farewell }
 
         internal readonly struct Frame
         {
@@ -163,15 +163,40 @@ namespace Cinderport
                 new Pose( 35,11,  16,  6,  15, -23,32, 23,32,60),
                 new Pose( 40,15,  14,  8,  24, -24,32, 23,32,54),
                 new Pose( 34,13,  12,  7,  21, -23,32, 22,32,40)
+            },
+            new [] { // Stumble back, plant the sword, fold one knee, let go.
+                new Pose( -5, 1,  10, -8,-51, -13,31, 16,32, 8),
+                new Pose(-17, 0,   6,-13,-65, -16,27, 18,32,-7),
+                new Pose(-23,-1,   4,-16,-52, -20,28, 20,32,-9),
+                new Pose(-16, 2,  11,-12,-26, -22,32, 19,30,-6),
+                new Pose( -6, 5,  16, -9,  0, -21,32, 14,28, 1),
+                new Pose(  3, 6,  19,-11, 18, -18,32, 13,32, 8),
+                new Pose(  7, 4,  21,-16, 38, -18,32, 14,32,12),
+                new Pose( 10, 5,  22,-14, 58, -18,32, 14,32,14),
+                new Pose( 14, 8,  22, -9, 70, -19,32, 14,32,17),
+                new Pose( 16,11,  22, -9, 70, -20,32, 15,32,17),
+                new Pose( 17,15,  22, -9, 70, -22,32, 16,32,13),
+                new Pose( 22,17,  22, -9, 70, -22,32, 16,32, 9),
+                new Pose( 18,16,  22, -9, 70, -22,32, 16,32, 5),
+                new Pose( 16,15,  22, -9, 70, -22,32, 16,32, 3),
+                new Pose( 22,16,  22, -9, 70, -22,32, 16,32, 2),
+                new Pose( 30,17,  22, -9, 70, -22,32, 16,32, 1),
+                new Pose( 36,18,  22, -9, 70, -22,32, 16,32, 0),
+                new Pose( 39,18,  22, -9, 70, -22,32, 16,32, 0)
             }
         };
 
+        const int AshFrames=14;
         static Frame[][] clips;
         internal static Frame At(Clip clip,float progress)
         {
             var frames=clips[(int)clip];
-            return frames[Mathf.Clamp((int)(progress*frames.Length),0,frames.Length-1)];
+            int count=poses[(int)clip].Length;
+            return frames[Mathf.Clamp((int)(progress*count),0,count-1)];
         }
+
+        internal static Frame Dissolve(float t) =>
+            clips[(int)Clip.Farewell][poses[(int)Clip.Farewell].Length-1+Mathf.RoundToInt(Mathf.Clamp01(t)*AshFrames)];
 
         // Build once, not on the combat tick. The same frame supplies the actor
         // and the water shader, including the arms and feet in the prediction.
@@ -182,9 +207,9 @@ namespace Cinderport
             clips=new Frame[poses.Length][];
             for(int i=0;i<poses.Length;i++)
             {
-                clips[i]=new Frame[poses[i].Length];
+                clips[i]=new Frame[poses[i].Length+((Clip)i==Clip.Farewell?AshFrames:0)];
                 for(int j=0;j<clips[i].Length;j++)
-                    clips[i][j]=rig.Bake(poses[i][j],(Clip)i,j);
+                    clips[i][j]=rig.Bake(poses[i][Mathf.Min(j,poses[i].Length-1)],(Clip)i,j);
             }
             rig.Finish();
         }
@@ -209,7 +234,7 @@ namespace Cinderport
 
             public Rig(Sprite face,Sprite reach)
             {
-                int count=0;
+                int count=AshFrames;
                 foreach(var clip in poses) count+=clip.Length;
                 atlas=new Texture2D(Columns*W,((count+Columns-1)/Columns)*H,TextureFormat.RGBA32,false) {
                     name="B16 movement",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp
@@ -291,7 +316,8 @@ namespace Cinderport
             {
                 System.Array.Clear(canvas,0,canvas.Length);
                 Vector2 hip=new Vector2(0,p.drop), shoulder=hip+Turn(new Vector2(-8,-19),p.lean);
-                Leg(hip+Vector2.left*5,p.back,false,clip==Clip.Vow);
+                bool farewell=clip==Clip.Farewell;
+                Leg(hip+Vector2.left*5,p.back,false,clip==Clip.Vow || farewell);
                 Leg(hip+Vector2.right*5,p.front,true,false);
                 var collar=hip+Turn(new Vector2(-7,-14),p.lean);
                 Piece(arm,39,43,34,37,61,43,collar,p.cape);
@@ -299,6 +325,8 @@ namespace Cinderport
                 if(clip==Clip.Vow)
                     hand=Vector2.Lerp(p.grip,hip+Turn(new Vector2(5,-14),p.lean),
                         Mathf.Clamp01(Mathf.Min(index,9-index)/3f));
+                if(farewell)
+                    hand=Vector2.Lerp(p.grip,hip+Turn(new Vector2(7,-13),p.lean),Mathf.InverseLerp(11,14,index));
                 if(clip==Clip.Turn)
                 {
                     var grip=p.grip;
@@ -308,7 +336,15 @@ namespace Cinderport
                     int shorten=index==0?22:48;
                     Piece(arm,99+shorten,39,66-shorten,5,94+shorten,41,grip,p.blade);
                 }
-                else Arms(p,hip,shoulder,hand);
+                else Arms(p,hip,shoulder,hand,farewell?Mathf.InverseLerp(14,17,index):0);
+                if(farewell)
+                {
+                    // Submerge the tip at the waterline. Bake the last pose away
+                    // from the boots up, on the same grid as the source pixels.
+                    System.Array.Clear(canvas,0,(H-Y-36)*W);
+                    int ash=index-poses[(int)clip].Length+1;
+                    if(ash>0) Scatter(ash);
+                }
                 int x=tile%Columns*W,y=tile/Columns*H;
                 tile++;
                 atlas.SetPixels32(x,y,W,H,canvas);
@@ -321,10 +357,24 @@ namespace Cinderport
                 return new Frame(sprite,Local(eye),Local(p.grip+axis*5),Local(p.grip+axis*70),Local(hand));
             }
 
-            void Arms(Pose p,Vector2 hip,Vector2 shoulder,Vector2 hand)
+            void Scatter(int frame)
+            {
+                for(int i=0;i<canvas.Length;i++)
+                {
+                    if(canvas[i].a==0) continue;
+                    int noise=((i*73)^(i/W*3571)^(i*i>>4))&15;
+                    int edge=i/W-(H-Y-36)+noise-frame*6;
+                    if(edge<0) canvas[i]=default;
+                    else if(edge<4) canvas[i]=new Color32(159,229,255,255);
+                    else if(edge<10) canvas[i]=new Color32(62,155,213,245);
+                }
+            }
+
+            void Arms(Pose p,Vector2 hip,Vector2 shoulder,Vector2 hand,float release)
             {
                 var farShoulder=hip+Turn(new Vector2(6,-17),p.lean);
                 var other=p.grip-Turn(Vector2.right*5,p.blade);
+                other=Vector2.Lerp(other,hip+new Vector2(14,8),release);
                 var farElbow=Joint(farShoulder,other,11,1);
                 Link(farShoulder,farElbow,3.2f,arm[43*180+81],arm[41*180+84]);
                 Link(farElbow,other,3,arm[43*180+81],arm[41*180+84]);

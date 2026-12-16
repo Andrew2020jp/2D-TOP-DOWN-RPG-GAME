@@ -112,6 +112,12 @@ namespace Cinderport
                 .8f,2.9f,.045f,.1f,.45f);
             if (health==0)
             {
+                if(ferryArt)
+                {
+                    BeginFarewell();
+                    defeated(guardian);
+                    return amount;
+                }
                 if(!ChapterBoss) CombatJuice.FinishingBlow(this,body);
                 gameObject.SetActive(false);
                 var game=HarborGame.Instance;

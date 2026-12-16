@@ -9,9 +9,10 @@ namespace Cinderport
 {
     public sealed partial class HarborUI : MonoBehaviour
     {
-        enum Page { None, Main, Play, Pause, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Pack, Waylight, Shop, Campsite, Ocean, Rescue, Revels, LanternShip, Entrance, Defeat }
+        enum Page { None, Main, Play, Pause, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Pack, Waylight, Shop, Campsite, Ocean, Rescue, Revels, LanternShip, Entrance, Defeat, Farewell }
         Page page;
         internal bool IsPlaying => page == Page.Play;
+        internal bool ShowingFarewell => page == Page.Farewell;
         HarborGame game => HarborGame.Instance;
         int changedAt, talkId, line;
         string[] lines;
@@ -24,6 +25,9 @@ namespace Cinderport
         {
             if (titleScreen) titleScreen.gameObject.SetActive(false);
             loadingDestination=null;
+            if(farewellActor) Destroy(farewellActor.gameObject);
+            farewellActor=null;
+            farewellVeil=null;
             eventPause=null;
             afterEntrance=null;
             portrait=null;
@@ -57,10 +61,11 @@ namespace Cinderport
                 EventSystem.current.sendNavigationEvents=next==Page.Play;
                 EventSystem.current.SetSelectedGameObject(null);
             }
-            Time.timeScale=game.InMenu || next==Page.Play || next==Page.Loading ? 1 : 0;
+            if(next!=Page.Farewell)
+                Time.timeScale=game.InMenu || next==Page.Play || next==Page.Loading ? 1 : 0;
             game.SuppressInput();
             if(game.InMenu && next!=Page.Story && next!=Page.Loading && (next!=Page.Main || !titleScreen)) Backdrop();
-            if(next!=Page.Main && next!=Page.Play && next!=Page.Story && next!=Page.Loading)
+            if(next!=Page.Main && next!=Page.Play && next!=Page.Story && next!=Page.Loading && next!=Page.Farewell)
                 Fill(root,Hex(0x060c20,dim),true);
         }
 
@@ -124,6 +129,7 @@ namespace Cinderport
             var pad=Gamepad.current;
             var keyboard=Keyboard.current;
             bool escape=(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
+            if(page==Page.Farewell) { TickFarewell(pad,keyboard,escape); return; }
             if(page==Page.Entrance) { TickEntrance(pad,keyboard,escape); return; }
             if(page==Page.Defeat) DefeatHints();
             if(page==Page.Skills) RefreshBookHints();

@@ -26,7 +26,8 @@ namespace Cinderport
 
         void Update()
         {
-            if(HarborGame.Blocked) return;
+            // The last light cue runs while the victory sequence blocks controls.
+            if(HarborGame.Blocked && (night || darkness<=0)) return;
             if(!stage)
             {
                 stage=GetComponent<ExplorationStage>();
@@ -97,13 +98,16 @@ namespace Cinderport
         void KnightVictory(int _)
         {
             var g=HarborGame.Instance;
-            if(!AtLastFerry || !g.Progress.FreeKnight()) return;
-            interior.GetComponent<FerryStage>().Dim(false);
-            interior.exit.gameObject.SetActive(true);
+            if(!AtLastFerry || !g.Progress.FreeKnight())
+            {
+                Destroy(sentinel.gameObject);
+                return;
+            }
             g.Interface.RememberVictory(HarborAftermath.Knight);
             HarborGame.AwardExperience(140);
             g.Save();
-            g.Interface.VictoryScene(HarborAftermath.Knight,()=>{
+            g.Interface.KnightFarewell(sentinel,()=>{
+                interior.exit.gameObject.SetActive(true);
                 g.Interface.Play();
                 g.Notify("+140 XP   /   +5 Skill Dust     South pier to Old Crossing");
             });
