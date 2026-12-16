@@ -82,6 +82,52 @@ namespace Cinderport
             else if (damage >= 4) Current.Hitstop();
         }
 
+        internal static void FinishingBlow(Component victim, SpriteRenderer body)
+        {
+            if (!HarborGame.Instance || !PlayerController.Instance) return;
+            HeroTargetLock.Killed(victim);
+            if (!body || !body.sprite || !body.enabled) return;
+            Vector2 from=body.transform.position;
+            Vector2 away=(from-(Vector2)PlayerController.Instance.transform.position).normalized;
+            if (away.sqrMagnitude<.01f) away=Vector2.up;
+            Current.Hitstop(.062f);
+            Vector2 landing=InlandCombat.Sweep(from,from+away*.92f,.22f,victim.transform);
+            // Only the sprite travels. Physics, loot and mission triggers stay at the impact.
+            var echo=BossArt.NewSprite(InlandCombat.FxRoot,"Final hit",body.sprite,body.color,12);
+            echo.flipX=body.flipX;
+            echo.flipY=body.flipY;
+            echo.sortingLayerID=body.sortingLayerID;
+            echo.transform.localScale=body.transform.lossyScale;
+            echo.transform.rotation=body.transform.rotation;
+            body.enabled=false;
+            Current.StartCoroutine(Tumble(echo,from,landing));
+            int count=HarborSettings.Flashes ? 7 : 3;
+            for(int i=0;i<count;i++)
+            {
+                var angle=Quaternion.Euler(0,0,Mathf.Atan2(away.y,away.x)*Mathf.Rad2Deg+Mathf.Lerp(-48,48,i/(count-1f)));
+                Vector2 ray=angle*Vector3.right;
+                InlandFade.Create(InlandCombat.FxRoot,BossArt.Square,from+ray*(i%2==0?.42f:.63f),
+                    new Vector3(.05f,.065f,1),new Vector3(i%2==0?.47f:.29f,.015f,1),
+                    i%2==0 ? new Color(1,.68f,.28f) : new Color(1,.9f,.67f),HarborSettings.Flashes?.92f:.6f,.19f,14,rotation:angle);
+            }
+        }
+
+        static System.Collections.IEnumerator Tumble(SpriteRenderer echo,Vector2 start,Vector2 end)
+        {
+            var scale=echo.transform.localScale;
+            var angle=echo.transform.rotation;
+            var tint=echo.color;
+            for (float t=0;echo && t<1;t+=Time.deltaTime/.26f)
+            {
+                echo.transform.position=Vector2.Lerp(start,end,t)+Vector2.up*(2.2f*t*(1-t));
+                echo.transform.rotation=angle*Quaternion.Euler(0,0,(end.x>=start.x?-42:42)*t);
+                echo.transform.localScale=scale*(1f-.46f*t*t);
+                echo.color=InlandCombat.A(tint,1f-t*t);
+                yield return null;
+            }
+            if (echo) Destroy(echo.gameObject);
+        }
+
         internal static void HitCompanion(Vector2 pos, int lost, bool down)
         {
             Current.Show(pos, down ? "Down" : "-" + lost, new Color(1f, .56f, .4f), 18);

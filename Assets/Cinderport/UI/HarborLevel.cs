@@ -151,11 +151,30 @@ namespace Cinderport
         {
             public RectTransform fill;
             public TMP_Text value;
+            public Transform rollTicks;
             int last=-1, limit=-1;
 
             public void Show(int amount, int maximum)
             {
                 if (amount == last && maximum == limit) return;
+                if (rollTicks)
+                {
+                    if (maximum != limit)
+                    {
+                        // Each complete segment buys one roll, even after leveling up.
+                        int count=(maximum-1)/Stamina.RollCost;
+                        for (int i=0;i<Mathf.Max(count,rollTicks.childCount);i++)
+                        {
+                            var tick=i<rollTicks.childCount ? (RectTransform)rollTicks.GetChild(i)
+                                : Panel(rollTicks,0,0,2,12,Ink).rectTransform;
+                            tick.gameObject.SetActive(i<count);
+                            if(i<count) tick.anchoredPosition=new Vector2(-68f+136f*(i+1)*Stamina.RollCost/maximum,0);
+                        }
+                    }
+                    var shade=amount<Stamina.RollCost ? Gold : Hex(0x81deb3);
+                    fill.GetComponent<Image>().color=shade;
+                    value.color=amount<Stamina.RollCost ? Gold : Cream;
+                }
                 last = amount;
                 limit = maximum;
                 fill.sizeDelta = new Vector2(136 * Mathf.Clamp01((float)amount / Mathf.Max(1, maximum)), 10);
@@ -219,6 +238,7 @@ namespace Cinderport
             }
             mp=Meter(panel,HarborWorld.Solo?"CD":"MP",-15,Hex(0x64baff));
             stamina=Meter(panel,"STA",-39,Hex(0x81deb3));
+            stamina.rollTicks=Box(panel,"Roll costs",-23,-39,136,12);
             var strip=Panel(root,0,0,294,28,Hex(0x0b1126,.88f)).rectTransform;
             strip.anchorMin=strip.anchorMax=new Vector2(0,1);
             strip.anchoredPosition=new Vector2(167,-156);

@@ -39,7 +39,7 @@ namespace Cinderport
             new EntranceTheme(0xa8aaff,"The stars beneath the pier take wing.","starlight")
         };
 
-        static string BossTitle(int id) => id>=HarborAftermath.CoastOffset ? HarborWorld.CoastBosses[id-HarborAftermath.CoastOffset] :
+        internal static string BossTitle(int id) => id>=HarborAftermath.CoastOffset ? HarborWorld.CoastBosses[id-HarborAftermath.CoastOffset] :
             id>=HarborAftermath.TrialOffset ? HarborDepths.Bosses[id-HarborAftermath.TrialOffset] :
             id>=HarborAftermath.SecretOffset ? HarborWorld.Guardians[id-HarborAftermath.SecretOffset] :
             id==0 ? "Kiln Warden" : id==1 ? "Tide Oracle" : HarborMarket.InlandBosses[id-HarborAftermath.InlandOffset].title;

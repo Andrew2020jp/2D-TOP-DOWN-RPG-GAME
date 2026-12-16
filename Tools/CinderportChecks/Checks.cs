@@ -697,11 +697,22 @@ class Checks
                 Assert(!saved.HasReadLight(i) && saved.HasReadLight(i^1));
                 Assert(p.TryReadLight(i,out bool pair) && pair && p.Valid);
                 Assert(saved.MissingLight(i&~1)==i && p.MissingLight(i&~1)==-1);
+                Assert(!saved.WishComplete(i/2) && p.WishComplete(i/2));
                 Assert(!p.TryReadLight(i,out pair) && !pair);
                 Assert(p.skillDust==(i/2+1)*HarborProgress.WishDust);
             }
             Assert(p.LightsRead==HarborProgress.WishLightCount && saved.skillDust==0 && saved.Valid);
         }
+        var trail = new HarborProgress();
+        Assert(!trail.ClaimDiscovery(-1) && !trail.ClaimDiscovery(6) && trail.discoveries==0);
+        for (int i=0; i<6; i++)
+        {
+            Assert(!trail.Discovered(i) && trail.ClaimDiscovery(i) && trail.Valid);
+            trail=trail.Copy();
+            Assert(trail.Discovered(i) && !trail.ClaimDiscovery(i));
+        }
+        Assert(trail.discoveries==63 && !trail.Discovered(32) && !trail.Discovered(-1));
+        Assert(!new HarborProgress { discoveries=-1 }.Valid && !new HarborProgress { discoveries=64 }.Valid);
         Assert(!new HarborProgress { wishLights=-1 }.Valid);
         Assert(!new HarborProgress { wishLights=1<<HarborProgress.WishLightCount }.Valid);
     }

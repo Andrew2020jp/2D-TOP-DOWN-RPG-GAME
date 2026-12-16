@@ -46,6 +46,42 @@ namespace Cinderport
 
         // configuration
         private int index;
+        private BossCast castArt;
+
+        void WindUp(BossCast.Motif motif,float seconds,Vector2 direction=default)
+        {
+            if(castArt==null) castArt=new BossCast(HazardRoot,bodySr);
+            castArt.Begin(motif,seconds,themeMain,direction);
+        }
+
+        // The meteor and its fading embers follow the same flight time as the
+        // ground marker. Interrupting the attack destroys the whole hazard root.
+        IEnumerator EmberArc(Vector2 target,float seconds)
+        {
+            Vector2 start=(Vector2)bodySr.bounds.center+Vector2.up*.66f;
+            var coal=BossArt.NewSprite(HazardRoot,"Airborne ember",BossArt.Disc,themeHot,-4);
+            var trail=new SpriteRenderer[5];
+            for(int i=0;i<trail.Length;i++)
+                trail[i]=BossArt.NewSprite(coal.transform,"Cinder",BossArt.Square,themeMain,-5);
+            coal.transform.localScale=Vector3.one*.35f;
+            Vector2 Flight(float k)=>Vector2.Lerp(start,target,k)+Vector2.up*(9*k*(1-k));
+            for(float t=0;coal && t<seconds;t+=Time.deltaTime)
+            {
+                float k=t/seconds;
+                coal.transform.position=Flight(k);
+                for(int i=0;i<trail.Length;i++)
+                {
+                    float f=(i+1f)/6;
+                    var tip=trail[i];
+                    tip.transform.position=Flight(Mathf.Max(0,k-f*.19f));
+                    tip.transform.localRotation=Quaternion.Euler(0,0,45+180*k);
+                    tip.transform.localScale=Vector3.one*(1-f);
+                    tip.color=A(themeMain,(HarborSettings.Flashes?.86f:.46f)*(1-f));
+                }
+                yield return null;
+            }
+            if(coal) Destroy(coal.gameObject);
+        }
         private Rect arena;
         private Sprite[] frames;
         private Action onVictory;
@@ -282,6 +318,7 @@ namespace Cinderport
         private void ClearHazards()
         {
             if (hazardRoot != null) { Destroy(hazardRoot.gameObject); }
+            castArt=null;
             hazardRoot = null;
             knockSource = null;
         }
@@ -715,6 +752,7 @@ namespace Cinderport
                 SetHint(i == 0 ? "Rush! Leave the marked lane." : "Next rush! Cross out of the new lane.", 1.5f,Cue.Move);
                 Vector2 from = transform.position;
                 float warn = Mathf.Max(.84f, (i == 0 ? 1.12f : 1.02f) / Tempo);
+                WindUp(BossCast.Motif.Furnace,warn);
                 float lockAt = warn - .48f;
                 faceLocked = false;
                 animFps = 12f;
@@ -810,6 +848,7 @@ namespace Cinderport
             Vector2 impact = bodyLand + FeetOffset;
             float radius = phase >= 3 ? 1.9f : 1.7f;
             float warn = Mathf.Max(0.8f, 1.1f / Tempo);
+            WindUp(BossCast.Motif.Quake,warn);
             TelegraphStrike.Circle(this, impact, radius, warn, 0.15f, 2, themeMain);
 
             Vector2 from = transform.position;
@@ -870,6 +909,7 @@ namespace Cinderport
             for (int v = 0; v < volleys; v++)
             {
                 float warn = Mathf.Max(0.8f, (v == 0 ? 1.05f : 0.9f) / Tempo);
+                WindUp(BossCast.Motif.Fissures,warn);
                 for (int k = 0; k < n; k++)
                 {
                     float ang = baseAng + v * 180f / n + k * 360f / n;
@@ -915,6 +955,7 @@ namespace Cinderport
                 BossArt.Burst(HazardRoot, (Vector2)transform.position + new Vector2(0f, bodyHeight * 0.4f), themeHot, themeMain, 6, 2f, 4f, 0.06f, 0.14f, 0.4f, -0.8f, 0.1f);
                 PlaySfx(BossArt.Synth("whoosh"), 0.35f);
                 punch += new Vector2(-0.05f, 0.08f);
+                StartCoroutine(EmberArc(target,warn));
                 TelegraphStrike.Circle(this, target, 0.9f, warn, 0.15f, 1, themeMain, pos =>
                 {
                     BossArt.Burst(HazardRoot, pos, themeHot, themeDeep, 14, 1.5f, 4f, 0.06f, 0.16f, 0.5f, 0.3f, 0.3f);
@@ -935,6 +976,7 @@ namespace Cinderport
 
         private IEnumerator BubbleRings()
         {
+            WindUp(BossCast.Motif.Bubbles,.6f);
             SetHint("Bubble Rings! Slip between the bubbles.", 2f,Cue.Move);
             animFps = 12f;
             PlaySfx(BossArt.Synth("chime"), 0.45f);
@@ -1001,6 +1043,7 @@ namespace Cinderport
                 float gapSize = alongX ? 2.4f : 2.6f;
                 float gap = Mathf.Clamp(across + Random.Range(-3.5f, 3.5f), lo + gapSize * 0.5f, hi - gapSize * 0.5f);
                 float warn = Mathf.Max(1.1f, 1.5f / Tempo);
+                WindUp(BossCast.Motif.Wave,warn,alongX?Vector2.right:Vector2.up);
                 SweepWave wave = SweepWave.Launch(this, alongX, positive, gap, gapSize, 1f, 5f + 0.6f * (phase - 1), warn, 2, themeDeep);
                 if (w > 0) { SetHint("A second wave! Find the new lane.", 1.6f,Cue.Move); }
                 while (wave != null && !wave.Finished) { yield return null; }
@@ -1027,6 +1070,7 @@ namespace Cinderport
             for (int w = 0; w < waves; w++)
             {
                 float warn = Mathf.Max(w == 0 ? 0.95f : 0.85f, (w == 0 ? 1.25f : 1.05f) / Tempo);
+                WindUp(BossCast.Motif.Riptide,warn);
                 bool sound = true;
                 for (int cx = 0; cx < cols; cx++)
                 {
@@ -1076,6 +1120,7 @@ namespace Cinderport
             alpha = 0f;
 
             Vector2 dest = PickFarPoint();
+            WindUp(BossCast.Motif.Mist,.55f);
             TelegraphStrike.Circle(this, dest + FeetOffset, 1f, 0.55f, 0f, 0, themeHot);
             transform.position = dest;
             yield return new WaitForSeconds(0.55f);
@@ -1129,6 +1174,7 @@ namespace Cinderport
 
         private IEnumerator JellyWisps()
         {
+            WindUp(BossCast.Motif.Wisps,.5f);
             SetHint("Jelly Wisps! Keep moving until they burst.", 2f,Cue.Move);
             int n = phase >= 3 ? 3 : 2;
             animFps = 11f;
@@ -1160,7 +1206,8 @@ namespace Cinderport
         {
             if (!begun || body == null) { return; }
             float dt = Time.deltaTime;
-            if (dt <= 0f) { return; }  // paused (Time.timeScale == 0)
+            // A pause requested in Update does not zero this frame's deltaTime.
+            if (Time.timeScale == 0f || dt <= 0f) { return; }
 
             if (hint.Length > 0 && Time.time >= hintUntil) { hint = string.Empty; }
 
@@ -1222,6 +1269,7 @@ namespace Cinderport
             float auraA = 0.22f + 0.06f * Mathf.Sin(now * 3f) + 0.06f * (phase - 1) + auraBoost;
             aura.color = A(themeMain, Mathf.Clamp01(auraA) * alpha);
             aura.transform.localPosition = body.localPosition;
+            castArt?.Tick(dt);
 
             if (!dead && bodyHurts && alpha > 0.5f && lift < 0.4f && TryGetPlayerPoint(out Vector2 pp))
             {

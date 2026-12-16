@@ -10,8 +10,8 @@ namespace Cinderport
         internal Frontier Wild {get;private set;}
         internal Sprite WildMap {get;private set;}
         internal bool InFrontier=>Inside && RoomIndex==WildRoom && Wild!=null;
-        internal Vector2 WildOffset=>((Vector2)player.position-RoomCentre(WildRoom))*.5f;
-        internal string WildTitle=>Frontier.Names[Wild.zone]+"    /    "+HarborSettings.MapHint+"   Trail map";
+        internal Vector2 WildOffset=>((InsideHidden?lastFooting:(Vector2)player.position)-RoomCentre(WildRoom))*.5f;
+        internal string WildTitle=>(InsideHidden?HiddenNames[Wild.zone]:Frontier.Names[Wild.zone])+"    /    "+HarborSettings.MapHint+"   Trail map";
         GameObject wildRoot;
         SpriteRenderer[] wildMarkers;
         SpriteRenderer wildGround;
@@ -20,6 +20,7 @@ namespace Cinderport
 
         void ClearFrontier()
         {
+            ClearHiddenRoom();
             wildRoot=null;
             WildMap=null;
             wildLights.Clear();
@@ -94,6 +95,7 @@ namespace Cinderport
                 if(s.kind==Kind.Salvage && g.Progress.FoundBell(s.id)) OpenSalvage(i);
                 if(s.kind==Kind.Fish) MarkPool(s,wildMarkers[i],map.halos[i]);
             }
+            MarkHiddenRoom();
             UpdatePools(g.Progress);
             g.Position(map.approaches[entry].position);
             Nearby=-1;
@@ -125,6 +127,8 @@ namespace Cinderport
                 light.color=new Color(1,.68f,.26f,strength*(.55f+.055f*Mathf.Sin(Time.time*3+light.transform.position.x)));
             UpdatePools(p);
             nearest=-1; best=1.95f;
+            CheckHiddenRoom(ref best,ref nearest);
+            if(InsideHidden) return;
             for(int i=0;i<wildMarkers.Length;i++)
             {
                 if(!wildMarkers[i]) continue;

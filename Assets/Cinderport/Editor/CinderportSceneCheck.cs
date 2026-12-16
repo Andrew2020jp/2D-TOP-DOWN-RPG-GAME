@@ -174,7 +174,7 @@ namespace Cinderport
                 if(scene.name!=ExplorationStage.Title(i)) continue;
                 var map=Find<ExplorationStage>().Single();
                 Require(map.id==i && map.HasLayout() && !Find<Camera>().Any(),"map layout, arrival or camera");
-                if(i<ExplorationStage.Camp || i>=ExplorationStage.CoastStart && i<ExplorationStage.TrailStart)
+                if(i<ExplorationStage.Camp || i>=ExplorationStage.CoastStart && i<ExplorationStage.TrailStart || i>=ExplorationStage.HiddenStart)
                 {
                     var walls=Find<BoxCollider2D>().Where(b=>b.enabled && !b.isTrigger).ToArray();
                     Require(walls.Length>=4,"missing map collisions");
@@ -208,7 +208,18 @@ namespace Cinderport
                             if(hit is PolygonCollider2D && !hit.isTrigger && !hit.transform.IsChildOf(spawn))
                                 Require(false,"arrival at "+door.name+" inside "+(hit.transform.parent ? hit.transform.parent.name : hit.name));
                     }
-                    if(i>=ExplorationStage.CoastStart)
+                    if(i>=ExplorationStage.HiddenStart)
+                    {
+                        CheckArrival(map.arrival,map.exit,1.7f);
+                        for(int k=0;k<3;k++)
+                        {
+                            var art=map.markers[k];
+                            var solid=art.GetComponentInChildren<PolygonCollider2D>();
+                            Require(art.transform==map.sites[k] && solid && !solid.isTrigger && solid.enabled &&
+                                MatchesArt(art,solid),"hidden room prop or collision "+k);
+                        }
+                    }
+                    else if(i>=ExplorationStage.CoastStart)
                     {
                         CheckArrival(map.arrival,map.exit,1.92f);
                         foreach(var site in map.sites) CheckArrival(site,map.exit,1.8f);

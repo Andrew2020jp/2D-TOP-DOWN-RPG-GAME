@@ -336,6 +336,7 @@ namespace Cinderport
         }
 
         TMP_Text counterPrompt;
+        bool raisedPrompts;
 
         void UpdateHud()
         {
@@ -352,6 +353,16 @@ namespace Cinderport
             }
             var world=game.World;
             if(toast) toast.transform.parent.gameObject.SetActive(Time.unscaledTime<toastEnd);
+            // Leave room around the hero when a field camera is clamped to the south edge.
+            if(toast && prompt && game.Area<0 && PlayerController.Instance && Camera.main)
+            {
+                float y=Camera.main.WorldToViewportPoint(PlayerController.Instance.transform.position).y;
+                if(y<.39f) raisedPrompts=true;
+                else if(y>.46f) raisedPrompts=false;
+                float bottom=raisedPrompts ? root.rect.height-252 : 160;
+                ((RectTransform)prompt.transform.parent).anchoredPosition=new Vector2(0,bottom);
+                ((RectTransform)toast.transform.parent).anchoredPosition=new Vector2(0,bottom+48);
+            }
             string aid=null;
             if(game.Party)
             {

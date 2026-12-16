@@ -240,6 +240,7 @@ namespace Cinderport
         void LeaveEncounter()
         {
             EndGuestFight();
+            ReleaseStage(ref hiddenStage);
             ReleaseStage(ref interior);
             System.Array.Clear(caches,0,caches.Length);
             ClearFrontier();

@@ -169,6 +169,7 @@ namespace Cinderport
             BuildRebirth();
             BuildBriarTrail();
             BuildWishLights();
+            BuildRoadEvent();
             BuildSeasons();
             BuildCrossings();
             if(area==0) { BuildExpeditions(); BuildHarborEvents(); BuildTownLife(); }
@@ -247,6 +248,8 @@ namespace Cinderport
             UpdateSeasons(ref best,ref nearest);
             UpdateCrossings(ref best,ref nearest);
             HarborCampWorld.CheckSite(player.position,ref best,ref nearest);
+            if(echo) TickEcho(ref best,ref nearest);
+            if(roadEvent>=0) TickRoadEvent(ref best,ref nearest);
             if(area==0) { UpdateExpeditions(ref best,ref nearest); CheckDepth(ref best,ref nearest); UpdateFrontier(ref best,ref nearest); CheckHarborEvents(ref best,ref nearest); }
             if(AtSea) CheckCoast(ref best,ref nearest);
             if(area==0) TickTownLife();

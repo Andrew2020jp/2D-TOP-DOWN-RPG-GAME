@@ -316,6 +316,16 @@ namespace Cinderport
         public int wishLights;
         public int LightsRead => Count(wishLights);
         public bool HasReadLight(int id) => (uint)id < WishLightCount && (wishLights & (1 << id)) != 0;
+        public bool WishComplete(int pair) => (uint)pair<WishLightCount/2 && (wishLights >> (pair*2) & 3)==3;
+        // Three roadside encounters and three hidden rooms. Existing saves start with no claims.
+        public int discoveries;
+        public bool Discovered(int id) => (uint)id<6 && (discoveries & 1<<id)!=0;
+        public bool ClaimDiscovery(int id)
+        {
+            if((uint)id>=6 || Discovered(id)) return false;
+            discoveries |= 1<<id;
+            return true;
+        }
         // The first discovery earns a map clue. Either half can be found first.
         public int MissingLight(int first)
         {
@@ -529,6 +539,7 @@ namespace Cinderport
                              (uint)signals <= 15 &&
                              SignalMask(0) != 2 && SignalMask(1) != 2 && (uint)heralds <= 15 &&
                              (uint)wishLights < (1 << WishLightCount) &&
+                             (uint)discoveries < 64 &&
                              (uint)chests < (1 << ChestCount) && (brokenChests & ~chests) == 0 &&
                              (uint)bossBuffs < (1 << BossBuffCount) &&
                              (uint)companions < (1 << CompanionCount) && (following & ~companions) == 0 &&

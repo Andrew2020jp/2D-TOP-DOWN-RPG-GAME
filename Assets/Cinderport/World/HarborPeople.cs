@@ -229,6 +229,8 @@ namespace Cinderport
             }
             if (id == HarborProgress.Orin && p.NeedsLetter)
                 return new[] { "Hear that little bell? That's Linn over on the path. Tell her the old boat still floats." };
+            if (id == HarborProgress.Orin && p.WishComplete(0))
+                return new[] { "She wanted the front seat. I gave her two planks this time." };
             if (id == HarborProgress.Linn && p.NeedsSupplies)
                 return new[] { "I'm looking for a traveler with muddy boots. Help Orin patch the ferry first. I'll wait here." };
             if (id == HarborProgress.Linn && p.NeedsLetter) return new[] {

@@ -144,6 +144,8 @@ public class CrystalKnightAI : MonoBehaviour
             if (enemyType is IEnemy pattern) pattern.Attack();
             if (timer > 1.6f && TryGetComponent<Cinderport.InlandBoss>(out var encounter))
                 encounter.MarkAttack();
+            else if (timer <= 1.6f && TryGetComponent<Cinderport.InlandBossShow>(out var show))
+                show.Attack();
             StartCoroutine(AttackCooldownRoutine());
         }
     }

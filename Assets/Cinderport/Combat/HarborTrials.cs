@@ -27,7 +27,7 @@ namespace Cinderport
             BeginGuardian(2,at+Vector2.up,target,_=>win(kind));
             maximum=health=320+kind*28;
             body.sprite=TrialArt(kind);
-            body.transform.localScale=Vector3.one*2.9f;
+            restingScale=body.transform.localScale=Vector3.one*2.9f;
             life.transform.localPosition=Vector3.up*1.65f;
             life.transform.localScale=new Vector3(3,.2f,1);
             hue=kind==0?new Color(1,.57f,.18f):kind==1?new Color(.72f,.45f,1):new Color(.44f,1,.54f);
@@ -200,6 +200,7 @@ namespace Cinderport
                     if(phase>=1 || cast%2==0) Zone(new Vector2(arena.x,p.y),16,1.1f,false);
                     if(phase==2) Zone(new Vector2(arena.x,p.y+(p.y>arena.y?-3:3)),16,1.1f,false);
                 }
+                BeginCast();
                 voice.PlayOneShot(BossArt.Synth("blip"),.42f);
             }
             windup-=dt;
@@ -223,6 +224,7 @@ namespace Cinderport
             }
             if(windup>0) return;
             if(dash) transform.position=impact;
+            ReleaseCast();
             if(hit) PlayerHealth.Instance.TakeDamage(phase==2?3:2,transform);
             voice.PlayOneShot(BossArt.Synth(trial==0?"splash":"thud"),.48f);
             OpenToCounter=phase!=2 || cast%2==0;

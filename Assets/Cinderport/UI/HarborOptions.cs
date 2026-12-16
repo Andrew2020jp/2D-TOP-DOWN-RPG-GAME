@@ -126,10 +126,11 @@ namespace Cinderport
             if(tab==2) Bindings(frame);
             if(tab==3)
             {
-                Toggle(frame,"Camera shake","Camera movement on heavy impacts",79,HarborSettings.Shake,HarborSettings.ToggleShake);
-                Toggle(frame,"Lightning flashes","Bright flashes during combat",-10,HarborSettings.Flashes,HarborSettings.ToggleFlashes);
-                Toggle(frame,"Quest hints","Show objectives and guidance while exploring",-99,HarborSettings.ShowHints,HarborSettings.ToggleHints);
-                Toggle(frame,"Try all gear & skills","Temporary access only. Turn off to forge equipment.",-188,game.AllAccess,game.ToggleAccess);
+                Toggle(frame,"Camera shake","Camera movement on heavy impacts",90,HarborSettings.Shake,HarborSettings.ToggleShake);
+                Toggle(frame,"Lightning flashes","Bright flashes during combat",18,HarborSettings.Flashes,HarborSettings.ToggleFlashes);
+                Toggle(frame,"Quest hints","Show objectives and guidance while exploring",-54,HarborSettings.ShowHints,HarborSettings.ToggleHints);
+                Toggle(frame,"Try all gear & skills","Temporary access only. Turn off to forge equipment.",-126,game.AllAccess,game.ToggleAccess);
+                Toggle(frame,"Auto lock after a kill","When a locked foe falls, target the nearest visible enemy.",-198,HarborSettings.AutoLock,HarborSettings.ToggleAutoLock);
             }
             Panel(frame,0,-245,1068,2,Edge);
             ActionButton(frame,"Back",-443,-281,182,CloseSettings,false,46);
@@ -173,7 +174,7 @@ namespace Cinderport
             var row=OptionRow(parent,name,hint,y,()=>{
                 change();
                 Settings(tab,index,true);
-            });
+            },tab==3 ? 66 : 78);
             Panel(row,379,0,202,46,Ink);
             Panel(row,on?429:329,0,96,40,on?Mint:Grey);
             Label(row,"Off",329,0,88,34,19,on?Grey:Ink,TextAnchor.MiddleCenter,true);
@@ -413,7 +414,7 @@ namespace Cinderport
             else if((optionsTab==1 && row==1) || optionsTab==3)
             {
                 bool on=optionsTab==1 ? fullscreen : row==0 ? HarborSettings.Shake :
-                    row==1 ? HarborSettings.Flashes : row==2 ? HarborSettings.ShowHints : game.AllAccess;
+                    row==1 ? HarborSettings.Flashes : row==2 ? HarborSettings.ShowHints : row==3 ? game.AllAccess : HarborSettings.AutoLock;
                 if(on!=(dir.x>0)) buttons[focus].onClick.Invoke();
             }
             else if(optionsTab==2 && row==0)

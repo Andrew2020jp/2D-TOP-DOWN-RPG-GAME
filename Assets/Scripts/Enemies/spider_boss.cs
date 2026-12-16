@@ -5,6 +5,7 @@ public class SpiderBossAI : MonoBehaviour
 {
     public enum BossState { Idle, Chase, Attack, Leap }
     private BossState currentState;
+    internal BossState CurrentState => currentState;
 
     [Header("References")]
     public Transform player;

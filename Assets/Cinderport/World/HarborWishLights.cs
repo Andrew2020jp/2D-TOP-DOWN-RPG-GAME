@@ -99,6 +99,7 @@ namespace Cinderport
                 halo.sortingOrder=2;
                 wishLamps[i]=(lamp,halo);
             }
+            BuildEcho();
         }
 
         void CheckWishLights(ref float best, ref int nearest)
@@ -141,6 +142,8 @@ namespace Cinderport
             var (lamp,glow)=wishLamps[side];
             lamp.enabled=glow.enabled=false;
             wishLamps[side]=default;
+            lamp.transform.position=glow.transform.position;
+            if(paired) BuildEcho();
             BossArt.Burst(transform,lamp.transform.position,WishTint,ReplyTint,10,.4f,1.6f,.04f,.1f,.55f,order:8);
             game.Interface.PlayChime();
             var pair=WishPairs[id/2];

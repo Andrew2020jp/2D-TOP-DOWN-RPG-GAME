@@ -182,4 +182,13 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Echo Pines.unity
     guid: a762d4148a7467bebb655acf7ca551a4
+  - enabled: 1
+    path: Assets/Scenes/The Keel Archive.unity
+    guid: 9350f0a4b4bad57bdb08cfc2497ccfc1
+  - enabled: 1
+    path: Assets/Scenes/The Star Forge.unity
+    guid: e654d9da4b01f3055b4cca383e8ee43c
+  - enabled: 1
+    path: Assets/Scenes/The Seed Vault.unity
+    guid: f8db11204cbde1ea2ad1f45137a95354
   m_configObjects: {}

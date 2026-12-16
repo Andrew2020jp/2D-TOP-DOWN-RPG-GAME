@@ -22,6 +22,7 @@ namespace Cinderport
         public static bool CycleSpells => !DirectSpells && !HarborWorld.Solo;
         public static bool Flashes { get; private set; } = true;
         public static bool ShowHints { get; private set; } = true;
+        public static bool AutoLock { get; private set; } = true;
         public static int Resolution { get; private set; }
         public static bool Fullscreen { get; private set; }
         public static readonly Vector2Int[] Sizes = {
@@ -142,6 +143,7 @@ namespace Cinderport
             Shake = Get("shake", true);
             Flashes = Get("flashes", true);
             ShowHints = Get("hints", true);
+            AutoLock = Get("autoLock", true);
             RightAttack = Get("right", false);
             DirectSpells = Get("directSpells", false);
             // Preserve existing guard bindings. New profiles put guard on LT.
@@ -191,6 +193,7 @@ namespace Cinderport
             PlayerPrefs.SetInt(Prefix + "shake", Shake ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "flashes", Flashes ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "hints", ShowHints ? 1 : 0);
+            PlayerPrefs.SetInt(Prefix + "autoLock", AutoLock ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "right", RightAttack ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "directSpells", DirectSpells ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "triggerGuard", TriggerGuard ? 1 : 0);
@@ -216,6 +219,7 @@ namespace Cinderport
         public static void ToggleShake() => Shake = !Shake;
         public static void ToggleFlashes() => Flashes = !Flashes;
         public static void ToggleHints() => ShowHints = !ShowHints;
+        public static void ToggleAutoLock() => AutoLock = !AutoLock;
         public static void ToggleAttack() { RightAttack = !RightAttack; Refresh(); }
         public static void SwapPadGuard() => TriggerGuard = !TriggerGuard;
         public static void ToggleDirectSpells() => DirectSpells = !DirectSpells;

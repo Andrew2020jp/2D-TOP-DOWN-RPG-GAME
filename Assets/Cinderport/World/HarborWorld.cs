@@ -257,7 +257,8 @@ namespace Cinderport
                     view.orthographicSize=Mathf.Max(5.8f,9.35f/aspect);
                     centre=InDepth && Maze!=null ? p : RoomCentre(RoomIndex);
                     if(AtSea) centre+=new Vector2(Mathf.Clamp(p.x-centre.x,-12,12),Mathf.Clamp(p.y,-8,8));
-                    if(InFrontier)
+                    if(InsideHidden) centre=HiddenCentre;
+                    else if(InFrontier)
                     {
                         float dx=Mathf.Max(0,Wild.Width-view.orthographicSize*aspect);
                         float dy=Mathf.Max(0,Wild.Height-view.orthographicSize);

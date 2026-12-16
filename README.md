@@ -4,7 +4,7 @@ Open the project in Unity 2022.3.41f1. Choose **Cinderport → Play From Main Me
 
 用 Unity 2022.3.41f1 打开工程，选择 **Cinderport → Play From Main Menu**，再选 **New story** 或 **Continue**。公开网页版已下架，仓库中保留的旧版 WebGL 构建不含动态加载画面。
 
-[Chapter One · 第一章](Documentation/Chapter-One.md) · [Art Bible · 美术设定集](ART_BIBLE.md) · [WebGL build notes · 网页版构建说明](Tools/WebGL/README.md)
+[Chapter One · 第一章](Documentation/Chapter-One.md) · [Art Bible · 美术设定集](ART_BIBLE.md) · [Enemy reference · 敌人总览](Documentation/Art/Enemy-Reference.png) · [WebGL build notes · 网页版构建说明](Tools/WebGL/README.md)
 
 ## AI agents and contributors — create a Unity scene for every new map
 
@@ -20,16 +20,17 @@ Open the project in Unity 2022.3.41f1. Choose **Cinderport → Play From Main Me
 
 ### 第一章探索地图 / Chapter One exploration scenes
 
-从 **Cinderport → Open Scene** 进入以下三个子菜单，或直接打开 `Assets/Scenes/` 下的同名文件。选中场景根节点，按 **F** 聚焦地图。共 30 张独立探索场景，构建序号 29–58，保留原有 0–28 的顺序。
+从 **Cinderport → Open Scene** 进入以下三个子菜单，或直接打开 `Assets/Scenes/` 下的同名文件。选中场景根节点，按 **F** 聚焦地图。共 33 张独立探索场景，构建序号 29–61，保留原有 0–28 的顺序。
 
 | 子菜单 | 场景 |
 | --- | --- |
 | Interiors | The Brass Mug、Chart Library、Star House、Glass Garden、The Lost Archive、Prism Mine、Driftglass Isle、Moonvault、Bronze Works、Glassworks |
-| Reedwater | Reedwater Coast、Copperpine Ridge、Hushwick、The Drowned Choir、Cinder Aqueduct |
+| Reedwater | Reedwater Coast、Copperpine Ridge、Hushwick、The Drowned Choir、Cinder Aqueduct、The Keel Archive、The Star Forge、The Seed Vault |
 | Activities | Trail Camp、The Sounding Sea、The Fourth Place、The Bell at Low Tide、Where the Lantern Fell、Lowglass、Lantern Revel、Saltglass Cay、The Riven Gull、Beacon Reef、Amber Shoals、The Sunken Hold、Starlit Breakwater、Lantern Ford、Echo Pines |
 
 每张地图用 `ExplorationStage` 保存布局。直接 Play 会用独立的 `.sceneTest` 存档载入港城提供的相机、角色和界面，再进入选中的场景。正常游玩从原入口叠加载入，退出时卸载。营地和活动暂停外层地图，离开后继续原位置。Reedwater 在南码头 South Pier 选船前往，存档从南码头继续，乘船探索的存档从船厂入口继续。
 
+- **隐藏房间**　Reedwater Coast、Copperpine Ridge 和 Hushwick 各有一道发光的裂缝。帮助路上的旅人或追上稀有螃蟹后，区域地图会用菱形标出对应入口。调查箱子取得提示，依次点亮两侧的封印。每个箱子只能领取一次，离开房间时回到原来的入口。
 - **船厂出海**　首次在 Saltglass Cay、The Riven Gull、Beacon Reef 完成靠岸活动后，再按交互键进入对应的战斗地图。每张图有三组守卫，清理后逐处调查，在北侧召唤 Boss。挑战开始后，南侧登船点和暂停菜单的离场入口会关闭，胜利后恢复。已调查的点和首胜会保存。
 - **伙伴寻灯**　在 High Lanterns 选择一位已入队的伙伴，依次穿过 Where the Lantern Fell、Lantern Ford、Echo Pines，找齐九条线索后护送旅人返回。每位伙伴首次成功时会获得一次奖励。
 

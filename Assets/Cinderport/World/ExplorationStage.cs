@@ -8,11 +8,12 @@ namespace Cinderport
     // Keep the port (or the world outside camp) alive for NPCs, camera, saves and music.
     public sealed class ExplorationStage : MonoBehaviour
     {
-        public const int FrontierStart=10, Camp=15, EventStart=16, ShoreStart=22, CoastStart=25, TrailStart=28, Count=30;
+        public const int FrontierStart=10, Camp=15, EventStart=16, ShoreStart=22, CoastStart=25, TrailStart=28, HiddenStart=30, Count=33;
         public static string Title(int id) => id<FrontierStart ? HarborWorld.RoomNames[id] :
             id<Camp ? Frontier.Names[id-FrontierStart] : id==Camp ? "Trail Camp" :
             id<ShoreStart ? HarborWorld.EventNames[id-EventStart] : id<CoastStart ? HarborUI.SeaNames[id-ShoreStart] :
-            id<TrailStart ? HarborWorld.CoastNames[id-CoastStart] : id==TrailStart ? "Lantern Ford" : "Echo Pines";
+            id<TrailStart ? HarborWorld.CoastNames[id-CoastStart] : id==TrailStart ? "Lantern Ford" :
+            id<HiddenStart ? "Echo Pines" : HarborWorld.HiddenNames[id-HiddenStart];
 
         public int id;
         public Transform arrival, exit;
@@ -50,6 +51,9 @@ namespace Cinderport
                 }
                 return true;
             }
+            if(id>=HiddenStart)
+                return id<Count && terrain && exit && exit.GetComponent<SpriteRenderer>() && sites.Length==3 &&
+                    markers!=null && markers.Length==3 && Array.TrueForAll(markers,m=>m);
             if(id>=CoastStart && id<TrailStart)
                 return terrain && exit && sites.Length==4 && markers!=null && markers.Length==4 &&
                     halos!=null && halos.Length==4 && approaches!=null && approaches.Length==6 &&
@@ -122,7 +126,8 @@ namespace Cinderport
                 game.Notify("Map unavailable: "+title);
                 yield break;
             }
-            if(landing) shore=map;
+            if(id>=ExplorationStage.HiddenStart) hiddenStage=map;
+            else if(landing) shore=map;
             else if(id>=ExplorationStage.Camp && !coast)
             {
                 ReleaseStage(ref activity);
@@ -138,7 +143,8 @@ namespace Cinderport
             catch(Exception e)
             {
                 Debug.LogException(e);
-                if(id<ExplorationStage.Camp || coast)
+                if(id>=ExplorationStage.HiddenStart) ReleaseStage(ref hiddenStage);
+                else if(id<ExplorationStage.Camp || coast)
                 {
                     LeaveEncounter();
                     RoomIndex=-1;
@@ -160,7 +166,8 @@ namespace Cinderport
             else if(id<ExplorationStage.ShoreStart) ui.EnterHarborEvent(id-ExplorationStage.EventStart,ui.Play);
             else if(id<ExplorationStage.CoastStart) ui.TestShore(id-ExplorationStage.ShoreStart);
             else if(id<ExplorationStage.TrailStart) EnterCoast(id-ExplorationStage.CoastStart);
-            else ui.TestRescueTrail(id);
+            else if(id<ExplorationStage.HiddenStart) ui.TestRescueTrail(id);
+            else TestHiddenRoom(id-ExplorationStage.HiddenStart);
         }
 #endif
     }
