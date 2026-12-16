@@ -38,6 +38,33 @@ async function asPng(bytes) {
   if (!blob) throw new Error("Unable to decode game art.");
   return new Uint8Array(await blob.arrayBuffer());
 }
+// Large Unity data chunks may exceed the HTTP cache's per-file limit.
+// Cache Storage is optional, including in private windows and on low-storage devices.
+async function openDataCache(version) {
+  try {
+    const prefix = "cinderport-data-" + location.pathname + "-";
+    const current = prefix + version;
+    const cache = await caches.open(current);
+    for (const name of await caches.keys()) {
+      if (name.startsWith(prefix) && name !== current) await caches.delete(name);
+    }
+    return cache;
+  } catch { return null; }
+}
+async function readPart(url, cache) {
+  if (cache) {
+    try {
+      const hit = await cache.match(url);
+      if (hit) return await hit.arrayBuffer();
+    } catch { /* Download normally if local storage is unavailable. */ }
+  }
+  const bytes = await download(url);
+  if (cache) {
+    try { await cache.put(url, new Response(bytes)); }
+    catch { /* A full cache must not interrupt gameplay. */ }
+  }
+  return bytes;
+}
 async function start(game) {
   play.hidden = true;
   progress.hidden = false;
@@ -51,6 +78,7 @@ async function start(game) {
   });
   window.cinderportSheets = new Map();
   const parts = [];
+  const cache = await openDataCache(game.version);
   const tasks = game.sheets.map(file => ["StreamingAssets/Cinderport/" + file + "?v=" + game.version, file]);
   game.parts.forEach((path, i) => tasks.splice(i*6, 0, [path + "?v=" + game.version, i]));
   let loaded = 0;
@@ -58,7 +86,7 @@ async function start(game) {
   async function worker() {
     while (tasks.length) {
       const [url, key] = tasks.shift();
-      const bytes = new Uint8Array(await download(url));
+      const bytes = new Uint8Array(typeof key === "number" ? await readPart(url, cache) : await download(url));
       if (typeof key === "number") parts[key] = bytes;
       else window.cinderportSheets.set(key.split(".")[0], key.endsWith(".webp") ? await asPng(bytes) : bytes);
       loaded += bytes.length;
