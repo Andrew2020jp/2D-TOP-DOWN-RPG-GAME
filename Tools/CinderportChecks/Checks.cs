@@ -139,6 +139,7 @@ class Checks
         Armory();
         Mail();
         Aftermath();
+        KnightCombos();
         MoonlightWave();
         SkillLoadout();
         Companions();
@@ -1151,6 +1152,51 @@ class Checks
             Assert(p.Valid);
         }
         Assert(p.IncidentFor(0)<0 && p.incidentMask==4095);
+    }
+
+    static void KnightCombos()
+    {
+        var combo=new KnightCombo(332);
+        Assert(combo.Count==3 && combo[0]==KnightMove.Rush && combo[1]==KnightMove.Rush && combo[2]==KnightMove.Feint);
+        for(int phase=0;phase<4;phase++)
+        {
+            bool red=phase>=1, frenzy=phase>=2, desperate=phase==3;
+            int starts=0, feints=0;
+            for(int round=0;round<64;round++)
+            {
+                var previous=combo[0];
+                bool opening=round==0 && (phase==1 || desperate);
+                combo.Roll(red,frenzy,desperate,opening);
+                Assert(combo.Count==(desperate?8:frenzy?6:red?5:3));
+                if(opening) Assert(combo[0]==(desperate?KnightMove.Rush:KnightMove.Waves));
+                else Assert(combo[0]!=previous);
+                starts|=1<<(int)combo[0];
+                int waves=0, returns=0, plunges=0, rises=0, cuts=0, rushes=0;
+                for(int i=0;i<combo.Count;i++)
+                {
+                    switch(combo[i])
+                    {
+                        case KnightMove.Feint: feints++; cuts++; break;
+                        case KnightMove.Moonfall: Assert(red); cuts++; break;
+                        case KnightMove.Sweep: Assert(!red); cuts++; break;
+                        case KnightMove.Rush: rushes++; break;
+                        case KnightMove.Waves:
+                            Assert(i+2<combo.Count && combo[i+1]==KnightMove.Rush && combo[i+2]==KnightMove.Return);
+                            waves++;
+                            break;
+                        case KnightMove.Return:
+                            Assert(i>0 && combo[i-1]==KnightMove.Rush);
+                            returns++;
+                            break;
+                        case KnightMove.Plunge: plunges++; break;
+                        case KnightMove.Rise: rises++; break;
+                    }
+                }
+                Assert(waves==(red?1:0) && returns==(desperate?2:red?1:0) && plunges==1 && rises==(frenzy?1:0));
+                Assert(cuts==1 && rushes==(desperate?2:1));
+            }
+            Assert(HarborArmory.CountBits(starts)>=3 && feints>0 && feints<64);
+        }
     }
 
     static void MoonlightWave()

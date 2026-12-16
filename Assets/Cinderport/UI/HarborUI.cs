@@ -352,14 +352,18 @@ namespace Cinderport
             if(game.Area<0) UpdateFieldCompass(); else UpdateCompass();
             UpdateJourneyHud();
             ShowLevelReady();
+            var world=game.World;
             bool counter=!HarborWorld.Solo && drill==0 && HeroDefense.Instance && HeroDefense.Instance.CounterReady;
+            // Both prompts use the same space at the ferry. A new strike
+            // takes priority over the unspent counter from the last one.
+            if(counter && HarborSettings.ShowHints && world && world.RoomBoss && world.RoomBoss.KnightGuardCue)
+                counter=false;
             counterPrompt.transform.parent.gameObject.SetActive(counter);
             if(counter)
             {
                 counterPrompt.text="[ "+HarborSettings.AttackHint+" ]    Counter now!";
                 counterTimer.sizeDelta=new Vector2(336*HeroDefense.Instance.CounterFraction,3);
             }
-            var world=game.World;
             if(toast) toast.transform.parent.gameObject.SetActive(Time.unscaledTime<toastEnd);
             // Leave room around the hero when a field camera is clamped to the south edge.
             if(toast && prompt && (game.Area<0 || (world && world.AtLastFerry)) && PlayerController.Instance && Camera.main)

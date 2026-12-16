@@ -456,7 +456,10 @@ namespace Cinderport
                 attacker.CounterOnly ? attacker : null;
             counterUntil = now + CounterWindow;
             safeUntil = now + PerfectSafe;
-            // Consume this edge, but retain its time for the next press's lockout.
+            // The knight's next gold cue can start less than 0.7 s after a
+            // late parry. Spend that successful press completely. Any extra
+            // tap still starts the usual mash lockout.
+            if (parriedKnight) guardPressedAt = -10;
             previousPressAt = guardPressedAt;
             EnsureFx();
             Vector2 centre = Centre;

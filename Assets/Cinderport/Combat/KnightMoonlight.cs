@@ -7,7 +7,6 @@ namespace Cinderport
     {
         const float VowDuration=1.24f;
         static Sprite redEyes;
-        int moonBeat;
         float vowTime, previousWaveTime;
         Vector2 previousTarget;
         bool wave, heavy, returnCut, followThrough, descending;
@@ -45,7 +44,8 @@ namespace Cinderport
             visor.color=Color.white;
             visor.transform.localScale=restingScale;
             visor.sortingOrder=fracture.sortingOrder+1;
-            chain=0;
+            huntDrink=false;
+            NextChain(true);
             recoil=rising=0;
             vowTime=VowDuration;
             step=Footwork.Approach;

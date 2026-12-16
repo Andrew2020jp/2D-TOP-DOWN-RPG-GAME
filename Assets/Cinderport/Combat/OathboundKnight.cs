@@ -10,9 +10,14 @@ namespace Cinderport
         SpriteRenderer reflection, visor, fracture, locket, bentLegs, nearCap, farCap, landingRing;
         Material waterMaterial;
         internal bool CounterOnly => ferryArt;
+        internal bool KnightGuardCue => CounterOnly && aiming && guardBeat;
         bool moonlit, facingLeft, cracked, guardBeat, strikeLeft;
         float nextDeflect;
         int chain;
+        KnightCombo combo;
+        bool Desperate => health*10<=maximum;
+        bool finalChain, feint, drinking, huntDrink, punishing;
+        float sinceStrike=1;
         bool Kneeling => Guard?.Open==true;
         bool Frenzy => health*5<=maximum;
         enum Footwork { Approach, Sidestep, Retreat, Pursuit }
@@ -31,6 +36,7 @@ namespace Cinderport
         {
             ferryArt=art;
             KnightMotion.Prepare(art);
+            combo=new KnightCombo(Random.Range(0,int.MaxValue));
             landing=map.walkArea;
             landing.position+=(Vector2)map.transform.position;
             BeginGuardian(0,map.sites[0].position,target,won);
@@ -117,8 +123,11 @@ namespace Cinderport
                     "Falling wave    /    Guard on contact") :
                     (windup>crescent.Travel ? "Moonlight  1/2    /    Rising cut" :
                     "Rising wave    /    Guard on contact");
+                if(punishing) return "Pursuit    /    Roll aside or guard";
+                if(feint && duration-windup>.39f && windup>.22f) return "Feint    /    Wait for the downswing";
                 if(heavy && windup>.24f) return "Moonfall    /    Wait for the downswing";
                 if(windup>duration-echoLead) return "Watch the reflection    /    Wait for the strike";
+                if(finalChain) return "Last stand    /    Guard at impact";
                 string attack=vault ? "Plunge" : charge ? (moonlit ? "Moonrush" : "Rush") :
                     risingCut ? "Rising cut" : "Sweep";
                 return attack+"    /    Guard at impact    /    Counters only";
@@ -154,7 +163,8 @@ namespace Cinderport
             // Six counters earn a short breather, never a normal-damage window.
             ClearTelegraph();
             ready=Guard.Recovery(this,0);
-            chain=0;
+            huntDrink=false;
+            if(chain!=0) NextChain();
             step=Footwork.Approach;
             cracked=true;
             rising=1;
@@ -172,9 +182,9 @@ namespace Cinderport
             var away=stepFrom-player;
             stepTime=ready;
             step=missed ? Footwork.Pursuit : Footwork.Approach;
-            if(moonlit && moonBeat==0 && !missed)
+            if(combo[chain]==KnightMove.Waves && !missed)
             {
-                ready=Mathf.Max(ready,.26f);
+                ready=Mathf.Max(ready,finalChain?.17f:.26f);
                 DrawBack(player);
                 return;
             }
@@ -190,7 +200,7 @@ namespace Cinderport
                 if(Mathf.Abs(stepTo.x-player.x)<.85f) stepTo=KeepOnLanding(stepFrom+side*1.18f);
                 return;
             }
-            if(moonlit ? moonBeat==4 : (cast+1)%5==4)
+            if(combo[chain]==KnightMove.Plunge)
             {
                 step=Footwork.Retreat;
                 stepTo=KeepOnLanding(stepFrom+outward*Mathf.Min(2.15f,ready*9));
@@ -215,8 +225,8 @@ namespace Cinderport
                 next=Vector2.Lerp(stepFrom,stepTo,Mathf.SmoothStep(0,1,1-ready/stepTime));
             else if(delta.magnitude>1.49f)
             {
-                float pace=step==Footwork.Pursuit ? (Frenzy ? 17f : moonlit ? 15f : 12f) :
-                    Frenzy ? 10.6f : moonlit ? 9.2f : 5.35f;
+                float pace=step==Footwork.Pursuit ? (finalChain ? 21f : Frenzy ? 17f : moonlit ? 15f : 12f) :
+                    finalChain ? 13f : Frenzy ? 10.6f : moonlit ? 9.2f : 5.35f;
                 next=KeepOnLanding(Vector2.MoveTowards(at,player,Mathf.Min(dt*speed*pace,delta.magnitude-1.35f)));
             }
             transform.position=next;
@@ -242,9 +252,21 @@ namespace Cinderport
             return 4*t*(1-t)*1.27f;
         }
 
+        void NextChain(bool opening=false)
+        {
+            chain=0;
+            combo.Roll(moonlit,Frenzy,finalChain,opening);
+        }
+
         void KnightTick(float dt,Vector2 at,Vector2 player,float speed)
         {
             walking=false;
+            sinceStrike+=dt;
+            // React to the start of a real drink once, never to a button press.
+            // The vow and a guard break are earned opportunities to heal.
+            bool sipping=HeroDefense.Instance && HeroDefense.Instance.Drinking;
+            if(sipping && !drinking && !Kneeling && vowTime<=0) huntDrink=true;
+            drinking=sipping;
             if(!moonlit && EncounterPhase==2)
             {
                 BeginMoonlight();
@@ -256,9 +278,22 @@ namespace Cinderport
             }
             if(!aiming)
             {
+                // Finish the advertised second wave and any promised return cut.
+                if(Desperate && !finalChain && !followThrough && combo[chain]!=KnightMove.Return)
+                {
+                    finalChain=true;
+                    NextChain(true);
+                    ready=Mathf.Min(ready,.09f);
+                    step=Footwork.Pursuit;
+                }
+                if(huntDrink && !followThrough && !Kneeling)
+                {
+                    ready=Mathf.Min(ready,.08f);
+                    step=Footwork.Pursuit;
+                }
                 ready-=dt;
                 if(!Kneeling && !followThrough) Advance(dt,at,player,speed);
-                if(ready<=0) Telegraph(player);
+                if(ready<=0 && !Kneeling) Telegraph(player,dt);
             }
             if(aiming && wave) TickWave(dt,player);
             else if(aiming)
@@ -291,29 +326,32 @@ namespace Cinderport
             KnightPose(dt);
         }
 
-        void Telegraph(Vector2 player)
+        void Telegraph(Vector2 player,float dt)
         {
             origin=transform.position;
             aim=(player-origin).normalized;
             if(aim.sqrMagnitude<.1f) aim=facingLeft ? Vector2.left : Vector2.right;
             cast++;
-            if(!followThrough) chain++;
             guardBeat=airborne=false;
-            bool pursuing=step==Footwork.Pursuit;
-            wave=followThrough || (moonlit && moonBeat==0 && !pursuing);
-            vault=(moonlit ? moonBeat==4 : cast%5==4) && !pursuing;
+            var move=combo[chain];
+            punishing=huntDrink && !followThrough;
+            if(punishing) huntDrink=false;
+            bool pursuing=step==Footwork.Pursuit || punishing;
+            wave=followThrough || (!pursuing && move==KnightMove.Waves);
+            vault=!pursuing && move==KnightMove.Plunge;
             charge=!wave && !vault && (pursuing || (player-origin).sqrMagnitude>8 ||
-                (moonlit ? moonBeat is 1 or 2 : cast%3 is 1 or 2));
-            heavy=moonlit && !charge && moonBeat==3;
-            risingCut=moonlit && !charge && moonBeat==5;
+                move==KnightMove.Rush || move==KnightMove.Return);
+            feint=!charge && move==KnightMove.Feint;
+            heavy=feint || (!charge && move==KnightMove.Moonfall);
+            risingCut=!charge && move==KnightMove.Rise;
             echoLead=moonlit?.34f:0;
             if(followThrough && Mathf.Abs(aim.x)>.001f) facingLeft=aim.x<0;
             strikeLeft=facingLeft;
-            returnCut=moonlit && moonBeat==2;
+            returnCut=charge && move==KnightMove.Return;
             if(wave) { BeginWave(player); return; }
             // A missed swing leads into a longer chase. Lock the entire lane
             // once, so a second sidestep still works and the reflection is honest.
-            float overrun=pursuing ? 3.2f : moonlit ? 1.86f : 1.1f;
+            float overrun=punishing ? 3.8f : pursuing ? 3.2f : moonlit ? 1.86f : 1.1f;
             impact=vault ? KeepOnLanding(player) : charge ?
                 KeepOnLanding(origin+aim*Mathf.Max(Vector2.Distance(origin,player)+overrun,2.6f)) : origin+aim*.94f;
             if(vault)
@@ -333,12 +371,13 @@ namespace Cinderport
                 charge=false;
                 impact=origin+aim*.94f;
             }
-            bool delayed=!moonlit && cast%4==3;
-            // Keep the fastest link above the 0.70 s guard lockout, even when
-            // the last recovery frame also ticks the next wind-up.
-            duration=windup=heavy ? (Frenzy?.84f:.94f) : delayed ? 1.11f :
-                vault ? (Frenzy?.72f:moonlit?.77f:.98f) :
-                Frenzy?.66f : moonlit?.68f : charge?.8f:.89f;
+            float lead=punishing ? .57f : feint ? (finalChain?.90f:Frenzy?.98f:moonlit?1.06f:1.16f) :
+                heavy ? (finalChain?.75f:Frenzy?.84f:.94f) :
+                vault ? (finalChain?.68f:Frenzy?.72f:moonlit?.77f:.98f) :
+                finalChain?.62f:Frenzy?.66f:moonlit?.68f:charge?.8f:.89f;
+            // Telegraph also ticks on this frame. Even a drink punish must
+            // leave room for another press after the 0.70 s guard lockout.
+            duration=windup=Mathf.Max(lead,.75f-sinceStrike+dt);
             radius=charge?LaneRadius:vault?1.62f:2.14f;
             hue=charge?MoonBlue:vault?Violet:new Color(1,.55f,.27f);
             dial.color=Color.Lerp(hue,Color.white,.5f);
@@ -377,9 +416,10 @@ namespace Cinderport
 
         void FinishStrike(Vector2 player,bool missed,int damage)
         {
+            sinceStrike=0;
             int guards=HeroDefense.Instance ? HeroDefense.Instance.PerfectGuards : 0;
             // A normal block starts the hero's usual one-second immunity.
-            // End it before the next guard window (fastest pair is ~0.77s apart).
+            // End it before the next guard window (fastest pair is 0.75s apart).
             if(!missed) PlayerHealth.Instance.ResolveHit(damage,transform,true,recoveryLimit:.55f);
             if(!this || !isActiveAndEnabled) return;
             parried=HeroDefense.Instance && HeroDefense.Instance.PerfectGuards>guards;
@@ -417,11 +457,10 @@ namespace Cinderport
                 return;
             }
             followThrough=false;
-            if(moonlit) moonBeat=(moonBeat+1)%(Frenzy?6:5);
-            bool reset=chain>=(Frenzy?6:moonlit?5:3);
-            ready=reset && !missed ? (Frenzy?.16f:moonlit?.20f:.43f) :
+            bool reset=++chain>=combo.Count;
+            if(reset) NextChain();
+            ready=finalChain ? .09f : reset && !missed ? (Frenzy?.16f:moonlit?.20f:.43f) :
                 Frenzy?.11f:moonlit?.12f:.14f;
-            if(reset) chain=0;
             PlanStep(player,reset,missed);
         }
 
@@ -438,6 +477,16 @@ namespace Cinderport
             if(wave) return WavePose(remaining);
             if(heavy)
             {
+                if(feint && remaining>.22f)
+                {
+                    // Start down, check the blade above the shoulder, lift again.
+                    // The dial and sound still signal only the real strike.
+                    float t=duration-remaining;
+                    // Hold the checked cut for a full frame even at 20 fps.
+                    float blade=t<.32f ? .5f*t/.32f : t<.43f ? Mathf.Lerp(.5f,.76f,(t-.32f)/.11f) :
+                        Mathf.Lerp(.76f,.5f,(t-.48f)/.15f);
+                    return KnightMotion.At(Clip.Moonfall,blade);
+                }
                 // Hold the raised blade still. Only the final 0.22 s is the drop.
                 float lift=Mathf.Clamp01((duration-remaining)/.43f);
                 return KnightMotion.At(Clip.Moonfall,remaining>.22f ? .5f*lift : .5f+.5f*(1-remaining/.22f));
