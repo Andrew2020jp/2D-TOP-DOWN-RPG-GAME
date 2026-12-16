@@ -171,18 +171,17 @@ namespace Cinderport
             return enemy.Contains("Slime") || enemy.Contains("Enemie1") ? HarborArmory.Gel : HarborArmory.Chitin;
         }
 
-        internal void CollectForgeLoot(int part, bool boss)
+        internal (int parts, int cores, int shards, int dust) CollectForgeLoot(int part, bool boss)
         {
-            if (busy || inMenu) return;
+            if (busy || inMenu) return default;
             int oldDust = Progress.skillDust;
             Progress.AddDust(boss ? 6 : 1);
+            int dust = Progress.skillDust-oldDust;
             int gained = Bag.AddMaterial(part, boss ? 3 : 1);
-            if (boss)
-            {
-                Bag.AddMaterial(HarborArmory.Core, 1);
-                Bag.AddMaterial(HarborArmory.Shard, 3);
-            }
-            else ui.BattleReward(part:part, count:gained, skillDust:Progress.skillDust-oldDust);
+            int cores = boss ? Bag.AddMaterial(HarborArmory.Core, 1) : 0;
+            int shards = boss ? Bag.AddMaterial(HarborArmory.Shard, 3) : 0;
+            if (!boss) ui.BattleReward(part:part, count:gained, skillDust:dust);
+            return (gained, cores, shards, dust);
         }
 
         public static void AwardExperience(int amount)
@@ -238,7 +237,7 @@ namespace Cinderport
             if (aftermathRoutine != null) { StopCoroutine(aftermathRoutine); aftermathRoutine = null; }
         }
 
-        IEnumerator PresentInlandAftermath(int aftermathId, string expectedScene, string message)
+        IEnumerator PresentInlandAftermath(int aftermathId, string expectedScene, string message, bool first)
         {
             yield return new WaitForSeconds(.55f);
             while (!busy && !inMenu && SceneName == expectedScene && ui && !ui.IsPlaying && PlayerHealth.Instance && !PlayerHealth.Instance.isDead)
@@ -249,10 +248,13 @@ namespace Cinderport
                 if (ui && ui.IsPlaying) Notify(message);
                 yield break;
             }
-            ui.VictoryScene(aftermathId, () => {
+            void Finish()
+            {
                 if(Progress.stage==HarborProgress.Inland) ui.RelicTravel(message);
                 else { ui.Play(); Notify(message); }
-            });
+            }
+            if (first) ui.VictoryScene(aftermathId, Finish);
+            else Finish();
         }
 
         internal void RecordInlandVictory(int bossId)
@@ -262,27 +264,28 @@ namespace Cinderport
             bool first = Progress.RecordInlandBoss(bossId);
             int part = bossId == 0 || bossId == 3 ? HarborArmory.Gel :
                 bossId == 1 ? HarborArmory.Spirit : HarborArmory.Chitin;
-            CollectForgeLoot(part, true);
+            var loot = CollectForgeLoot(part, true);
             if (first && EconomyManager.Instance) EconomyManager.Instance.AddGold(info.gold);
             int xp = Progress.ShareCombatXp(Growth, first ? info.xp : 25);
             string reward = CollectEquipment();
             Save();
-            string msg = info.title + "  /  Boss core" + (xp > 0 ? "   +" + xp + " XP" : "");
+            string core = loot.cores > 0 ? "Boss core" : "Boss cores full";
+            string msg = info.title + "  /  " + core + (xp > 0 ? "   +" + xp + " XP" : "");
             if (first)
             {
-                msg = info.relic + "  /  Boss core   +" + info.gold + " G" +
+                msg = info.relic + "  /  " + core + "   +" + info.gold + " G" +
                     (xp > 0 ? "   +" + xp + " XP" : "") +
                     "   (" + Progress.InlandCount + " / " + HarborProgress.InlandBossCount + ")";
                 if (Progress.AllInlandCleared && Progress.stage == HarborProgress.Inland)
                     msg += "   /   Return to Captain Mara!";
             }
-            if (reward != null) msg = info.relic + "    /    Unlocked " + reward;
+            if (reward != null) msg += "    /    Unlocked " + reward;
             int aftermath = HarborAftermath.ForInlandBoss(bossId);
-            if (aftermath >= 0 && ui)
+            if ((first || Progress.stage == HarborProgress.Inland) && aftermath >= 0 && ui)
             {
                 if (first) ui.RememberVictory(aftermath);
                 CancelAftermath();
-                aftermathRoutine = StartCoroutine(PresentInlandAftermath(aftermath, SceneName, msg));
+                aftermathRoutine = StartCoroutine(PresentInlandAftermath(aftermath, SceneName, msg, first));
             }
             else Notify(msg);
         }
@@ -801,19 +804,19 @@ namespace Cinderport
         {
             if (busy || !InArena || Area != boss+1 || !Progress.CanEnter(boss) || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
             int gold = Progress.Defeat(boss);
-            CollectForgeLoot(boss == 0 ? HarborArmory.Spark : HarborArmory.Spirit, true);
+            var loot = CollectForgeLoot(boss == 0 ? HarborArmory.Spark : HarborArmory.Spirit, true);
             if (gold > 0) EconomyManager.Instance.AddGold(gold);
             int xp = Progress.ShareCombatXp(Growth, gold == 0 ? 40 : boss == 0 ? 90 : 120);
             string reward = CollectEquipment();
             Save();
             int aftermath = HarborAftermath.ForHarborBoss(boss);
-            if (aftermath >= 0 && ui)
+            void Results() => ui.Won(boss, gold, xp, reward, loot);
+            if (gold > 0 && aftermath >= 0)
             {
-                if (gold > 0) ui.RememberVictory(aftermath);
-                ui.VictoryScene(aftermath, () => ui.Won(boss, gold, xp, reward));
+                ui.RememberVictory(aftermath);
+                ui.VictoryScene(aftermath, Results);
             }
-            else
-                ui.Won(boss,gold,xp,reward);
+            else Results();
         }
 
         static string Checkpoint(string name) =>

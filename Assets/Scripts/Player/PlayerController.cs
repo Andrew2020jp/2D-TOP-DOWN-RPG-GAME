@@ -290,7 +290,7 @@ public class PlayerController : Singleton<PlayerController>
                 var skill = HarborSkills.All[id];
                 if (id >= 7)
                 {
-                    if (Fury < 100) { HarborGame.Instance.Notify("Build Fury by landing hits or parrying."); return; }
+                    if (Fury < 100) { HarborGame.Instance.Notify("Build Fury with hits, perfect guards or perfect rolls."); return; }
                     Fury = 0;
                 }
                 else if (skill.stamina)

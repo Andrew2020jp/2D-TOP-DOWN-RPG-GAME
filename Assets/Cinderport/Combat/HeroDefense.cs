@@ -19,6 +19,8 @@ namespace Cinderport
         // ---- tuning ----
         const float RollTime = .3f;            // full tumble
         const float RollSafe = .20f;           // invulnerable part of the roll
+        const float PerfectRollWindow = .12f;
+        const int RollRefund = 8;
         const float RollRecover = .12f;        // gap before the next roll
         const float RollDistanceScale = .85f;  // of the original dash distance
         const float RollMinDistance = 1.6f;
@@ -87,7 +89,7 @@ namespace Cinderport
         readonly RaycastHit2D[] casts = new RaycastHit2D[12];
 
         // ---- state ----
-        bool rolling, guarding, wasDead;
+        bool rolling, guarding, wasDead, rollRewarded;
         float rollStart, rollElapsed, rollDone, rollDistance, nextRollAt, nextGhostAt;
         Vector2 rollDir = Vector2.right;
         float guardPressedAt = -10, previousPressAt = -10, guardBrokenUntil;
@@ -276,6 +278,7 @@ namespace Cinderport
             if (controller) controller.ClearPendingSpell();
             if (ActiveWeapon.Instance) ActiveWeapon.Instance.ClearPending();
             rolling = true;
+            rollRewarded = false;
             if (HarborGame.Instance && HarborGame.Instance.Party)
                 HarborGame.Instance.Party.SetRollPassThrough(true);
             guarding = false;
@@ -382,12 +385,20 @@ namespace Cinderport
 
         // Every hit on the hero passes through here. Returns -1 when the hit is
         // ignored entirely, otherwise the damage that remains after guarding.
-        internal int Absorb(int damage, Transform source, out bool blocked, bool canParry=true)
+        internal int Absorb(int damage, Transform source, out bool blocked, bool canParry=true, bool contact=false)
         {
             blocked = false;
             if (damage <= 0 || !Alive) return damage;
             float now = Time.time;
-            if (rolling && now - rollStart <= RollSafe) return -1;
+            if (rolling && now - rollStart <= RollSafe)
+            {
+                // Only a timed dodge of an incoming strike counts. Overlapping
+                // hazards, body contact and a previous parry cannot pay twice.
+                if (!rollRewarded && canParry && !contact && now >= safeUntil &&
+                    now - rollStart <= PerfectRollWindow && !HarborWorld.Solo)
+                    PerfectRoll();
+                return -1;
+            }
             if (Countering || now < safeUntil) return -1;
             if (rolling) EndRoll(); // caught in the landing
             if (Staggered || releaseGuard) return damage;
@@ -416,6 +427,20 @@ namespace Cinderport
         }
 
         internal static float KnockScale(bool blocked) => blocked ? GuardKnockScale : 1f;
+
+        void PerfectRoll()
+        {
+            rollRewarded = true;
+            if (Stamina.Instance) Stamina.Instance.RefreshStamina(RollRefund);
+            if (controller) controller.Charge(5);
+            var mint = new Color(.45f, 1f, .85f);
+            Vector2 at = Centre;
+            Spawn(BossArt.FineRing, at, .75f, 2f, mint, Bright ? .9f : .45f, .24f, 5);
+            if (Bright)
+                BossArt.Burst(fxRoot.transform, at, mint, Color.white, 7, 1.3f, 3f, .04f, .08f, .24f, order:SortOrder+5);
+            Popup("PERFECT ROLL", mint);
+            Play("chime", .38f, 1.45f);
+        }
 
         void Perfect(Transform source)
         {

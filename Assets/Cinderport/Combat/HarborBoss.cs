@@ -179,7 +179,7 @@ namespace Cinderport
             return true;
         }
 
-        internal void HurtPlayer(int damage, Vector2 from, bool canParry=true)
+        internal void HurtPlayer(int damage, Vector2 from, bool canParry=true, bool contact=false)
         {
             if (dead || damage <= 0) { return; }
             global::PlayerHealth ph = global::PlayerHealth.Instance;
@@ -188,7 +188,7 @@ namespace Cinderport
             knockSource.position = from;
             try
             {
-                ph.ResolveHit(damage, knockSource, canParry);
+                ph.ResolveHit(damage, knockSource, canParry, contact);
             }
             catch (Exception e)
             {
@@ -1230,7 +1230,7 @@ namespace Cinderport
                 new HarborParty.Strike().Disc(centre, reach, charging ? 2 : 1);
                 if (Vector2.Distance(pp, centre) <= reach)
                 {
-                    HurtPlayer(charging ? 2 : 1, centre);
+                    HurtPlayer(charging ? 2 : 1, centre, contact:!charging);
                 }
             }
         }

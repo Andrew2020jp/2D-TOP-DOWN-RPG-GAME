@@ -681,11 +681,14 @@ class Checks
         {
             var p = new HarborProgress();
             Assert(p.Valid && p.LightsRead==0);
+            Assert(p.MissingLight(-1)==-1 && p.MissingLight(HarborProgress.WishLightCount)==-1);
             Assert(!p.TryReadLight(-1,out _) && !p.TryReadLight(HarborProgress.WishLightCount,out _));
             // Read one note in every zone before returning for the other half.
             for (int i=first; i<HarborProgress.WishLightCount; i+=2)
             {
+                Assert(p.MissingLight(i&~1)==-1);
                 Assert(p.TryReadLight(i,out bool pair) && !pair && p.HasReadLight(i));
+                Assert(p.MissingLight(i&~1)==(i^1) && p.MissingLight(i|1)==-1);
                 Assert(!p.TryReadLight(i,out pair) && !pair && p.skillDust==0);
             }
             var saved=p.Copy();
@@ -693,6 +696,7 @@ class Checks
             {
                 Assert(!saved.HasReadLight(i) && saved.HasReadLight(i^1));
                 Assert(p.TryReadLight(i,out bool pair) && pair && p.Valid);
+                Assert(saved.MissingLight(i&~1)==i && p.MissingLight(i&~1)==-1);
                 Assert(!p.TryReadLight(i,out pair) && !pair);
                 Assert(p.skillDust==(i/2+1)*HarborProgress.WishDust);
             }

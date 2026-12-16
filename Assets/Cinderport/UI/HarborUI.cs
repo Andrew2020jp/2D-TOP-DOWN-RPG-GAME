@@ -402,8 +402,9 @@ namespace Cinderport
             toast.transform.parent.gameObject.SetActive(true);
         }
 
-        internal void ShowWish(string message, string hint)
+        internal void ShowWish(string message, string hint, bool paired)
         {
+            if (paired && fieldPinKey==WishPin) fieldPinKey=fieldPinLabel=null;
             if (!toast) return;
             Notify(message);
             if (!wishHint)
@@ -411,7 +412,8 @@ namespace Cinderport
                 var strip=Panel(toast.transform.parent,0,35,620,30,Hex(0x0c122a,.91f));
                 wishHint=Label(strip.transform,"",0,0,600,28,16,Gold,TextAnchor.MiddleCenter,true);
             }
-            wishHint.text=hint+"     /     Journal   >   Errands";
+            wishHint.text=hint+(paired ? "     /     Journal   >   Errands" :
+                "     /     [ "+HarborSettings.MapHint+" ]  Pin on map");
             wishHint.transform.parent.gameObject.SetActive(true);
             toastEnd=Time.unscaledTime+5;
         }
@@ -474,20 +476,31 @@ namespace Cinderport
             Select(market?2:1);
         }
 
-        internal void Won(int index,int gold,int xp,string gear = null)
+        internal void Won(int index,int gold,int xp,string gear,(int parts,int cores,int shards,int dust) loot)
         {
             Action go=()=>game.Travel(HarborWorld.Names[0]);
             Begin(Page.Victory,go);
-            var card=Frame(root,0,0,640,376);
-            Label(card,index==0?"Kiln Warden defeated":"Tide Oracle defeated",0,106,550,70,35,Gold,TextAnchor.MiddleCenter,true);
+            var card=Frame(root,0,0,738,416);
+            Label(card,index==0?"Kiln Warden defeated":"Tide Oracle defeated",0,141,630,60,35,Gold,TextAnchor.MiddleCenter,true);
             string reward = gold == 0 ? "Rematch" : "+" + gold + " gold";
             if (xp > 0) reward += "    /    +" + xp + " XP";
-            Label(card,reward+"    /    Game saved",0,59,554,34,22,Mint);
-            Label(card,"Forge drops    /    Boss core + Cinder shards",0,27,554,26,17,Gold);
-            Label(card,game.Progress.NeedsLens ? "The lens is cracked. Take the ferry to Bell Ruins." : HarborLore.Objective(game.Progress.stage),0,-14,565,58,20,Cream);
-            if (gear != null) Label(card,"Unlocked   /   "+gear,0,-62,560,29,19,Gold,TextAnchor.MiddleCenter,true);
-            ActionButton(card,"Return to Cinderport",0,-115,330,go,true);
-            Select(0);
+            Label(card,reward+"    /    Game saved",0,94,640,34,21,Mint);
+            string part=HarborArmory.Materials[index==0 ? HarborArmory.Spark : HarborArmory.Spirit];
+            string Amount(int added) => added>0 ? " +"+added : " (full)";
+            Label(card,part+Amount(loot.parts)+"     Boss core"+Amount(loot.cores)+"     Cinder shard"+Amount(loot.shards)+
+                "     Skill dust"+Amount(loot.dust),0,56,650,30,17,Cream);
+            if (gear!=null) Label(card,"Unlocked   /   "+gear,0,23,640,29,19,Gold,TextAnchor.MiddleCenter,true);
+            Panel(card,0,-3,646,2,Edge);
+            bool lens=game.Progress.NeedsLens;
+            string next=lens ? "Pip cups the flame in his glove. The beacon lens is cracked.\nSail to Bell Ruins and take the west arch to Fen's workshop." :
+                index==1 && gold>0 && game.Progress.journey ? "The last of the salt slips off the glass.\nBring the clear lens to Captain Mara in Bell Square." :
+                HarborPlaces.Goal(HarborWorld.Names[0],0,game.Progress,game.Bag);
+            Label(card,next,0,-57,660,86,20,Cream);
+            bool sail=lens && HarborPlaces.CanLoad(HarborPlaces.BellRuins);
+            ActionButton(card,"Return to Cinderport",sail ? -166 : 0,-141,314,go,!sail);
+            if (sail)
+                ActionButton(card,"Sail to Bell Ruins",166,-141,314,()=>game.Sail(HarborPlaces.BellRuins),true);
+            Select(sail ? 1 : 0);
         }
     }
 }

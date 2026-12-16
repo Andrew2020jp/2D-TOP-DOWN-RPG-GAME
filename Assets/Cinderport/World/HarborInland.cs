@@ -39,6 +39,8 @@ namespace Cinderport
             {
                 if (!cp || !cp.gameObject.activeInHierarchy) continue;
                 Vector2 pos = cp.transform.position;
+                // A legacy prefab can carry a second checkpoint on the same post.
+                if (hasOutpost && pos == outpostPoint) continue;
                 if (cp.TryGetComponent(out Animator anim)) anim.enabled = false;
                 if (cp.TryGetComponent(out SpriteRenderer sr))
                 {

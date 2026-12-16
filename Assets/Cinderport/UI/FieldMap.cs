@@ -10,7 +10,11 @@ namespace Cinderport
 {
     public sealed partial class HarborUI
     {
-        const int FieldGridW = 112, FieldGridH = 64, PoiNpc = 0, PoiExit = 1, PoiFerry = 2, PoiGuide = 3;
+        const int FieldGridW = 112, FieldGridH = 64, PoiNpc = 0, PoiExit = 1, PoiFerry = 2, PoiGuide = 3, PoiWish = 4;
+        const string WishPin = "wish-light";
+        static readonly Color WishBlue = Hex(0x77caff);
+        Color PinColor => fieldPinKey == WishPin ? WishBlue : Gold;
+        const int MarkersPerPage = 10;
         const float FieldMiniW = 189f, FieldMiniH = 108f, FieldHudW = 216f, FieldHudH = 170f;
 
         struct FieldPoi
@@ -55,7 +59,7 @@ namespace Cinderport
         RectTransform fieldSelectRing, fieldPinRing, fieldGuideRing, fieldPlayerDot, fieldCourseLine;
         TMP_Text fieldInspTitle, fieldInspStatus, fieldInspMeta, fieldInspBody, fieldClearPinLbl;
         Image fieldInspStatusBg;
-        int fieldSelected, fieldLastFocus = -1, fieldGuideIdx = -1;
+        int fieldSelected, fieldLastFocus = -1, fieldGuideIdx = -1, fieldRowStart;
 
         static string FieldPlace(string s) { string n = string.IsNullOrEmpty(s) ? null : HarborPlaces.Name(s); return string.IsNullOrEmpty(n) ? (string.IsNullOrEmpty(s) ? "Field" : s) : n; }
         static string FieldShort(string s, int max) => string.IsNullOrEmpty(s) ? "" : s.Length <= max ? s : s.Substring(0, max - 2) + "..";
@@ -260,6 +264,12 @@ namespace Cinderport
             hasGuide = w && w.GuideTarget(out guidePos, out gLabel);
             if (!string.IsNullOrEmpty(fieldPinKey))
             {
+                if (fieldPinKey==WishPin && w && w.TryWishTarget(out _,out pos))
+                {
+                    label=fieldPinLabel;
+                    isPin=true;
+                    return true;
+                }
                 for (int i = 0; i < fieldPois.Count; i++) if (string.Equals(fieldPois[i].key, fieldPinKey, StringComparison.Ordinal)) { pos = fieldPois[i].pos; label = fieldPinLabel ?? fieldPois[i].tag; isPin = true; return true; }
                 fieldPinKey = fieldPinLabel = null;
             }
@@ -440,24 +450,26 @@ namespace Cinderport
             if (shownFieldHasTarget != hasTarget || shownFieldPinned != isPin || !string.Equals(shownFieldTarget, tLabel, StringComparison.Ordinal))
             {
                 shownFieldHasTarget = hasTarget; shownFieldPinned = isPin; shownFieldTarget = tLabel;
-                fieldHudTarget.text = tLabel; fieldHudTarget.color = isPin ? Gold : hasTarget ? Cream : Grey;
+                fieldHudTarget.text = tLabel; fieldHudTarget.color = isPin ? PinColor : hasTarget ? Cream : Grey;
             }
             if (hasTarget)
             {
                 Vector2 tChart = FieldToChart(tPos, FieldMiniW, FieldMiniH);
                 PlaceVis(fieldHudRing, true, tChart);
                 float pulse = 1f + 0.14f * Mathf.Sin(Time.unscaledTime * 4.5f); fieldHudRing.localScale = new Vector3(pulse, pulse, 1f);
-                fieldHudRingImg.color = isPin ? Gold : Mint; fieldHudLineImg.color = isPin ? Hex(0xffce72, 0.78f) : Hex(0x79e5cf, 0.6f);
+                fieldHudRingImg.color = isPin ? PinColor : Mint;
+                fieldHudLineImg.color = isPin ? PinColor : Hex(0x79e5cf, 0.6f);
                 var turn=DrawFieldRoad(fieldHudLine,heroPos,tPos,FieldMiniW,FieldMiniH);
-                Vector2 d = turn - heroPos; float dist = Vector2.Distance(heroPos,tPos); bool here = dist < 1.8f;
+                Vector2 d = turn - heroPos;
+                float dist = Vector2.Distance(heroPos,tPos);
+                bool here = fieldPinKey==WishPin ? HarborWorld.IsWishLight(world.Nearby) : dist < 1.8f;
                 int distKey = here ? 0 : Mathf.Clamp(Mathf.RoundToInt(dist), 1, 100), dirKey = here ? -1 : BearingIndex(d);
                 fieldHudNeedle.localEulerAngles = here ? Vector3.zero : new Vector3(0f, 0f, NeedleAngle(d));
-                fieldHudNeedleImg.color = here ? Mint : isPin ? Gold : Mint;
+                fieldHudNeedleImg.color = fieldHudBearing.color = isPin && !here ? PinColor : Mint;
                 if (shownFieldDist != distKey || shownFieldDir != dirKey)
                 {
                     shownFieldDist = distKey; shownFieldDir = dirKey;
                     fieldHudBearing.text = here ? CachedDistance(0f) : CachedBearingDist(dirKey, distKey);
-                    fieldHudBearing.color = here ? Mint : isPin ? Gold : Mint;
                 }
             }
             else
@@ -470,7 +482,15 @@ namespace Cinderport
             { var cam = Camera.main; bool under = cam && RectTransformUtility.RectangleContainsScreenPoint(fieldHudBox, cam.WorldToScreenPoint(heroPos)); fieldHudGroup.alpha = Mathf.MoveTowards(fieldHudGroup.alpha, under ? 0.34f : 1f, Time.deltaTime * 5f); }
         }
 
-        void FieldMap(Action close)
+        void MapWish(int note)
+        {
+            EnsureFieldCache();
+            fieldPinKey=WishPin;
+            fieldPinLabel=(note&1)==0 ? "Pin: Wish" : "Pin: Reply";
+            FieldMap(Play);
+        }
+
+        void FieldMap(Action close, int markerPage = -1)
         {
             Begin(Page.Map, close); EnsureFieldCache();
             fieldView.Clear(); fieldRowPips.Clear(); fieldRowBadges.Clear(); fieldChartIcons.Clear();
@@ -478,6 +498,14 @@ namespace Cinderport
             fieldInspTitle = fieldInspStatus = fieldInspMeta = fieldInspBody = fieldClearPinLbl = null; fieldInspStatusBg = null; fieldGuideIdx = -1;
             var world = game ? game.World : null; Vector2 gPos = Vector2.zero; string gLabel = null;
             bool hasGuide = world && world.GuideTarget(out gPos, out gLabel);
+            // The paired note can change without reloading the terrain or the map's static markers.
+            if (world && world.TryWishTarget(out int note, out Vector2 lightAt))
+            {
+                bool reply=(note&1)!=0;
+                fieldView.Add(new FieldPoi(PoiWish,WishPin,reply ? "Unread reply" : "Unread wish",
+                    HarborWorld.WishPairs[note/2].Hint(note&1),"WISH LIGHT",lightAt,
+                    HarborWorld.Lantern,Color.white,reply ? "Reply" : "Wish"));
+            }
             for (int i = 0; i < fieldPois.Count; i++) { if (hasGuide && fieldGuideIdx < 0 && (fieldPois[i].pos - gPos).sqrMagnitude < .09f) fieldGuideIdx = fieldView.Count; fieldView.Add(fieldPois[i]); }
             if (hasGuide && fieldGuideIdx < 0) { fieldGuideIdx = fieldView.Count; fieldView.Add(new FieldPoi(PoiGuide, "guide", string.IsNullOrEmpty(gLabel) ? "Current Goal" : gLabel, "Active Objective", "GOAL", gPos, icoStar, Gold)); }
             var frame = Frame(root, 0f, 0f, 1140f, 646f);
@@ -493,6 +521,17 @@ namespace Cinderport
             fieldGuideRing = Panel(chartRt, 0f, 0f, 30f, 30f, Hex(0xffce72, 0.9f), icoRing).rectTransform; SetVis(fieldGuideRing, false);
             fieldPinRing = Panel(chartRt, 0f, 0f, 32f, 32f, Hex(0x79e5cf, 0.95f), icoRing).rectTransform; SetVis(fieldPinRing, false);
             fieldSelectRing = Panel(chartRt, 0f, 0f, 36f, 36f, Cream, icoRing).rectTransform; SetVis(fieldSelectRing, false);
+            Vector2 heroChart = FieldToChart(PlayerWorldPos(world), FullChartW, FullChartH);
+            float youOffset = heroChart.y > 152f ? -18f : 18f;
+            var occupied = new List<Rect>(fieldView.Count*2+3) {
+                new Rect(-318,130,44,44), new Rect(heroChart.x-12,heroChart.y-12,24,24),
+                new Rect(heroChart.x-18,heroChart.y+youOffset-8,36,16)
+            };
+            foreach (var entry in fieldView)
+            {
+                Vector2 pos = FieldToChart(entry.pos,FullChartW,FullChartH);
+                occupied.Add(new Rect(pos.x-10,pos.y-10,20,20));
+            }
             for (int i = 0; i < fieldView.Count; i++)
             {
                 int idx = i; var e = fieldView[i]; Vector2 cp = FieldToChart(e.pos, FullChartW, FullChartH);
@@ -501,13 +540,13 @@ namespace Cinderport
                 var btn = hit.gameObject.AddComponent<Button>(); btn.navigation = new Navigation { mode = Navigation.Mode.None }; btn.transition = Selectable.Transition.None;
                 btn.onClick.AddListener(() => OnFieldClick(idx, true)); hit.gameObject.AddComponent<MapHoverRelay>().onEnter = () => ShowFieldInspector(idx);
                 fieldChartIcons.Add(Panel(hit, 0f, 0f, 20f, 20f, e.color, e.icon));
-                float tw = Mathf.Clamp(e.tag.Length * 7.2f + 12f, 42f, 112f), tx = Mathf.Clamp(cp.x, -FullChartW * 0.5f + tw * 0.5f + 4f, FullChartW * 0.5f - tw * 0.5f - 4f) - cp.x;
-                TightLabel(Panel(hit, tx, cp.y < -150f ? 19f : -18f, tw, 17f, Hex(0x0b1126, 0.86f)).transform, e.tag, 0f, 0f, tw - 6f, 16f, 11, Cream, TextAnchor.MiddleCenter, true, 9f);
+                float tw = Mathf.Clamp(e.tag.Length * 7.2f + 12f, 42f, 112f);
+                Vector2 label = FieldTagOffset(cp,tw,occupied);
+                TightLabel(Panel(hit, label.x, label.y, tw, 17f, Hex(0x0b1126, 0.86f)).transform, e.tag, 0f, 0f, tw - 6f, 16f, 11, Cream, TextAnchor.MiddleCenter, true, 9f);
             }
-            Vector2 heroChart = FieldToChart(PlayerWorldPos(world), FullChartW, FullChartH);
             fieldPlayerDot = Box(chartRt, "Field Player", heroChart.x, heroChart.y, 26f, 26f);
             Panel(fieldPlayerDot, 0f, 0f, 24f, 24f, Hex(0x79e5cf, 0.45f), icoRing); Panel(fieldPlayerDot, 0f, 0f, 18f, 18f, Color.white, icoPlayer);
-            TightLabel(Panel(fieldPlayerDot, 0f, heroChart.y > 152f ? -18f : 18f, 36f, 15f, Gold).transform, "YOU", 0f, 0f, 34f, 14f, 10, Ink, TextAnchor.MiddleCenter, true, 9f);
+            TightLabel(Panel(fieldPlayerDot, 0f, youOffset, 36f, 15f, Gold).transform, "YOU", 0f, 0f, 34f, 14f, 10, Ink, TextAnchor.MiddleCenter, true, 9f);
             var legend = Panel(frame, -188f, -206f, FullChartW + 12f, 32f, Hex(0x0c1328, 0.94f)).rectTransform; Panel(legend, 0f, 15.5f, FullChartW + 12f, 1f, Edge);
             LegendItem(legend, -280f, icoPlayer, Color.white, "You"); LegendItem(legend, -172f, icoStar, Gold, "Goal"); LegendItem(legend, -62f, icoPin, Mint, "HUD Pin");
             LegendItem(legend, 60f, icoNpc, Hex(0xffe096), "Local"); LegendItem(legend, 170f, icoGate, Mint, "Exit"); LegendItem(legend, 272f, icoBoat, Hex(0x8cd7ff), "Ferry");
@@ -523,17 +562,47 @@ namespace Cinderport
             fieldInspBody = Label(insp, "", 0f, -28f, 336f, 62f, 14, Cream, TextAnchor.MiddleLeft);
             TightLabel(frame, "LOCAL MARKERS", 282f, 70f, 180f, 22f, 13, Grey, TextAnchor.MiddleLeft, true);
             TightLabel(frame, HarborSettings.UsingPad ? HarborSettings.ConfirmPad+"   Pin / Unpin" : "Click / Enter: Pin", 464f, 70f, 172f, 22f, 12, Mint, TextAnchor.MiddleRight, true);
-            int rows = Mathf.Min(fieldView.Count, 10);
+            int initial=string.IsNullOrEmpty(fieldPinKey) ? fieldGuideIdx : fieldView.FindIndex(e=>e.key==fieldPinKey);
+            initial=Mathf.Max(0,initial);
+            int pages=Mathf.Max(1,(fieldView.Count+MarkersPerPage-1)/MarkersPerPage);
+            int sheet=markerPage<0 ? initial/MarkersPerPage : markerPage%pages;
+            fieldRowStart=sheet*MarkersPerPage;
+            int rows = Mathf.Min(fieldView.Count-fieldRowStart, MarkersPerPage);
             float step = rows <= 7 ? 38f : 276f / rows, rowH = Mathf.Clamp(step - 4f, 23f, 34f), startY = 52f - rowH * 0.5f;
-            for (int i = 0; i < rows; i++) AddFieldRow(frame, 368f, startY - i * step, 364f, rowH, fieldView[i], i);
+            for (int i = 0; i < rows; i++) AddFieldRow(frame, 368f, startY - i * step, 364f, rowH, fieldView[fieldRowStart+i], fieldRowStart+i);
             if (rows == 0) Label(frame, "No markers detected in this area.", 368f, -40f, 340f, 32f, 15, Grey);
-            fieldClearPinLbl = ActionButton(frame, "Clear pin", 274f, -264f, 176f, () => { fieldPinKey = fieldPinLabel = null; RefreshFieldMap(); }, false, 40f).GetComponentInChildren<TMP_Text>();
-            ActionButton(frame, "Back", 462f, -264f, 176f, close, true, 40f);
-            int initial = 0;
-            if (!string.IsNullOrEmpty(fieldPinKey)) for (int i = 0; i < rows; i++) { if (string.Equals(fieldView[i].key, fieldPinKey, StringComparison.Ordinal)) { initial = i; break; } }
-            else if (fieldGuideIdx >= 0 && fieldGuideIdx < rows) initial = fieldGuideIdx;
-            fieldSelected = initial; Select(rows > 0 ? initial : buttons.Count - 1); fieldLastFocus = focus;
+            if (pages>1)
+                ActionButton(frame,"More "+(sheet+1)+"/"+pages,244,-264,116,()=>FieldMap(close,sheet+1),false,40);
+            fieldClearPinLbl = ActionButton(frame, "Clear pin", pages>1 ? 368 : 274, -264, pages>1 ? 116 : 176, () => { fieldPinKey = fieldPinLabel = null; RefreshFieldMap(); }, false, 40f).GetComponentInChildren<TMP_Text>();
+            ActionButton(frame, "Back", pages>1 ? 492 : 462, -264, pages>1 ? 116 : 176, close, true, 40f);
+            fieldSelected = markerPage<0 ? initial : fieldRowStart;
+            Select(rows > 0 ? fieldSelected-fieldRowStart : buttons.Count - 1);
+            fieldLastFocus = focus;
             RefreshFieldMap(); frame.gameObject.AddComponent<FieldMapWatcher>().owner = this;
+        }
+
+        // Prefer a caption below the marker. Check nearby icons and previously placed labels first.
+        static Vector2 FieldTagOffset(Vector2 point, float width, List<Rect> occupied)
+        {
+            float half=width*.5f, limit=(FullChartW-width)*.5f-3;
+            Vector2 best=default;
+            float lowest=float.MaxValue;
+            for(int i=0;i<4;i++)
+            {
+                float x=i<2 ? point.x : point.x+(i==2 ? 1 : -1)*(half+14);
+                float y=point.y+(i==0 ? -21 : i==1 ? 21 : 0);
+                Vector2 pos=new Vector2(Mathf.Clamp(x,-limit,limit),Mathf.Clamp(y,12-FullChartH*.5f,FullChartH*.5f-12));
+                var rect=new Rect(pos.x-half-1,pos.y-10,width+2,20);
+                float overlap=0;
+                foreach(var r in occupied)
+                    if(rect.Overlaps(r))
+                        overlap+=(Mathf.Min(rect.xMax,r.xMax)-Mathf.Max(rect.xMin,r.xMin))*
+                            (Mathf.Min(rect.yMax,r.yMax)-Mathf.Max(rect.yMin,r.yMin));
+                if(overlap<lowest) { best=pos; lowest=overlap; }
+                if(lowest==0) break;
+            }
+            occupied.Add(new Rect(best.x-half,best.y-9,width,18));
+            return best-point;
         }
 
         void AddFieldRow(Transform parent, float x, float y, float w, float h, FieldPoi e, int idx)
@@ -556,7 +625,8 @@ namespace Cinderport
             if (idx < 0 || idx >= fieldView.Count) return;
             if (fromChart && tap) sound.PlayOneShot(tap, 0.22f);
             fieldSelected = idx;
-            if (fromChart && idx < fieldRowBadges.Count && idx < buttons.Count) { Select(idx); fieldLastFocus = focus; }
+            int row=idx-fieldRowStart;
+            if (fromChart && (uint)row < fieldRowBadges.Count) { Select(row); fieldLastFocus = focus; }
             var e = fieldView[idx];
             if (e.kind == PoiGuide || string.Equals(fieldPinKey, e.key, StringComparison.Ordinal)) fieldPinKey = fieldPinLabel = null;
             else { fieldPinKey = e.key; fieldPinLabel = "Pin: " + e.tag; }
@@ -570,9 +640,13 @@ namespace Cinderport
             {
                 var e = fieldView[i]; bool pinned = !string.IsNullOrEmpty(fieldPinKey) && string.Equals(e.key, fieldPinKey, StringComparison.Ordinal), guided = i == fieldGuideIdx;
                 if (pinned) pinnedIdx = i;
-                if (i < fieldRowBadges.Count && fieldRowBadges[i]) { fieldRowBadges[i].text = pinned ? "PINNED" : guided ? "GOAL" : e.status; fieldRowBadges[i].color = pinned || guided ? Gold : e.color; }
-                if (i < fieldRowPips.Count && fieldRowPips[i]) fieldRowPips[i].color = pinned || guided ? Gold : e.color;
-                if (i < fieldChartIcons.Count && fieldChartIcons[i]) { fieldChartIcons[i].sprite = pinned ? icoPin : guided ? icoStar : e.icon; fieldChartIcons[i].color = pinned || guided ? Gold : e.color; }
+                int row=i-fieldRowStart;
+                if ((uint)row < fieldRowBadges.Count)
+                {
+                    fieldRowBadges[row].text=pinned ? "PINNED" : guided ? "GOAL" : e.status;
+                    fieldRowPips[row].color=fieldRowBadges[row].color=e.kind == PoiWish ? WishBlue : pinned || guided ? Gold : e.color;
+                }
+                if (i < fieldChartIcons.Count && fieldChartIcons[i]) { fieldChartIcons[i].sprite = pinned ? icoPin : guided ? icoStar : e.icon; fieldChartIcons[i].color = pinned ? PinColor : guided ? Gold : e.color; }
             }
             bool hasG = fieldGuideIdx >= 0 && fieldGuideIdx < fieldView.Count;
             PlaceVis(fieldGuideRing, hasG, hasG ? FieldToChart(fieldView[fieldGuideIdx].pos, FullChartW, FullChartH) : Vector2.zero);
@@ -580,6 +654,7 @@ namespace Cinderport
             if (fieldCourseLine && fieldPlayerDot)
             {
                 int track = pinnedIdx >= 0 ? pinnedIdx : fieldGuideIdx;
+                fieldCourseLine.GetComponent<Image>().color=fieldPinKey==WishPin ? WishBlue : Hex(0xffce72,.8f);
                 if (track >= 0 && track < fieldView.Count) DrawFieldRoad(fieldCourseLine,PlayerWorldPos(game.World),fieldView[track].pos,FullChartW,FullChartH);
                 else HideFieldRoad(fieldCourseLine);
             }
@@ -594,15 +669,18 @@ namespace Cinderport
             fieldSelected = idx; var e = fieldView[idx];
             bool pinned = !string.IsNullOrEmpty(fieldPinKey) && string.Equals(e.key, fieldPinKey, StringComparison.Ordinal), guided = idx == fieldGuideIdx;
             PlaceVis(fieldSelectRing, true, FieldToChart(e.pos, FullChartW, FullChartH));
-            if (fieldInspTitle) fieldInspTitle.text = e.title;
+            if (fieldInspTitle) { fieldInspTitle.text = e.title; fieldInspTitle.color=e.kind==PoiWish ? WishBlue : Gold; }
             if (fieldInspStatus) { fieldInspStatus.text = pinned ? "PINNED" : guided ? "GOAL" : e.status; fieldInspStatus.color = pinned ? Ink : guided ? Gold : e.color; }
-            if (fieldInspStatusBg) fieldInspStatusBg.color = pinned ? Gold : Blue;
+            if (fieldInspStatusBg) fieldInspStatusBg.color = pinned ? PinColor : Blue;
             Vector2 d = e.pos - PlayerWorldPos(game ? game.World : null);
-            if (fieldInspMeta) fieldInspMeta.text = e.role + "   /   " + (d.magnitude < 1.8f ? "Here" : Bearings[BearingIndex(d)] + " " + CachedDistance(d.magnitude));
+            bool here=e.kind==PoiWish ? HarborWorld.IsWishLight(game.World.Nearby) : d.magnitude<1.8f;
+            if (fieldInspMeta) fieldInspMeta.text = e.role + "   /   " + (here ? "Here" : Bearings[BearingIndex(d)] + " " + CachedDistance(d.magnitude));
             if (fieldInspBody)
             {
                 string desc;
-                if (e.key == "briar:shelter")
+                if (e.key == WishPin)
+                    desc = "Read the other light for +"+HarborProgress.WishGold+" gold and +"+HarborProgress.WishDust+" skill dust.";
+                else if (e.key == "briar:shelter")
                     desc = game.Progress.BriarShortcut ? "Rest here or take the root tunnel back to the entrance."
                         : "Reach the shelter and rest to open a shortcut through the maze.";
                 else if (e.kind == PoiFerry)
@@ -627,7 +705,7 @@ namespace Cinderport
         {
             if (page != Page.Map) return;
             if (Time.frameCount > changedAt && buttons.Count > 0) { bool up = Input.GetKeyDown(KeyCode.W), down = Input.GetKeyDown(KeyCode.S); if (up != down) Select(focus + (down ? 1 : -1)); }
-            if (focus != fieldLastFocus) { fieldLastFocus = focus; if (focus >= 0 && focus < fieldRowBadges.Count && focus < fieldView.Count) ShowFieldInspector(focus); }
+            if (focus != fieldLastFocus) { fieldLastFocus = focus; if ((uint)focus < fieldRowBadges.Count) ShowFieldInspector(fieldRowStart+focus); }
             float t = Time.unscaledTime, s1 = 1f + 0.1f * Mathf.Sin(t * 4.5f), s2 = 1f + 0.12f * Mathf.Sin(t * 5.2f + 1.2f);
             if (fieldSelectRing && fieldSelectRing.gameObject.activeSelf) fieldSelectRing.localScale = new Vector3(s1, s1, 1f);
             if (fieldGuideRing && fieldGuideRing.gameObject.activeSelf) fieldGuideRing.localScale = new Vector3(s2, s2, 1f);

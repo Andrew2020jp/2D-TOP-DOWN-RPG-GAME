@@ -372,7 +372,9 @@ namespace Cinderport
                 }
             }
             ActionButton(frame,"Back",-326,-238,202,close,true);
-            Label(frame,(sheet+1)+"   /   2",0,-238,118,42,19,Cream);
+            if (game.World && game.World.TryWishTarget(out int note,out _) && note/10==sheet)
+                ActionButton(frame,(note&1)==0 ? "Show wish on map" : "Show reply on map",0,-238,300,()=>MapWish(note));
+            else Label(frame,(sheet+1)+"   /   2",0,-238,118,42,19,Cream);
             ActionButton(frame,sheet==0 ? "Next" : "Previous",326,-238,202,()=>WishBook(close,1-sheet));
             Select(0);
         }

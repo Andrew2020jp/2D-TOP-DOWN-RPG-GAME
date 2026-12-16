@@ -316,6 +316,13 @@ namespace Cinderport
         public int wishLights;
         public int LightsRead => Count(wishLights);
         public bool HasReadLight(int id) => (uint)id < WishLightCount && (wishLights & (1 << id)) != 0;
+        // The first discovery earns a map clue. Either half can be found first.
+        public int MissingLight(int first)
+        {
+            if ((uint)first>=WishLightCount || (first&1)!=0) return -1;
+            bool wish=HasReadLight(first), reply=HasReadLight(first+1);
+            return wish==reply ? -1 : wish ? first+1 : first;
+        }
         public bool TryReadLight(int id, out bool paired)
         {
             paired = false;

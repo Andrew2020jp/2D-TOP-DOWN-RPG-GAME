@@ -90,8 +90,8 @@ namespace Cinderport
                     complete=progress>=1;
                     break;
                 case 4:
-                    basicsAction.text="[ "+HarborSettings.RollHint+" ]    Roll";
-                    basicsDetail.text="Move with "+HarborSettings.MoveHint+". Roll just before impact ("+Stamina.RollCost+" stamina).";
+                    basicsAction.text="[ "+HarborSettings.RollHint+" ]    Roll    /    "+Stamina.RollCost+" stamina";
+                    basicsDetail.text="Roll just before impact to recover stamina and gain Fury.";
                     complete=ready && defense.Rolls!=initialRolls;
                     break;
             }

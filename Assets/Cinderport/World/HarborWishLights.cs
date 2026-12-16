@@ -69,6 +69,17 @@ namespace Cinderport
         internal static bool IsWishLight(int id) => (uint)(id-WishAction)<HarborProgress.WishLightCount;
         internal static string WishLightLabel(int id) => (id&1)==0 ? "Read a wish" : "Read a reply";
 
+        internal bool TryWishTarget(out int id, out Vector2 at)
+        {
+            id=wishLamps==null ? -1 : HarborGame.Instance.Progress.MissingLight(wishStart);
+            at=default;
+            if (id<0) return false;
+            var light=wishLamps[id-wishStart];
+            if (!light.lamp || !light.glow) return false;
+            at=light.glow.transform.position;
+            return true;
+        }
+
         void BuildWishLights()
         {
             if (area>=0) return;
@@ -135,7 +146,7 @@ namespace Cinderport
             var pair=WishPairs[id/2];
             string hint=paired ? "+"+gold+" gold   +"+(p.skillDust-dust)+" skill dust" :
                 (side==0 ? "Reply" : "Wish")+"   /   "+pair.Hint(1-side);
-            game.Interface.ShowWish(pair.Line(side),hint);
+            game.Interface.ShowWish(pair.Line(side),hint,paired);
         }
     }
 }
