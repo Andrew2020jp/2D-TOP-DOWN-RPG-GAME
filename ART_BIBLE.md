@@ -264,13 +264,17 @@
 
 #### 16 · 末班渡船 · 轮到你了 / Your turn now
 
-![渡口月下，旅人站稳脚步，向失约骑士举剑挑战。两剑之间的水面上漂着烛光纸船](Documentation/Art/Oathbound-Knight-Aftermath.png)
+![月下渡口，左侧旅人举剑挑战，右侧骑士从棕色兜帽下望向他。烛光纸船漂在渡船前](Documentation/Art/Oathbound-Knight-Aftermath.png)
 
 > His sister's note is folded into the boat. "I'm home, big brother. Your turn."
 
-[敌人总览](Documentation/Art/Enemy-Reference.png) 中的 L05 是[归档原型](Assets/Sprites/HoodedKnight/hooded%20knight%20idle.png)，B16 是守在渡口的失约骑士。保留竖开三缝的铁面罩、小金冠、深棕兜帽与长披风、黑色束腿裤、腰链和斜举的银剑。画面定格在旅人举剑挑战的一刻。蓝光从盔缝透出，破防后裂纹亮起，单膝跪地露出金色挂坠。旅人的脸、头身比、紫围巾和背包看[凯尔的渡口](Assets/StreamingAssets/Cinderport/RecruitKael.png)，站姿、握点及剑的长度看[单手剑反击动作表](Assets/StreamingAssets/Cinderport/TravelerCounter.png)，渡船、月光和水色看[末班渡船](Assets/Cinderport/Art/Exploration/LastFerry.png)。插画尺寸为 1672 × 941，画面下方留出水纹给字幕。
+**骑士造型**　[敌人总览](Documentation/Art/Enemy-Reference.png) 的 L05 和 B16 是同一位骑士。对峙时看[待机图](Assets/Sprites/HoodedKnight/hooded%20knight%20idle.png)左起第一帧（100 × 100，水平翻转），横扫时看[攻击图](Assets/Sprites/HoodedKnight/hooded%20knight%20attack.png)第七帧。深棕兜帽包住头顶和两颊，小金冠压在布面上。帽口只露一块灰铁方形面甲，三条竖缝中间稍长。肩头露出一片圆甲，胸前三道暗扣。黑裤从腰间一直露到灰靴，髋侧只挂一小弯细链。破披风从身后垂向后脚，腰前留空。避免画成整顶桶盔或金边长袍。
+
+**构图**　右侧骑士前膝微屈、后脚撑地，双手收在腰前，银剑斜指左上，剑尖略高于冠顶。左侧旅人背向镜头露出侧脸，站稳举剑挑战。脸、头身比、紫围巾和背包看[凯尔的渡口](Assets/StreamingAssets/Cinderport/RecruitKael.png)，握点及剑长看[单手剑反击动作表](Assets/StreamingAssets/Cinderport/TravelerCounter.png)，灯光和水色看[码头候船](Assets/StreamingAssets/Cinderport/LoadingHarbor.png)。插画尺寸为 1672 × 941，下方留出水纹给字幕。
 
 [战斗场地](Assets/Cinderport/Art/Exploration/LastFerry.png) 用旧渡口的木桩、系船绳与垂柳框住浅水石板。半血时四盏灯依次熄灭，水中倒影提前 0.34 秒挥剑。地面橙圈和蓝色直道分别标记横扫和突进。倒影只提示方向与时机。金色计时环提示精准格挡，普通攻击被弹开时只闪一圈蓝光。只有成功反击才显示伤害。
+
+**实战细节**　蓝光从面甲缝隙透出。破防后裂纹亮起，骑士单膝跪地露出金色挂坠。
 
 **播放约定**　十六幅无字插画在 [Documentation/Art](Documentation/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴按四行四列排列。前九格沿用原通关记录，第十至十二格记录伙伴试炼，第十三至十五格记录海上探索，末格记录失约骑士。首胜先保存战绩再播放 CG。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
 
