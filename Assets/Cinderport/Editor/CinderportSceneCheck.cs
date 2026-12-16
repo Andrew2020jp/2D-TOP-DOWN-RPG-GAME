@@ -208,7 +208,13 @@ namespace Cinderport
                             if(hit is PolygonCollider2D && !hit.isTrigger && !hit.transform.IsChildOf(spawn))
                                 Require(false,"arrival at "+door.name+" inside "+(hit.transform.parent ? hit.transform.parent.name : hit.name));
                     }
-                    if(i>=ExplorationStage.HiddenStart)
+                    if(i==ExplorationStage.Knight)
+                    {
+                        CheckArrival(map.arrival,map.exit,1.7f);
+                        CheckArrival(map.sites[0],map.exit,1.7f);
+                        Require(Vector2.Distance(map.sites[0].position,map.arrival.position)>3f,"knight starts too close");
+                    }
+                    else if(i>=ExplorationStage.HiddenStart)
                     {
                         CheckArrival(map.arrival,map.exit,1.7f);
                         for(int k=0;k<3;k++)

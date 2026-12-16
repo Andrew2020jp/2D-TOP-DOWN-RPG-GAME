@@ -162,6 +162,9 @@ namespace Cinderport
         [MenuItem("Cinderport/Open Scene/Reedwater/The Star Forge")]
         static void OpenStarForge() => Open("The Star Forge");
 
+        [MenuItem("Cinderport/Open Scene/Inland/The Last Ferry")]
+        static void OpenLastFerry() => Open(ExplorationStage.Title(ExplorationStage.Knight));
+
         [MenuItem("Cinderport/Open Scene/Reedwater/The Seed Vault")]
         static void OpenSeedVault() => Open("The Seed Vault");
 

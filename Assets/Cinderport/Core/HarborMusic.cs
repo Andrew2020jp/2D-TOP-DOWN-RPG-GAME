@@ -7,7 +7,7 @@ namespace Cinderport
         Beacon, Lamplight, Cinder, Saltglass, Ironheart, Undertow, Homecoming, Shanty,
         Rainwatch, Hearth, Moonvault, Oars, Starfall, Silverleaf, Shattertide, Victory,
         CrownBounce, VeilWaltz, BriarReel, SilkSnare, CopperPulse, Eclipse, Undertoll,
-        EventHorizon, ThornDance, Breakers, Airmail, Starwake
+        EventHorizon, ThornDance, Breakers, Airmail, Starwake, Vigil
     }
 
     public static class HarborMusic
@@ -42,6 +42,7 @@ namespace Cinderport
             HarborSong.Breakers => "Shell and Storm",
             HarborSong.Airmail => "Airmail in a Gale",
             HarborSong.Starwake => "Starlit Wake",
+            HarborSong.Vigil => "The Last Vigil",
             _ => "Forest score"
         };
 

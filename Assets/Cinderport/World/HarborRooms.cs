@@ -12,7 +12,8 @@ namespace Cinderport
         internal void RetryRoomBoss(int encounter)
         {
             if(HarborAftermath.Unlocked(HarborGame.Instance.Progress,encounter)) return;
-            if(encounter>=HarborAftermath.CoastOffset)
+            if(encounter==HarborAftermath.Knight) EnterLastFerry();
+            else if(encounter>=HarborAftermath.CoastOffset)
                 EnterCoast(encounter-HarborAftermath.CoastOffset,retry:true);
             else if(encounter>=HarborAftermath.TrialOffset)
                 EnterDepth((encounter-HarborAftermath.TrialOffset)*4+3,arena:true,retry:true);

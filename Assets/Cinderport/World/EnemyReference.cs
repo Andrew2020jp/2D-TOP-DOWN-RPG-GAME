@@ -16,13 +16,14 @@ namespace Cinderport
         static Color32 Ink(int rgb) => new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
         static Sprite Prefab(string name) =>
             AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/"+name+".prefab").GetComponent<SpriteRenderer>().sprite;
-        static Sprite Frame(string name) => AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/"+name+".png")
-            .OfType<Sprite>().OrderBy(s=>s.name,StringComparer.Ordinal).First();
+        static Sprite Frame(string name, string pose=null) => AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/"+name+".png")
+            .OfType<Sprite>().OrderBy(s=>s.name,StringComparer.Ordinal).First(s=>pose==null || s.name==pose);
 
         [MenuItem("Cinderport/Export Enemy Reference")]
         public static void Export()
         {
-            int rows=4+(HarborAftermath.Count+4)/5;
+            const int columns=4;
+            int rows=4+(HarborAftermath.Count+columns-1)/columns;
             var page=new Sheet(176+rows*RowHeight+76);
             page.Text("CINDERPORT",Margin,44,9,Gold);
             page.Text("ENEMY FIELD GUIDE",Margin+609,65,6,Paper);
@@ -34,7 +35,7 @@ namespace Cinderport
             var grape=Prefab("Enemies/Enemie1");
             page.Card("L03  LEGACY","Grape","Briar Hollow",grape);
             page.Card("L04  LEGACY","Red Demon","Prefab only",Prefab("demon_idle_1"));
-            page.Card("L05  LEGACY","Hooded Knight","Archive",Frame("HoodedKnight/hooded knight idle"));
+            page.Card("L05  LEGACY","Hooded Knight","Old Crossing / B16",Frame("HoodedKnight/hooded knight idle"));
 
             page.Row(1,5,Mint);
             page.Card("F01  FIELD","Mote / Spore","Reedwater Coast",HarborArt.Trail(0));
@@ -62,14 +63,15 @@ namespace Cinderport
                 Prefab("Boss/Crystal Knight"),grape,Frame("spider boss/Spider Actions/idle/actions0081"),
                 HarborArt.Full("CopperHeart"),HarborArt.Full("MoonEater"),
                 WayfarerEnemy.TrialArt(0),WayfarerEnemy.TrialArt(1),WayfarerEnemy.TrialArt(2),
-                HarborArt.SeaActor(0,true),HarborArt.SeaActor(1,true),HarborArt.SeaActor(2,true)
+                HarborArt.SeaActor(0,true),HarborArt.SeaActor(1,true),HarborArt.SeaActor(2,true),
+                Frame("HoodedKnight/hooded knight attack","hooded knight attack_6")
             };
             if(bosses.Length!=HarborAftermath.Count) throw new InvalidDataException("Add the missing boss sprites to EnemyReference.");
             for(int i=0;i<bosses.Length;i++)
             {
-                if(i%5==0) page.Row(4+i/5,5,Gold);
+                if(i%columns==0) page.Row(4+i/columns,columns,Gold);
                 page.Card("B"+(i+1).ToString("00")+"  BOSS",HarborUI.BossTitle(i),
-                    HarborAftermath.All[i].place+(i==2?" / L01":i==3?" / L02":i==5?" / L03":""),bosses[i]);
+                    HarborAftermath.All[i].place+(i==2?" / L01":i==3?" / L02":i==5?" / L03":i==HarborAftermath.Knight?" / L05":""),bosses[i]);
             }
             page.Text("BASE SPRITES   /   SHARED ART IS MARKED BY ID   /   DISPLAY SIZES NORMALIZED",Margin,page.Height-52,3,Gold);
             page.Save(Path.Combine(Application.dataPath,"../Documentation/Art/Enemy-Reference.png"));

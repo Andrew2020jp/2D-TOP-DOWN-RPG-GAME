@@ -640,7 +640,7 @@ namespace Cinderport
         // All routes share the same rollback while the departure scene is still alive.
         bool LoadDestination(string destination, string host = null)
         {
-            ui.Loading(destination);
+            ui.Loading(retryEncounter==HarborAftermath.Knight ? ExplorationStage.Title(ExplorationStage.Knight) : destination);
             string scene = host ?? destination;
             try
             {
@@ -649,6 +649,7 @@ namespace Cinderport
             }
             catch (System.Exception error) { Debug.LogException(error); }
 
+            retryEncounter = -1;
             busy = landing = returning = false;
             arrival = -1;
             fieldLanding = null;
@@ -718,6 +719,13 @@ namespace Cinderport
             else if (World && HarborWorld.IsWishLight(id)) World.ReadWishLight(id);
             else if (World && id==HarborWorld.InspectEcho) World.InspectWish();
             else if (World && id==HarborWorld.RoadAction) World.VisitRoadEvent();
+            else if (World && id==HarborWorld.CandleBoat && World.Nearby==id && SceneName==HarborPlaces.OldCrossing)
+            {
+                if(Progress.knightFreed) { Notify("Two sets of footprints lead up the hill."); return; }
+                Save();
+                retryEncounter=HarborAftermath.Knight;
+                Travel(HarborWorld.Names[0]);
+            }
             else if (World && HarborWorld.HiddenAction(id)) World.VisitHiddenRoom(id);
             else if (World && World.IsRebirth(id)) World.RebirthAction(id);
             else if (World && World.IsCrossingAction(id)) World.CrossingAction(id);
@@ -894,13 +902,14 @@ namespace Cinderport
             var life = PlayerHealth.Instance;
             var stats = PlayerStatManager.Instance;
             bool originalBoss = HarborPlaces.IsBoss(SceneName);
+            bool ferry = World && World.AtLastFerry;
             var save = new HarborSave {
                 growth = Growth.Copy(), mana = Mathf.Clamp(Mana, 0, Growth.MaxMana),
                 energy = Stamina.Instance ? Stamina.Instance.CurrentStamina : HeroGrowth.StartStamina + Growth.StaminaBonus,
                 quest = Progress.Copy(), bag = Bag.Copy(), armory = earnedArmory.Copy(),
                 // A boss encounter always resumes in town, never inside an active attack.
-                scene = InArena ? HarborWorld.Names[0] : originalBoss ? Checkpoint(life.TOWN_TEXT) : SceneName,
-                useSpawn = InArena || originalBoss,
+                scene = ferry ? HarborPlaces.OldCrossing : InArena ? HarborWorld.Names[0] : originalBoss ? Checkpoint(life.TOWN_TEXT) : SceneName,
+                useSpawn = ferry || InArena || originalBoss,
                 checkpoint = Checkpoint(life.TOWN_TEXT),
                 position = Area==0 ? World.TownPosition : (Vector2)life.transform.position,
                 gold = EconomyManager.Instance ? EconomyManager.Instance.CurrentGold : 0,

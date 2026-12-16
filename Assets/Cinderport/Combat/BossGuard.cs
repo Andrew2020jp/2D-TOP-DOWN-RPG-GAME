@@ -15,7 +15,7 @@ namespace Cinderport
 
         internal static BossGuard For(Component target)
         {
-            if (target is WayfarerEnemy room) return room.Guard;
+            if (target is WayfarerEnemy room) return room.CounterOnly ? null : room.Guard;
             if (target is HarborBoss port) return port.Guard;
             if (target is EnemyHealth pool && pool.TryGetComponent<InlandBoss>(out var boss)) return boss.Guard;
             return null;
@@ -23,9 +23,14 @@ namespace Cinderport
 
         internal void Connect(HitKind kind)
         {
-            if (Open || Time.time < rebuildAt) return;
             int gain = HeroDefense.Instance && HeroDefense.Instance.Countering ? 3 :
                 kind == HitKind.Slam || kind == HitKind.Critical ? 2 : 1;
+            AddPressure(gain);
+        }
+
+        internal void AddPressure(int gain)
+        {
+            if (Open || Time.time < rebuildAt) return;
             Pressure = Mathf.Min(Capacity, Pressure + gain);
         }
 

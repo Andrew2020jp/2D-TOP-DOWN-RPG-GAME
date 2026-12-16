@@ -7,7 +7,7 @@
 
 第一章的视觉线索是两次闪光。Pip 和母亲隔海互道晚安。风暴中，第二次闪光迟迟不来。画这段故事时，把同一片海留在画面里，让玩家自己发现少了什么。
 
-**阅读约定**　「现有」指仓库中可打开的原图或导入设置。「方向」供下一批制作使用。「候选」表示尚未定稿的外形、颜色或规格。第一章图鉴包含七位主线 Boss、两位隐藏 Boss、三位伙伴试炼 Boss 和三位海上 Boss。后续地区、角色数量与结局留待剧本确定。
+**阅读约定**　「现有」指仓库中可打开的原图或导入设置。「方向」供下一批制作使用。「候选」表示尚未定稿的外形、颜色或规格。第一章图鉴包含七位主线 Boss、三位隐藏 Boss、三位伙伴试炼 Boss 和三位海上 Boss。后续地区、角色数量与结局留待剧本确定。
 
 **画怪前先看 [敌人总览 PNG](Documentation/Art/Enemy-Reference.png)**　旧版敌人、归档角色、野外怪、海上怪、夜行怪、精英、故事守卫与全部 Boss 放在这一张图里。按卡片编号找造型，地点后的编号表示复用的基础精灵。图中统一了展示尺寸，游戏里的大小、光效和动作以场景为准。
 
@@ -146,7 +146,7 @@
 现有参考可直接查看 [熔炉](Assets/StreamingAssets/Cinderport/Kiln.png)、[潮汐](Assets/StreamingAssets/Cinderport/Tide.png) 与 [守护者原图](Assets/StreamingAssets/Cinderport/Guardians.png)。上表是演出草案，动作和范围要与实际判定同步。
 
 <a id="aftermath"></a>
-### 十二场胜利，十二张战后插画
+### 十六场胜利，十六张战后插画
 
 **画面基调**　最后一击结束后，给玩家一刻安静。让视线从战斗留下的痕迹移向一件小事，比如掌心的火种、杯沿的新芽。内陆五地可以任意顺序挑战，画面只出现这一战的遗物。
 
@@ -262,7 +262,17 @@
 
 > The lamps go out one by one. The stars keep swimming.
 
-**播放约定**　十五幅无字插画在 [Documentation/Art](Documentation/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴按三行五列排列。前九格沿用原通关记录，第十至十二格记录伙伴试炼，最后三格记录海上探索。首胜先保存战绩再播放 CG，原七场重战仍会播放。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
+#### 16 · 末班渡船 · 轮到你了 / Your turn now
+
+![渡口月下，旅人站稳脚步，向失约骑士举剑挑战。两剑之间的水面上漂着烛光纸船](Documentation/Art/Oathbound-Knight-Aftermath.png)
+
+> His sister's note is folded into the boat. "I'm home, big brother. Your turn."
+
+[敌人总览](Documentation/Art/Enemy-Reference.png) 中的 L05 是[归档原型](Assets/Sprites/HoodedKnight/hooded%20knight%20idle.png)，B16 是守在渡口的失约骑士。保留竖开三缝的铁面罩、小金冠、深棕兜帽与长披风、黑色束腿裤、腰链和斜举的银剑。画面定格在旅人举剑挑战的一刻。蓝光从盔缝透出，破防后裂纹亮起，单膝跪地露出金色挂坠。旅人的脸、头身比、紫围巾和背包看[凯尔的渡口](Assets/StreamingAssets/Cinderport/RecruitKael.png)，站姿、握点及剑的长度看[单手剑反击动作表](Assets/StreamingAssets/Cinderport/TravelerCounter.png)，渡船、月光和水色看[末班渡船](Assets/Cinderport/Art/Exploration/LastFerry.png)。插画尺寸为 1672 × 941，画面下方留出水纹给字幕。
+
+[战斗场地](Assets/Cinderport/Art/Exploration/LastFerry.png) 用旧渡口的木桩、系船绳与垂柳框住浅水石板。半血时四盏灯依次熄灭，水中倒影提前 0.34 秒挥剑。地面橙圈和蓝色直道分别标记横扫和突进。倒影只提示方向与时机。金色计时环提示精准格挡，普通攻击被弹开时只闪一圈蓝光。只有成功反击才显示伤害。
+
+**播放约定**　十六幅无字插画在 [Documentation/Art](Documentation/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴按四行四列排列。前九格沿用原通关记录，第十至十二格记录伙伴试炼，第十三至十五格记录海上探索，末格记录失约骑士。首胜先保存战绩再播放 CG。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
 
 <a id="play"></a>
 ## 04　游玩中的可读性

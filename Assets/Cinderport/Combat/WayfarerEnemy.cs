@@ -89,6 +89,13 @@ namespace Cinderport
 
         internal int ReceiveHit(int amount, HitKind kind)
         {
+            if (!CounterOnly) return ApplyHit(amount,kind);
+            if (health>0 && amount>0 && !HarborGame.Blocked) Deflect();
+            return 0;
+        }
+
+        int ApplyHit(int amount, HitKind kind)
+        {
             if (health <= 0 || amount <= 0 || HarborGame.Blocked) return 0;
             if (ChapterBoss) amount=Mathf.Min(amount,HarborProgress.BossHitLimit(maximum));
             amount = Mathf.Min(health, amount);
@@ -96,7 +103,7 @@ namespace Cinderport
             if(ChapterBoss)
             {
                 if(health<=0) LastStand.Cancel(this);
-                else LastStand.TryBegin(this,health,maximum,coast>=0 ? coast+1 : trial>=0 ? trial : guardian+1,hue);
+                else if (!ferryArt) LastStand.TryBegin(this,health,maximum,coast>=0 ? coast+1 : trial>=0 ? trial : guardian+1,hue);
             }
             CombatJuice.HitEnemy(transform.position, amount, kind);
             SetLife();
@@ -118,7 +125,7 @@ namespace Cinderport
                 else game.Dispel(id,scout);
                 Destroy(gameObject);
             }
-            else
+            else if (!CounterOnly)
             {
                 bool boss = ChapterBoss;
                 bool resisted = boss && kind == HitKind.Slam && Time.time < resistSlamUntil;
@@ -183,6 +190,11 @@ namespace Cinderport
                     Vector2 held = transform.position;
                     MoveSpaced(held, held, hero.position, dt * 4.8f);
                 }
+                return;
+            }
+            if (ferryArt)
+            {
+                KnightTick(dt,transform.position,hero.position,status ? status.MoveScale : 1);
                 return;
             }
             if (fleeing) { Flee(dt*(status ? status.MoveScale : 1)); return; }

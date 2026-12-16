@@ -191,4 +191,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/The Seed Vault.unity
     guid: f8db11204cbde1ea2ad1f45137a95354
+  - enabled: 1
+    path: Assets/Scenes/The Last Ferry.unity
+    guid: 291bc566349fc5cfdba9472d2eb1401f
   m_configObjects: {}

@@ -57,9 +57,15 @@ Open the project in Unity 2022.3.41f1. Choose **Cinderport → Play From Main Me
 
 存档 v9 将旧五格配装迁移到两个随身槽。保留原武器目录和强化等级。预制体的五份旧武器资源仍用于构建收藏，不能按随身槽数量删除。更多信息见 [战斗和配装](Documentation/Chapter1-Combat.md)。
 
+### The Last Ferry / 末班渡船
+
+At **Old Crossing**, look for a candle in a paper boat southwest of the ferry sign. Interact to challenge the optional **Oathbound Knight**. Only a counter after a perfect guard can hurt him. Watch his reflection once the lamps go out. The eastern route to Spider Den stays open.
+
+在 **Old Crossing** 的渡船路牌西南方找到带烛光的纸船，按交互键即可挑战隐藏 Boss **失约骑士**。只有精准格挡后按攻击键反击才能伤到他。灯灭后注意水面倒影。可以直接向东走去蜘蛛巢穴，跳过挑战。编辑器入口为 **Cinderport → Open Scene → Inland → The Last Ferry**。
+
 ### Chapter One music / 第一章配乐
 
-15 位 Boss 的战斗曲按图鉴顺序登记在 [第一章曲目表](Documentation/Chapter-One.md#boss-战斗曲)。测试时从探索区进入战斗，让战斗曲至少循环一次。击败 Boss 后，战斗曲应直接过渡到一次胜利演奏，随后恢复地图音乐。打开图鉴回看插画时保留当前配乐。
+16 位 Boss 的战斗曲按图鉴顺序登记在 [第一章曲目表](Documentation/Chapter-One.md#boss-战斗曲)。测试时从探索区进入战斗，让战斗曲至少循环一次。击败 Boss 后，战斗曲应直接过渡到一次胜利演奏，随后恢复地图音乐。打开图鉴回看插画时保留当前配乐。
 
 ### Boss lighting regression check / Boss 房灯光回归
 

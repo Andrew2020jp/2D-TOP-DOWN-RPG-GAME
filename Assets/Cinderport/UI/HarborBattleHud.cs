@@ -53,7 +53,7 @@ namespace Cinderport
                 BossReadout(port.Title,port.Health,port.MaxHealth,port.Phase,counter ? null : LastStand.Cue(port,port.Hint));
             else if(room)
             {
-                string cue=room.OpenToCounter ? "[ "+HarborSettings.AttackHint+" ]   Strike now!" :
+                string cue=room.CounterOnly ? room.AttackCue : room.OpenToCounter ? "[ "+HarborSettings.AttackHint+" ]   Strike now!" :
                     room.AttackCue==null ? null : "[ "+HarborSettings.MoveHint+" ]   "+room.AttackCue;
                 BossReadout(room.EncounterName,room.TrialHealth,room.MaxHealth,room.EncounterPhase,
                     counter ? null : LastStand.Cue(room,cue));
@@ -74,7 +74,7 @@ namespace Cinderport
                 if (guard!=null) pip.color=guard.Open ? (i < guard.Remaining*BossGuard.Capacity ? Mint : Edge)
                     : i < guard.Pressure ? Gold : Edge;
             }
-            if (guard!=null && guard.Open && HarborSettings.ShowHints && !counter)
+            if (guard!=null && guard.Open && !(room && room.CounterOnly) && HarborSettings.ShowHints && !counter)
             {
                 hint.transform.parent.gameObject.SetActive(true);
                 hint.text="[ "+HarborSettings.AttackHint+" ]   Guard broken!   Finish now";

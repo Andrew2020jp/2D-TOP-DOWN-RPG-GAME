@@ -1143,7 +1143,20 @@ class Checks
 
     static void Aftermath()
     {
-        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 15);
+        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 16);
+        var knight = new HarborProgress();
+        Assert(HarborAftermath.Knight == 15 && !HarborAftermath.Unlocked(knight,15));
+        Assert(knight.FreeKnight() && !knight.FreeKnight() && knight.Valid && knight.skillDust==5);
+        Assert(HarborProgress.KnightCounterDamage(0)==0 && HarborProgress.KnightCounterDamage(-1)==0);
+        Assert(HarborProgress.KnightCounterDamage(int.MaxValue)==27);
+        for(int weapon=0;weapon<HarborArmory.WeaponCount;weapon++)
+        {
+            int damage=HarborProgress.KnightCounterDamage(HarborArmory.Riposte(weapon).damage);
+            int counters=(HarborProgress.KnightHealth+damage-1)/damage;
+            Assert(counters>=14 && counters<=17 && damage<=HarborProgress.BossHitLimit(HarborProgress.KnightHealth));
+        }
+        Assert(knight.Copy().knightFreed && HarborAftermath.Unlocked(knight.Copy(),15));
+        Assert(HarborAftermath.UnlockedCount(knight)==1 && knight.InlandCount==0 && !knight.CoastWon(0));
         var coast = new HarborProgress();
         Assert(coast.ValidHarborEvents && !coast.WinCoast(-1) && !coast.ClaimCoast(3,0));
         for(int z=0; z<3; z++)

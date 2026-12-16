@@ -30,6 +30,7 @@ namespace Cinderport
 
             if (field==HarborPlaces.OldCrossing)
             {
+                PlacePaperBoat();
                 crossingBells=GetComponentInChildren<CrossingBells>();
                 if (crossingBells && crossingBells.isActiveAndEnabled)
                     crossingBells.SetReply(HarborGame.Instance.Progress.Replied(4));
@@ -89,6 +90,11 @@ namespace Cinderport
         void UpdateInland(ref float best, ref int nearest)
         {
             if (area >= 0 || !player) return;
+            if (paperBoat)
+            {
+                float d=Vector2.Distance(player.position,paperBoat.transform.position);
+                if(d<best && d<1.52f) { best=d; nearest=CandleBoat; }
+            }
             if (hasOutpost)
             {
                 float d = Vector2.Distance(player.position, outpostPoint);

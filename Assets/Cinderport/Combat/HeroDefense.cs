@@ -108,6 +108,9 @@ namespace Cinderport
         readonly AudioSource[] voices = new AudioSource[3];
         int voice;
         readonly List<Pulse> pulses = new List<Pulse>();
+        // A timed guard earns one answer against this exact attacker. A spell
+        // or arrow already in flight must not inherit the counter animation.
+        WayfarerEnemy parriedKnight;
         readonly HashSet<Component> struck = new HashSet<Component>();
         readonly List<Component> targets = new List<Component>();
 
@@ -176,6 +179,7 @@ namespace Cinderport
             DrinkKind = -1;
             heavyUntil = 0;
             counterUntil = counteringUntil = safeUntil = guardBrokenUntil = 0;
+            parriedKnight = null;
             guardPressedAt = previousPressAt = -10;
             if (main) main.enabled = true;
             if (rollPivot) rollPivot.gameObject.SetActive(false);
@@ -448,6 +452,8 @@ namespace Cinderport
             perfectGuards++;
             if (controller) controller.Charge(15);
             if (Stamina.Instance) Stamina.Instance.RefreshStamina(18);
+            parriedKnight = source && source.TryGetComponent<WayfarerEnemy>(out var attacker) &&
+                attacker.CounterOnly ? attacker : null;
             counterUntil = now + CounterWindow;
             safeUntil = now + PerfectSafe;
             // Consume this edge, but retain its time for the next press's lockout.
@@ -590,13 +596,17 @@ namespace Cinderport
             safeUntil = Mathf.Max(safeUntil, counteringUntil);
             guarding = false;
             counters++;
-            CounterDirection = AimInput.AttackDirection(Centre, Mathf.Max(move.radius, move.reach), true, pad);
+            var knight = parriedKnight;
+            parriedKnight = null;
+            Vector2 toKnight = knight ? (Vector2)knight.transform.position - Centre : Vector2.zero;
+            CounterDirection = toKnight.sqrMagnitude>.001f ? toKnight.normalized :
+                AimInput.AttackDirection(Centre, Mathf.Max(move.radius, move.reach), true, pad);
             if (controller) controller.FaceAttack(CounterDirection, CounterTime);
-            Strike(move, CounterDirection);
+            Strike(move, CounterDirection, knight);
             return true;
         }
 
-        void Strike(HarborArmory.Counter move, Vector2 dir)
+        void Strike(HarborArmory.Counter move, Vector2 dir, WayfarerEnemy knight)
         {
             EnsureFx();
             Vector2 origin = Centre;
@@ -627,13 +637,17 @@ namespace Cinderport
                     new Vector2(move.reach, move.width), heading), origin);
                 CounterLane(origin, axis, rotation, move.reach, color);
             }
+            // A rush may have crossed through the hero by the time attack is pressed.
+            // Keep the parried knight in reach, even for a short or radial counter.
+            if (knight && knight.isActiveAndEnabled && struck.Add(knight)) targets.Add(knight);
             foreach (var target in targets)
             {
                 if (!target) continue;
                 Vector2 at = target.transform.position;
                 try
                 {
-                    ArmoryStrike.Apply(target, damage, kind, kind == HitKind.Thrust ? 18f : -1f);
+                    if (target==knight) knight.AnswerParry(damage);
+                    else ArmoryStrike.Apply(target, damage, kind, kind == HitKind.Thrust ? 18f : -1f);
                 }
                 catch (Exception e) { Debug.LogException(e, this); }
                 BossArt.Burst(fxRoot.transform, at, color, Bright ? Color.white : PerfectColor,

@@ -6,6 +6,19 @@ namespace Cinderport
     [Serializable]
     public sealed partial class HarborProgress
     {
+        // An independent optional encounter. Old saves have no flag and can play it.
+        // Companions cannot parry for the hero, so the duel has a fixed health pool.
+        public const int KnightHealth=360;
+        public static int KnightCounterDamage(int damage) => damage<=0 ? 0 : 18+Math.Min(9,damage);
+        public bool knightFreed;
+        public bool FreeKnight()
+        {
+            if (knightFreed) return false;
+            knightFreed = true;
+            AddDust(5);
+            return true;
+        }
+
         public const int Commission = 0, Kiln = 1, Shrine = 2, Collect = 3, Complete = 4, Inland = 5, Legend = 6;
         public const int MaxRank = 3;
         public const int MaxVitalityRelics = 3, MaxStaminaRelics = 2;

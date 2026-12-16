@@ -208,6 +208,25 @@ namespace Cinderport
                         Stroke(p,p+new Vector2(8,26),2,Fade(ink,.6f));
                     }
                     break;
+                case HarborAftermath.Knight: // Broken crown over ripples.
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        Vector2 point=new Vector2(0,210);
+                        for(int k=1;k<=6;k++)
+                        {
+                            var next=new Vector2(side*k*29,(k%2==0?210:172)-k*k*2);
+                            if(k!=4 || side<0) Stroke(point,next,5,gold);
+                            Jewel(next,1.57f,9,4,ink);
+                            point=next;
+                        }
+                    }
+                    for(int k=0;k<4;k++)
+                    {
+                        float w=174-31*k+10*Mathf.Sin(t*5+k);
+                        float y=-164-15*k;
+                        Stroke(new Vector2(-w,y),new Vector2(w,y),3,Fade(ink,1-k*.2f));
+                    }
+                    break;
                 case 14:
                 case 10: // A collapsing constellation.
                     for(int i=0;i<9;i++)

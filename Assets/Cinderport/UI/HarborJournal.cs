@@ -505,26 +505,25 @@ namespace Cinderport
             {
                 var entry=HarborAftermath.All[i];
                 bool won=HarborAftermath.Unlocked(p,i);
-                bool trial=i>=HarborAftermath.TrialOffset;
-                bool secret=i>=HarborAftermath.SecretOffset && !trial;
-                float x=(i%5-2)*246, y=158-(i/5)*157;
+                bool secret=i>=HarborAftermath.SecretOffset && i<HarborAftermath.TrialOffset;
+                float x=(i%4-1.5f)*303, y=177-(i/4)*118;
                 string name=BossTitle(i);
-                var card=Panel(frame,x,y,241,144,Ink).rectTransform;
+                var card=Panel(frame,x,y,294,111,Ink).rectTransform;
                 if(won)
                 {
-                    Panel(card,-60,23,109,66,Color.white,HarborArt.Full(entry.art)).preserveAspect=true;
-                    Label(card,name,55,42,116,40,16,Gold,TextAnchor.MiddleCenter,true);
-                    Label(card,entry.place,55,3,116,35,14,Cream);
+                    Panel(card,-87,20,110,62,Color.white,HarborArt.Full(entry.art)).preserveAspect=true;
+                    Label(card,name,53,33,180,36,16,Gold,TextAnchor.MiddleCenter,true);
+                    Label(card,entry.place,53,6,180,25,14,Cream);
                     int id=i, focusIndex=buttons.Count;
-                    ActionButton(card,"Replay   /   "+entry.title,0,-44,221,
-                        ()=>ShowAftermath(id,()=>VictoryGallery(close,focusIndex)),false,39).name="Aftermath "+i;
+                    ActionButton(card,"Replay   /   "+entry.title,0,-32,278,
+                        ()=>ShowAftermath(id,()=>VictoryGallery(close,focusIndex)),false,37).name="Aftermath "+i;
                 }
                 else
                 {
                     if(secret)
-                        Panel(card,0,22,84,76,Hex(0x414663),HarborArt.Full(i==7?"CopperHeart":"MoonEater")).preserveAspect=true;
-                    else Label(card,name,0,19,224,48,19,Cream,TextAnchor.MiddleCenter,true);
-                    Label(card,secret?"Hidden guardian":entry.place,0,-38,222,36,17,Grey);
+                        Panel(card,0,17,72,63,Hex(0x414663),HarborArt.Full(i==7?"CopperHeart":"MoonEater")).preserveAspect=true;
+                    else Label(card,i==HarborAftermath.Knight ? "A candle on the water" : name,0,17,270,46,19,Cream,TextAnchor.MiddleCenter,true);
+                    Label(card,secret?"Hidden guardian":i==HarborAftermath.Knight ? "Old Crossing   /   West of the ferry" : entry.place,0,-28,280,36,16,Grey);
                 }
             }
             ActionButton(frame,"Back",0,-269,232,close,true,44);
