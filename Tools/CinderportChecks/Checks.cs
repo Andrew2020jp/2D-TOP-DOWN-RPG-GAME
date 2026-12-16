@@ -1146,17 +1146,22 @@ class Checks
     {
         var shot=new KnightWave(5,9,false,0);
         Assert(shot.start==2.8f && shot.focus==1.04f);
+        foreach(bool left in new[]{false,true})
+        foreach(bool down in new[]{false,true})
         foreach(float y in new[]{.6f,-.6f,.8f,-.8f,1f,-1f})
         {
-            var angled=new KnightWave(5,9,true,y);
+            var angled=new KnightWave(5,9,true,y,left,down);
             float x=(float)Math.Sqrt(1-y*y);
             // Signed distance to the lip changes sign along the actual
             // horizontal blade on the frame where the crescent is born.
             float near=.44f,far=Math.Min(2.8f,KnightWave.HalfSpan/Math.Abs(y));
-            Assert(near*x+KnightWave.Curve(near*y)<angled.start);
-            Assert(far*x+KnightWave.Curve(far*y)>=angled.start);
-            Assert(angled.focus==.86f && angled.start>0 && angled.start<shot.start);
+            float axis=left ? y : -y;
+            Assert(near*x+KnightWave.Edge(near*axis,angled.sweep)<angled.start);
+            Assert(far*x+KnightWave.Edge(far*axis,angled.sweep)>=angled.start);
+            Assert(angled.focus==(down?.70f:.86f) && angled.start>0 && angled.start<shot.start);
             Assert(angled.Swept(5,0,.02f,-.02f));
+            float up=left?-1:1;
+            Assert((angled.UntilContact(5,up,0)<angled.UntilContact(5,-up,0))==!down);
         }
         // Move past the entire edge in one tick, run along its outside, or
         // slip across the bowed center with both endpoints ahead of the tips.
@@ -1170,14 +1175,16 @@ class Checks
         Assert(!shot.Crossed(1,0,-1,0,shot.Travel+.03f,shot.Travel-.01f));
         Assert(!shot.Crossed(-2,0,-1,0,shot.Travel+.01f,shot.Travel-.01f));
         foreach(bool frenzy in new[]{false,true})
+        foreach(bool down in new[]{false,true})
         foreach(float range in new[]{0f,.45f,2.5f,5f,11f})
         {
-            var wave=new KnightWave(range,range+1,frenzy,0);
-            Assert(wave.Duration>.7f && wave.Travel>=0 && wave.end<=range+1+KnightWave.Sag);
+            var wave=new KnightWave(range,range+1,frenzy,0,false,down);
+            Assert(wave.Duration>=.7f && wave.Travel>=0 && wave.end<=range+1+KnightWave.Sag+KnightWave.Slant);
+            if(down) Assert(.12f+wave.focus>.8f);
             Assert(!wave.Swept(0,0,wave.Duration,wave.Travel+.001f));
             Assert(!wave.Swept(-1,0,wave.Duration,-1));
             Assert(!wave.Swept(range,KnightWave.HalfSpan+.01f,wave.Duration,-1));
-            Assert(!wave.Swept(range+2,0,wave.Duration,-1));
+            Assert(!wave.Swept(wave.end+.01f,0,wave.Duration,-1));
             foreach(int fps in new[]{12,30,60,144})
             foreach(float side in new[]{0f,.7f,-.7f,KnightWave.HalfSpan,-KnightWave.HalfSpan})
             {

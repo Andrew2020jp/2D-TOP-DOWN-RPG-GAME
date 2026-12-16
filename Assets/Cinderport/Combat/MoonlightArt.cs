@@ -11,9 +11,9 @@ namespace Cinderport
         static Sprite moon, glint, lane, beam;
         internal static Sprite Lane => lane;
         readonly Transform knight;
-        readonly SpriteRenderer blade, edge, halo, star, ray, pool, wave, reflection;
+        readonly SpriteRenderer blade, edge, halo, star, ray, pool, wave, reflection, crest;
         readonly SpriteRenderer[] motes=new SpriteRenderer[8], trail=new SpriteRenderer[2], traces=new SpriteRenderer[3];
-        readonly SpriteRenderer[] visible=new SpriteRenderer[21];
+        readonly SpriteRenderer[] visible=new SpriteRenderer[22];
         int count;
 
         internal MoonlightArt(Transform root,Material water)
@@ -37,6 +37,7 @@ namespace Cinderport
             ray=Make("Moonbeam",beam,-16);
             pool=Make("Light on water",BossArt.SoftDisc,-19);
             wave=Make("Moonlight crescent",moon,-1);
+            crest=Make("Crescent spark",glint,-1);
             reflection=Make("Moonlight wake",moon,-21);
             for(int i=0;i<motes.Length;i++) motes[i]=Make("Silver glint",i%3==0?glint:BossArt.Square,-2);
             for(int i=0;i<trail.Length;i++) trail[i]=Make("Crescent trail",moon,-9-i);
@@ -85,7 +86,7 @@ namespace Cinderport
         // behind its silver core are the wake, not an additional hit.
         static Sprite Crescent()
         {
-            const int ppu=32,w=48,h=80,front=43;
+            const int ppu=32,w=52,h=80,front=44;
             var tex=new Texture2D(w,h,TextureFormat.RGBA32,false) {
                 name="Moonlight crescent",filterMode=FilterMode.Point,
                 wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.DontSave
@@ -95,7 +96,7 @@ namespace Cinderport
             {
                 float side=(y+.5f-h*.5f)/ppu;
                 float thickness=KnightWave.Thickness(side)*ppu;
-                int lip=front-Mathf.RoundToInt(KnightWave.Curve(side)*ppu);
+                int lip=front-Mathf.RoundToInt(KnightWave.Edge(side,1)*ppu);
                 for(int x=0;x<w;x++)
                 {
                     float d=(lip-x)/thickness;
@@ -171,19 +172,26 @@ namespace Cinderport
             }
         }
 
-        internal void Fly(Vector2 aim,float distance,float start)
+        internal void Fly(Vector2 aim,float distance,KnightWave shot)
         {
             float angle=Mathf.Atan2(aim.y,aim.x)*Mathf.Rad2Deg;
             float extra=HarborSettings.Flashes?1:.42f;
-            Vector2 at=aim*distance;
-            Show(wave,at,1,1,Color.white,1,angle);
+            Vector2 at=aim*distance,across=Vector2.Perpendicular(aim);
+            float travelled=distance-shot.start;
+            Show(wave,at,1,shot.sweep,Color.white,1,angle);
+            // A spark runs along the cutting edge in the same direction as
+            // the sword. The opposite trails stay behind the live crescent.
+            float side=shot.sweep*Mathf.Lerp(-1.09f,1.09f,Mathf.SmoothStep(0,1,travelled/2.25f));
+            var point=at+across*side-aim*KnightWave.Edge(side,shot.sweep);
+            Show(crest,point,.39f,.58f,Silver,.97f*extra,angle);
             for(int i=0;i<trail.Length;i++)
             {
                 float lag=.39f*(i+1);
-                float fade=Mathf.Clamp01((distance-start)/lag);
-                Show(trail[i],at-aim*lag,1,1,Ice,fade*extra*(.52f-i*.25f),angle);
+                float fade=Mathf.Clamp01(travelled/lag);
+                Show(trail[i],at-aim*lag-across*(shot.sweep*lag*.26f),1,shot.sweep,Ice,
+                    fade*extra*(.52f-i*.25f),angle);
             }
-            Show(reflection,at+Vector2.down*.92f,.98f,-.38f,Ice,.43f*extra,-angle);
+            Show(reflection,at+Vector2.down*.92f,.98f,-.38f*shot.sweep,Ice,.43f*extra,-angle);
         }
 
         internal void Trace(int index,Sprite sprite,Vector2 offset,bool left,float opacity)

@@ -109,10 +109,13 @@ namespace Cinderport
             {
                 if(vowTime>0) return "The Broken Oath    /    Watch the moonlight";
                 if(Guard.Open) return "Kneeling    /    Catch your breath. Only counters hurt him.";
+                if(followThrough && !aiming) return "Blade up    /    Watch for the second wave";
                 if(!aiming) return "Perfect guard  ["+HarborSettings.GuardHint+"]   >   Counter  ["+HarborSettings.AttackHint+"]";
                 if(guardBeat) return "[ "+HarborSettings.GuardHint+" ]   Guard now!";
-                if(wave) return windup>crescent.Travel ? "Moonlight gathers    /    Wait for the wave" :
-                    "Moonlight wave    /    Sidestep or guard on contact";
+                if(wave) return descending ? (windup>crescent.Travel ? "Moonlight  2/2    /    Downward cut" :
+                    "Falling wave    /    Guard on contact") :
+                    (windup>crescent.Travel ? "Moonlight  1/2    /    Rising cut" :
+                    "Rising wave    /    Guard on contact");
                 if(heavy && windup>.24f) return "Moonfall    /    Wait for the downswing";
                 if(windup>duration-echoLead) return "Watch the reflection    /    Wait for the strike";
                 string attack=vault ? "Plunge" : charge ? (moonlit ? "Moonrush" : "Rush") :
@@ -137,9 +140,16 @@ namespace Cinderport
             if(!CounterOnly || !isActiveAndEnabled || damage<=0 || !HeroDefense.Instance ||
                 !HeroDefense.Instance.ConsumeKnightParry(this)) return;
             if(ApplyHit(HarborProgress.KnightCounterDamage(damage),HitKind.Critical)<=0 || health<=0) return;
-            Guard.AddPressure(1);
+            // A counter to the second crest can land after the first one
+            // filled the meter. Credit it on standing, when the meter reopens.
+            if(Guard.Open) bankedCounter=true;
+            else Guard.AddPressure(1);
             voice.PlayOneShot(BossArt.Synth("chime"),.44f);
-            if(Guard.Pressure<BossGuard.Capacity) return;
+            if(!followThrough && Guard.Pressure>=BossGuard.Capacity) Kneel();
+        }
+
+        void Kneel()
+        {
             // Six counters earn a short breather, never a normal-damage window.
             ClearTelegraph();
             ready=Guard.Recovery(this,0);
@@ -233,6 +243,11 @@ namespace Cinderport
         void KnightTick(float dt,Vector2 at,Vector2 player,float speed)
         {
             walking=false;
+            if(bankedCounter && !Guard.Open)
+            {
+                Guard.AddPressure(1);
+                bankedCounter=false;
+            }
             if(!moonlit && EncounterPhase==2)
             {
                 BeginMoonlight();
@@ -253,7 +268,7 @@ namespace Cinderport
                     ready+=rising/6;
                 }
                 ready-=dt;
-                if(!Guard.Open) Advance(dt,at,player,speed);
+                if(!Guard.Open && !followThrough) Advance(dt,at,player,speed);
                 if(ready<=0) Telegraph(player);
             }
             if(aiming && wave) TickWave(dt,player);
@@ -293,16 +308,17 @@ namespace Cinderport
             aim=(player-origin).normalized;
             if(aim.sqrMagnitude<.1f) aim=facingLeft ? Vector2.left : Vector2.right;
             cast++;
-            chain++;
+            if(!followThrough) chain++;
             guardBeat=airborne=false;
             bool pursuing=step==Footwork.Pursuit;
-            wave=moonlit && moonBeat==0 && !pursuing;
+            wave=followThrough || (moonlit && moonBeat==0 && !pursuing);
             vault=(moonlit ? moonBeat==4 : cast%5==4) && !pursuing;
             charge=!wave && !vault && (pursuing || (player-origin).sqrMagnitude>8 ||
                 (moonlit ? moonBeat is 1 or 2 : cast%3 is 1 or 2));
             heavy=moonlit && !charge && moonBeat==3;
             risingCut=moonlit && !charge && moonBeat==5;
             echoLead=moonlit?.34f:0;
+            if(followThrough && Mathf.Abs(aim.x)>.001f) facingLeft=aim.x<0;
             strikeLeft=facingLeft;
             returnCut=moonlit && moonBeat==2;
             if(wave) { BeginWave(player); return; }
@@ -401,8 +417,23 @@ namespace Cinderport
             }
             BossArt.Burst(transform.parent,impact,hue,CandleGold,HarborSettings.Flashes?15:7,1,4,.04f,.12f,.34f,0,.64f,false,-6);
             recoil=.32f;
+            // Both waves belong to one move. Even a dodged opening wave gets
+            // the return stroke. Each crest locks a fresh line and guard cue.
+            if(wave && !descending)
+            {
+                followThrough=true;
+                ready=.12f;
+                step=Footwork.Approach;
+                return;
+            }
+            followThrough=false;
             // A guard break resets the combo length but not the next move.
             if(moonlit) moonBeat=(moonBeat+1)%(Frenzy?6:5);
+            if(Guard.Pressure>=BossGuard.Capacity)
+            {
+                Kneel();
+                return;
+            }
             bool reset=chain>=(Frenzy?6:moonlit?5:3);
             ready=reset && !missed ? (moonlit?.28f:.43f) : Frenzy?.11f:.14f;
             if(reset) chain=0;
@@ -450,6 +481,7 @@ namespace Cinderport
             float elapsed=.32f-recoil;
             left=facingLeft;
             turning=false;
+            if(followThrough) return WavePose(-elapsed);
             if(strikeLeft!=facingLeft && elapsed<.11f)
             {
                 left=elapsed<.065f ? strikeLeft : facingLeft;

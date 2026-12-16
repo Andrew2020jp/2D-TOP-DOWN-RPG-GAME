@@ -9,7 +9,7 @@ namespace Cinderport
         int moonBeat;
         float vowTime, previousWaveTime;
         Vector2 previousTarget;
-        bool wave, heavy, returnCut;
+        bool wave, heavy, returnCut, followThrough, descending, bankedCounter;
         KnightWave crescent;
         HarborParty.Strike waveStrike;
         System.Predicate<Vector2> waveContact;
@@ -112,7 +112,8 @@ namespace Cinderport
                 Mathf.Abs(d)<.0001f ? float.PositiveInfinity : ((d>0?max:min)-p)/d;
             float wall=Mathf.Min(Wall(origin.x,aim.x,landing.xMin,landing.xMax),
                 Wall(origin.y,aim.y,landing.yMin,landing.yMax));
-            crescent=new KnightWave(Vector2.Distance(origin,player),wall,Frenzy,aim.y);
+            descending=followThrough;
+            crescent=new KnightWave(Vector2.Distance(origin,player),wall,Frenzy,aim.y,strikeLeft,descending);
             previousTarget=new Vector2(crescent.range,0);
             waveStrike=default;
             duration=windup=crescent.Duration;
@@ -127,7 +128,7 @@ namespace Cinderport
             dial.transform.position=impact;
             dial.color=Color.Lerp(MoonBlue,Color.white,.35f);
             aiming=warning.enabled=dial.enabled=true;
-            voice.PlayOneShot(BossArt.Synth("frost chord"),.48f);
+            voice.PlayOneShot(BossArt.Synth(descending?"handbell":"frost chord"),.48f);
         }
 
         bool WaveContact(Vector2 point)
@@ -161,7 +162,7 @@ namespace Cinderport
 
             if(previousWaveTime>crescent.Travel)
             {
-                voice.PlayOneShot(BossArt.Synth("whoosh"),.62f);
+                voice.PlayOneShot(BossArt.Synth(descending?"trail wind":"whoosh"),.62f);
                 Ripple(origin+aim*crescent.start);
             }
             waveStrike.Test(3,waveContact);
@@ -179,6 +180,15 @@ namespace Cinderport
         {
             float elapsed=duration-remaining;
             float release=crescent.focus;
+            if(descending)
+            {
+                // Lift straight out of the first follow-through. Hold the blade
+                // overhead, sweep through horizontal on release, finish low.
+                float frame=elapsed<.24f ? 4.5f*elapsed/.24f :
+                    elapsed<release-.12f ? 4.5f : elapsed<release ? 7-(release-elapsed)*16.67f :
+                    7+(elapsed-release)*23;
+                return KnightMotion.At(Clip.MoonDescent,frame/11);
+            }
             // Hold the tip at the waterline while the light reaches it. The
             // crescent leaves the blade on the horizontal frame of the upswing.
             float progress=elapsed<.36f ? Mathf.Lerp(0,.45f,elapsed/.36f) :
@@ -198,7 +208,7 @@ namespace Cinderport
                 Vector2 pivot=Vector2.up*.22f;
                 moonlight.Charge(pivot+MirrorPoint(pose.guard,facingLeft),pivot+MirrorPoint(pose.tip,facingLeft),t);
                 if(windup<=crescent.Travel)
-                    moonlight.Fly(aim,crescent.Front(windup),crescent.start);
+                    moonlight.Fly(aim,crescent.Front(windup),crescent);
             }
             if(!charge || (!aiming && recoil<=0)) return;
             // Time samples of the actual dash. No attack colliders or callbacks

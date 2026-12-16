@@ -8,7 +8,7 @@ namespace Cinderport
     internal static class KnightMotion
     {
         internal enum Clip { Step, Retreat, Coil, Drive, Sweep, Vault, Rebound, Turn, RisingCut, DriveHigh, DriveLow,
-            Vow, ReturnCut, Moonfall }
+            Vow, ReturnCut, Moonfall, MoonDescent }
 
         internal readonly struct Frame
         {
@@ -150,6 +150,19 @@ namespace Cinderport
                 new Pose( 22, 7,  23, -7, -23, -22,32, 21,32,42),
                 new Pose( 34,12,  23,  7,  19, -22,32, 21,32,48),
                 new Pose( 37,14,  20, 12,  18, -22,32, 21,32,35)
+            },
+            new [] { // Continue RisingCut without resetting the grip. Cast on the way back down.
+                new Pose( -6,-1,   2,-25, -99, -15,31, 12,32,31),
+                new Pose( -9,-1,   0,-26,-107, -15,32, 12,32,24),
+                new Pose(-12,-2,  -2,-28,-115, -16,32, 12,32,17),
+                new Pose(-14,-2,  -4,-29,-121, -17,32, 13,32,12),
+                new Pose(-13,-1,  -5,-30,-125, -17,32, 13,32, 9),
+                new Pose( -3, 0,   8,-25, -85, -17,32, 15,32,17),
+                new Pose( 13, 3,  16,-12, -42, -19,32, 18,32,34),
+                new Pose( 26, 7,  13,  2,   0, -21,32, 21,32,52),
+                new Pose( 35,11,  16,  6,  15, -23,32, 23,32,60),
+                new Pose( 40,15,  14,  8,  24, -24,32, 23,32,54),
+                new Pose( 34,13,  12,  7,  21, -23,32, 22,32,40)
             }
         };
 

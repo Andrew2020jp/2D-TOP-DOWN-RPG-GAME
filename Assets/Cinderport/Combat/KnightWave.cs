@@ -6,36 +6,41 @@ namespace Cinderport
     // for the pixels, the guard cue and the swept contact test.
     internal readonly struct KnightWave
     {
-        internal const float HalfSpan=1.25f, Sag=.72f, Speed=7.4f;
+        internal const float HalfSpan=1.25f, Sag=.72f, Slant=.38f, Speed=7.4f;
         internal readonly float range, start, end, focus;
+        internal readonly int sweep;
         internal float Travel => (range-start)/Speed;
         internal float Duration => focus+Travel;
 
-        internal KnightWave(float targetDistance,float wallDistance,bool frenzy,float verticalAim)
+        internal KnightWave(float targetDistance,float wallDistance,bool frenzy,float verticalAim,
+            bool left=false,bool descending=false)
         {
             range=targetDistance;
+            // The local cross-axis points down when firing to the left.
+            sweep=left==descending ? 1 : -1;
             // On the release frame the blade is horizontal. A steep shot
             // peels off nearer the hilt so the arc still touches the steel.
             const float tip=2.8f, span=1.1f;
             float slope=Math.Min(1,Math.Abs(verticalAim));
-            float reach=tip;
-            if(slope>span/tip)
-                reach=Math.Min(tip,span*(float)Math.Sqrt(1-slope*slope)/slope+Curve(span));
-            start=Math.Min(reach,range*.62f);
-            end=Math.Min(wallDistance+Sag,range+4.2f);
-            focus=frenzy?.86f:1.04f;
+            float blade=slope>span/tip ? span/slope : tip;
+            float side=blade*verticalAim*(left?1:-1);
+            float reach=blade*(float)Math.Sqrt(1-slope*slope)+Edge(side,sweep);
+            start=Math.Min(Math.Min(tip,reach),range*.62f);
+            end=Math.Min(wallDistance+Sag+Slant,range+4.2f);
+            focus=descending ? (frenzy?.70f:.78f) : (frenzy?.86f:1.04f);
         }
 
-        internal static float Curve(float side) => Sag*side*side/(HalfSpan*HalfSpan);
+        static float Curve(float side) => Sag*side*side/(HalfSpan*HalfSpan);
+        internal static float Edge(float side,int direction) => Curve(side)-direction*Slant*side/HalfSpan;
         internal static float Thickness(float side) => .06f+.26f*(1-Curve(side)/Sag);
         internal float Front(float remaining) => range-remaining*Speed;
         internal float UntilContact(float along,float side,float remaining) =>
-            Math.Max(remaining-Travel,(along+Curve(side)-Front(remaining))/Speed);
+            Math.Max(remaining-Travel,(along+Edge(side,sweep)-Front(remaining))/Speed);
 
         internal bool Swept(float along,float side,float previous,float current)
         {
             if(current>Travel || along<-.01f || Math.Abs(side)>HalfSpan) return false;
-            float arrival=along+Curve(side);
+            float arrival=along+Edge(side,sweep);
             float from=previous>Travel ? 0 : Front(previous);
             return arrival>=from-Thickness(side) && arrival<=Math.Min(end,Front(current))+.0001f;
         }
@@ -63,8 +68,8 @@ namespace Cinderport
             if(enter>leave) return false;
 
             float y0=oldSide+dy*enter, y1=oldSide+dy*leave;
-            float g0=oldAlong+dx*enter+Curve(y0)-Front(previous-dt*enter);
-            float g1=oldAlong+dx*leave+Curve(y1)-Front(previous-dt*leave);
+            float g0=oldAlong+dx*enter+Edge(y0,sweep)-Front(previous-dt*enter);
+            float g1=oldAlong+dx*leave+Edge(y1,sweep)-Front(previous-dt*leave);
             // At release, the swing also covers the distance to the tip.
             if(previous>Travel && enter==release && g0<=0) return true;
             // Distance from either edge is convex. The rear can only catch
