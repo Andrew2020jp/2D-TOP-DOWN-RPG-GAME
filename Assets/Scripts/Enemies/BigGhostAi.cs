@@ -4,18 +4,18 @@ using UnityEngine;
 
 public class BigGhostAi : MonoBehaviour, IEnemy
 {
-    [Header("Boss 攻击配置")]
+    [Header("Boss attack / ボス攻撃 / Boss 攻击")]
     [SerializeField] private GameObject projectilePrefab;
     [SerializeField] private Transform firePoint;
     [SerializeField] private float projectileSpeed = 5f;
 
-    [Header("召唤配置")]
+    [Header("Summons / 召喚 / 召唤")]
     [SerializeField] private GameObject minionPrefab;
     [SerializeField] private Transform[] summonPoints;
     [SerializeField] private int summonCount = 2;
     [SerializeField] private float summonRadius = 1.5f;
 
-    [Header("可选：用同一物体上的 Shooter 弹幕代替单发")]
+    [Header("Shooter fan (optional) / 扇状弾 / 可选扇形弹幕")]
     // Big Ghost's prefab already has a Shooter fan (EnemyAI.enemyType). Assign it here when
     // this script becomes enemyType, so the shoot half keeps that authored spread.
     [SerializeField] private Shooter burstShooter;
@@ -29,12 +29,14 @@ public class BigGhostAi : MonoBehaviour, IEnemy
         health = GetComponent<EnemyHealth>();
     }
 
-    // EnemyAI 会调用这个方法
+    // Called by EnemyAI / EnemyAI から呼び出す / 由 EnemyAI 调用
     public void Attack()
     {
         if (!isActiveAndEnabled || (health && health.Defeated)) return;
         if (PlayerHealth.Instance && PlayerHealth.Instance.isDead) return;
-        // 50% 概率发射子弹，50% 概率召唤
+        // After the opener, summon half the time if space permits.
+        // 初撃の後は空きがあれば半分の確率で召喚する。
+        // 首次出招后，召唤数未满时有一半概率召唤。
         court.RemoveAll(minion => !minion);
         if (firstSweep || !minionPrefab || court.Count >= summonCount * 2 || Random.value > 0.5f)
         {

@@ -297,7 +297,7 @@ namespace Cinderport
                 "shield strike" => .36f, "earth fall" => .49f, "trail wind" => .31f,
                 "nova" => .64f, "frost chord" => .71f, "moon breath" => .47f,
                 "bell song" => .84f, "bell peal" => .82f, "warm heart" => .45f,
-                "buckler" => .31f,
+                "buckler" => .31f, "blade clash" => .46f,
                 "starlight" => .48f,
                 "handbell" => .84f,
                 "whoosh" => 0.42f,
@@ -369,6 +369,11 @@ namespace Cinderport
                         break;
                     case "warm heart":
                         s = .36f*ChimeTone(t,330,13) + .24f*ChimeTone(t-.11f,440,13);
+                        break;
+                    case "blade clash":
+                        // A brief scrape followed by two inharmonic steel partials.
+                        s=.54f*noise*Mathf.Exp(-155*t)+.48f*ChimeTone(t,891,11)
+                            +.27f*ChimeTone(t,1673,14)+.15f*ChimeTone(t,2592,26);
                         break;
                     case "buckler":
                         phase += Mathf.Lerp(178,54,Mathf.Sqrt(u))/rate;

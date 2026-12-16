@@ -70,12 +70,12 @@ namespace Cinderport
                     continue;
                 }
                 Panel(card,0,13,70,70,Color.white,HarborArt.SkillIcon(i));
-                Label(card,HarborSkills.All[i].name,0,-37,138,26,17,Cream,TextAnchor.MiddleCenter,true);
+                Label(card,HarborSkills.Get(i).name,0,-37,138,26,17,Cream,TextAnchor.MiddleCenter,true);
                 for(int s=0;s<3;s++)
                     if(p.Skill(s)==i) bookKeys[s]=Label(card,"",-41,38,62,22,13,Mint,TextAnchor.MiddleCenter,true);
             }
             var panel=Panel(frame,252,-2,414,382,Blue).rectTransform;
-            var skill=HarborSkills.All[preview];
+            var skill=HarborSkills.Get(preview);
             bool open=game.CanUseSkill(preview);
             if(open)
             {

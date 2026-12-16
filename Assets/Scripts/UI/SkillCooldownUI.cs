@@ -362,7 +362,7 @@ public class SkillCooldownUI : MonoBehaviour
                 }
                 continue;
             }
-            var entry = HarborSkills.All[id];
+            var entry = HarborSkills.Get(id);
             if (cells[index].kind != id)
             {
                 cells[index].kind = id;
@@ -480,7 +480,7 @@ public class SkillCooldownUI : MonoBehaviour
         }
         int id = PlayerController.Instance.SkillAt(index - Weapons);
         if (!HarborGame.Instance.CanUseSkill(id)) return "Empty skill slot   /   Learn from side stories";
-        var skill = HarborSkills.All[id];
+        var skill = HarborSkills.Get(id);
         if (HarborSettings.UsingPad && HarborSettings.CycleSpells)
             return HarborSettings.CastHint+"   "+skill.name+"   /   "+skill.Cost+"   /   "+
                 PlayerController.Instance.SkillDuration(id).ToString("0.##")+" s";

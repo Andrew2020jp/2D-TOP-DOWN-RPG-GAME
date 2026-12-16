@@ -35,12 +35,17 @@ namespace Cinderport
             new Entry("Dawnlight", "Raise a circle of light. Stand inside to recover up to five hearts.", 100, 30)
         };
 
-        internal static void Cast(int id, Transform hero)
+        static readonly Entry Ember = new Entry("Ember", "A small spark. Hits one foe for 1 damage. Upgrade it in One last loaf.", 4, 3);
+        static bool IsEmber(int id) => id == HarborProgress.FireSkill && HarborGame.Instance &&
+            HarborGame.Instance.Progress.HasEmber && (HarborGame.Instance.Progress.InTraining || !HarborGame.Instance.AllAccess);
+        internal static Entry Get(int id) => IsEmber(id) ? Ember : All[id];
+
+        internal static void Cast(int id, Transform hero, bool pad)
         {
-            var fx = new GameObject(All[id].name);
+            var fx = new GameObject(Get(id).name);
             fx.transform.SetParent(InlandCombat.FxRoot, false);
             var spell = fx.AddComponent<HarborSkills>();
-            spell.StartCoroutine(spell.Run(id, hero));
+            spell.StartCoroutine(spell.Run(id, hero, pad));
         }
 
         readonly HashSet<Component> hit = new HashSet<Component>();
@@ -60,7 +65,7 @@ namespace Cinderport
             }
         }
 
-        IEnumerator Run(int id, Transform hero)
+        IEnumerator Run(int id, Transform hero, bool pad)
         {
             Vector2 start = (Vector2)hero.position + InlandCombat.PlayerCenterOffset;
 
@@ -93,27 +98,34 @@ namespace Cinderport
             }
             else
             {
-                bool meteor = id == 7, wind = id == 5;
-                float range = meteor ? 4 : 7;
-                Vector2 dir = AimInput.AttackDirection(start,range,false,HarborSettings.UsingPad);
+                bool meteor = id == 7, wind = id == 5, ember = IsEmber(id);
+                float range = meteor || ember ? 4 : 7;
+                Vector2 dir = AimInput.AttackDirection(start,range,false,pad);
                 PlayerController.Instance.FaceAttack(dir,.3f);
                 Vector2 end = InlandCombat.Sweep(start, start + dir * range, .17f, hero);
                 Vector2 pos = meteor ? end + Vector2.up * 5 : start;
                 var art = BossArt.NewSprite(transform, "Spell", HarborArt.SkillIcon(id), Color.white, 14);
-                art.transform.localScale = Vector3.one * (meteor ? 1.8f : wind ? 1.45f : .85f);
+                art.transform.localScale = Vector3.one * (meteor ? 1.8f : wind ? 1.45f : ember ? .48f : .85f);
                 art.transform.rotation = Quaternion.Euler(0,0,meteor ? 45 : Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg + (wind ? 0 : 135));
                 if (meteor) InlandFade.Create(InlandCombat.FxRoot,BossArt.Ring,end,Vector3.one*6,Vector3.one,fire,.9f,.52f,9);
                 art.transform.position = pos;
                 var tick = new WaitForFixedUpdate();
                 while (hero && InlandCombat.PlayerAlive && (pos-end).sqrMagnitude > .0001f)
                 {
-                    Vector2 next = Vector2.MoveTowards(pos, end, (meteor ? 10 : 14)*Time.fixedDeltaTime);
+                    Vector2 next = Vector2.MoveTowards(pos, end, (meteor || ember ? 10 : 14)*Time.fixedDeltaTime);
                     if (!meteor)
                     {
                         foreach (var cast in Physics2D.CircleCastAll(pos,wind ? .62f : .27f,dir,Vector2.Distance(pos,next)))
                         {
                             var target = ArmoryStrike.Target(cast.collider);
                             if (!target || !ArmoryStrike.Visible(pos,cast.collider,target) || !hit.Add(target)) continue;
+                            if (ember)
+                            {
+                                if (target is TheBeginning post) post.EmberHit();
+                                else ArmoryStrike.Resolve(target,1,HitKind.Spark,0);
+                                next = end = cast.centroid;
+                                break;
+                            }
                             if (!wind) { next = end = cast.centroid; break; }
                             ArmoryStrike.Apply(target,4+power,HitKind.Thrust,7);
                         }
@@ -122,7 +134,11 @@ namespace Cinderport
                     yield return tick;
                 }
                 art.enabled = false;
-                if (!wind && hero && InlandCombat.PlayerAlive)
+                if (ember)
+                {
+                    BossArt.Burst(InlandCombat.FxRoot,pos,fire,Color.yellow,5,.45f,1.25f,.04f,.08f,.2f,order:12);
+                }
+                else if (!wind && hero && InlandCombat.PlayerAlive)
                 {
                     InlandCombat.Play("boom", .42f);
                     Pulse(end, meteor ? 3 : 1.65f, fire, meteor ? HitKind.Slam : HitKind.Spark, (meteor ? 12 : 4) + power);

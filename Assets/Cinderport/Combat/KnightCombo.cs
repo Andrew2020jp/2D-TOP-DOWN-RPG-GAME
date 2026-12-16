@@ -2,7 +2,7 @@ using System;
 
 namespace Cinderport
 {
-    internal enum KnightMove { Rush, Return, Sweep, Feint, Plunge, Moonfall, Rise, Waves }
+    internal enum KnightMove { Rush, Return, Sweep, Feint, Plunge, Moonfall, Rise, Waves, Flank }
 
     // Shuffle whole phrases. Both waves occupy one beat, and a return cut
     // always follows its outward rush. Each duel owns its random stream.
@@ -11,6 +11,7 @@ namespace Cinderport
         readonly Random random;
         readonly KnightMove[] moves = new KnightMove[8];
         readonly KnightMove[] blocks = new KnightMove[5];
+        bool lastFlank;
         internal int Count { get; private set; }
         internal KnightMove this[int beat] => moves[beat];
 
@@ -40,7 +41,10 @@ namespace Cinderport
                 blocks[n++] = KnightMove.Rush;
                 blocks[n++] = random.Next(2)==0 ? KnightMove.Sweep : KnightMove.Feint;
             }
-            blocks[n++] = KnightMove.Plunge;
+            // Alternate aerial and ground approaches. At 20% health the
+            // added rising cut already comes after a flanking step.
+            lastFlank = moonlit && !frenzy && (opening || !lastFlank);
+            blocks[n++] = lastFlank ? KnightMove.Flank : KnightMove.Plunge;
             for (int i=n-1; i>0; i--)
             {
                 int j = random.Next(i+1);

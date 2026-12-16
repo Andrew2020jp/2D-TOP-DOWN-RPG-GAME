@@ -1,3 +1,5 @@
+using System;
+
 namespace Cinderport
 {
     // The names of playable tracks are also the case-sensitive StreamingAssets filenames.
@@ -12,6 +14,43 @@ namespace Cinderport
 
     public static class HarborMusic
     {
+        // The Last Vigil loops after 32 bars of 6/8. Two bars of low drums
+        // and an answering roll can enter on any beat without restarting it.
+        internal static float[] VigilDrums(int samples,int rate)
+        {
+            float[] mix=new float[samples];
+            var noise=new Random(16);
+            void Drum(double beat,double hz,double gain)
+            {
+                int start=(int)(beat*samples/12);
+                double phase=0;
+                for(int i=0;i<rate*.45;i++)
+                {
+                    double t=(double)i/rate;
+                    phase+=2*Math.PI*hz*(1+.93*Math.Exp(-34*t))/rate;
+                    double head=(noise.NextDouble()*2-1)*.42*Math.Exp(-67*t);
+                    double body=(Math.Sin(phase)+.32*Math.Sin(phase*1.51))*Math.Exp(-12*t);
+                    mix[(start+i)%samples]+=(float)((head+body)*gain*Math.Min(1,t*560)*Math.Min(1,(.45-t)*100));
+                }
+            }
+            for(int bar=0;bar<12;bar+=6)
+            {
+                Drum(bar,64,.63);
+                Drum(bar+2,122,.25);
+                Drum(bar+3,78,.54);
+                Drum(bar+4.5,103,.24);
+                Drum(bar+5,122,.32);
+            }
+            Drum(10,158,.20);
+            Drum(11.5,89,.37);
+            // Preserve the accents when the roll overlaps the next downbeat.
+            float peak=0;
+            foreach(float sample in mix) peak=Math.Max(peak,Math.Abs(sample));
+            if(peak>.92f)
+                for(int i=0;i<mix.Length;i++) mix[i]*=.92f/peak;
+            return mix;
+        }
+
         public static string Title(this HarborSong song) => song switch
         {
             HarborSong.Beacon => "One Light Offshore",

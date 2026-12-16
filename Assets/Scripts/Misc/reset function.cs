@@ -4,13 +4,13 @@ using Cinemachine;
 
 public class resetfunction : MonoBehaviour
 {
-    public GameObject player;                   // 玩家对象
+    public GameObject player;                   // Player / プレイヤー / 玩家
     public string spawnPointName = "SpawnPoint";
-    public CinemachineVirtualCamera vcam;       // 摄像机
+    public CinemachineVirtualCamera vcam;       // Camera / カメラ / 摄像机
 
     public void Restart()
     {
-        // 重置 Flag
+        // Reset the flag. / フラグを戻す。/ 重置标记。
         if (FlagHolder.Instance != null)
         {
             FlagHolder.Instance.isSpecialEnemyDefeated = false;
@@ -29,7 +29,7 @@ public class resetfunction : MonoBehaviour
             Debug.Log("Stamina has been reset.");
         }
 
-        // 重新加载 Lantern Wood
+        // Reload Lantern Wood. / Lantern Wood を再読込。/ 重新加载 Lantern Wood。
         SceneManager.LoadScene(Cinderport.HarborPlaces.BuildName(Cinderport.HarborPlaces.LanternWood));
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
@@ -42,13 +42,13 @@ public class resetfunction : MonoBehaviour
             Debug.Log("Gold UI has been updated.");
         }
 
-        // 找到玩家对象
+        // Locate the player. / プレイヤーを探す。/ 查找玩家。
         if (player == null)
             player = GameObject.FindWithTag("Player");
 
         if (player != null)
         {
-            // 通过反射修改 PlayerHealth private 字段
+            // Restore health by reflection. / リフレクションで体力を戻す。/ 通过反射恢复生命。
             var healthComp = player.GetComponent<PlayerHealth>();
             if (healthComp != null)
             {
@@ -61,7 +61,7 @@ public class resetfunction : MonoBehaviour
                     int maxHealth = (int)maxField.GetValue(healthComp);
                     currentField.SetValue(healthComp, maxHealth);
 
-                    // 调用 UpdateHealthSlider 刷新血条
+                    // Refresh the health bar. / HP ゲージを更新。/ 更新血条。
                     var updateMethod = type.GetMethod("UpdateHealthSlider", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                     if (updateMethod != null)
                         updateMethod.Invoke(healthComp, null);
@@ -69,18 +69,18 @@ public class resetfunction : MonoBehaviour
             }
         }
 
-        // 重置玩家位置
+        // Return to spawn. / 初期位置に戻す。/ 回到出生点。
         GameObject sp = GameObject.Find(spawnPointName);
         if (sp != null && player != null)
             player.transform.position = sp.transform.position;
 
-        // 重新绑定摄像机
+        // Rebind the camera. / カメラを再接続。/ 重新绑定摄像机。
         if (vcam == null)
             vcam = FindObjectOfType<CinemachineVirtualCamera>();
         if (vcam != null && player != null)
             vcam.Follow = player.transform;
 
-        // 取消订阅事件
+        // Unsubscribe after one load. / 読込後に購読解除。/ 加载后取消订阅。
         SceneManager.sceneLoaded -= OnSceneLoaded;
         PlayerHealth.Instance.TOWN_TEXT = Cinderport.HarborPlaces.LanternWood;
         Debug.Log("Lantern Wood reloaded and player reset.");

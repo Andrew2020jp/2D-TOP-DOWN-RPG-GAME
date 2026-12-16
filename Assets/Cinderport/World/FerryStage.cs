@@ -20,6 +20,7 @@ namespace Cinderport
         ExplorationStage stage;
         readonly SpriteRenderer[] posts=new SpriteRenderer[4];
         float darkness;
+        internal float Eclipse { get; set; }
         bool night;
 
         internal void Dim(bool dark) => night=dark;
@@ -70,7 +71,8 @@ namespace Cinderport
                 for(int i=0;i<posts.Length;i++) posts[i]=stage.lamps[i].transform.parent.GetComponent<SpriteRenderer>();
             }
             darkness=Mathf.MoveTowards(darkness,night?1:0,Time.deltaTime*1.45f);
-            stage.terrain.color=Color.Lerp(Color.white,new Color(.48f,.6f,.84f),darkness);
+            stage.terrain.color=Color.Lerp(Color.white,new Color(.48f,.6f,.84f),darkness) *
+                Color.Lerp(Color.white,new Color(.40f,.44f,.68f),Eclipse);
             for(int i=0;i<stage.lamps.Length;i++)
             {
                 float light=1-Mathf.Clamp01(darkness*2.5f-.5f*i);

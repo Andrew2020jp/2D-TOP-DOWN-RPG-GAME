@@ -17,11 +17,17 @@ button:hover,button:active,#play{color:#1b2132;background:#ffca78;border-color:#
 aside:first-child{left:2%}aside:last-child{right:2%}aside button{padding:0;width:clamp(38px,6vw,68px);height:clamp(32px,5vw,56px);background:#10223ec9;color:white;border-radius:10px;font-size:13px}
 [hidden]{display:none!important}main:fullscreen{display:grid;place-content:center;background:black}main:fullscreen section{width:min(100vw,177.77dvh)}main:fullscreen footer{display:none}
 @media(max-width:760px),(max-height:540px){footer{height:40px;font-size:12px}button{padding:5px}main{width:min(100vw,calc((100dvh - 40px)*16/9))}small{font-size:10px}#play{padding:8px 20px}}
+#language{position:absolute;right:3%;top:5%;padding:5px 8px;font:inherit;color:#faebcd;background:#10223e;border:1px solid #647b97;border-radius:4px}
+footer span{line-height:1.25}
+@media(max-width:610px){#language{font-size:12px}footer span{font-size:10px}aside button{font-size:11px}}
 </style>
 <main>
 <section>
 <canvas id="unity-canvas" tabindex="0" width="1280" height="720" aria-label="Cinderport"></canvas>
 <article>
+<select id="language" aria-label="Language / 言語 / 语言">
+<option value="en">English</option><option value="ja">日本語</option><option value="zh-Hans">简体中文</option>
+</select>
 <small>THE LAST CROSSING</small><img src="title.png" alt="Cinderport">
 <p id="message" role="status">Loading game details…</p>
 <progress hidden max="100"></progress><button id="play" disabled>Play</button>
@@ -30,5 +36,5 @@ aside:first-child{left:2%}aside:last-child{right:2%}aside button{padding:0;width
 </section>
 <footer><span>WASD Move · F Interact · Space Roll · Esc Menu</span><button id="touch" disabled>Touch controls</button><button id="full">Fullscreen</button></footer>
 </main>
-<script src="play.js?format=3"></script>
+<script src="play.js?format=4"></script>
 </html>

@@ -180,20 +180,21 @@ namespace Cinderport
             float extra=HarborSettings.Flashes?1:.42f;
             Vector2 at=aim*distance,across=Vector2.Perpendicular(aim);
             float travelled=distance-shot.start;
-            Show(wave,at,1,shot.sweep,Color.white,1,angle);
+            float scale=shot.scale;
+            Show(wave,at,scale,scale*shot.sweep,Color.white,1,angle);
             // A spark runs along the cutting edge in the same direction as
             // the sword. The opposite trails stay behind the live crescent.
-            float side=shot.sweep*Mathf.Lerp(-1.09f,1.09f,Mathf.SmoothStep(0,1,travelled/2.25f));
-            var point=at+across*side-aim*KnightWave.Edge(side,shot.sweep);
+            float side=shot.sweep*scale*Mathf.Lerp(-1.09f,1.09f,Mathf.SmoothStep(0,1,travelled/2.25f));
+            var point=at+across*side-aim*shot.Lip(side);
             Show(crest,point,.39f,.58f,Silver,.97f*extra,angle);
             for(int i=0;i<trail.Length;i++)
             {
-                float lag=.39f*(i+1);
+                float lag=.39f*scale*(i+1);
                 float fade=Mathf.Clamp01(travelled/lag);
-                Show(trail[i],at-aim*lag-across*(shot.sweep*lag*.26f),1,shot.sweep,Ice,
+                Show(trail[i],at-aim*lag-across*(shot.sweep*lag*.26f),scale,scale*shot.sweep,Ice,
                     fade*extra*(.52f-i*.25f),angle);
             }
-            Show(reflection,at+Vector2.down*.92f,.98f,-.38f*shot.sweep,Ice,.43f*extra,-angle);
+            Show(reflection,at+Vector2.down*.92f,.98f*scale,-.38f*scale*shot.sweep,Ice,.43f*extra,-angle);
         }
 
         internal void Trace(int index,Sprite sprite,Vector2 offset,bool left,float opacity)

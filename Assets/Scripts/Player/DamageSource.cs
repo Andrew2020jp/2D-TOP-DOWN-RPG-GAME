@@ -15,6 +15,10 @@ public class DamageSource : MonoBehaviour
         struck.Clear();
         damage = 0;
         blade = PlayerController.Instance && PlayerController.Instance.GetWeaponCollider() == transform;
+        // A stationary hero can be asleep when a new swing opens against a
+        // static target. Wake the attached body so it receives the trigger.
+        if (blade && TryGetComponent<Collider2D>(out var shape) && shape.attachedRigidbody)
+            shape.attachedRigidbody.WakeUp();
         kind = HitKind.Normal;
         var active = ActiveWeapon.Instance;
         if (!active || !(active.CurrentActiveWeapon is IWeapon weapon)) return;
@@ -36,6 +40,7 @@ public class DamageSource : MonoBehaviour
         if (!target || struck.Contains(target)) return;
         if (blade && !ArmoryStrike.Visible(transform.position, other, target)) return;
         struck.Add(target);
+        if (blade && target is TheBeginning yard) { yard.BladeHit(); return; }
         ArmoryStrike.Apply(target, damage, kind, kind == HitKind.Slam ? 7f : -1f);
     }
 

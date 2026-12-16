@@ -21,6 +21,8 @@ namespace Cinderport
         bool fetching, cueStarted;
         float field = 1;
         MusicManager manager;
+        AudioSource drums;
+        float drumLevel;
         internal int Current => (int)playing;
         internal string Title => playing.Title();
 
@@ -49,6 +51,7 @@ namespace Cinderport
         HarborSong Choose(HarborGame game)
         {
             if (game.InMenu) return Beacon;
+            if (game.InBeginning) return Lamplight;
             // Combat has ended, but keep the same score until the victory card is ready.
             if (game.AwaitingVictoryScene && target >= 0) return target;
             var world=game.World;
@@ -96,10 +99,12 @@ namespace Cinderport
             }
             bool quiet=g.World && g.World.MistAtPier || g.Interface && g.Interface.OnGhostShip;
             float step=Time.unscaledDeltaTime/(playing==Victory ? .36f : FadeSeconds);
+            AudioSource vigil=null;
             for(int i=0;i<2;i++)
             {
                 var deck=decks[i];
                 bool on=!quiet && track[i]>=0 && track[i]==playing;
+                if(on && playing==Vigil) vigil=deck;
                 if (on && deck.loop && !deck.isPlaying) deck.Play();
                 if (on && !deck.loop && selected==playing)
                 {
@@ -118,6 +123,7 @@ namespace Cinderport
                 deck.volume=HarborSettings.Music*.48f*Mathf.Sqrt(level[i]);
                 if (level[i]<=0 && !on && deck.isPlaying) deck.Stop();
             }
+            if(vigil || drums) MixVigil(vigil,g);
             float next=Mathf.MoveTowards(field, !quiet && playing==Native ? 1 : 0,step);
             if (MusicManager.Instance && (next!=field || manager!=MusicManager.Instance))
             {
@@ -125,6 +131,30 @@ namespace Cinderport
                 manager.Mix(next);
             }
             field=next;
+        }
+
+        void MixVigil(AudioSource deck,HarborGame game)
+        {
+            if(!drums)
+            {
+                const int rate=22050;
+                int count=Mathf.RoundToInt(deck.clip.length*rate/16);
+                drums=gameObject.AddComponent<AudioSource>();
+                drums.playOnAwake=false;
+                drums.loop=true;
+                drums.clip=AudioClip.Create("Vigil drums",count,1,rate,false);
+                drums.clip.SetData(HarborMusic.VigilDrums(count,rate),0);
+            }
+            var knight=game.World ? game.World.RoomBoss : null;
+            bool play=deck && knight && knight.LastFury && InlandCombat.PlayerAlive && !game.Busy;
+            drumLevel=Mathf.MoveTowards(drumLevel,play ? 1 : 0,Time.unscaledDeltaTime*4);
+            drums.volume=HarborSettings.Music*drumLevel*.41f;
+            if(play && !drums.isPlaying)
+            {
+                drums.timeSamples=(int)((long)deck.timeSamples*drums.clip.frequency/deck.clip.frequency % drums.clip.samples);
+                drums.Play();
+            }
+            if(drumLevel==0 && drums.isPlaying) drums.Stop();
         }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -192,6 +222,7 @@ namespace Cinderport
 
         void OnDestroy()
         {
+            if (drums && drums.clip) Destroy(drums.clip);
             if (manager) manager.Mix(1);
             foreach(var source in decks) if (source && source.clip) ReleaseClip(source.clip);
         }

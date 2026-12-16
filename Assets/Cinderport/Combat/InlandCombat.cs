@@ -132,8 +132,8 @@ namespace Cinderport
         {
             foreach (EnemyHealth e in UnityEngine.Object.FindObjectsOfType<EnemyHealth>())
             {
-                if (e == null || e.Defeated || !e.isActiveAndEnabled) continue;
-                if (e.StartingHealth == int.MinValue) continue; // invulnerable gates and blockers
+                // Include neither invulnerable gates nor enemies in their death flash.
+                if (e == null || e.Defeated || e.CurrentHealth <= 0 || !e.isActiveAndEnabled) continue;
                 if (e.GetComponent<InlandEnemy>() != null || e.TryGetComponent<IBossEncounter>(out _)) continue;
                 if (e.GetComponent<HarborBoss>() != null || e.GetComponent<WayfarerEnemy>() != null) continue;
                 if (e.GetComponent<SlimeKingAI>() || e.GetComponent<BigGhostAi>() ||

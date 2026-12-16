@@ -115,6 +115,7 @@ namespace Cinderport
                     data.energy >= 0 && data.energy <= data.stamina &&
                     data.maxLife > data.growth.HealthBonus && data.stamina > data.growth.StaminaBonus &&
                     !string.IsNullOrEmpty(data.scene) && data.scene != "Main Menu" &&
+                    data.quest.InTraining == (data.scene == HarborPlaces.Beginning) &&
                     data.gold >= 0 && data.maxLife > 0 && data.life > 0 && data.life <= data.maxLife &&
                     data.stamina - data.growth.StaminaBonus >= HeroGrowth.StartStamina &&
                     data.stamina - data.growth.StaminaBonus <= HeroGrowth.MaxBaseStamina && data.slot >= 0 && data.slot < ActiveInventory.SlotCount &&

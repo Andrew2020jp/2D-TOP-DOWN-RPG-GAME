@@ -9,7 +9,7 @@ namespace Cinderport
 {
     public sealed partial class HarborUI : MonoBehaviour
     {
-        enum Page { None, Main, Play, Pause, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Pack, Waylight, Shop, Campsite, Ocean, Rescue, Revels, LanternShip, Entrance, Defeat, Farewell }
+        enum Page { None, Main, Play, Pause, Quests, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Pack, Waylight, Shop, Campsite, Ocean, Rescue, Revels, LanternShip, Entrance, Defeat, Farewell }
         Page page;
         internal bool IsPlaying => page == Page.Play;
         internal bool ShowingFarewell => page == Page.Farewell;
@@ -36,6 +36,7 @@ namespace Cinderport
             defeatKeys=skipHint=null;
             activityWater=null;
             refreshPauseKeys=null;
+            questButton=null;
             fishingNeedle=null;
             drill = 0;
             prompt=objective=bossName=hint=toast=wishHint=null;
@@ -158,6 +159,12 @@ namespace Cinderport
                 UpdateHud();
                 if(game.World && game.World.Boss && game.World.Boss.IsDefeated) return;
                 if(escape) { Pause(); return; }
+                if(game.InBeginning)
+                {
+                    if (game.World.Yard.CanLeave && HarborSettings.Interact) Show(Morning,game.FinishBeginning);
+                    else if (game.Progress.lesson == OpeningLesson.Drink) SupplyInput(pad);
+                    return;
+                }
                 if(HarborSettings.Atlas) { OpenAtlas(Play); return; }
                 if(HarborWorld.Solo)
                 {
@@ -182,7 +189,7 @@ namespace Cinderport
             }
             if(page==Page.Pause && HandlePauseShortcuts(journal,level)) return;
             if(page==Page.Settings && Listen(escape || (pad!=null && pad.buttonEast.wasPressedThisFrame))) return;
-            if(escape || (journal && page==Page.Journal) || (level && page==Page.Level) ||
+            if(escape || (journal && (page==Page.Journal || page==Page.Quests)) || (level && page==Page.Level) ||
                (page==Page.Equipment && HarborSettings.Equipment) ||
                (page==Page.Skills && HarborSettings.SkillShortcut) ||
                (page==Page.Map && HarborSettings.Atlas) ||
@@ -305,6 +312,7 @@ namespace Cinderport
             Begin(Page.Play);
             var world=game.World;
             BuildVitals();
+            if (game.InBeginning) { BuildBeginning(); UpdateHud(); return; }
             bool hasBossHud = game.InArena || (game.ActiveInlandBoss != null && !game.ActiveInlandBoss.IsDefeated);
             if(game.Party) game.Party.CancelAid();
             prompt=BottomText(160,448,40,18,Cream);
@@ -349,6 +357,7 @@ namespace Cinderport
         void UpdateHud()
         {
             UpdateVitals();
+            if (game.InBeginning) { UpdateBeginning(); return; }
             if(game.Area<0) UpdateFieldCompass(); else UpdateCompass();
             UpdateJourneyHud();
             ShowLevelReady();
@@ -356,7 +365,7 @@ namespace Cinderport
             bool counter=!HarborWorld.Solo && drill==0 && HeroDefense.Instance && HeroDefense.Instance.CounterReady;
             // Both prompts use the same space at the ferry. A new strike
             // takes priority over the unspent counter from the last one.
-            if(counter && HarborSettings.ShowHints && world && world.RoomBoss && world.RoomBoss.KnightGuardCue)
+            if(counter && HarborSettings.ShowHints && world && world.RoomBoss && world.RoomBoss.KnightUrgentCue)
                 counter=false;
             counterPrompt.transform.parent.gameObject.SetActive(counter);
             if(counter)
@@ -479,9 +488,9 @@ namespace Cinderport
                     guest ? "Goodbye" : extra ? LocalAction(person) :
                     talkId==3 && p.NeedsPip?"Watch the bay":
                     talkId==0 && p.stage==0 && !p.NeedsPip?"Accept charter":
-                    talkId==0 && p.stage==3?"Collect bounty":
-                    talkId==0 && p.stage==4?"Take inland charter":
-                    talkId==0 && p.stage==5 && p.AllInlandCleared?"Claim champion crest":
+                    talkId==0 && p.stage==3?"Light the beacon":
+                    talkId==0 && p.stage==4?(p.journey?"Take the mail":"Take inland charter"):
+                    talkId==0 && p.stage==5 && p.AllInlandCleared?(p.journey?"Join Pip":"Claim champion crest"):
                     talkId==1?"Forge & shop":
                     talkId==2?"Apothecary & rest":"Goodbye";
             }

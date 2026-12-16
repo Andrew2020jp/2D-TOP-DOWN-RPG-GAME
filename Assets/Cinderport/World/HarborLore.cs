@@ -33,9 +33,9 @@ namespace Cinderport
             "Meet Captain Mara in Bell Square.",
             "Enter West Kiln and defeat Kiln Warden.",
             "Head east to Tide Shrine and defeat Tide Oracle.",
-            "Return to Captain Mara for your reward.",
-            "Beacon lit! Visit Mara for the inland charter.",
-            "Recover all five inland relics for Captain Mara.",
+            "Bring the lens to Captain Mara in Bell Square.",
+            "Visit Mara in Bell Square to reopen the roads.",
+            "Open five roads. Bring the relics to Mara.",
             "Explore the old roads or visit friends in port."
         };
 
@@ -73,15 +73,15 @@ namespace Cinderport
                 // Stage 4: Beacon lit, inland charter offered
                 new[]
                 {
-                    "Clear skies and calm berths at last. Yet my scouts say the old inland roads are still cursed.",
-                    "Five keeps beyond the woods each hoard a relic that once guarded those roads.",
-                    "Take my inland charter, and Cinderport will pay well for every relic you bring home."
+                    "The ships can see us again. The carts still can't reach us.",
+                    "Each of the five keepers holds a road relic. Each relic lights a lamp above my door.",
+                    "Take the charter. Open the roads in any order, then bring the relics back to Bell Square."
                 },
                 // Stage 5: Act IV, recovering the five inland relics
                 new[]
                 {
                     "Five keeps: Slime King's Hall, Ghost Court, Crystal Keep, Briar Keep and the Spider Den.",
-                    "Each keeper guards its relic jealously. Your travel journal tracks every relic you recover.",
+                    "Your journal marks the way to each keeper. Every lamp brings another road back into use.",
                     "Stock up at Sera's Apothecary and Bram's Forge & Provisions before you march on a keep."
                 },
                 // Stage 6: Act V, the old roads restored

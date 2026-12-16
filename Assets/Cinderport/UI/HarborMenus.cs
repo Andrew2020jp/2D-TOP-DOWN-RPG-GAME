@@ -33,27 +33,41 @@ namespace Cinderport
             Begin(Page.Defeat,null,.78f);
             var solo=HarborWorld.Solo;
             var save=game.LastSave;
+            var opponent=game.World ? game.World.RoomBoss : null;
+            bool duel=opponent && opponent.CounterOnly;
             var crimson=Hex(0xff7867);
             var panel=Box(root,"Defeat",0,0,760,604);
             Panel(panel,0,148,790,425,Hex(0x9c1b32,.44f),BossArt.SoftDisc);
             Label(panel,CurrentPlace().ToUpperInvariant(),0,244,670,40,19,Gold).characterSpacing=8;
-            Label(panel,solo ? "TRIAL FAILED" : "YOU DIED",0,157,850,100,68,crimson,
+            Label(panel,solo ? "TRIAL FAILED" : "YOU DIED",0,duel ? 180 : 157,850,100,duel ? 56 : 68,crimson,
                 TextAnchor.MiddleCenter,true).characterSpacing=7;
+            float divider=duel ? 133 : 89;
             for(int side=-1;side<=1;side+=2)
             {
-                Panel(panel,side*171,89,294,2,Hex(0xbe8062));
-                Panel(panel,side*12,89,7,7,Gold).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+                Panel(panel,side*171,divider,294,2,Hex(0xbe8062));
+                Panel(panel,side*12,divider,7,7,Gold).rectTransform.localRotation=Quaternion.Euler(0,0,45);
             }
-            Panel(panel,0,89,11,11,crimson).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+            Panel(panel,0,divider,11,11,crimson).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+            if(duel)
+            {
+                void Stat(float x,string caption,string value,Color tint)
+                {
+                    Label(panel,caption,x,107,218,28,16,Grey,TextAnchor.MiddleCenter,true);
+                    Label(panel,value,x,76,218,38,27,tint,TextAnchor.MiddleCenter,true);
+                }
+                Stat(-214,"PERFECT GUARDS",opponent.DuelGuards.ToString(),Gold);
+                Stat(0,"COUNTERS",opponent.DuelCounters.ToString(),Cream);
+                Stat(214,"KNIGHT HP",opponent.TrialHealth+" / "+opponent.MaxHealth,crimson);
+            }
             int encounter=game.ActiveEncounter;
             bool retry=(uint)encounter<HarborAftermath.Count;
             string detail=retry ? (solo ? "Restart the duel at full health. Your seals are safe." :
                 "Restart the fight at full health. Used items stay spent.") :
                 solo ? "Return to the harbor with your seals." :
                 "Recover at "+game.RespawnScene+" with full health and your current progress.";
-            Label(panel,detail,0,48,795,47,20,Cream);
+            Label(panel,detail,0,duel ? 31 : 48,795,duel ? 35 : 47,20,Cream);
 
-            float y=-14, gap=retry ? 63 : 70;
+            float y=duel ? -22 : -14, gap=retry ? 63 : 70;
             if(retry)
             {
                 ActionButton(panel,"Retry    /    "+BossTitle(encounter),0,y,447,
@@ -121,6 +135,7 @@ namespace Cinderport
         bool pausePad, pausePS;
         bool HandlePauseShortcuts(bool journal,bool level)
         {
+            if (game.InBeginning) return false;
             if(refreshPauseKeys!=null && (pausePad!=HarborSettings.UsingPad || pausePS!=HarborSettings.PlayStation))
                 refreshPauseKeys();
             if(HarborWorld.Solo) return false;
@@ -134,6 +149,7 @@ namespace Cinderport
         internal void Pause()
         {
             Begin(Page.Pause,Play);
+            if (game.InBeginning) { PauseBeginning(); return; }
             if (HarborWorld.Solo)
             {
                 var trialWorld=game.World;
@@ -155,14 +171,14 @@ namespace Cinderport
             view.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
             string art=game.Area<0?"Woodland":p.IsNight?"Harbor":"Daybreak";
             Panel(view,art=="Woodland"?-111:-188,73,693,390,Color.white,HarborArt.Full(art));
-            Panel(view,0,-188,360,150,Hex(0x0a1326));
+            Panel(view,0,-159,360,208,Hex(0x0a1326));
             for(int i=0;i<34;i++)
-                Panel(view,0,-111+i*4,360,4,Hex(0x0a1326,Mathf.Pow(1-i/34f,1.6f)));
-            Label(view,CurrentPlace(),0,-79,316,45,29,Cream,TextAnchor.MiddleLeft,true);
-            Label(view,"Lv. "+game.Growth.Level+"     /     "+p.playedSeconds/3600+"h "+(p.playedSeconds/60%60)+"m",0,-116,316,28,17,Gold,TextAnchor.MiddleLeft);
-            Panel(view,0,-143,316,1,Edge);
-            Label(view,"CURRENT OBJECTIVE",0,-167,316,24,14,Mint,TextAnchor.MiddleLeft,true);
-            Label(view,CurrentGoal(game.World),0,-211,316,62,18,Cream,TextAnchor.MiddleLeft);
+                Panel(view,0,-56+i*4,360,4,Hex(0x0a1326,Mathf.Pow(1-i/34f,1.6f)));
+            Label(view,CurrentPlace(),0,-24,316,45,29,Cream,TextAnchor.MiddleLeft,true);
+            Label(view,"Lv. "+game.Growth.Level+"     /     "+p.playedSeconds/3600+"h "+(p.playedSeconds/60%60)+"m",0,-61,316,28,17,Gold,TextAnchor.MiddleLeft);
+            Panel(view,0,-88,316,1,Edge);
+            Label(view,"CURRENT OBJECTIVE",0,-112,316,24,14,Mint,TextAnchor.MiddleLeft,true);
+            Label(view,CurrentGoal(game.World),0,-156,316,62,18,Cream,TextAnchor.MiddleLeft);
 
             Label(frame,"Paused",180,222,504,46,30,Gold,TextAnchor.MiddleLeft,true);
             var guide=Label(frame,"",275,221,314,36,16,Cream,TextAnchor.MiddleRight);
@@ -247,13 +263,14 @@ namespace Cinderport
             if(game.World && !game.InArena)
             {
                 bool active=p.basicsStep!=0;
-                Item(12,active?"Skip tutorial":"Replay tutorial",()=>{
+                Item(12,active?"Hide basics":"Review basics",()=>{
                     p.basicsStep=active?0:1;
                     game.Save();
                     Play();
                 });
             }
             Item(13,"Save and leave",game.QuitToMenu);
+            questButton=ActionButton(view,"Quests",0,-222,316,()=>QuestList(0),false,46);
             refreshPauseKeys();
             Select(Mathf.Min(pauseSelection,buttons.Count-1));
         }
@@ -303,10 +320,15 @@ namespace Cinderport
             void Stay() { Play(); Notify(reward); }
             Begin(Page.Sailing,Stay);
             var frame=Frame(root,0,0,838,392);
-            Label(frame,"Relics    "+p.InlandCount+" / "+HarborProgress.InlandBossCount,0,139,752,48,30,Gold);
+            Label(frame,"Roads open    "+p.InlandCount+" / "+HarborProgress.InlandBossCount,0,139,752,48,30,Gold);
             Label(frame,reward,0,86,752,56,20,Cream);
             Label(frame,p.AllInlandCleared?"Report to Captain Mara in Bell Square.":route,0,18,752,52,22,Mint);
-            Label(frame,p.AllInlandCleared?"Cinderport → Bell Square":"Travel takes you to the first stop on this route.",
+            int id=HarborMarket.InlandIdForScene(game.SceneName);
+            string note=p.journey && id>=0 && p.InlandCleared(id) && !p.Replied(id) ?
+                "Optional mail   /   "+HarborPeople.Name(HarborMail.Routes[id].recipient)+" in "+
+                HarborPeople.Location(HarborMail.Routes[id].recipient)+"   /   Journal to read" :
+                p.AllInlandCleared?"Cinderport → Bell Square":"Travel takes you to the first stop on this route.";
+            Label(frame,note,
                 0,-37,752,35,17,Grey);
             ActionButton(frame,"Stay here",-217,-122,270,Stay);
             ActionButton(frame,"Travel to "+landing,139,-122,422,()=>game.Sail(landing),true);

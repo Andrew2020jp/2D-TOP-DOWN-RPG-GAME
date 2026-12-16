@@ -110,13 +110,14 @@ namespace Cinderport
 
         internal void Arrived()
         {
-            if(page!=Page.Play || game.InArena || !game.World || !HarborSettings.ShowHints) return;
+            if(page!=Page.Play || game.InArena || game.InBeginning || !game.World || !HarborSettings.ShowHints) return;
             nextChat=Mathf.Max(nextChat,Time.time+8);
             var p=game.Progress;
             if (basics && p.basicsStep!=0) return;
             string tip;
             if (arrivalCard) Destroy(arrivalCard.gameObject);
             bool indoors=game.World.Inside;
+            int recipient=HarborPeople.MailHere(game.SceneName,p);
             if (indoors) { toastEnd=0; return; }
             else if (p.NeedsSupplies && game.SceneName==HarborGame.Home)
             {
@@ -128,6 +129,8 @@ namespace Cinderport
                 tip=HarborSettings.RollHint+"   Roll     /     Follow the gold diamond";
             else if (p.NeedsPip && game.Area==0)
                 tip="East to Pip. Stop at a signpost for return trips.";
+            else if (recipient>=0)
+                tip="Optional mail   /   Take a letter to "+HarborPeople.Name(recipient)+".";
             else if (game.Area==0 && p.SupperDue && !p.SupperSolved) tip="A ship with no crew is moored at South Pier.";
             else if (game.Area==0 && p.stage>=HarborProgress.Shrine && (p.rescueFlags&1)==0) tip="An alarm is ringing at Tidewatch.";
             else if (game.Area==0 && (p.revelFlags&2)==0) tip="Lanterns are gathering in Bell Square.";
@@ -137,7 +140,7 @@ namespace Cinderport
                 tip=game.OathbladeWaiting ? "The candle boat leads back to the knight's sword." : p.Replied(4) ? "Linn's thread hangs just north of the ferry." :
                     p.knightFreed ? "Head east to Spider Den, or rest at the ferry waylight." :
                     "Spider Den lies east. A candle floats west of the ferry.";
-            else if (p.stage==HarborProgress.Inland) tip="Inland relics " + p.InlandCount + " / 5   /   Rest & shop at watch outposts";
+            else if (p.stage==HarborProgress.Inland) tip="Roads open " + p.InlandCount + " / 5   /   Rest & shop at watch outposts";
             else tip=HarborSettings.MapHint+"   Map     /     "+(HarborSettings.UsingPad?"Start   Menu":"Tab   Journal");
             var box=Panel(root,0,205,466,90,Hex(0x0b142b,.87f)).rectTransform;
             arrivalCard=box.gameObject.AddComponent<CanvasGroup>();

@@ -45,6 +45,23 @@ namespace Cinderport
             canvasRect = (RectTransform)transform;
         }
 
+        internal static void KnightCounter(Vector2 knight,Vector2 hero)
+        {
+            // Extend the critical hit's own stop instead of queuing a second one.
+            Current.Hitstop(.075f);
+            Vector2 toward=(hero-knight).normalized;
+            Vector2 contact=knight+toward*.42f+Vector2.up*.32f;
+            float angle=Mathf.Atan2(toward.y,toward.x)*Mathf.Rad2Deg;
+            bool bright=HarborSettings.Flashes;
+            for(int i=0;i<2;i++)
+            {
+                var size=new Vector3(i==0?1.6f:.98f,.0625f,1);
+                InlandFade.Create(InlandCombat.FxRoot,BossArt.Square,contact,size,
+                    new Vector3(size.x*1.45f,.01f,1),i==0?new Color(1,.82f,.4f):new Color(.62f,.91f,1),
+                    bright?.90f:.45f,.13f,8,rotation:Quaternion.Euler(0,0,angle+(i==0?52:-38)));
+            }
+        }
+
         internal static void HitEnemy(Vector2 pos, int damage, HitKind kind)
         {
             if (damage <= 0) return;

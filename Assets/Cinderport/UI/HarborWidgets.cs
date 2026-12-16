@@ -143,7 +143,7 @@ namespace Cinderport
             });
         }
 
-        bool GridMenu => page==Page.Defeat || page==Page.Pause || page==Page.Settings ||
+        bool GridMenu => page==Page.Defeat || page==Page.Pause || page==Page.Quests || page==Page.Settings ||
             page==Page.Pack || page==Page.Journal || page==Page.Skills || page==Page.People ||
             page==Page.Sailing || page==Page.Level || page==Page.Shop || page==Page.Waylight || page==Page.Confirm;
 
@@ -221,6 +221,13 @@ namespace Cinderport
                     offset=across;
                     next=i;
                 }
+            }
+            // Quests sits below the objective in the left-hand panel.
+            // The regular grid only matches controls on the same row.
+            if(page==Page.Pause && questButton && dir.x!=0)
+            {
+                if(dir.x<0 && next==focus) return buttons.IndexOf(questButton);
+                if(dir.x>0 && buttons[focus]==questButton) return 0;
             }
             return next;
         }

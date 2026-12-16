@@ -1165,9 +1165,9 @@ namespace Cinderport
                         }
                         else if (stage == HarborProgress.Inland)
                         {
-                            status = progress.AllInlandCleared ? "REWARD" : "INLAND";
+                            status = progress.AllInlandCleared ? "RETURN" : "INLAND";
                             statusCol = Gold;
-                            detail = progress.AllInlandCleared ? "Bring the five relics to Mara in Bell Square." :
+                            detail = progress.AllInlandCleared ? "Five roads open. Meet Mara in Bell Square." :
                                 "Sail from South Pier. Your journal lists the roads to all five keeps.";
                         }
                         else if (stage >= HarborProgress.Legend)

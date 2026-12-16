@@ -24,7 +24,7 @@ public class DemonPathfinding : MonoBehaviour
 
         rb.MovePosition(rb.position + moveDir * (moveSpeed * Time.fixedDeltaTime));
 
-        // 已移除左右翻转逻辑
+        // The AI controls facing. / 向きは AI が制御する。/ 朝向由 AI 控制。
     }
 
     public void MoveTo(Vector2 targetPosition)

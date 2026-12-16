@@ -133,7 +133,7 @@ namespace Cinderport
                     potion ? (game.Bag.quickDrink==0 ? "POTION    /    AUTO" : "POTION") : "SPELL "+(i-FirstSpell+1);
                 string name=weapon ? (worn ? inventory.Info(i).Title : "") :
                     potion ? drink.name+"  x"+game.Bag.Count(drink.kind) :
-                    spell==HarborProgress.EmptySkill ? "" : HarborSkills.All[spell].name;
+                    spell==HarborProgress.EmptySkill ? "" : HarborSkills.Get(spell).name;
                 Label(tile,category,50,name==""?0:11,166,20,13,target==i?Mint:Grey,TextAnchor.MiddleLeft,true);
                 // A quick potion the pack has run out of would fail silently mid-fight; flag it everywhere the rail shows.
                 bool dry=potion && game.Bag.Count(drink.kind)==0;
@@ -169,7 +169,7 @@ namespace Cinderport
                     i==preview,()=>Equipment(close,smith,target,id));
                 if(!known) { Label(card,"?",0,0,66,58,32,Grey); continue; }
                 Panel(card,0,16,58,58,Color.white,HarborArt.SkillIcon(id));
-                Label(card,HarborSkills.All[i].name,0,-33,115,40,15,Cream,TextAnchor.MiddleCenter,true);
+                Label(card,HarborSkills.Get(i).name,0,-33,115,40,15,Cream,TextAnchor.MiddleCenter,true);
                 for(int s=0;s<3;s++)
                     if(p.Skill(s)==id) Label(card,(s+1).ToString(),-47,43,21,22,14,Mint);
             }
@@ -178,7 +178,7 @@ namespace Cinderport
             Panel(details,0,183,366,4,knownSkill?Mint:Edge);
             if(knownSkill)
             {
-                var skill=HarborSkills.All[preview];
+                var skill=HarborSkills.Get(preview);
                 Panel(details,0,124,80,80,Color.white,HarborArt.SkillIcon(preview));
                 Label(details,skill.name,0,64,326,38,24,Cream,TextAnchor.MiddleCenter,true);
                 Label(details,(preview>=7?"Ultimate":"Spell")+"    /    "+skill.Cost,0,29,324,27,17,Gold);

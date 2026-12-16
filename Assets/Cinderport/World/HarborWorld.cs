@@ -14,6 +14,7 @@ namespace Cinderport
         public HarborBoss Boss { get; private set; }
         public int Nearby { get; private set; } = -1;
         public Vector2 Spawn { get; private set; }
+        internal TheBeginning Yard { get; private set; }
         public static readonly string[] Names = { "Cinderport", "West Kiln", "Tide Shrine", "Ashen Causeway", "Saltwind Reach" };
         public readonly Vector2[] Spots = new Vector2[7];
         readonly SpriteRenderer[] people = new SpriteRenderer[4];
@@ -45,6 +46,12 @@ namespace Cinderport
             view = area >= 0 && area <= 2 ? ArenaView.Watch(this) : Camera.main;
             if (area < 0)
             {
+                Yard = GetComponentInChildren<TheBeginning>();
+                if (Yard)
+                {
+                    Spawn = Yard.arrival.position;
+                    return;
+                }
                 BuildField();
                 var quest = HarborGame.Instance.Progress;
                 if (quest.NeedsChart && (field == HarborGame.Home || field == HarborPeople.Crossing))
@@ -191,7 +198,7 @@ namespace Cinderport
 
         void Update()
         {
-            if(!player || area==1 || area==2 || Time.timeScale==0) return;
+            if(!player || Yard || area==1 || area==2 || Time.timeScale==0) return;
             int nearest = -1;
             float best = 1.92f;
             for(int i = area < 0 ? Ferry : 0; i<=(area >= 3 ? 3 : (HasFerry ? Ferry : -1)); i++)

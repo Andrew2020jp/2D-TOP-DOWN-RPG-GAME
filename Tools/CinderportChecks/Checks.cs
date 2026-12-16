@@ -9,8 +9,50 @@ class Checks
         checks++;
         if(!result) throw new Exception("failed check "+checks+" at line "+line);
     }
+    static void Beginning()
+    {
+        const int fire=HarborProgress.FireSkill;
+        var old = new HarborProgress { journey=true, apprentice=true, basicsStep=3 };
+        Assert(old.Valid && !old.InTraining && !old.HasEmber && !old.KnowsSkill(fire));
+        var p = new HarborProgress();
+        p.BeginLessons();
+        Assert(p.Valid && p.InTraining && p.journey && p.apprentice && p.basicsStep==0);
+        Assert(p.lesson==OpeningLesson.Walk && p.Skill(0)==fire && p.FindSpellSlot(1)==0);
+        Assert(p.Skill(1)==HarborProgress.EmptySkill && p.Skill(2)==HarborProgress.EmptySkill);
+        for (int i=0; i<9; i++) Assert(p.KnowsSkill(i)==(i==fire) && !p.LearnedSkill(i));
+        for (var step=OpeningLesson.Walk;step<=OpeningLesson.Leave;step++)
+        {
+            p.lesson=step;
+            var save=p.Copy();
+            Assert(save.InTraining && save.Valid && save.lesson==step && save.HasEmber);
+            Assert(save.TalkToCaptain()==0 && !save.AllInlandCleared);
+            save.skillLoadout=0;
+            Assert(!save.Valid);
+            save=p.Copy();
+            save.mended=true;
+            Assert(!save.Valid);
+        }
+        p.lesson=(OpeningLesson)255;
+        Assert(!p.Valid);
+        p.lesson=OpeningLesson.Finished;
+        Assert(p.Valid && !p.InTraining && p.HasEmber && p.NeedsSupplies);
+        Assert(p.EquipSkill(1,fire) && p.Skill(0)==HarborProgress.EmptySkill && p.Valid);
+        int bakery=HarborProgress.LessonStart+fire-1;
+        Assert(p.Track(bakery));
+        for(int i=0;i<HarborProgress.TaleLength(bakery);i++)
+        {
+            Assert(p.HasEmber && !p.LearnedSkill(fire) && !p.TaleDone(bakery));
+            Assert(p.AdvanceTale(bakery,i));
+        }
+        p=p.Copy();
+        Assert(p.Valid && p.LearnedSkill(fire) && p.KnowsSkill(fire) && !p.HasEmber && p.Skill(1)==fire);
+        Assert(!p.InTraining && p.TalesFinished==1 && !p.KnowsSkill(0));
+        Assert(old.Valid && old.basicsStep==3 && old.lesson==OpeningLesson.None);
+    }
+
     static void Main()
     {
+        Beginning();
         var events=new HarborProgress();
         Assert(events.Valid && !events.SupperDue);
         Assert(!events.BriarShortcut);
@@ -197,11 +239,17 @@ class Checks
         for(int i=0;i<3;i++) Assert(p.EquipSkill(i,HarborProgress.EmptySkill));
         Assert(p.skillLoadout==0);
         var partial=new HarborProgress();
+        var available=partial.AvailableTales();
+        Assert(available.Count==12 && available[0]==0 && available[11]==19 && !available.Contains(1));
         Assert(partial.Track(19) && partial.AdvanceTale(19,0));
         Assert(partial.Track(12) && partial.AdvanceTale(12,0) && partial.Copy().TaleStep(19)==1);
+        available=partial.AvailableTales();
+        Assert(available.Count==12 && available[0]==12 && available[1]==19 && available[2]==0);
+        Assert(new System.Collections.Generic.HashSet<int>(available).Count==available.Count);
         Assert(!partial.AdvanceTale(19,1) && !partial.KnowsSkill(8) && !partial.KnowsSkill(1));
         Assert(partial.Track(19) && partial.AdvanceTale(19,1) && partial.AdvanceTale(19,2));
         for(int i=3;i<8;i++) Assert(partial.AdvanceTale(19,i,i==3));
+        Assert(!partial.AvailableTales().Contains(19) && partial.AvailableTales()[0]==12);
         Assert(partial.Copy().SecondChoice(19) && !partial.SecondChoice(12));
         for(int i=0;i<4;i++)
         {
@@ -1171,7 +1219,7 @@ class Checks
                 if(opening) Assert(combo[0]==(desperate?KnightMove.Rush:KnightMove.Waves));
                 else Assert(combo[0]!=previous);
                 starts|=1<<(int)combo[0];
-                int waves=0, returns=0, plunges=0, rises=0, cuts=0, rushes=0;
+                int waves=0, returns=0, plunges=0, flanks=0, rises=0, cuts=0, rushes=0;
                 for(int i=0;i<combo.Count;i++)
                 {
                     switch(combo[i])
@@ -1189,10 +1237,12 @@ class Checks
                             returns++;
                             break;
                         case KnightMove.Plunge: plunges++; break;
+                        case KnightMove.Flank: flanks++; break;
                         case KnightMove.Rise: rises++; break;
                     }
                 }
-                Assert(waves==(red?1:0) && returns==(desperate?2:red?1:0) && plunges==1 && rises==(frenzy?1:0));
+                Assert(waves==(red?1:0) && returns==(desperate?2:red?1:0) && rises==(frenzy?1:0));
+                Assert(flanks==(phase==1 && round%2==0?1:0) && plunges+flanks==1);
                 Assert(cuts==1 && rushes==(desperate?2:1));
             }
             Assert(HarborArmory.CountBits(starts)>=3 && feints>0 && feints<64);
@@ -1237,6 +1287,23 @@ class Checks
         Assert(shot.Crossed(1,0,1.3f,0,shot.Travel+.01f,shot.Travel-.01f));
         Assert(!shot.Crossed(1,0,-1,0,shot.Travel+.03f,shot.Travel-.01f));
         Assert(!shot.Crossed(-2,0,-1,0,shot.Travel+.01f,shot.Travel-.01f));
+        foreach(bool left in new[]{false,true})
+        {
+            var giant=new KnightWave(6,12,false,0,left,false,true);
+            Assert(giant.Span==2.375f && giant.focus==.94f);
+            foreach(float y in new[]{-giant.Span,-1.8f,0,1.8f,giant.Span})
+            {
+                float expected=KnightWave.Edge(y/1.9f,left?-1:1)*1.9f;
+                float contact=giant.Duration-giant.UntilContact(6,y,giant.Duration);
+                Assert(Math.Abs(giant.Lip(y)-expected)<.0001f && Math.Abs(contact+expected/KnightWave.Speed)<.0001f);
+                Assert(!giant.Swept(6,y,giant.Duration,contact+.001f));
+                Assert(giant.Crossed(6.1f,y,6,y,contact+.04f,contact-.01f));
+                Assert(!giant.Swept(6,y,contact-.12f,contact-.16f));
+            }
+            Assert(!giant.Swept(6,giant.Span+.01f,giant.Duration,-.45f));
+            Assert(giant.Crossed(5.9f,-2,5.9f,2,.01f,-.01f));
+            Assert(!giant.Crossed(6.4f,-2,6.4f,2,.01f,-.01f));
+        }
         foreach(bool frenzy in new[]{false,true})
         foreach(bool down in new[]{false,true})
         foreach(float range in new[]{0f,.45f,2.5f,5f,11f})
@@ -1301,6 +1368,11 @@ class Checks
         var artNames = new System.Collections.Generic.HashSet<string>();
         var titles = new System.Collections.Generic.HashSet<string>();
         var songs = new System.Collections.Generic.HashSet<HarborSong>();
+        var drums=HarborMusic.VigilDrums(57515,22050);
+        Assert(drums.Length==57515 && Array.TrueForAll(drums,s=>Math.Abs(s)<1));
+        Assert(Array.TrueForAll(new[]{0,3,6,9},beat=>
+            Array.FindIndex(drums,beat*drums.Length/12,1000,s=>Math.Abs(s)>.35f)>=0));
+        Assert(Math.Abs(drums[0]-drums[drums.Length-1])<.05f);
         foreach (HarborSong song in Enum.GetValues(typeof(HarborSong)))
         {
             if (song < 0) continue;
@@ -1363,6 +1435,8 @@ class Checks
                     Assert(p.Copy().Valid && p.TaleStep(id)==step+1);
                 }
                 Assert(!p.Track(id) && p.TalesFinished==id+1);
+                Assert(!p.AvailableTales().Contains(id));
+                if(id%3!=2) Assert(p.AvailableTales().Contains(id+1));
             }
             for(int id=0;id<10;id++) Assert(p.OpenCache(id) && !p.OpenCache(id));
             Assert(!p.OpenCache(10) && p.CacheCountFound==10 && p.Valid);

@@ -4,6 +4,7 @@ namespace Cinderport
 {
     public static class HarborPlaces
     {
+        public const string Beginning = "The Beginning";
         public const string LanternWood = "Lantern Wood";
         public const string Eastwatch = "Eastwatch";
         public const string SunkenGrove = "Sunken Grove";
@@ -74,7 +75,7 @@ namespace Cinderport
                 case LanternWood: case IvyMaze: case LanternBridge:
                 case "Copperpine Ridge": case "Echo Pines": case "Where the Lantern Fell":
                     return "LoadingWood";
-                case Eastwatch: case "Saltwind Reach":
+                case Beginning: case Eastwatch: case "Saltwind Reach":
                 case "Driftglass Isle": case "The Sounding Sea": case "Amber Shoals":
                 case "Saltglass Cay": case "Beacon Reef":
                     return "LoadingCoast";
@@ -159,8 +160,8 @@ namespace Cinderport
             }
             if (p.stage==HarborProgress.Inland)
             {
-                string tally="Relics "+p.InlandCount+" / 5   /   ";
-                if(area==0) return p.AllInlandCleared ? "Return to Captain Mara with all five relics." :
+                string tally="Roads "+p.InlandCount+" / 5   /   ";
+                if(area==0) return p.AllInlandCleared ? "Five roads open. Meet Mara in Bell Square." :
                     tally+"South Pier > "+NextLanding(p)+" > "+NextKeep(p);
                 if(IsBoss(scene)) return tally+"Leave the arena after the battle.";
                 string next=RelicExit(scene,p);

@@ -33,6 +33,7 @@ namespace Cinderport
             var entries = EditorBuildSettings.scenes.Where(entry => entry.enabled).ToArray();
             var levels = new HashSet<string>(entries.Select(entry => Path.GetFileNameWithoutExtension(entry.path)));
             if (levels.Count != entries.Length) throw new InvalidOperationException("Duplicate scene name");
+            if (!levels.Contains(HarborPlaces.Beginning)) throw new InvalidOperationException("Missing opening lesson");
             for(int id=0;id<3;id++)
                 foreach(bool arena in new[]{false,true})
                     if(!levels.Contains(TrialStage.SceneName(id*4,arena)))
@@ -329,6 +330,19 @@ namespace Cinderport
                 "main camera cannot display the map");
             Require(Find<Light2D>().Any(light => light.isActiveAndEnabled &&
                 light.lightType == Light2D.LightType.Global && light.intensity > 0f), "missing global light");
+            if (scene.name == HarborPlaces.Beginning)
+            {
+                var yard = Find<TheBeginning>().Single();
+                Require(yard.isActiveAndEnabled && yard.GetComponentInParent<HarborWorld>() && yard.teacher &&
+                    yard.arrival && yard.exit && yard.gate && yard.firstBell && yard.secondBell &&
+                    yard.firstBell != yard.secondBell && yard.postShape && yard.postShape.enabled &&
+                    !yard.postShape.isTrigger && yard.postShape.transform.IsChildOf(yard.transform), "missing teaching prop");
+                Require(yard.teacher.GetComponentInChildren<PolygonCollider2D>() &&
+                    yard.gate.GetComponentInChildren<PolygonCollider2D>() &&
+                    Vector2.Distance(yard.arrival.position,yard.exit.position) > 6 &&
+                    !Find<AreaExit>().Any() && !Find<ToRandomScene>().Any() && !Find<EnemyHealth>().Any(),
+                    "unsafe training ground or unguarded exit");
+            }
             int firstLight = HarborWorld.FirstWishLight(scene.name);
             if (firstLight >= 0)
             {

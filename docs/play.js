@@ -3,12 +3,72 @@ const get = selector => document.querySelector(selector);
 const canvas = get("canvas"), message = get("#message"), play = get("#play");
 const progress = get("progress"), touch = get("#touch"), pad = get("#pad");
 const mobile = matchMedia("(pointer: coarse)").matches;
+// This language setting belongs to the archived launcher. The Unity game is in English.
+const language = get("#language");
+const labels = {
+  en: {
+    subtitle: "THE LAST CROSSING", details: "Loading game details…", play: "Play", retry: "Retry",
+    desktop: "Keyboard & mouse", mobile: "Experimental touch controls · Rotate to landscape",
+    size: "First load", saves: "Saves in this browser", harbor: "Loading the harbor", launch: "Starting Cinderport…",
+    controls: "WASD Move · F Interact · Space Roll · Esc Menu", full: "Fullscreen",
+    touch: "Touch controls", hide: "Hide controls", failure: "Could not start the game.",
+    graphics: "Enable WebGL 2 and hardware acceleration.", decode: "Could not decode the artwork.",
+    loader: "Unity loader unavailable.", connection: "Check the files and connection, then try again.",
+    Menu: "Menu", Map: "Map", Heal: "Drink", Swap: "Swap", Use: "Use", Guard: "Guard", Roll: "Roll", Hit: "Hit"
+  },
+  ja: {
+    subtitle: "最後の渡し船", details: "ゲーム情報を読み込み中…", play: "プレイ", retry: "再試行",
+    desktop: "キーボード・マウス", mobile: "試験版タッチ操作 · 画面を横向きにしてください",
+    size: "初回の読込量", saves: "セーブはこのブラウザーに保存", harbor: "港を読み込み中", launch: "Cinderport を起動中…",
+    controls: "WASD 移動 · F 調べる · Space 回避 · Esc メニュー", full: "全画面",
+    touch: "タッチ操作", hide: "操作を隠す", failure: "起動できませんでした。",
+    graphics: "WebGL 2 とハードウェアアクセラレーションを有効にしてください。", decode: "画像を読み取れませんでした。",
+    loader: "Unity ローダーが見つかりません。", connection: "ファイルと接続を確認し、もう一度お試しください。",
+    Menu: "メニュー", Map: "地図", Heal: "飲む", Swap: "切替", Use: "調べる", Guard: "ガード", Roll: "回避", Hit: "攻撃"
+  },
+  "zh-Hans": {
+    subtitle: "末班渡船", details: "正在读取游戏信息…", play: "开始游戏", retry: "重试",
+    desktop: "键盘和鼠标", mobile: "试验性触控 · 请横屏游玩",
+    size: "首次加载", saves: "进度保存在此浏览器中", harbor: "正在加载港城", launch: "正在启动余烬港…",
+    controls: "WASD 移动 · F 互动 · 空格 翻滚 · Esc 菜单", full: "全屏",
+    touch: "触屏按键", hide: "隐藏按键", failure: "游戏启动失败。",
+    graphics: "请开启 WebGL 2 和硬件加速。", decode: "无法解码游戏图片。",
+    loader: "无法获取 Unity 加载器。", connection: "请检查文件和网络连接后重试。",
+    Menu: "菜单", Map: "地图", Heal: "喝药", Swap: "切换", Use: "互动", Guard: "格挡", Roll: "翻滚", Hit: "攻击"
+  }
+};
+const preferred = navigator.language.split("-")[0];
+language.value = preferred === "zh" ? "zh-Hans" : preferred === "ja" ? "ja" : "en";
+let words = labels[language.value], statusText = () => words.details, retry = false;
+function showStatus(render) {
+  statusText = render;
+  message.textContent = render();
+}
+function translate() {
+  words = labels[language.value];
+  document.documentElement.lang = language.value;
+  document.title = "Cinderport · " + words.subtitle;
+  get("small").textContent = words.subtitle;
+  get("footer span").textContent = words.controls;
+  play.textContent = retry ? words.retry : words.play;
+  touch.textContent = pad.hidden ? words.touch : words.hide;
+  get("#full").textContent = words.full;
+  for (const button of pad.querySelectorAll("button")) {
+    button.textContent = words[button.dataset.label] || button.dataset.label;
+  }
+  message.textContent = statusText();
+}
+function problem(code) {
+  return Object.assign(new Error(words[code]), { launcherCode: code });
+}
 function failed(error) {
   console.error(error);
-  message.textContent = "Could not start the game. " + error.message;
+  const reason = error?.launcherCode || "connection";
+  showStatus(() => words.failure + " " + words[reason]);
   progress.hidden = true;
+  retry = true;
   play.hidden = play.disabled = false;
-  play.textContent = "Retry";
+  play.textContent = words.retry;
   play.onclick = () => location.reload();
 }
 async function download(url) {
@@ -35,7 +95,7 @@ async function asPng(bytes) {
   bitmap.close();
   const blob = await new Promise(resolve => surface.toBlob(resolve, "image/png"));
   surface.width = surface.height = 0;
-  if (!blob) throw new Error("Unable to decode game art.");
+  if (!blob) throw problem("decode");
   return new Uint8Array(await blob.arrayBuffer());
 }
 // Large Unity data chunks may exceed the HTTP cache's per-file limit.
@@ -72,7 +132,7 @@ async function start(game) {
   const loader = document.createElement("script");
   await new Promise((resolve, reject) => {
     loader.onload = resolve;
-    loader.onerror = () => reject(new Error("Unity loader unavailable."));
+    loader.onerror = () => reject(problem("loader"));
     loader.src = build("loader.js");
     document.head.append(loader);
   });
@@ -82,7 +142,7 @@ async function start(game) {
   const tasks = game.sheets.map(file => ["StreamingAssets/Cinderport/" + file + "?v=" + game.version, file]);
   game.parts.forEach((path, i) => tasks.splice(i*6, 0, [path + "?v=" + game.version, i]));
   let loaded = 0;
-  message.textContent = "Loading the harbor…";
+  showStatus(() => words.harbor + "…");
   async function worker() {
     while (tasks.length) {
       const [url, key] = tasks.shift();
@@ -91,13 +151,13 @@ async function start(game) {
       else window.cinderportSheets.set(key.split(".")[0], key.endsWith(".webp") ? await asPng(bytes) : bytes);
       loaded += bytes.length;
       progress.value = Math.min(85, 85*loaded/(game.mb*1e6));
-      message.textContent = "Loading the harbor · " + Math.round(loaded/1e6) + " MB";
+      showStatus(() => words.harbor + " · " + Math.round(loaded/1e6) + " MB");
     }
   }
   await Promise.all(Array.from({length: 5}, worker));
   const dataUrl = URL.createObjectURL(new Blob(parts));
   parts.length = 0;
-  message.textContent = "Starting Cinderport…";
+  showStatus(() => words.launch);
   try {
     await createUnityInstance(canvas, {
       dataUrl, frameworkUrl: build("framework.js.unityweb"), codeUrl: build("wasm.unityweb"),
@@ -110,16 +170,15 @@ async function start(game) {
   canvas.focus();
 }
 async function init() {
-  if (!document.createElement("canvas").getContext("webgl2")) throw new Error("Enable WebGL 2 and hardware acceleration.");
+  if (!document.createElement("canvas").getContext("webgl2")) throw problem("graphics");
   const game = JSON.parse(new TextDecoder().decode(await download("game.json?format=2")));
-  message.textContent = (mobile ? "Experimental touch controls · Rotate to landscape" : "Keyboard & mouse") +
-    " · " + game.mb + " MB first load · Saves in this browser";
+  showStatus(() => (mobile ? words.mobile : words.desktop) + " · " + words.size + " " + game.mb + " MB · " + words.saves);
   play.disabled = false;
   play.onclick = () => start(game).catch(failed);
 }
 touch.onclick = () => {
   pad.hidden = !pad.hidden;
-  touch.textContent = pad.hidden ? "Touch controls" : "Hide controls";
+  touch.textContent = pad.hidden ? words.touch : words.hide;
   canvas.focus();
 };
 get("#full").onclick = () => get("main").requestFullscreen();
@@ -131,7 +190,7 @@ function control(parent, label, key) {
   const b = document.createElement("button");
   parent.append(b);
   if (!key) { b.style.visibility = "hidden"; return; }
-  b.textContent = label;
+  b.dataset.label = label;
   function emit(down) {
     if (down && directions[key]) aim = directions[key];
     if (key === "Attack") {
@@ -154,4 +213,6 @@ function control(parent, label, key) {
   .forEach(pair => control(get("aside"), ...pair));
 [["Q","Q"],["E","E"],["R","R"],["Heal","H"],["Swap","X"],["Use","F"],["Guard","V"],["Roll","Space"],["Hit","Attack"]]
   .forEach(pair => control(get("aside:last-child"), ...pair));
+language.onchange = translate;
+translate();
 init().catch(failed);

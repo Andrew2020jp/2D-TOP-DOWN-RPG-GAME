@@ -32,8 +32,9 @@ namespace Cinderport
         public ArmoryData Armory => trialArmory ?? earnedArmory;
         public bool AllAccess => PlayerPrefs.GetInt("Cinderport.AllAccess",0)==1;
         internal bool OathbladeWaiting => Progress.knightFreed && !earnedArmory.IsUnlocked(HarborArmory.Oathblade);
-        public bool CanUseSkill(int id) => Progress.KnowsSkill(id,AllAccess);
-        public bool CanWield(int id) => Armory.IsUnlocked(id) && (AllAccess || Progress.WeaponReady(id,Growth.Level));
+        public bool CanUseSkill(int id) => Progress.InTraining ? id == HarborProgress.FireSkill : Progress.KnowsSkill(id,AllAccess);
+        public bool CanWield(int id) => Progress.InTraining ? id == HarborArmory.Sword :
+            Armory.IsUnlocked(id) && (AllAccess || Progress.WeaponReady(id,Growth.Level));
         public int AvailableWeapons
         {
             get
@@ -89,7 +90,8 @@ namespace Cinderport
         // Keep combat music through the death animation without prolonging combat or blocking exits.
         internal bool AwaitingVictoryScene => aftermathRoutine != null ||
             (World && World.Boss && World.Boss.DeathSequencePlaying);
-        internal string Objective => HarborPlaces.Goal(SceneName, Area, Progress, Bag);
+        internal bool InBeginning => World && World.Yard;
+        internal string Objective => InBeginning ? World.Yard.Goal : HarborPlaces.Goal(SceneName, Area, Progress, Bag);
         internal HarborScore Score { get; private set; }
         internal string SceneName => Area >= 0 ? HarborWorld.Names[Area] : HarborPlaces.Name(SceneManager.GetActiveScene().name);
         internal HarborSave LastSave { get; private set; }
@@ -356,6 +358,11 @@ namespace Cinderport
             {
                 saveSlot = HarborSave.Slot + ".sceneTest";
                 Progress.journey = scene.name == Home;
+                if (scene.name == HarborPlaces.Beginning)
+                {
+                    Progress.BeginLessons();
+                    ResetTrial();
+                }
                 // Standalone trial Play uses the normal port services and an isolated save.
                 foreach (var root in scene.GetRootGameObjects())
                 {
@@ -491,12 +498,13 @@ namespace Cinderport
 #endif
             earnedArmory.SyncProgress(Progress);
             // Normalize legacy night-baked maps before the weather system samples them.
-            if (zone < 0)
+            if (zone < 0 && SceneName != HarborPlaces.Beginning)
             {
                 PrepareInlandView();
                 HarborCurrent.Inland(SceneName);
             }
             if (World) World.Build(zone);
+            if (InBeginning) Position(World.Spawn);
             if (zone >= 0)
             {
                 Vector2 entry = World.Spawn;
@@ -525,7 +533,8 @@ namespace Cinderport
             Party.Bind(PlayerController.Instance.transform);
             if (World) World.RefreshCompanions();
             OnSceneReady?.Invoke(SceneName, zone);
-            if (CameraController.Instance && zone < 0 && FindObjectOfType<Cinemachine.CinemachineVirtualCamera>())
+            if (InBeginning) World.Yard.Bind(this);
+            else if (CameraController.Instance && zone < 0 && FindObjectOfType<Cinemachine.CinemachineVirtualCamera>())
                 CameraController.Instance.SetPlayerCameraFollow();
             if (UIFade.Instance)
             {
@@ -594,6 +603,9 @@ namespace Cinderport
             if (busy) return;
             restore = null;
             Progress = new HarborProgress { journey = journey, apprentice = journey, basicsStep = 1 };
+#if !CINDERPORT_DESKTOP_PREVIEW
+            if (journey) Progress.BeginLessons();
+#endif
             Growth = new HeroGrowth();
             Bag = new SupplyPack();
             earnedArmory = ArmoryData.Create(!journey);
@@ -602,7 +614,21 @@ namespace Cinderport
             regenDelay = 0;
             attackBuffLeft = guardBuffLeft = speedBuffLeft = 0;
             drinkCooldownUntil = 0f;
-            Travel(port ? HarborWorld.Names[0] : Home);
+            Travel(Progress.InTraining ? HarborPlaces.Beginning : port ? HarborWorld.Names[0] : Home);
+        }
+
+        internal void FinishBeginning()
+        {
+            if (busy || !InBeginning || !World.Yard.CanLeave) return;
+            Travel(Home);
+            if (!busy) return; // Loading failed. The open gate is still usable.
+            Progress.lesson = OpeningLesson.Finished;
+            Mana = Growth.MaxMana;
+            regenDelay = 0;
+            drinkCooldownUntil = 0;
+            // Use the forest's authored spawn and fresh combat state. No practice
+            // fury, guard windows or practice damage carry into the journey.
+            Cleanup();
         }
 
         internal void Continue(bool port = false)
@@ -616,16 +642,18 @@ namespace Cinderport
             ResetTrial();
             attackBuffLeft = guardBuffLeft = speedBuffLeft = 0;
             drinkCooldownUntil = 0f;
-            if (Progress.NeedsChart) port = false;
+            if (Progress.NeedsChart || Progress.InTraining) port = false;
             string scene = port ? HarborWorld.Names[0] : restore.scene;
             if (HarborPlaces.IsBoss(scene)) scene = Checkpoint(restore.checkpoint);
-            if (HarborWorld.Index(scene) < 0 && !HarborPlaces.CanLoad(scene)) scene = Home;
+            if (!Progress.InTraining && HarborWorld.Index(scene) < 0 && !HarborPlaces.CanLoad(scene)) scene = Home;
             Travel(scene);
         }
 
         internal void Travel(string scene)
         {
             if (busy) return;
+            if (Progress.InTraining && scene != Menu && scene != HarborPlaces.Beginning &&
+                !(scene == Home && InBeginning && World.Yard.CanLeave)) return;
             CancelAftermath();
             int next = HarborWorld.Index(scene);
             arrival = Area > 0 && next == 0 ? (Area-1)%2 : -1;
@@ -795,7 +823,7 @@ namespace Cinderport
                 Save();
                 string reward = "+" + bonus + " gold" + (xp > 0 ? " and +" + xp + " XP" : "");
                 if (beforeStage == HarborProgress.Complete)
-                    return "Inland Charter accepted!  " + reward + ". Recover the five relics.";
+                    return "Five roads to open   /   " + reward + "   /   Journal for routes";
                 if (beforeStage == HarborProgress.Inland)
                     return "The old roads are free!  " + reward + ", +2 Attack & +2 Max HP!";
                 return Progress.stage == HarborProgress.Complete

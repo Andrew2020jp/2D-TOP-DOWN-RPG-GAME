@@ -7,14 +7,16 @@ namespace Cinderport
     internal readonly struct KnightWave
     {
         internal const float HalfSpan=1.25f, Sag=.72f, Slant=.38f, Speed=8.6f;
-        internal readonly float range, start, end, focus;
+        internal readonly float range, start, end, focus, scale;
+        internal float Span => HalfSpan*scale;
         internal readonly int sweep;
         internal float Travel => (range-start)/Speed;
         internal float Duration => focus+Travel;
 
         internal KnightWave(float targetDistance,float wallDistance,bool frenzy,float verticalAim,
-            bool left=false,bool descending=false)
+            bool left=false,bool descending=false,bool eclipse=false)
         {
+            scale=eclipse ? 1.9f : 1;
             range=targetDistance;
             // The local cross-axis points down when firing to the left.
             sweep=left==descending ? 1 : -1;
@@ -24,25 +26,28 @@ namespace Cinderport
             float slope=Math.Min(1,Math.Abs(verticalAim));
             float blade=slope>span/tip ? span/slope : tip;
             float side=blade*verticalAim*(left?1:-1);
-            float reach=blade*(float)Math.Sqrt(1-slope*slope)+Edge(side,sweep);
+            float reach=blade*(float)Math.Sqrt(1-slope*slope)+Edge(side/scale,sweep)*scale;
             start=Math.Min(Math.Min(tip,reach),range*.62f);
-            end=Math.Min(wallDistance+Sag+Slant,range+4.2f);
-            focus=descending ? (frenzy?.70f:.72f) : (frenzy?.79f:.90f);
+            end=Math.Min(wallDistance+(Sag+Slant)*scale,range+4.2f*scale);
+            focus=eclipse ? .94f : descending ? (frenzy?.70f:.72f) : (frenzy?.79f:.90f);
         }
 
         static float Curve(float side) => Sag*side*side/(HalfSpan*HalfSpan);
         internal static float Edge(float side,int direction) => Curve(side)-direction*Slant*side/HalfSpan;
         internal static float Thickness(float side) => .06f+.26f*(1-Curve(side)/Sag);
+        // Contact and the visible silver edge share the same scale and bow.
+        internal float Lip(float side) => Edge(side/scale,sweep)*scale;
+        float Depth(float side) => Thickness(side/scale)*scale;
         internal float Front(float remaining) => range-remaining*Speed;
         internal float UntilContact(float along,float side,float remaining) =>
-            Math.Max(remaining-Travel,(along+Edge(side,sweep)-Front(remaining))/Speed);
+            Math.Max(remaining-Travel,(along+Lip(side)-Front(remaining))/Speed);
 
         internal bool Swept(float along,float side,float previous,float current)
         {
-            if(current>Travel || along<-.01f || Math.Abs(side)>HalfSpan) return false;
-            float arrival=along+Edge(side,sweep);
+            if(current>Travel || along<-.01f || Math.Abs(side)>Span) return false;
+            float arrival=along+Lip(side);
             float from=previous>Travel ? 0 : Front(previous);
-            return arrival>=from-Thickness(side) && arrival<=Math.Min(end,Front(current))+.0001f;
+            return arrival>=from-Depth(side) && arrival<=Math.Min(end,Front(current))+.0001f;
         }
 
         // Both the player and the edge move between frames. Clip their shared
@@ -60,23 +65,23 @@ namespace Cinderport
             else if(along<-.01f) return false;
             if(dy!=0)
             {
-                float a=(-HalfSpan-oldSide)/dy, b=(HalfSpan-oldSide)/dy;
+                float a=(-Span-oldSide)/dy, b=(Span-oldSide)/dy;
                 enter=Math.Max(enter,Math.Min(a,b));
                 leave=Math.Min(leave,Math.Max(a,b));
             }
-            else if(Math.Abs(side)>HalfSpan) return false;
+            else if(Math.Abs(side)>Span) return false;
             if(enter>leave) return false;
 
             float y0=oldSide+dy*enter, y1=oldSide+dy*leave;
-            float g0=oldAlong+dx*enter+Edge(y0,sweep)-Front(previous-dt*enter);
-            float g1=oldAlong+dx*leave+Edge(y1,sweep)-Front(previous-dt*leave);
+            float g0=oldAlong+dx*enter+Lip(y0)-Front(previous-dt*enter);
+            float g1=oldAlong+dx*leave+Lip(y1)-Front(previous-dt*leave);
             // At release, the swing also covers the distance to the tip.
             if(previous>Travel && enter==release && g0<=0) return true;
             // Distance from either edge is convex. The rear can only catch
             // the player at its maximum gap, the front at its minimum.
-            if(g0 < -Thickness(y0) && g1 < -Thickness(y1)) return false;
+            if(g0 < -Depth(y0) && g1 < -Depth(y1)) return false;
             if(Math.Min(g0,g1)<=.0001f) return true;
-            float bow=Curve(y1-y0);
+            float bow=Curve((y1-y0)/scale)*scale;
             if(Math.Abs(g1-g0)>=bow) return false;
             float t=.5f+(g0-g1)/(2*bow);
             return g0+(g1-g0)*t-bow*t*(1-t)<=.0001f;
