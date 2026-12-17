@@ -228,8 +228,18 @@ namespace Cinderport
         }
     }
 
-    internal sealed class BossProjectile : BossHazard
+    internal sealed class BossProjectile : BossHazard, ICompanionShot
     {
+        void OnEnable() => HarborParty.Shots.Add(this);
+        void OnDisable() => HarborParty.Shots.Remove(this);
+        bool ICompanionShot.Incoming(Vector2 center, out Vector2 motion)
+        {
+            motion = velocity;
+            return damage > 0 && !OwnerGone && age >= CompanionTactics.ShotDelay &&
+                HarborParty.InPath(center - (Vector2)transform.position, velocity, radius + PlayerRadius, life - age) &&
+                InlandCombat.LineOfSight(transform.position, center, owner.transform);
+        }
+
         private Vector2 velocity;
         private float radius, life, turnRate, accel, maxSpeed, age;
         private int damage;
@@ -551,8 +561,17 @@ namespace Cinderport
     }
 
     // Burning / boiling ground that hurts while standing in it (player i-frames limit the rate).
-    internal sealed class LingeringPatch : BossHazard
+    internal sealed class LingeringPatch : BossHazard, ICompanionWarning
     {
+        void OnEnable() => HarborParty.Warnings.Add(this);
+        void OnDisable() => HarborParty.Warnings.Remove(this);
+        bool ICompanionWarning.Threatens(Vector2 point)
+        {
+            float margin = radius + PlayerRadius * .5f + .1f;
+            return damage > 0 && !OwnerGone && age < duration - .3f &&
+                (point - (Vector2)transform.position).sqrMagnitude <= margin * margin;
+        }
+
         private float radius, arm, duration, age;
         private int damage;
         private Color color;

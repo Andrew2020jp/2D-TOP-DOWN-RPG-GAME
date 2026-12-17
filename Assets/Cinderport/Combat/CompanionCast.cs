@@ -14,7 +14,7 @@ namespace Cinderport
 
         internal static void Sound(int key, int rank)
         {
-            if (rank == 3) InlandCombat.Play(Cues[key], key%3 == 2 ? .14f : .36f);
+            if (rank == 3) HarborParty.PlayCue(Cues[key], key%3 == 2 ? .14f : .36f);
         }
 
         internal static void Burst(Transform root, Vector2 at, Color a, Color b, int count,
@@ -28,7 +28,7 @@ namespace Cinderport
 
         internal static void Impact(Transform root, Vector2 at, bool slam)
         {
-            if (slam) InlandCombat.Shake();
+            if (slam && !HarborParty.GiveCounterSpace) InlandCombat.Shake();
             var dust = new Color(.92f,.67f,.41f);
             CompanionCast.Burst(root, at, dust, new Color(1,.93f,.7f), slam ? 10 : 6,
                 .55f, slam ? 3.25f : 1.85f, .045f, .12f, .23f, order: 10);

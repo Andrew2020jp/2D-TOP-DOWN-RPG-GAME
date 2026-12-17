@@ -51,6 +51,9 @@ namespace Cinderport
         internal float StaggerProgress => Mathf.Clamp01(1-(guardBrokenUntil-Time.time)/GuardBreakTime);
         public bool CounterReady => counterUntil > Time.time && Alive;
         internal float CounterFraction => Mathf.Clamp01((counterUntil - Time.time) / CounterWindow);
+        internal bool CounterCue => !practiceGuard && (CounterReady || Countering);
+        internal bool HoldAreaAttack => !practiceGuard && CounterReady && counterUntil - Time.time > CounterWindow - .3f;
+        internal bool ReservedForCounter(Component target) => parriedFoe && target == parriedFoe && CounterReady;
         public bool Countering => counteringUntil > Time.time;
         internal float CounterProgress => Mathf.Clamp01(1 - (counteringUntil - Time.time) / CounterTime);
         internal Vector2 CounterDirection { get; private set; }
@@ -119,6 +122,7 @@ namespace Cinderport
         // A timed guard earns one answer against this exact attacker. A spell
         // or arrow already in flight must not inherit the counter animation.
         WayfarerEnemy parriedKnight;
+        Component parriedFoe;
         bool practiceGuard;
         readonly HashSet<Component> struck = new HashSet<Component>();
         readonly List<Component> targets = new List<Component>();
@@ -190,6 +194,7 @@ namespace Cinderport
             counterUntil = counteringUntil = safeUntil = guardBrokenUntil = 0;
             BreakMoonChain();
             parriedKnight = null;
+            parriedFoe = null;
             guardPressedAt = previousPressAt = -10;
             if (main) main.enabled = true;
             if (rollPivot) rollPivot.gameObject.SetActive(false);
@@ -417,7 +422,11 @@ namespace Cinderport
             }
             if (Countering || now < safeUntil) return -1;
             if (rolling) EndRoll(); // caught in the landing
-            if (Staggered || releaseGuard) return damage;
+            if (Staggered || releaseGuard)
+            {
+                HarborParty.NoteMissedGuard();
+                return damage;
+            }
             PollGuardPress();
 
             bool ready = now >= guardBrokenUntil && !HarborGame.Blocked;
@@ -427,6 +436,7 @@ namespace Cinderport
                 return -1;
             }
             BreakMoonChain();
+            HarborParty.NoteMissedGuard();
             if (!ready || !(guarding || HarborSettings.GuardHeld)) return damage;
 
             var stamina = Stamina.Instance;
@@ -459,6 +469,23 @@ namespace Cinderport
             Play("chime", .38f, 1.45f);
         }
 
+        // A contact proxy may belong to a hop, a bolt or a child hurtbox.
+        // Only reserve its known owner. Never guess by proximity or aim.
+        static Component OrdinaryAttacker(Transform source)
+        {
+            if (!source) return null;
+            // Detached projectiles keep their own contact position for guard
+            // direction, while the reservation belongs to their living shooter.
+            if (source.TryGetComponent(out Projectile shot)) source = shot.FiredBy;
+            else if (source.TryGetComponent(out GrapeLandSplatter splash)) source = splash.FiredBy;
+            if (!source) return null;
+            var spirit = source.GetComponentInParent<WayfarerEnemy>();
+            if (spirit) return spirit.CounterOnly || spirit.ChapterBoss ? null : spirit;
+            var enemy = source.GetComponentInParent<EnemyHealth>();
+            return enemy && !enemy.TryGetComponent<IBossEncounter>(out _) && !enemy.TryGetComponent<SlimeKingAI>(out _)
+                ? enemy : null;
+        }
+
         void Perfect(Transform source)
         {
             float now = Time.time;
@@ -473,6 +500,9 @@ namespace Cinderport
                 attacker.CounterOnly ? attacker : null;
             var world = HarborWorld.Current;
             practiceGuard = world && source && (world.Yard && source == world.Yard.transform || world.PracticePost == source);
+            bool withParty = !practiceGuard && !HarborWorld.Solo && HarborGame.Instance && !HarborGame.Instance.InBeginning;
+            parriedFoe = withParty ? OrdinaryAttacker(source) : null;
+            if (withParty) HarborParty.NotePerfectGuard();
             counterUntil = now + CounterWindow;
             safeUntil = now + PerfectSafe;
             // The knight's next gold cue can start less than 0.7 s after a
@@ -686,6 +716,7 @@ namespace Cinderport
             // A rush may have crossed through the hero by the time attack is pressed.
             // Keep the parried knight in reach, even for a short or radial counter.
             if (knight && knight.isActiveAndEnabled && struck.Add(knight)) targets.Add(knight);
+            Component followTarget = null;
             foreach (var target in targets)
             {
                 if (!target) continue;
@@ -696,13 +727,19 @@ namespace Cinderport
                     else if (target is TheBeginning yard) yard.CounterHit(this);
                     else if (ArmoryStrike.Apply(target, damage, kind, moonrise ? 0 : kind == HitKind.Thrust ? 18f : -1f) > 0 &&
                              !practiceGuard)
+                    {
                         HarborGame.RewardFirstCounter();
+                        // Physics query order can put a bystander ahead of the attacker.
+                        if (!knight && (!followTarget || target == parriedFoe) && HarborCompanionCombat.CanAttack(target))
+                            followTarget = target;
+                    }
                 }
                 catch (Exception e) { Debug.LogException(e, this); }
                 BossArt.Burst(fxRoot.transform, at, color, Bright ? Color.white : PerfectColor,
                     Bright ? 12 : 6, 1.6f, 4.2f, .05f, .11f, .32f, 0, .2f, false, SortOrder + 6);
             }
 
+            if (followTarget) HarborParty.CounterLanded(followTarget, counters);
             CounterEffects(move, origin, dir, angle, color);
             Popup(fullMoon ? "FULL MOON!" : moonChain>0 ? "MOONRISE  "+moonChain+"/3" : "COUNTER!", color);
             if (ScreenShakeManager.Instance) ScreenShakeManager.Instance.ShakeScreen();

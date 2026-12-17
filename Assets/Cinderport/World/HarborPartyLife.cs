@@ -11,6 +11,28 @@ namespace Cinderport
         int speaker;
         readonly float[] castingUntil = new float[HarborCompanions.Count];
 
+        internal static bool GiveCounterSpace => HeroDefense.Instance && HeroDefense.Instance.CounterCue && !HarborWorld.Solo;
+
+        // Keep the player's guard chime, boss tells and music on their own sources.
+        void MixCompanions()
+        {
+            float volume = GiveCounterSpace ? .3f : 1f;
+            if (sound && sound.volume != volume) sound.volume = volume;
+        }
+
+        internal static void PlayCue(string kind, float volume, float pitch = 1f)
+        {
+            var party = Active;
+            if (!party || !party.sound || HarborWorld.Solo)
+            {
+                InlandCombat.Play(kind, volume, pitch);
+                return;
+            }
+            party.MixCompanions();
+            party.sound.pitch = pitch;
+            party.sound.PlayOneShot(BossArt.Synth(kind), volume);
+        }
+
         internal static void CastStarted(int id)
         {
             var party = Active;
@@ -29,8 +51,9 @@ namespace Cinderport
                 if (party)
                     foreach (float until in party.castingUntil)
                         if (until > Time.time) count++;
-                if (game.FightingBoss) return count >= 2 ? .32f : .57f;
-                return count >= 3 ? .55f : count == 2 ? .78f : 1;
+                float opacity = game.FightingBoss ? (count >= 2 ? .32f : .57f)
+                    : count >= 3 ? .55f : count == 2 ? .78f : 1;
+                return party && GiveCounterSpace ? opacity * .35f : opacity;
             }
         }
 
@@ -90,6 +113,8 @@ namespace Cinderport
         void ResetMood()
         {
             CancelAid();
+            ResetReactions();
+            DropResponse();
             warned=false;
             victoryAt=float.NegativeInfinity;
             danger = engaged = false;
@@ -105,7 +130,7 @@ namespace Cinderport
             quietCheck = Time.time + .25f;
             danger = canFight && (game.FightingBoss || HarborEncounterSafety.EnemiesNearby(feet, 7.8f));
             if(!Critical(PlayerHealth.Instance)) warned=false;
-            else if(!warned && danger && game.Progress.FightingFit(1) && HarborSettings.ShowHints)
+            else if(!warned && danger && game.Progress.FightingFit(1) && HarborSettings.ShowHints && !GiveCounterSpace)
             {
                 warned=true;
                 game.Interface.Notify("Luna   /   Get clear! You're hurt.");
@@ -142,18 +167,34 @@ namespace Cinderport
             if (!HarborCompanionCombat.IsValidHostile(threat)) return false;
             // Walk around the hero rather than steering straight through their collider.
             Vector2 radial = actor.rb.position - feet;
-            Vector2 direction = guardDirection;
-            if (direction.sqrMagnitude < .01f) direction = Vector2.right;
-            if (radial.sqrMagnitude > .01f)
+            Vector2 front = guardDirection.sqrMagnitude < .01f ? Vector2.right : guardDirection;
+            Vector2 exit = playerController ? playerController.MoveIntent.normalized : Vector2.zero;
+            Vector2 offset = Vector2.up * BodyRadius;
+            Vector2 pos = actor.rb.position;
+            target = pos;
+            float best = float.PositiveInfinity;
+            for (int i = 0; i < 5; i++)
             {
-                float turn = Vector2.SignedAngle(radial,direction);
-                if (Mathf.Abs(turn) > 165f) turn = 180f;
-                direction = Quaternion.Euler(0,0,Mathf.Clamp(turn,-50f,50f)) * radial.normalized;
-            }
-            Vector2 desired = feet + direction*1.12f;
-            if (InlandCombat.Clear(desired + Vector2.up*BodyRadius,BodyRadius,actor.root) &&
-                InlandCombat.LineOfSight(actor.rb.position,desired,actor.root))
+                float angle = ((i + 1) / 2) * (i % 2 == 0 ? 40f : -40f);
+                Vector2 direction = Quaternion.Euler(0, 0, angle) * front;
+                if (radial.sqrMagnitude > .01f)
+                {
+                    float turn = Vector2.SignedAngle(radial, direction);
+                    direction = Quaternion.Euler(0, 0, Mathf.Clamp(turn, -50f, 50f)) * radial.normalized;
+                }
+                Vector2 desired = feet + direction * 1.12f;
+                if (Vector2.Dot(exit, direction) > .65f || Exposed(desired) ||
+                    Exposed((pos + desired) * .5f)) continue;
+                float cost = 1f - Vector2.Dot(front, direction) + .1f * (desired - pos).sqrMagnitude;
+                for (int j = 0; j < actors.Count; j++)
+                    if (actors[j] != actor && (positions[j] - desired).sqrMagnitude < MinSeparation * MinSeparation)
+                        cost += 3f;
+                if (cost >= best || !InlandCombat.Clear(desired + offset, BodyRadius, actor.root) ||
+                    InlandCombat.Sweep(pos + offset, desired + offset, BodyRadius, actor.root) != desired + offset)
+                    continue;
+                best = cost;
                 target = desired;
+            }
             actor.covering = radial.sqrMagnitude >= .55f*.55f && radial.sqrMagnitude <= 1.65f*1.65f &&
                 InlandCombat.LineOfSight(feet,actor.rb.position,actor.root);
             return true;
@@ -171,9 +212,10 @@ namespace Cinderport
                 party.coverReady = Time.time + 12;
                 actor.braceUntil = Time.time + .31f;
                 var point = actor.rb.position + Vector2.up*.52f;
-                InlandFade.Create(InlandCombat.FxRoot,BossArt.FineRing,point,Vector3.one*.5f,
+                InlandFade.Companion(InlandCombat.FxRoot,BossArt.FineRing,point,Vector3.one*.5f,
                     Vector3.one*1.42f,CompanionFlourish.Gold,.83f,.31f,9);
-                InlandCombat.Play("buckler",.42f);
+                PlayCue("buckler",.42f);
+                party.NoteCover(actor);
                 Clash();
                 return true;
             }

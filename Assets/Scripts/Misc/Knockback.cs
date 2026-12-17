@@ -17,9 +17,20 @@ public class Knockback : MonoBehaviour
 
     public void GetKnockedBack(Transform damageSource, float knockBackThrust)
     {
+        ApplyImpulse((transform.position - damageSource.position).normalized, knockBackThrust);
+    }
+
+    internal void PushFrom(Vector2 origin, float thrust)
+    {
+        Vector2 direction = ((Vector2)transform.position - origin).normalized;
+        if (direction == Vector2.zero || !rb) return;
+        ApplyImpulse(direction, thrust);
+    }
+
+    private void ApplyImpulse(Vector2 direction, float thrust)
+    {
         GettingKnockedBack = true;
-        Vector2 difference = (transform.position - damageSource.position).normalized * knockBackThrust * rb.mass;
-        rb.AddForce(difference, ForceMode2D.Impulse);
+        rb.AddForce(direction * thrust * rb.mass, ForceMode2D.Impulse);
         StartCoroutine(KnockRoutine());
     }
 

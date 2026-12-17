@@ -39,11 +39,14 @@ namespace Cinderport
             Panel(frame,0,195,904,2,Edge);
 
             var guide = MoveGuide[id];
+            var response = CompanionTactics.FollowUp(id);
+            string responseName = string.Empty;
             var portraits = new Image[guide.Length];
             var ranks = new int[guide.Length];
             for (int i = 0; i < guide.Length; i++)
             {
                 var clip = guide[i];
+                if (clip.move == response) responseName = clip.title;
                 int slot = CompanionTactics.Secondary(clip.move) ? 1 : 0;
                 int skill = id * 3 + slot;
                 int rank = ranks[i] = game.Progress.CompanionRank(id,slot);
@@ -61,7 +64,8 @@ namespace Cinderport
             }
 
             bool half = true, paused = false;
-            Label(frame,"Moves using the same skill share its cooldown.",-258,-232,386,52,17,Grey,TextAnchor.MiddleLeft);
+            Label(frame,"Counter follow-up   /   " + responseName,-258,-220,386,25,18,Gold,TextAnchor.MiddleLeft,true);
+            Label(frame,"One ally per 6 s. Uses the skill's cooldown.",-258,-245,386,25,17,Grey,TextAnchor.MiddleLeft);
             TMP_Text speed = null, play = null;
             speed = ActionButton(frame,"Speed  0.5x",32,-232,160,()=>{
                 half = !half;

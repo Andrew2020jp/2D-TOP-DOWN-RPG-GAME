@@ -148,7 +148,8 @@ namespace Cinderport
             hazards = new GameObject("Hazards").transform;
             hazards.SetParent(InlandCombat.FxRoot, false);
             knock = new GameObject("Knock Source").transform;
-            knock.SetParent(h, false);
+            // Keep the actual attacker discoverable when its hop or orb is parried.
+            knock.SetParent(transform, false);
 
             voice = holder.AddComponent<AudioSource>();
             voice.playOnAwake = false;
@@ -566,6 +567,7 @@ namespace Cinderport
 
         void OnDestroy()
         {
+            if (knock) Destroy(knock.gameObject);
             if (hazards != null) Destroy(hazards.gameObject);
             if (holder != null) Destroy(holder);
         }

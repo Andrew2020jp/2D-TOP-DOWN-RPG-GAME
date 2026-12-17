@@ -55,7 +55,7 @@ namespace Cinderport
             public CompanionMove move, lastPrimary;
             public CompanionFlourish flourish;
             public float nextDecision;
-            public float stepUntil, stepReady;
+            public float stepUntil, stepReady, holdSideUntil;
             public Vector2 stepGoal;
             public Vector2 combatDir = Vector2.right;
             public Component combatTarget, focus;
@@ -197,6 +197,7 @@ namespace Cinderport
 
         internal void Refresh(int newlyRecruitedId = -1)
         {
+            ResetReactions();
             var prevPos = new Dictionary<int, Vector2>();
             for (int i = 0; i < actors.Count; i++)
             {
@@ -598,8 +599,9 @@ namespace Cinderport
                 {
                     protect = actor.id == HarborCompanions.Kael && Critical(life) && GuardHero(actor, feet, ref target);
                     if (actor.battleSlot.HasValue && !protect) target = actor.battleSlot.Value;
-                    bool step = !protect && actor.combatState == CombatState.None &&
+                    bool step = actor.combatState == CombatState.None &&
                         TrySidestep(actor, pos, feet, ref target);
+                    if (step && actor == responder) DropResponse();
                     if (!step) overrideVelocity = StepCombat(actor, pos, feet, protect, dt, ref target, out combatVel);
                 }
                 else
@@ -619,6 +621,11 @@ namespace Cinderport
                         (target - pos).sqrMagnitude < .4f * .4f) target = pos;
                     target = PassHero(actor, pos, feet, target);
                 }
+
+                // Check after attack targeting and PassHero have adjusted the route.
+                if (fighting && !overrideVelocity && Warnings.Count > 0 && !Exposed(pos) &&
+                    (Exposed(Vector2.MoveTowards(pos, target, .38f)) ||
+                     Exposed(Vector2.MoveTowards(pos, target, 1.3f)))) target = pos;
 
                 // Proportional arrival has no minimum speed: a slow stick
                 // produces steady small steps instead of alternating catch-up and idle.
@@ -691,6 +698,8 @@ namespace Cinderport
         void LateUpdate()
         {
             if (!player || actors.Count == 0 || Time.timeScale <= 0) return;
+            MixCompanions();
+            TickReactions();
             Vector2 feet = HeroFeet;
             int playerOrder = playerSprite ? playerSprite.sortingOrder : 0;
             int layerId = playerSprite ? playerSprite.sortingLayerID : 0;

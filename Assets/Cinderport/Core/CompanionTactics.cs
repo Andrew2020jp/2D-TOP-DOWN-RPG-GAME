@@ -10,6 +10,33 @@ namespace Cinderport
 
     internal static class CompanionTactics
     {
+        internal const float FollowDelay = .25f, FollowCooldown = 6f;
+        internal const float ShotDelay = .12f, ShotHorizon = .32f, SidestepCooldown = 1.8f;
+
+        // Predict closest approach using the current velocity only. Seeking
+        // shots can change course after an ally has already committed to a step.
+        internal static bool Incoming(float dx, float dy, float vx, float vy, float radius, float remaining)
+        {
+            float speed2 = vx * vx + vy * vy;
+            if (speed2 < .01f || dx * dx + dy * dy > 9f) return false;
+            float t = (dx * vx + dy * vy) / speed2;
+            if (t <= 0 || t > ShotHorizon || t > remaining) return false;
+            dx -= vx * t;
+            dy -= vy * t;
+            return dx * dx + dy * dy <= radius * radius;
+        }
+
+        internal static bool CountGuard(int streak) =>
+            streak is 3 or 5 or 8 || streak >= 12 && streak % 4 == 0;
+
+        internal static CompanionMove FollowUp(int id) => id switch
+        {
+            HarborCompanions.Kael => CompanionMove.ShieldLift,
+            HarborCompanions.Luna => CompanionMove.StarShot,
+            HarborCompanions.Aria => CompanionMove.BellEcho,
+            _ => CompanionMove.None
+        };
+
         internal static bool Secondary(CompanionMove move) => move is CompanionMove.GroundSlam
             or CompanionMove.Moonfrost or CompanionMove.BellSweep or CompanionMove.BellEcho;
 

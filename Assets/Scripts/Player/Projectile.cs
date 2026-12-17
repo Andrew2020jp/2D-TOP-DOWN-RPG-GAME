@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class Projectile : MonoBehaviour
+public class Projectile : MonoBehaviour, Cinderport.ICompanionShot
 {
     [SerializeField] private float moveSpeed = 22f;
     [SerializeField] private GameObject particleOnHitPrefabVFX;
@@ -8,10 +8,38 @@ public class Projectile : MonoBehaviour
     [SerializeField] private float projectileRange = 10f;
 
     private Vector3 startPosition;
+    private float launchedAt;
+    private CircleCollider2D hitbox;
+    internal Transform FiredBy { get; set; }
 
     private void Start()
     {
         startPosition = transform.position;
+    }
+
+    private void OnEnable()
+    {
+        if (!isEnemyProjectile) return;
+        launchedAt = Time.time;
+        hitbox = GetComponent<CircleCollider2D>();
+        if (hitbox) Cinderport.HarborParty.Shots.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        if (isEnemyProjectile) Cinderport.HarborParty.Shots.Remove(this);
+    }
+
+    bool Cinderport.ICompanionShot.Incoming(Vector2 center, out Vector2 motion)
+    {
+        motion = transform.right * moveSpeed;
+        if (!hitbox || !hitbox.enabled || moveSpeed <= 0 || Time.time - launchedAt < Cinderport.CompanionTactics.ShotDelay)
+            return false;
+        var bounds = hitbox.bounds;
+        float remaining = (projectileRange - Vector3.Distance(transform.position, startPosition)) / moveSpeed;
+        return Cinderport.HarborParty.InPath(center - (Vector2)bounds.center, motion,
+            bounds.extents.x + Cinderport.CompanionSpacing.BodyRadius, remaining) &&
+            Cinderport.InlandCombat.LineOfSight(bounds.center, center, transform);
     }
 
     // Advance once per physics step. At low frame rates a whole rendered

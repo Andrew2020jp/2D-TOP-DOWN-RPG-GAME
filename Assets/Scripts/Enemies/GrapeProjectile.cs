@@ -9,6 +9,7 @@ public class GrapeProjectile : MonoBehaviour
     [SerializeField] private float heightY = 3f;
     [SerializeField] private GameObject grapeProjectileShadow;
     [SerializeField] private GameObject splatterPrefab;
+    internal Transform FiredBy { get; set; }
     
     private void Start()
     {
@@ -42,7 +43,8 @@ public class GrapeProjectile : MonoBehaviour
 
             yield return null;
         }
-        Instantiate(splatterPrefab, transform.position, Quaternion.identity);
+        var splash = Instantiate(splatterPrefab, transform.position, Quaternion.identity);
+        if (splash.TryGetComponent(out GrapeLandSplatter splatter)) splatter.FiredBy = FiredBy;
         Destroy(gameObject);
     }
 

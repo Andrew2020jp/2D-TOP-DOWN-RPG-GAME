@@ -101,6 +101,7 @@ public class Shooter : MonoBehaviour, IEnemy
 
                 if (newBullet.TryGetComponent(out Projectile projectile))
                 {
+                    projectile.FiredBy = transform;
                     projectile.UpdateMoveSpeed(bulletMoveSpeed);
                 }
 
