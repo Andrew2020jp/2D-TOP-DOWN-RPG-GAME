@@ -41,7 +41,8 @@ namespace Cinderport
                 RefreshCoast();
                 // Retry south of the signal so the player gets room to react.
                 bool challenge=retry && Cleared==3 && !game.Progress.CoastWon(zone);
-                game.Position(challenge ? CoastTarget(3)+Vector2.down*2 : (Vector2)map.arrival.position);
+                if (challenge) game.Position(CoastTarget(3)+Vector2.down*2);
+                else game.StepInside(map.arrival.position,Vector2.up);
                 SetCamera(player.position);
                 Nearby=-1;
                 if(challenge)

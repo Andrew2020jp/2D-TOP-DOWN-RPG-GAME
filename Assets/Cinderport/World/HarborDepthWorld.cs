@@ -116,7 +116,8 @@ namespace Cinderport
                     markers[i]=layout.sites[i].GetComponentInChildren<SpriteRenderer>();
                 RefreshStairs();
             }
-            game.Position(layout.arrival.position);
+            if (arena || retry) game.Position(layout.arrival.position);
+            else game.StepInside(layout.arrival.position,layout.arrival.position - layout.sites[0].position);
             BeginSolo();
             Nearby=-1;SetCamera(player.position);game.SuppressInput();
             if(!retry) game.Save();

@@ -129,7 +129,14 @@ namespace Cinderport
                 Toggle(frame,"Camera shake","Camera movement on heavy impacts",90,HarborSettings.Shake,HarborSettings.ToggleShake);
                 Toggle(frame,"Lightning flashes","Bright flashes during combat",18,HarborSettings.Flashes,HarborSettings.ToggleFlashes);
                 Toggle(frame,"Quest hints","Show objectives and guidance while exploring",-54,HarborSettings.ShowHints,HarborSettings.ToggleHints);
-                Toggle(frame,"Try all gear & skills","Temporary access only. Turn off to forge equipment.",-126,game.AllAccess,game.ToggleAccess);
+                if(game.PreviewLocked)
+                {
+                    var row=OptionRow(frame,"Try all gear & skills","Repair the compass with Nessa to enable previews.",-126,()=>{},66);
+                    row.GetComponent<Button>().interactable=false;
+                    Label(row,"Locked",379,0,202,46,19,Grey,TextAnchor.MiddleCenter,true);
+                }
+                else Toggle(frame,"Try all gear & skills",game.InMenu ? "Free roam preference. New stories start with Ember." :
+                    "Temporary access only. Turn off to forge equipment.",-126,game.AllAccess,game.ToggleAccess);
                 Toggle(frame,"Auto lock after a kill","When a locked foe falls, target the nearest visible enemy.",-198,HarborSettings.AutoLock,HarborSettings.ToggleAutoLock);
             }
             Panel(frame,0,-245,1068,2,Edge);

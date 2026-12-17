@@ -45,6 +45,13 @@ namespace Cinderport
             canvasRect = (RectTransform)transform;
         }
 
+        internal static void FirstCounter()
+        {
+            // Extend a finishing hit in place. Never unpause a menu or load.
+            Current.Hitstop(.09f);
+            InlandCombat.Play("bell peal", .56f, 1.24f);
+        }
+
         internal static void KnightCounter(Vector2 knight,Vector2 hero)
         {
             // Extend the critical hit's own stop instead of queuing a second one.

@@ -27,10 +27,11 @@ namespace Cinderport
         int initialRolls, initialSwings, misses, expectedGuard, expectedCounter;
         bool waiting, gold;
         string retry;
+        internal OpeningSlime Slime { get; private set; }
         internal OpeningLesson Lesson => game.Progress.lesson;
         internal bool Targetable => game && Lesson != OpeningLesson.Leave;
-        internal bool AnswerNow => waiting && defense && defense.CounterReady;
-        internal bool GoldNow => gold && !waiting && InRange;
+        internal bool AnswerNow => waiting && defense && defense.CounterReady || Slime && Slime.Answer;
+        internal bool GoldNow => gold && !waiting && InRange || Slime && Slime.Gold;
         internal bool CanLeave => game && Lesson == OpeningLesson.Leave && AtGate;
         internal bool AtGate => PlayerController.Instance &&
             Vector2.Distance(PlayerController.Instance.transform.position,exit.position) < 1.65f;
@@ -43,6 +44,7 @@ namespace Cinderport
         bool Swing => Lesson == OpeningLesson.Guard || Lesson == OpeningLesson.GuidedCounter || Lesson == OpeningLesson.Counter;
         float Windup => misses >= 3 ? 2.45f : Approach;
         internal float Fill => AnswerNow ? defense.CounterFraction :
+            Slime && Slime.Winding ? Slime.Fill :
             Lesson == OpeningLesson.Ember && PlayerController.Instance.SkillRemaining(HarborProgress.FireSkill) > 0
                 ? 1 - PlayerController.Instance.SkillProgress(HarborProgress.FireSkill) :
             Lesson == OpeningLesson.Drink && defense.Drinking ? 1 - defense.DrinkRemaining :
@@ -52,6 +54,7 @@ namespace Cinderport
         {
             get
             {
+                if (Slime && Slime.actor) return "Go south to leave, or practice on the slime to the right.";
                 if (AnswerNow) return "Counter the post before the gold fades.";
                 if (ReturnToPost) return "Step back inside the ring.";
                 switch (Lesson)
@@ -74,6 +77,9 @@ namespace Cinderport
             get
             {
                 if (AnswerNow) return HarborSettings.AttackHint + "    /    COUNTER NOW";
+                if (Slime && Slime.Winding)
+                    return Slime.Gold ? HarborSettings.GuardButtons + "    /    GUARD NOW" :
+                        "Tap " + HarborSettings.GuardButtons + " on gold. Then attack.";
                 if (ReturnToPost) return HarborSettings.MoveHint + "    /    Return to the ring";
                 if (rest > 0 && retry != null) return retry;
                 switch (Lesson)
@@ -109,6 +115,8 @@ namespace Cinderport
             get
             {
                 if (AnswerNow) return "You caught it! Answer with your sword.";
+                if (Slime && Slime.Winding) return "Watch the ring where it lands.";
+                if (!CanLeave && Slime && Slime.actor) return "Gate open. Try the slime on the right if you like.";
                 if (Swing && !InRange) return "Stay close enough for the post to reach you.";
                 switch (Lesson)
                 {
@@ -133,6 +141,7 @@ namespace Cinderport
         internal void Bind(HarborGame owner)
         {
             game = owner;
+            Slime = owner.World.GetComponentInChildren<OpeningSlime>();
             defense = HeroDefense.Instance;
             post = GetComponent<SpriteRenderer>();
             view = Camera.main;
@@ -169,6 +178,7 @@ namespace Cinderport
             firstBell.color = Lesson >= OpeningLesson.Counter ? Color.white : Dim;
             secondBell.color = Lesson == OpeningLesson.Leave ? Color.white : Dim;
             gate.gameObject.SetActive(Lesson != OpeningLesson.Leave);
+            if (Slime && game.Progress.ShowOpeningSlime) Slime.Spawn();
         }
 
         void Advance(OpeningLesson step)

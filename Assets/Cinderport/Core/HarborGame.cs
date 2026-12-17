@@ -30,7 +30,9 @@ namespace Cinderport
         public SupplyPack Bag { get; private set; } = new SupplyPack();
         ArmoryData earnedArmory = new ArmoryData(), trialArmory;
         public ArmoryData Armory => trialArmory ?? earnedArmory;
-        public bool AllAccess => PlayerPrefs.GetInt("Cinderport.AllAccess",0)==1;
+        static bool PreviewPreference => PlayerPrefs.GetInt("Cinderport.AllAccess",0)==1;
+        internal bool PreviewLocked => !inMenu && Progress.LearningBasics;
+        public bool AllAccess => inMenu || Progress.lesson == OpeningLesson.None ? PreviewPreference : trialArmory != null;
         internal bool OathbladeWaiting => Progress.knightFreed && !earnedArmory.IsUnlocked(HarborArmory.Oathblade);
         public bool CanUseSkill(int id) => Progress.InTraining ? id == HarborProgress.FireSkill : Progress.KnowsSkill(id,AllAccess);
         public bool CanWield(int id) => Progress.InTraining ? id == HarborArmory.Sword :
@@ -46,10 +48,13 @@ namespace Cinderport
         }
 
         int earnedSkills;
-        void ResetTrial()
+        // A story session starts with its earned loadout, even if the title
+        // screen or Free roam last used the equipment preview.
+        void ResetTrial(bool storyPreview = false)
         {
             earnedSkills = Progress.skillLoadout;
-            trialArmory = AllAccess ? earnedArmory.Copy() : null;
+            bool preview = Progress.lesson == OpeningLesson.None ? PreviewPreference : storyPreview;
+            trialArmory = preview ? earnedArmory.Copy() : null;
             if (trialArmory != null)
             {
                 trialArmory.unlocked = HarborArmory.AllMask;
@@ -59,10 +64,15 @@ namespace Cinderport
 
         internal void ToggleAccess()
         {
+            if (PreviewLocked) return;
+            bool enable = !AllAccess;
             if (trialArmory != null) Progress.skillLoadout = earnedSkills;
-            PlayerPrefs.SetInt("Cinderport.AllAccess",AllAccess ? 0 : 1);
-            PlayerPrefs.Save();
-            ResetTrial();
+            if (inMenu || Progress.lesson == OpeningLesson.None)
+            {
+                PlayerPrefs.SetInt("Cinderport.AllAccess", enable ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+            ResetTrial(!inMenu && enable);
             if (!InMenu && ActiveInventory.Instance)
                 ActiveInventory.Instance.RestoreSlot(ActiveInventory.Instance.SelectedSlot);
         }
@@ -102,6 +112,9 @@ namespace Cinderport
         HarborUI ui;
         bool enteredScene, inMenu, busy, returning, landing;
         Vector2? fieldLanding;
+        Vector2 trailDirection;
+        string departure;
+        internal string ArrivedFrom { get; private set; }
         int ignoreUntil;
         int arrival = -1;
         string target;
@@ -185,6 +198,17 @@ namespace Cinderport
             int shards = boss ? Bag.AddMaterial(HarborArmory.Shard, 3) : 0;
             if (!boss) ui.BattleReward(part:part, count:gained, skillDust:dust);
             return (gained, cores, shards, dust);
+        }
+
+        internal static void RewardFirstCounter()
+        {
+            var game = Instance;
+            var bank = EconomyManager.Instance;
+            if (!game || !bank || !InlandCombat.PlayerAlive || !game.Progress.ClaimFirstCounter()) return;
+            bank.AddGold(HarborProgress.FirstCounterGold);
+            game.ui.BattleReward(firstCounter:true);
+            CombatJuice.FirstCounter();
+            game.Save();
         }
 
         public static void AwardExperience(int amount)
@@ -464,7 +488,14 @@ namespace Cinderport
                 return;
             }
             foreach (var cameraRig in FindObjectsOfType<Cinemachine.CinemachineVirtualCamera>())
+            {
                 cameraRig.m_Lens.OrthographicSize = 6.5f;
+                // The camera prefab can bake its bounds at size 8 before the new
+                // entrance is positioned. Frame this gate without panning from the last one.
+                cameraRig.PreviousStateIsValid = false;
+                var confiner = cameraRig.GetComponent<Cinemachine.CinemachineConfiner2D>();
+                if (confiner) confiner.InvalidateCache();
+            }
         }
 
         IEnumerator Ready(int zone)
@@ -514,24 +545,42 @@ namespace Cinderport
                     entry = World.Spots[HarborWorld.Ferry] + Vector2.up * 2.07f;
                 Position(entry);
             }
-            if (fieldLanding.HasValue && zone < 0) Position(fieldLanding.Value);
+            // The south gate and the north trail are the two ends of the same path.
+            if (departure == HarborPlaces.Beginning && SceneName == Home && World) Position(World.NorthTrail);
+            else if (fieldLanding.HasValue && zone < 0) Position(fieldLanding.Value);
             else if (returning && zone < 0 && World && World.HasFerry)
             {
                 // The original spawn is also the first wood pickup. Land next to
                 // the sign so a return trip never requires gathering it first.
                 Position(World.FerryArrival);
             }
+            ArrivedFrom = restore == null ? departure : null;
+            departure = null;
             if (restore != null)
             {
                 Apply(restore);
                 restore = null;
             }
+            else if (trailDirection != Vector2.zero)
+            {
+                bool longPath = ArrivedFrom == HarborPlaces.Beginning ||
+                    SceneName == Home && ArrivedFrom == HarborPeople.Crossing ||
+                    SceneName == HarborPeople.Crossing && (ArrivedFrom == Home || ArrivedFrom == HarborPlaces.SunkenGrove);
+                PlayerController.Instance.EnterTrail(trailDirection, longPath ? 2.24f : 1.08f);
+            }
+            trailDirection = Vector2.zero;
             // AreaEntrance has run by now. A retry has no incoming gate, so remember
             // the safe arrival point instead of spawning on the killing blow.
             if (HarborPlaces.IsBoss(SceneName)) arenaEntry = PlayerController.Instance.transform.position;
             Party = new GameObject("Harbor Party").AddComponent<HarborParty>();
             Party.Bind(PlayerController.Instance.transform);
             if (World) World.RefreshCompanions();
+            if (tutorialGold > 0 && SceneName == Home && EconomyManager.Instance)
+            {
+                EconomyManager.Instance.ResetGold();
+                EconomyManager.Instance.AddGold(tutorialGold);
+            }
+            tutorialGold = 0;
             OnSceneReady?.Invoke(SceneName, zone);
             if (InBeginning) World.Yard.Bind(this);
             else if (CameraController.Instance && zone < 0 && FindObjectOfType<Cinemachine.CinemachineVirtualCamera>())
@@ -577,9 +626,16 @@ namespace Cinderport
 #endif
         }
 
+        internal void StepInside(Vector2 p, Vector2 direction)
+        {
+            Position(p);
+            PlayerController.Instance.EnterTrail(direction.normalized, .81f);
+        }
+
         internal void Position(Vector2 p)
         {
             var hero = PlayerController.Instance;
+            hero.CancelTrail();
             // Doorways and signposts can move us without a scene load.
             if (HeroDefense.Instance) HeroDefense.Instance.Cancel();
             var rb = hero.GetComponent<Rigidbody2D>();
@@ -617,11 +673,14 @@ namespace Cinderport
             Travel(Progress.InTraining ? HarborPlaces.Beginning : port ? HarborWorld.Names[0] : Home);
         }
 
+        int tutorialGold;
+
         internal void FinishBeginning()
         {
             if (busy || !InBeginning || !World.Yard.CanLeave) return;
             Travel(Home);
             if (!busy) return; // Loading failed. The open gate is still usable.
+            tutorialGold = EconomyManager.Instance ? EconomyManager.Instance.CurrentGold : 0;
             Progress.lesson = OpeningLesson.Finished;
             Mana = Growth.MaxMana;
             regenDelay = 0;
@@ -629,6 +688,8 @@ namespace Cinderport
             // Use the forest's authored spawn and fresh combat state. No practice
             // fury, guard windows or practice damage carry into the journey.
             Cleanup();
+            departure = HarborPlaces.Beginning;
+            trailDirection = Vector2.down;
         }
 
         internal void Continue(bool port = false)
@@ -657,8 +718,15 @@ namespace Cinderport
             CancelAftermath();
             int next = HarborWorld.Index(scene);
             arrival = Area > 0 && next == 0 ? (Area-1)%2 : -1;
-            landing = next == 0 && Area < 0 && Progress.journey && restore == null;
+            landing = next == 0 && Area < 0 && !inMenu && restore == null;
             returning = (Area >= 0 && scene == Home) || scene == HarborPlaces.OldCrossing;
+            if (!inMenu && restore == null && scene != Menu)
+            {
+                departure = SceneName;
+                if (next == 0) trailDirection = arrival < 0 ? Vector2.up : arrival == 0 ? Vector2.right : Vector2.left;
+                else if (next >= 0) trailDirection = next == 3 ? Vector2.left : Vector2.right;
+                else trailDirection = scene == HarborPeople.Crossing ? Vector2.left : Vector2.right;
+            }
             busy = true;
             if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(string.Empty);
             Time.timeScale = 1;
@@ -679,7 +747,9 @@ namespace Cinderport
             catch (System.Exception error) { Debug.LogException(error); }
 
             retryEncounter = -1;
+            departure = null;
             busy = landing = returning = false;
+            trailDirection = Vector2.zero;
             arrival = -1;
             fieldLanding = null;
             target = null;
@@ -725,7 +795,9 @@ namespace Cinderport
             if (BaseSingleton.Instance) Destroy(BaseSingleton.Instance.gameObject);
             if (FlagHolder.Instance) Destroy(FlagHolder.Instance.transform.root.gameObject);
             if (MusicManager.Instance) Destroy(MusicManager.Instance.transform.root.gameObject);
+            departure = null;
             returning = landing = false;
+            trailDirection = Vector2.zero;
             fieldLanding = null;
             restore = null;
             arrival = -1;

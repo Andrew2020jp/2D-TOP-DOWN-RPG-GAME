@@ -63,6 +63,7 @@ namespace Cinderport
             SeaStops=Activity.Positions();
             SeaMooring=Activity.arrival.localPosition;
             seaBoat=SeaMooring;
+            StartApproach(returnZone < 0 ? Vector2.right : Vector2.zero);
             if(returnZone>=0)
             {
                 if(SeaDistance(returnPoint,SeaStops[returnZone])<156) seaBoat=returnPoint;
@@ -400,6 +401,7 @@ namespace Cinderport
                     Label(name.transform,LampNames[i],0,0,94,29,18,Gold);
                 }
                 seaFeet=map.arrival.localPosition;
+                StartApproach(Vector2.up);
                 seaGait=default;
                 seaPawn=SeaPicture(TravelerSkin.CampFrame(true,4),seaFeet+Vector2.up*30,60,Color.white);
             }
@@ -518,7 +520,7 @@ namespace Cinderport
             }
             float dt=Mathf.Min(Time.unscaledDeltaTime,.08f);
             seaClock+=dt;
-            var move=HarborSettings.CampMove();
+            var move=ApproachInput();
             bool interact=HarborSettings.Interact || Input.GetKeyDown(KeyCode.Return);
             if(seaLanding>=0) { ShoreStep(move,interact,dt); return; }
             int shore=NearShore();

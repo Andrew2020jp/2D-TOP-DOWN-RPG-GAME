@@ -39,6 +39,30 @@ namespace Cinderport
         Vector2 randomExit;
         bool hasRandom;
 
+        // Read the same exit locations used by navigation. Never displace an interaction prompt.
+        internal string RoadAhead()
+        {
+            if (area >= 0 || Yard || !player) return null;
+            Vector2 here = player.position;
+            float nearest = 3.25f;
+            string road = null;
+            foreach (var gate in exits)
+            {
+                float distance = Vector2.Distance(here,gate.Value);
+                if (distance >= nearest) continue;
+                nearest = distance;
+                road = gate.Key;
+            }
+            if (hasRandom && Vector2.Distance(here,randomExit) < nearest) return "Hedge maze   /   Path to Lantern Bridge";
+            if (road == null) return null;
+            if (field == HarborPlaces.WaystoneHall || road == HarborPlaces.WaystoneHall)
+                return "Waystone   /   " + road;
+            if (field == HarborPlaces.LanternBridge && road == HarborPlaces.Eastwatch ||
+                field == HarborPlaces.SlimeKingsHall && road == HarborGame.Home)
+                return "Shortcut   /   " + road;
+            return "Path to " + road;
+        }
+
         void BuildField()
         {
             field = HarborPlaces.Name(SceneManager.GetActiveScene().name);

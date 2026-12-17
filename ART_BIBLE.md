@@ -34,6 +34,18 @@ Two flashes carry Chapter One. Pip and Mum say goodnight across the bay. In the 
 | Recruitment | A distinct silhouette, a vocational gesture, the meeting place | Baked-in ranks, labels and frames |
 | Chapter illustration | One action, one light source, one story question | Combat HUD, panels, explanatory text |
 
+#### Map landmarks and paving
+
+In the Hierarchy, open `Local landmarks` in the scene or on the relevant trial floor. Activity maps keep this layer under `Scenery` so it travels with the board. Keep images on that layer clear of buttons and leave Raycast Target off.
+
+Follow the cart tracks from the forest to the market. The old crossing introduces the web pattern before the den. White flowers mark the ivy maze, and fallen petals mark the thorn maze. The eleven districts use paving emblems. In trials, count the small brass bars at the entrance or stairs to read the floor number.
+
+In Cinderport, keep `Local landmarks` directly under `Harbor World`. The route guide uses the same polygon outlines as the dock furniture. Moor boats clear of bridges. In the three secret rooms, keep the sun and tide seals easy to tell apart both before and after activation.
+
+On covered trails, keep the `Top` tilemap aligned with the paths. Set its parallax offset to zero. The canopy should fade when the traveler steps underneath and return to its original opacity on exit. Leave `Canopy shade` without colliders.
+
+Use the point-filtered [stonework sprites](Assets/Cinderport/Art/Stonework) below actors. Keep floor emblems still and muted so moving warnings stand out. Check the entrance, the nearest usable object and the return path at playing size.
+
 #### Working palette · Proposed
 
 Start with these values and preserve their relative brightness. In night scenes, shift deep blue shadows toward violet to leave room for highlights.
@@ -384,6 +396,18 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 | 加入時の絵 | 固有の輪郭、職業が分かる動作、加入場所 | 絵に焼き込んだレア度、文字、枠 |
 | 章の一枚絵 | 1つの動き、1つの光源、物語の問い1つ | 戦闘 HUD、コマ割り、説明文 |
 
+#### マップの目印と舗装
+
+ヒエラルキーで各シーンまたは試練の各階の `Local landmarks` を開きます。アクティビティでは盤面と一緒に動くように `Scenery` の下に置きます。このレイヤーの画像はボタンに重ねず、Raycast Target をオフにします。
+
+森から市場までは轍が続きます。旧渡し場では巣に入る前に蜘蛛の糸が見えます。ツタの迷路の目印は白い花、イバラの迷路は散った花びらです。港の11地区には舗装の紋章があります。試練では入口や階段の小さな真鍮の線を数えると階数が分かります。
+
+港町では `Local landmarks` を `Harbor World` の直下に置きます。経路案内には埠頭の設備の当たり判定と同じポリゴンを使います。船は橋から離して係留します。三つの隠し部屋では、作動の前後とも太陽と潮の印を見分けられるようにします。
+
+木々に覆われた道では、`Top` タイルマップの視差オフセットを 0 にして道と揃えます。旅人が木の下に入ると樹冠が薄くなり、出ると元の不透明度に戻ります。`Canopy shade` にはコライダーを付けません。
+
+[舗装用スプライト](Assets/Cinderport/Art/Stonework)はポイントフィルターで人物の下に描画します。動く攻撃予告が目立つよう、床の紋章は彩度を抑えて静止させます。プレイ時の大きさで入口、最寄りの操作対象、帰り道を確認します。
+
 #### 作業用パレット・候補
 
 下記を出発点とし、色同士の明度差を優先する。夜景の影は紫がかった濃紺にし、明部に余裕を残す。
@@ -733,6 +757,18 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 | 头像与对话立绘 | 视线、表情、一个身份标志 | 复杂背景、全套装备 |
 | 招募画 | 独特剪影、职业动作、入队地点 | 烧进原图的星级、文字和边框 |
 | 章节 CG | 一次动作、一处光源、一个故事问题 | 战斗 HUD、多格漫画、解释性文字 |
+
+#### 地图地标与铺装
+
+在 Unity 层级中展开场景或各层试炼里的 `Local landmarks`。活动地图把这一层放在 `Scenery` 下，确保装饰跟随活动场地一起移动。图片避开按钮，关闭 Raycast Target。
+
+沿车辙能从森林走到市集。旧渡口的蛛丝预示前方的蜘蛛巢。常春藤迷宫认白花，荆棘迷宫认落瓣。港城的十一个街区用地面纹章区分。试炼入口和楼梯旁的小铜条数量代表当前层数。
+
+港城的 `Local landmarks` 直接放在 `Harbor World` 下。寻路和码头设施的碰撞共用同一套多边形轮廓。船只停泊时要避开桥面。三间秘室里的太阳印和潮汐印在激活前后都要清晰可辨。
+
+树荫下的路要和 `Top` 瓦片地图对齐，将视差偏移设为 0。旅人走到树下时，树冠要变淡，走出后恢复场景设定的不透明度。`Canopy shade` 不加碰撞体。
+
+[铺装贴图](Assets/Cinderport/Art/Stonework)使用点采样，绘制在人物下方。地面纹章保持静止，降低亮度，让动态攻击预警更醒目。按实际游玩尺寸检查入口、最近的交互物和回程路线。
 
 #### 工作色板 · 候选
 

@@ -23,7 +23,7 @@ namespace Cinderport
                 case HarborPlaces.GhostCourt: CrossGate(HarborPlaces.ChapelYard, "Basement before boss entry", null, true); break;
                 case HarborPlaces.CrystalKeep: CrossGate(HarborPlaces.LanternBridge, "BossBefore", null, true); break;
                 case HarborPlaces.BriarKeep: CrossGate(HarborPlaces.BriarHollow, "BossBefore2", null, true); break;
-                case HarborPlaces.SpiderDen: CrossGate(HarborPlaces.OldCrossing, "E1Entry", null, true); break;
+                case HarborPlaces.SpiderDen: CrossGate(HarborPlaces.OldCrossing, "EEntry", null, true); break;
             }
         }
 
@@ -61,6 +61,8 @@ namespace Cinderport
                 fieldLanding=HarborWorld.ForestPortal+Vector2.right*.68f;
             else if (destination==HarborPeople.Ruins && entrance=="ruinsEntry")
                 fieldLanding=new Vector2(-15.12f,-8.84f);
+            trailDirection = GateDirection(entrance);
+            departure = SceneName;
             if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(entrance);
             // Boss entrances keep the departure scene visible until the arena is ready.
             if (HarborPlaces.IsArena(destination))
@@ -71,6 +73,23 @@ namespace Cinderport
             ui.Loading(destination);
             StartCoroutine(CrossAfterFade(destination));
             return true;
+        }
+
+        // Direction at the far end. Several roads turn, and the hall is a portal hub.
+        static Vector2 GateDirection(string entrance)
+        {
+            switch (entrance)
+            {
+                case "WEntry": case "3To4": case "BossEntry2": case "ABossEntry":
+                case "Basement Entry": case "WaystoneToRuins": case "tpTpStatue":
+                case "E1Entry": return Vector2.right;
+                case "EEntry": case "BossBefore2": case "A1Entry":
+                case "tpSlimeKingArea": case "2Exit1": return Vector2.left;
+                case "GroveEast": return Vector2.up;
+                case "3Entry-1": case "2Entry": case "BossBefore": case "tpRuins":
+                case "Basement before boss entry": return Vector2.down;
+                default: return Vector2.up;
+            }
         }
 
         IEnumerator CrossAfterFade(string destination)

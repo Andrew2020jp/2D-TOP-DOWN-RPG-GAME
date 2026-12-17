@@ -14,6 +14,7 @@ namespace Cinderport
         public HarborBoss Boss { get; private set; }
         public int Nearby { get; private set; } = -1;
         public Vector2 Spawn { get; private set; }
+        internal Vector2 NorthTrail => Mark("North trail", 0, 7.35f);
         internal TheBeginning Yard { get; private set; }
         public static readonly string[] Names = { "Cinderport", "West Kiln", "Tide Shrine", "Ashen Causeway", "Saltwind Reach" };
         public readonly Vector2[] Spots = new Vector2[7];
@@ -54,13 +55,17 @@ namespace Cinderport
                 }
                 BuildField();
                 var quest = HarborGame.Instance.Progress;
-                if (quest.NeedsChart && (field == HarborGame.Home || field == HarborPeople.Crossing))
+                if (field == HarborGame.Home || quest.NeedsChart && field == HarborPeople.Crossing)
                 {
-                    // Keep the first clearing quiet. Inland encounters resume on the next visit.
+                    // Older builds can still include the original patrol in Lantern Wood.
+                    // Only Eastwatch resumes encounters after the compass is repaired.
                     foreach (var enemy in FindObjectsOfType<EnemyAI>())
                         if (field == HarborGame.Home || enemy.transform.position.x < -2f ||
                             (enemy.transform.position.x < 3 && enemy.transform.position.y < 0))
                             enemy.gameObject.SetActive(false);
+                }
+                if (quest.NeedsChart && (field == HarborGame.Home || field == HarborPeople.Crossing))
+                {
                     foreach (var light in FindObjectsOfType<Light2D>())
                     {
                         if (light.lightType != Light2D.LightType.Global) continue;

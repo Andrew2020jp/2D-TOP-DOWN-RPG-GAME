@@ -106,7 +106,7 @@ namespace Cinderport
                 }
                 ShowSeals();
                 Nearby=-1;
-                g.Position(map.arrival.position);
+                g.StepInside(map.arrival.position, Vector2.up);
                 SetCamera(player.position);
                 g.Interface.Play();
                 g.Interface.PlayChime();

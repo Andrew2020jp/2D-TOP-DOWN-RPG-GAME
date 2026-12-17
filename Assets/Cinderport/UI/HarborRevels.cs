@@ -49,6 +49,7 @@ namespace Cinderport
             inLowglass=village;
             RevelPlaces=Activity.Positions();
             revelFeet=Activity.arrival.localPosition;
+            StartApproach(Vector2.up);
             revelWalk=default;
             RevelSquare();
         }
@@ -196,7 +197,7 @@ namespace Cinderport
                 else leaveRevel();
                 return;
             }
-            var move=HarborSettings.CampMove();
+            var move=ApproachInput();
             float dt=Mathf.Min(Time.unscaledDeltaTime,.08f);
             if(catchingSparks) { CatchGlow(move.x,dt); return; }
             MoveRevelHero(move,dt);

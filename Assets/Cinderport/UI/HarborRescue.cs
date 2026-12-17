@@ -158,6 +158,7 @@ namespace Cinderport
             }
             Begin(Page.Rescue,close);
             var r=rescue=new RescueRun{leg=leg,returning=home,hearts=hearts,cooldown=cooldown,immunity=lead>=0?1.4f:0,lead=lead,close=close,feet=Activity.arrival.localPosition};
+            StartApproach(r.Search && !home ? Vector2.up : Vector2.down);
             if(r.Search) { Clues=Activity.Positions(); Trailhead=Activity.exit.localPosition; }
             else { Stranded=Activity.Positions(); Refuge=Activity.exit.localPosition; }
             Fill(root,Ink,true);
@@ -272,7 +273,7 @@ namespace Cinderport
 
         void MoveRescuer(RescueRun r,float dt)
         {
-            var move=HarborSettings.CampMove();
+            var move=ApproachInput();
             var old=r.feet;
             r.feet+=move*(dt*(r.escort>=0||r.returning?236:296));
             r.feet.x=Mathf.Clamp(r.feet.x,Activity.walkArea.xMin,Activity.walkArea.xMax);

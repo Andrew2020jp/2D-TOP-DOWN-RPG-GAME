@@ -46,7 +46,9 @@ namespace Cinderport
                     guardianSeals[foe]=map.sites[0].GetComponent<SpriteRenderer>();
                     guardianSeals[foe].enabled=!game.Progress.Fallen(foe);
                 }
-                game.Position(fromArchive ? HiddenShelf+Vector2.down*1.7f : (Vector2)map.arrival.position);
+                if (retry) game.Position(map.arrival.position);
+                else if (fromArchive) game.StepInside(HiddenShelf+Vector2.down*1.7f,Vector2.down);
+                else game.StepInside(map.arrival.position,Vector2.up);
                 Nearby=-1;
                 SetCamera(player.position);
                 game.Interface.Play();

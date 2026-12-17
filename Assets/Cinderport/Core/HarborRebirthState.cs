@@ -132,7 +132,7 @@ namespace Cinderport
         public static readonly (int id, string boss, string area, string summary)[] RebirthLedger = {
             (HarborProgress.RebirthKiln, "Kiln Warden", "Ember Row / Ashen Causeway", "Living-coal hearth & Masterwork Forge active"),
             (HarborProgress.RebirthTide, "Tide Oracle", "South Pier / Tidewatch / Saltwind Reach", "Trade cutters sailing & outer sea lane charted"),
-            (HarborProgress.RebirthSlime, "Slime King", "Bell Ruins / Lantern Wood / Bell Square", "Friendly pebble-carrying slimes settled ashore"),
+            (HarborProgress.RebirthSlime, "Slime King", "Bell Ruins / Bell Square", "Friendly pebble-carrying slimes settled ashore"),
             (HarborProgress.RebirthGhost, "Dread Magistrate", "Chapel Yard / Clock House", "Golden morning watch & returning parishioners"),
             (HarborProgress.RebirthCrystal, "Crystal Warden", "Copper Orchard / Lantern Bridge", "Crystal mine route marked & prism ore veins exposed"),
             (HarborProgress.RebirthBriar, "Briar Sovereign", "Mint Gardens / Briar Hollow / Sunken Grove", "Briar-rose gardens & dew blossoms in full bloom"),

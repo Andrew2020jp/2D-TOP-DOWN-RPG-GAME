@@ -37,6 +37,18 @@ namespace Cinderport
             SkillBook(close,id,HarborSkills.All.Length+slot,hint);
         }
 
+        // Route a locked card to its teacher without revealing the move itself.
+        string SkillLead(int skill)
+        {
+            var p = game.Progress;
+            if (skill == 0)
+                return p.Met(4) ? "A hive in the rain\nBring Ada two herbs in Eastwatch." :
+                    "Find the beekeeper by the hives in Eastwatch.";
+            int id = HarborProgress.LessonStart + skill - 1;
+            var tale = HarborTales.All[id];
+            return tale.title + "\n" + (p.NeedsChart ? "Reach Cinderport by ferry." : BeatHint(tale.beats[p.TaleStep(id)]));
+        }
+
         void SkillBook(Action close, int preview = -1, int selected = -1, string note = null)
         {
             Begin(Page.Skills, close);
@@ -106,7 +118,7 @@ namespace Cinderport
             else
             {
                 Label(panel,learned+" / "+HarborSkills.All.Length+" learned",0,138,360,48,26,Gold);
-                Label(panel,"Help people on your travels. Some will teach you a skill in return.",0,68,348,80,19,Cream);
+                Label(panel,SkillLead(preview),0,68,360,80,18,Cream);
                 for(int i=0;i<3;i++)
                 {
                     int current=p.Skill(i);
@@ -114,8 +126,16 @@ namespace Cinderport
                     if(current!=HarborProgress.EmptySkill) Panel(slot,0,11,50,50,Color.white,HarborArt.SkillIcon(current));
                     bookKeys[3+i]=Label(slot,"",0,-28,95,22,16,Mint,TextAnchor.MiddleCenter,true);
                 }
-                int stories=buttons.Count;
-                ActionButton(panel,"Browse side stories",0,-122,327,()=>OpenTales(4,()=>SkillBook(close,preview,stories)));
+                if(preview==0)
+                    Label(panel,p.Met(4) ? "Herbs in pack    "+game.Bag.herbs+" / 2" :
+                        "Talk to Ada to discover her errand.",0,-122,344,64,18,Mint);
+                else
+                {
+                    int stories=buttons.Count;
+                    int arc=(HarborProgress.LessonStart+preview-1)/3;
+                    ActionButton(panel,"View "+StoryArcs[arc]+" stories",0,-122,327,
+                        ()=>OpenTales(arc,()=>SkillBook(close,preview,stories)));
+                }
             }
             Label(frame,note??(!open?"After learning a skill, choose its icon and a slot to equip it.":preview>=7?"Use slot 3. Hits, perfect guards and perfect rolls build Fury.":"Choose a slot to equip or swap. Select the same slot to clear it."),
                 -117,-249,680,54,17,note==null?Grey:Mint,TextAnchor.MiddleLeft);

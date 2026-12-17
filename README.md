@@ -14,6 +14,8 @@ Open the project in **Unity 2022.3.41f1**. Choose **Cinderport → Play From Mai
 
 In **The Beginning**, Linn teaches movement, a sword strike, a spark, a roll, a block and a full sip of tonic. For each bell, tap guard on gold and land a counter within one second. The first cue waits for you. The second uses live timing. Interact at the south gate to enter Lantern Wood. Continue remembers each lesson. Existing saves and Free roam keep their original starting points.
 
+Once both bells ring in The Beginning, you can practice against the blue slime on the right or head south to peaceful Lantern Wood. Tap guard on gold, then attack. Your first counter that damages an enemy earns 5 extra gold, even if you save it for later.
+
 Pip is waiting for two flashes from the Gull. Help the crew get home, then reopen five roads so the next mail can go by land. Visit the recipients for optional replies and ring the bell with Pip at Lantern Night. See the [route guide](Documentation/Chapter-One.md#en).
 
 ### Find a quest
@@ -76,6 +78,8 @@ Use **Build And Run** for camera or light changes. Enter Crystal Keep from Lante
 
 **The Beginning** では Linn と一緒に移動、剣での攻撃、火の粉、ローリング、ガード、薬を飲み切る練習をします。金色でガードを押し、1秒以内に反撃を当てるたびに鐘が鳴ります。1度目の合図は待ってくれますが、2度目は実戦と同じタイミングです。南門で決定すると Lantern Wood に進みます。Continue で課題の続きから再開できます。旧データと自由探索の開始場所は変わりません。
 
+The Beginning で二つの鐘が鳴ったら、右手の青いスライムで練習するか、南門から魔物のいないランタンの森へ進みます。輪が金色になったらガードを押し、続けて攻撃します。初めて反撃で敵にダメージを与えると、金貨5枚を追加で獲得できます。後の戦闘でも狙えます。
+
 Pip が待つのは Gull 号からの2度の光です。船を港に戻し、次の手紙を陸路で運べるよう五つの道を開きます。希望すれば宛先で返事を受け取り、灯籠祭で Pip と鐘を鳴らしましょう。詳しくは[進行ガイド](Documentation/Chapter-One.md#ja)へ。
 
 ### クエストを探す
@@ -137,6 +141,8 @@ Unity では **Cinderport → Open Scene → Inland → The Last Ferry** から�
 ### 开始旅程
 
 在 **The Beginning**，Linn 会带你练习移动、挥剑、施法、翻滚、格挡和喝完一瓶药。看到金色提示时按格挡，一秒内按攻击，反击打中才会响铃。第一声会等你，第二声按实战节奏来。两声铃响后，在南门互动进入 Lantern Wood。Continue 记住当前的练习步骤，旧档和自由探索仍从原来的位置开始。
+
+The Beginning 的两声铃响后，可以找右侧的蓝史莱姆练手，也可以直接从南门进入没有怪物的提灯林。见金环点按格挡，再按攻击。首次反击对敌人造成伤害会额外获得 5 金币，留到以后再拿也可以。
 
 Pip 一直在等海鸥号闪两下灯。先帮船员回家，再重开五条路，让下一封信能从陆路送达。沿途可选取回信，提灯节上和 Pip 一起摇铃。详见[第一章路线](Documentation/Chapter-One.md#zh)。
 

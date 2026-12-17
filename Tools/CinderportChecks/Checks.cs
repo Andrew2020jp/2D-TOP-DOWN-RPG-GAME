@@ -50,9 +50,54 @@ class Checks
         Assert(old.Valid && old.basicsStep==3 && old.lesson==OpeningLesson.None);
     }
 
+    static void FirstFieldCounter()
+    {
+        var old = new HarborProgress { journey=true, apprentice=true };
+        Assert(old.Valid && !old.ShowOpeningSlime && !old.LearningBasics && !old.ClaimFirstCounter());
+        var p = new HarborProgress();
+        p.BeginLessons();
+        for (var step=OpeningLesson.Walk; step<OpeningLesson.Leave; step++)
+        {
+            p.lesson=step;
+            Assert(p.LearningBasics && !p.ShowOpeningSlime && !p.ClaimFirstCounter());
+            var invalid = p.Copy();
+            invalid.firstCounterLanded=true;
+            Assert(!invalid.Valid);
+            invalid=p.Copy();
+            invalid.openingSlimeCleared=true;
+            Assert(!invalid.Valid);
+        }
+        p.lesson=OpeningLesson.Leave;
+        Assert(p.ShowOpeningSlime && p.LearningBasics && p.Valid);
+        var battle=p.Copy();
+        battle.openingSlimeCleared=true;
+        Assert(!battle.Copy().ShowOpeningSlime && !battle.firstCounterLanded && battle.Valid);
+        Assert(battle.ClaimFirstCounter() && HarborProgress.FirstCounterGold==5);
+        Assert(!battle.ClaimFirstCounter() && !battle.Copy().ClaimFirstCounter() && battle.Valid);
+
+        battle.lesson=OpeningLesson.Finished;
+        Assert(battle.Valid && !battle.ShowOpeningSlime && !battle.ClaimFirstCounter());
+        // Walking out through the gate preserves the bonus for a later enemy.
+        p.lesson=OpeningLesson.Finished;
+        Assert(p.Valid && !p.ShowOpeningSlime && !p.firstCounterLanded);
+        var bag=new SupplyPack { wood=2, herbs=1, ore=2 };
+        p.Meet(HarborProgress.Orin,bag);
+        Assert(!p.ShowOpeningSlime && p.NeedsLetter && !p.openingSlimeCleared);
+        p.Meet(HarborProgress.Linn,bag);
+        Assert(p.LearningBasics && p.NeedsChart && p.Valid);
+        for (int id=0; id<9; id++) Assert(p.KnowsSkill(id)==(id==HarborProgress.FireSkill));
+        p.Meet(HarborProgress.Nessa,bag);
+        Assert(!p.LearningBasics && !p.ShowOpeningSlime && !p.firstCounterLanded && p.Valid);
+        bag.herbs=2;
+        Assert(HarborErrand.For(4).Deliver(p,bag) && p.KnowsSkill(0) && p.HasEmber);
+        Assert(p.Skill(0)==HarborProgress.FireSkill && p.Skill(1)==HarborProgress.EmptySkill);
+        Assert(p.ClaimFirstCounter() && !p.Copy().ClaimFirstCounter() && p.Valid);
+    }
+
     static void Main()
     {
         Beginning();
+        FirstFieldCounter();
         var events=new HarborProgress();
         Assert(events.Valid && !events.SupperDue);
         Assert(!events.BriarShortcut);

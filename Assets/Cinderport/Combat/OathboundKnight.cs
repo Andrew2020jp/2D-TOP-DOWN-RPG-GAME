@@ -154,6 +154,7 @@ namespace Cinderport
             if(!CounterOnly || !isActiveAndEnabled || damage<=0 || !HeroDefense.Instance ||
                 !HeroDefense.Instance.ConsumeKnightParry(this)) return;
             if(ApplyHit(HarborProgress.KnightCounterDamage(damage),HitKind.Critical)<=0) return;
+            HarborGame.RewardFirstCounter();
             DuelCounters++;
             voice.PlayOneShot(BossArt.Synth("blade clash"),.60f);
             if(health<=0) return;

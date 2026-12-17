@@ -38,6 +38,21 @@ namespace Cinderport
         // Zero keeps completed tutorials and older saves quiet.
         public int basicsStep;
         public OpeningLesson lesson;
+        public bool openingSlimeCleared, firstCounterLanded;
+        public bool ShowOpeningSlime => lesson == OpeningLesson.Leave && !openingSlimeCleared;
+        bool CanEarnCounter => lesson == OpeningLesson.Leave || lesson == OpeningLesson.Finished;
+        public bool LearningBasics => lesson != OpeningLesson.None && NeedsChart;
+
+        // The optional slime may fall to a normal hit or be walked past. Keep
+        // the reward available for a later enemy, independently of that fight.
+        public const int FirstCounterGold = 5;
+        public bool ClaimFirstCounter()
+        {
+            if (!CanEarnCounter || firstCounterLanded) return false;
+            firstCounterLanded = true;
+            return true;
+        }
+
         // Ember uses Fireball's icon and slot. Nell's lesson upgrades the spell
         // in place without marking her story complete or changing old loadouts.
         public const int FireSkill = 3;
@@ -49,9 +64,10 @@ namespace Cinderport
             EquipSkill(0,FireSkill);
         }
         public bool InTraining => lesson >= OpeningLesson.Walk && lesson <= OpeningLesson.Leave;
-        bool ValidLesson => lesson == OpeningLesson.None || journey && apprentice &&
+        bool ValidLesson => (CanEarnCounter || !openingSlimeCleared && !firstCounterLanded) &&
+            (lesson == OpeningLesson.None || journey && apprentice &&
             (lesson == OpeningLesson.Finished || InTraining && stage == Commission && !mended && basicsStep == 0 &&
-             Skill(0) == FireSkill && Skill(1) == EmptySkill && Skill(2) == EmptySkill && HasEmber);
+             Skill(0) == FireSkill && Skill(1) == EmptySkill && Skill(2) == EmptySkill && HasEmber));
         static readonly int[] LegacySkillLevels = { 0, 4, 5, 6, 8, 3, 10, 7, 11 };
         public static readonly int[] WeaponLevels = { 1, 5, 0, 7, 9 };
         public const int HealingFavor = 1 << 4, ArcheryFavor = 1 << 5;

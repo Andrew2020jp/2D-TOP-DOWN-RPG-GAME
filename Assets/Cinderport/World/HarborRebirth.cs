@@ -14,7 +14,6 @@ namespace Cinderport
 
         // 1. Slime King (Inland 0): Friendly little slimes
         const int RbSlimeRuins = 500;
-        const int RbSlimePond = 501;
         const int RbSlimePort = 502;
 
         // 2. Brood Weaver / Spider Boss (Inland 4): Cleared road & caravan merchant
@@ -272,12 +271,6 @@ namespace Cinderport
                 SpawnFriendlySlime(new Vector2(12.2f, 1.9f), false, mint);
                 SpawnFriendlySlime(new Vector2(9.6f, 4.0f), false, peach);
                 PlaceRebirthGlow(new Vector2(10.8f, 3.1f), 1.8f, new Color(.45f, 1f, .86f, .24f));
-            }
-            else if (scene == HarborPlaces.LanternWood)
-            {
-                SpawnFriendlySlime(new Vector2(-4.5f, .8f), true, Color.white, RbSlimePond);
-                SpawnFriendlySlime(new Vector2(-5.5f, .1f), false, aqua);
-                SpawnFriendlySlime(new Vector2(-3.6f, 1.4f), false, mint);
             }
             else if (area == 0)
             {
@@ -772,7 +765,6 @@ namespace Cinderport
             switch (id)
             {
                 case RbSlimeRuins:
-                case RbSlimePond:
                 case RbSlimePort:
                     return "Greet pebble-crowned slime";
                 case RbCaravanCrossing:
@@ -833,7 +825,6 @@ namespace Cinderport
             {
                 // 1. Friendly Slimes
                 case RbSlimeRuins:
-                case RbSlimePond:
                 case RbSlimePort:
                     GreetSlime(g, id);
                     return;

@@ -19,6 +19,20 @@ In pause, use WASD, arrows, the D-pad or the left stick. If you enter holding a 
 5. **Five letters.** Choose **Take the mail** or choose **Later** and see Mara again. Each keeper's relic reopens a road. Any order works. The letters connect the Slime King to Bea → Orin, the Dread Magistrate to Mo → Niko, the Crystal Warden to Vela → Iona, the Briar Sovereign to Pella → Morel and the Brood Weaver to Nessa → Linn. Visit the recipients for optional replies. After training, use **Esc / Start → Quests** for the gold main objective and blue side quests. Track or untrack a story there.
 6. **An answer.** With all five roads open, return to Mara in Bell Square and choose **Ring with Pip** in the finale. The replies and a paper-boat wish personalize the ending. The five roads are enough to finish. The Last Ferry, companion trials and undelivered letters can wait.
 
+**The path between maps**
+
+Leave the training pier through the south gate. You enter Lantern Wood from the north, between the same two bells. Follow the dirt path south toward the campfire. The eastern path leads to the west entrance of Eastwatch. Return along it to reach the eastern edge of Lantern Wood. You can steer as soon as you arrive. Continue keeps your saved position.
+
+At the campfire, follow the west fork to Orin and the winch beside the pond. The ferry sign and the landing are together on that bank. East of the fire, the mail cart and paired lamps lead to the market stall in Eastwatch. The south path there leads to Sunken Grove. When you leave Briar Hollow to the west, you return to the grove. Leaving Spider Den brings you back to the east end of Old Crossing.
+
+With hints on, nearby exits show their destinations. Waystones and one-way shortcuts have distinct labels. Interactions take priority. On arrival, the traveler takes a short step into the map where space allows. You can turn immediately.
+
+**First field counter**
+
+In The Beginning, land both counters on the post to open the south gate. A blue slime appears on the right. You can leave immediately or practice with it. Watch where it lands, tap guard when the rings meet and turn gold, then attack within one second. You can also dodge or use ordinary attacks. The slime cannot take your last point of health. Lantern Wood stays free of monsters, even at night and after the compass is repaired.
+
+The first counter that damages an enemy rings the bell, briefly slows the action and awards **5 extra gold**. Regular loot is separate. A practice post, a block or a missed swing earns nothing. Skip the slime or defeat it normally and you can earn the bonus later. Save and Continue keep both the defeat and the reward.
+
 ### Weapons, spells and quick potions
 
 | Field action | Keyboard default | Xbox | PlayStation |
@@ -55,7 +69,7 @@ A new story starts with **Ember** in the first slot. The other two are empty. Pr
 
 Turn pages with F, Xbox A or PS × and confirm choices with Enter, Xbox A or PS ×. Pick Equip now on learning a move or open Skills with K. Choose a move and slot to equip, or select the same slot again to remove it. Focus jumps to the current slot, or prefers an empty one for unequipped skills. Ultimates point to slot three. Nothing changes until confirmed.
 
-Loading an older save preserves usable moves and completed stories. Active stories resume from the clues you have read. **Try all gear & skills** in settings is temporary. Switching it off restores the previous slots.
+Loading an older save preserves usable moves and completed stories. Active stories resume from the clues you have read. **Try all gear & skills** in settings is temporary. Switching it off restores the previous slots. New stories ignore the Free roam preview preference. After Nessa repairs the compass, you can enable a preview for the current session. Continue restores earned gear and skills. Choose an unlearned card in the skill book to find its teacher or open the matching story group.
 
 ### After falling
 
@@ -74,7 +88,7 @@ Play pauses on defeat. Use arrows or the D-pad to choose, then Enter, Xbox A or 
 - A roll costs 28 stamina and protects you for the first 0.20 s. Starting stamina allows three in succession. Regeneration starts 0.55 s after spending or 0.85 s after depletion.
 - Evade a parryable hit in the first 0.12 s to earn PERFECT ROLL, 8 stamina and 5 rage, once per roll. Contact, burning ground and solo trials do not qualify.
 - Guarding stops regeneration. A normal block costs 24–64 stamina. Hits worth 2, 4 or 6 before mitigation cost 32, 48 or 64. A hit that takes the last point or more breaks guard and loses its guard reduction. Gold stars mark a 1.45 s knockdown. You cannot move, attack, cast, roll or drink. Recovery begins after 0.8 s. Release and press again to guard. Press within 0.16 s before impact for a perfect guard, 18 stamina and a counter opportunity. The practice post’s gold cue follows the same timing.
-- Before mitigation, ordinary contact costs 2 HP. Field lunges and charged shots usually cost 3, or 2 in Lantern Wood and the crowded Briar Hollow, 4 in Chapel Yard and Thorn Maze.
+- Before mitigation, ordinary contact costs 2 HP. Field lunges and charged shots usually cost 3, or 2 in the crowded Briar Hollow, 4 in Chapel Yard and Thorn Maze.
 - Boss hits formerly worth 1, 2 or 3 now take 2, 4 or 6 HP before mitigation. With the starting 10 HP, a heavy and a medium hit together are lethal. Perfect guard and roll protection keep the same timing.
 - Skip any of the sixteen boss entrances with Enter, Xbox A, PS × or a left click. Retries shorten them. Pick Fight to begin a companion trial. Light briefly traces the bar at phase changes or when an inland boss falls to half health or half the rounds remaining.
 - At one fifth of health or rounds left, each boss except the Oathbound Knight can add one heavy attack per fight. Watch for a landing, crossed lanes or three circles in a row. The warning fixes the target and gives at least 1.2 s to leave.
@@ -293,6 +307,20 @@ This score uses original melodies, synthesized timbres and the instrument librar
 5. **五通の手紙**　その場で **Take the mail** を選ぶか、**Later** で後から Mara を訪ねます。番人の遺物を取り戻すたびに道が一つ開きます。順番は自由です。Slime King は Bea → Orin、Dread Magistrate は Mo → Niko、Crystal Warden は Vela → Iona、Briar Sovereign は Pella → Morel、Brood Weaver は Nessa → Linn の手紙に対応します。宛先の住人から任意で返事をもらえます。練習後は **Esc / Start → Quests** で金色のメイン目標と青いサイドクエストを確認し、物語の追跡や解除ができます。
 6. **返事**　五つの道が開いたら Bell Square の Mara に報告し、結末で **Ring with Pip** を選びます。返事や紙の船に託した願いによって結末の言葉が変わります。道を五つ開けばクリアできます。The Last Ferry、仲間の試練、残った配達は後からでも遊べます。
 
+**マップをつなぐ道**
+
+練習用の桟橋の南門を出ると、ランタンの森の北口で同じ二つの鐘の間を通ります。土の道を南へ進むと焚き火があります。森の東の道は Eastwatch の西口につながり、引き返すと森の東口に戻ります。到着したらすぐに進む方向を変えられます。Continue では保存した位置から再開します。
+
+焚き火の西の分かれ道を進むと、池のほとりに Orin と巻き上げ機が見えます。渡し船の看板と船着き場は同じ岸にあります。焚き火の東では、郵便の荷車と一対の明かりを目印に進むと Eastwatch の露店に着きます。そこから南の道は Sunken Grove に続きます。Briar Hollow の西口からはその森へ戻り、Spider Den を出ると Old Crossing の東端に戻ります。
+
+ヒントを有効にすると、出口に近づいたときに行き先が表示されます。転移石と一方通行の近道にはそれぞれ目印が付きます。話しかけたり調べたりできるときは、その案内が優先されます。到着時に足元が空いていれば旅人は少し歩きます。すぐに方向を変えられます。
+
+**初めての実戦反撃**
+
+The Beginning で木人への反撃を2回成功させると南門が開き、右手に青いスライムが現れます。そのまま出ても、実戦練習をしても構いません。着地点の輪が重なって金色になったらガードを押し、1秒以内に攻撃します。歩いて避けたり、通常攻撃で倒したりすることもできます。練習中はHPが最低1残ります。ランタンの森には夜も羅針盤の修理後も魔物は現れません。
+
+初めて反撃で敵にダメージを与えると、鐘が鳴って動きが一瞬遅くなり、通常の戦利品に加えて**金貨5枚**を獲得します。木人での練習、ガードだけ、空振りは対象外です。スライムを避けたり普通に倒したりしても、後の敵で獲得できます。スライムの撃破とボーナスは別々に保存されます。
+
 ### 武器、魔法、回復薬の切り替え
 
 | フィールド操作 | 初期キー | Xbox | PlayStation |
@@ -329,7 +357,7 @@ I で Armory を開きます。魔法や薬のキーでその枠に移動でき�
 
 F、Xbox A、PS × でページを進め、Enter、Xbox A、PS × で選択を決定します。習得時に Equip now を選ぶか、K で Skills を開きます。技と枠を選んで装備し、同じ枠を再度選ぶと外れます。装備中なら該当枠へ、未装備なら空き枠を優先して移動します。奥義は3枠目に移ります。決定まで装備は変わりません。
 
-旧セーブでは使える技と完了済みの物語を引き継ぎ、途中の話は既読の手がかりから再開します。設定の **Try all gear & skills** は試用機能です。オフにすると以前の装備枠に戻ります。
+旧セーブでは使える技と完了済みの物語を引き継ぎ、途中の話は既読の手がかりから再開します。設定の **Try all gear & skills** は試用機能です。オフにすると以前の装備枠に戻ります。 新しい物語には Free roam の試用設定を引き継ぎません。Nessa に羅針盤を直してもらうと、そのプレイ中だけ試用を有効にできます。Continue では獲得済みの装備と技に戻ります。スキルブックで未習得の枠を選ぶと、教えてくれる人の手がかりや該当する物語の一覧を確認できます。
 
 ### 倒れたとき
 
@@ -348,7 +376,7 @@ F、Xbox A、PS × でページを進め、Enter、Xbox A、PS × で選択を�
 - 回避はスタミナ28を消費し、出始めの0.20秒は無敵。初期値で3連続まで可能です。消費後0.55秒、使い切った時は0.85秒後に回復が始まります。
 - 開始0.12秒以内にジャストガード可能な攻撃をかわすと、1回につき一度 PERFECT ROLL が出てスタミナ8と怒り5を得ます。接触、床の炎、仲間の単独試練は対象外です。
 - ガード中は自然回復が止まり、通常ガードごとにスタミナ24～64を使います。軽減前2、4、6の攻撃には32、48、64が必要です。残りを使い切るか足りないとガードが崩れ、その一撃にはガード軽減が付きません。頭上に金の星が出て1.45秒倒れ、移動、攻撃、詠唱、回避、服薬ができません。0.8秒後から回復し、一度離して押し直すと再び守れます。命中前0.16秒以内に押すとジャストガードになり、スタミナ18が戻って反撃できます。練習台の金の合図も同じ判定です。
-- 雑魚との接触は軽減前2ダメージ。野外の飛びかかりと溜め弾は通常3、Lantern Wood と敵の多い Briar Hollow は2、Chapel Yard と Thorn Maze は4です。
+- 雑魚との接触は軽減前2ダメージ。野外の飛びかかりと溜め弾は通常3、敵の多い Briar Hollow は2、Chapel Yard と Thorn Maze は4です。
 - ボスの攻撃は従来の1、2、3から軽減前2、4、6に増えます。初期の10 HP では重い一撃と中程度の一撃で倒れます。ジャストガードと回避の無敵時間は変わりません。
 - 16体の登場演出は Enter、Xbox A、PS ×、左クリックで飛ばせます。再挑戦時は短縮されます。仲間の試練は Fight で始まります。段階変化や内陸ボスの体力・残りラウンドが半分になると、ゲージの両端に短く光が走ります。
 - 誓いを違えた騎士を除くボスは体力か残りラウンドが5分の1になると、1戦に1度だけ大技を追加します。落下地点、交差する直線、横並びの3つの円に注意。予告が出ると位置が固定され、少なくとも1.2秒は離れる時間があります。
@@ -567,6 +595,20 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 5. **五封信**　当场选 **Take the mail**，或选 **Later** 稍后再找 Mara。每取回一位守护者的遗物就重开一条路，顺序自由。史莱姆王对应 Bea → Orin，幽灵庭对应 Mo → Niko，水晶砦对应 Vela → Iona，茨之砦对应 Pella → Morel，蜘蛛巢对应 Nessa → Linn。沿路可选拜访收信人取回信。教学后按 **Esc / Start → Quests** 可查看金色主线、蓝色支线，也能追踪或取消追踪故事。
 6. **回应**　五条路开通后，回 Bell Square 找 Mara，在结局选 **Ring with Pip** 一起摇铃。回信和纸船心愿会改变结局的文字。打通五条路就能结章，隐藏渡口、伙伴试炼和没送完的信都可以留到之后。
 
+**地图之间的路**
+
+从练习栈桥的南门离开，穿过同一对铃，就从北口进入提灯林。沿土路往南能看到营火。提灯林的东路通往东望西口，原路返回会回到提灯林东口。进图后可以立刻转向，Continue 仍从保存的位置继续。
+
+从营火往西走，沿岔路能看到池边的 Orin 和绞盘。渡船牌和下船的位置都在这边岸上。往东则沿着邮车和成对的路灯走到东望的摊位。东望南路通往沉林。从荆棘谷西口折返会回到沉林，离开蜘蛛巢会回到旧渡口东端。
+
+开启提示后，靠近出口会显示目的地，传送石和单向捷径各有标记。附近有可交互的对象时，优先显示交互提示。进图后，前方有空间时旅人会往里走几步，随时可以转向。
+
+**第一次实战反击**
+
+在 The Beginning 对木桩成功反击两次后，南门打开，右侧会出现一只蓝史莱姆。可以直接出门，也可以留下练手。看准落点，双环重合变金时点按格挡，一秒内按攻击。也能走开躲避或用普攻击倒它。练习时至少会保留 1 点生命。提灯林始终没有怪物，夜晚和修好罗盘后也一样。
+
+第一次反击对敌人造成伤害时，铃声响起，动作短暂停顿，额外获得 **5 金币**。普通掉落另算。练习木桩、只格挡或挥空都不发奖。绕过史莱姆或用普通攻击打倒它，仍能在之后的战斗里拿到奖励。击败史莱姆和领取奖励分别存档。
+
 ### 切换武器、法术和快捷药水
 
 | 野外动作 | 键盘默认 | Xbox | PlayStation |
@@ -603,7 +645,7 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 
 默认按 F、Xbox A 或 PS × 翻页，遇到选项时按 Enter、Xbox A 或 PS × 确认。学会招式后选 Equip now，或者按 K 打开 Skills。选择技能和位置即可装备，再选同一格可卸下。选中已学技能后，光标会移到它当前所在的格子，未装备时优先选空格。终极技能直接定位到第三格。确认前不会改动装备。
 
-旧档首次读取时保留已能使用的招式和已完成的故事。进行中的故事按已读线索接续。设置里的 Try all gear & skills 仅供试用，关闭后恢复之前的技能栏。
+旧档首次读取时保留已能使用的招式和已完成的故事。进行中的故事按已读线索接续。设置里的 Try all gear & skills 仅供试用，关闭后恢复之前的技能栏。新故事不沿用自由探索的试用设置。让 Nessa 修好罗盘后，可在本次游玩中主动开启试用。Continue 会恢复已经获得的装备和技能。在技能书里选未学的卡片，可以查找老师的线索或打开对应的故事分组。
 
 ### 倒下之后
 
@@ -622,7 +664,7 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 - 翻滚消耗 28 点体力，起手 0.20 秒无敌。初始体力足够连滚三次。消耗后要停 0.55 秒才开始恢复，耗尽则要等 0.85 秒。
 - 翻滚开始后的 0.12 秒内躲过一次可精准格挡的攻击，会出现 PERFECT ROLL，返还 8 点体力并增加 5 点怒气。每次翻滚最多触发一次。普通碰撞、地面灼烧和伙伴单人试炼不触发奖励。
 - 举盾时体力停止自然恢复。普通格挡每次消耗 24 至 64 点体力。减伤前的 2、4、6 点攻击分别消耗 32、48、64 点。体力不足或刚好耗尽都会破防，这一击失去格挡减伤。旅人倒地 1.45 秒，头顶有金色星光，期间不能移动、攻击、施法、翻滚或喝药。体力在 0.8 秒后开始恢复，松开再按才能重新防御。命中前 0.16 秒内按下格挡可精准格挡，回 18 点体力并接反击。练习桩的金色提示与判定同步。
-- 小怪的普通碰撞在减伤前扣 2 点生命。野外跳扑和蓄力飞弹通常扣 3 点，Lantern Wood 和怪群密集的 Briar Hollow 扣 2 点，Chapel Yard 和 Thorn Maze 扣 4 点。
+- 小怪的普通碰撞在减伤前扣 2 点生命。野外跳扑和蓄力飞弹通常扣 3 点，怪群密集的 Briar Hollow 扣 2 点，Chapel Yard 和 Thorn Maze 扣 4 点。
 - Boss 战中，原本 1、2、3 点的攻击在减伤前分别扣 2、4、6 点生命。初始 10 点生命的旅人吃一次重击再挨一次中等攻击就会倒下。精准格挡和翻滚的无伤窗口不变。
 - 第一章十六位 Boss 各有登场演出，按 Enter、Xbox A、PS × 或点击鼠标左键可跳过。重试时演出缩短，伙伴试炼仍需选择 Fight 才会开战。阶段变化或内陆 Boss 血量、剩余轮次过半时，血条两侧会出现短暂的光纹。
 - 除失约骑士外，Boss 血量或剩余轮次降到五分之一时，每场最多追加一次重击。留意落点、交叉直线或并排的三个圆圈，预警出现后落点固定，至少有 1.2 秒撤离。

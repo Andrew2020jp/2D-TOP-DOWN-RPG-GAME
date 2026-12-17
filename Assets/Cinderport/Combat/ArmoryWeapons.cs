@@ -387,7 +387,7 @@ namespace Cinderport
         HitKind kind;
         float rangeLeft, radius, speed, age, acquireAt, trailAt;
         int damage;
-        bool returning, awakened, moon, fullMoon;
+        bool returning, awakened, moon, fullMoon, counterWave;
         Collider2D focus;
 
         static ArmoryProjectile Create(Sprite sprite, Vector2 origin, Vector2 direction, float scale, bool flip = false)
@@ -404,7 +404,7 @@ namespace Cinderport
         // Every release tracks its own contacts, independent of the melee hit,
         // the other half of a heavy attack and any later weapon swap.
         internal static void MoonWave(Vector2 origin, Vector2 dir, float reach, int damage, bool descending,
-            float width = 1.38f, bool fullMoon = false)
+            float width = 1.38f, bool fullMoon = false, bool counter = false)
         {
             if (fullMoon)
             {
@@ -415,6 +415,7 @@ namespace Cinderport
             float scale = width / (2 * KnightWave.HalfSpan);
             var p = Create(MoonlightArt.Wave, origin, dir, scale, (dir.x < 0) != descending);
             p.fullMoon = fullMoon;
+            p.counterWave = counter;
             if (fullMoon)
             {
                 p.name = "Full Moon";
@@ -524,7 +525,8 @@ namespace Cinderport
                 if (target)
                 {
                     if (struck != null && !struck.Add(target)) continue;
-                    ArmoryStrike.Apply(target, damage, kind, blade ? 0 : 2f);
+                    if (ArmoryStrike.Apply(target, damage, kind, blade ? 0 : 2f) > 0 && counterWave)
+                        HarborGame.RewardFirstCounter();
                     if (blade || moon) continue;
                     Destroy(gameObject);
                     return;

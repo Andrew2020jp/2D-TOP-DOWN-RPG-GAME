@@ -357,7 +357,7 @@ namespace Cinderport
         void UpdateHud()
         {
             UpdateVitals();
-            if (game.InBeginning) { UpdateBeginning(); return; }
+            if (game.InBeginning) { UpdateBeginning(); UpdateBattleRewards(); return; }
             if(game.Area<0) UpdateFieldCompass(); else UpdateCompass();
             UpdateJourneyHud();
             ShowLevelReady();
@@ -401,7 +401,14 @@ namespace Cinderport
             {
                 int near=world ? world.Nearby : -1;
                 bool canInteract = near>=0 && drill==0 && !PracticingCombat;
-                prompt.transform.parent.gameObject.SetActive(canInteract);
+                string road = !canInteract && world && !counter && drill == 0 && HarborSettings.ShowHints &&
+                    !arrivalCard && !game.FightingBoss ? world.RoadAhead() : null;
+                prompt.transform.parent.gameObject.SetActive(canInteract || road != null);
+                if (road != null)
+                {
+                    shownNearby = -1;
+                    prompt.text = road;
+                }
                 if(canInteract && (near==640 || near!=shownNearby || HarborSettings.UsingPad!=shownPad ||
                     HarborSettings.PlayStation!=shownPS || shownObjective!=game.Objective))
                 {
@@ -413,7 +420,7 @@ namespace Cinderport
             if(objective)
             {
                 bool show = HarborSettings.ShowHints && !PracticingCombat && (world || game.Area>=0) && !(world && world.RoomBoss);
-                objective.transform.parent.gameObject.SetActive(show);
+                objective.transform.parent.gameObject.SetActive(show && !AtNorthTrail(Screen.width * 9 < Screen.height * 15 ? 3.3f : 1.7f));
                 if(show) objective.text=CurrentGoal(world);
             }
             UpdateBossHud(world, counter);
