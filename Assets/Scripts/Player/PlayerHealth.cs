@@ -79,14 +79,15 @@ public class PlayerHealth : Singleton<PlayerHealth>
         }
     }
 
-    public void HealPlayer()
+    public void HealPlayer() => HealAmount(1);
+
+    internal void HealAmount(int amount)
     {
-        if (currentHealth < MaxLife)
-        {
-            currentHealth += 1;
-            Cinderport.CombatJuice.Heal(transform.position, 1);
-            UpdateHealthSlider();
-        }
+        int healed = Mathf.Min(amount, MaxLife - currentHealth);
+        if (healed <= 0) return;
+        currentHealth += healed;
+        Cinderport.CombatJuice.Heal(transform.position, healed);
+        UpdateHealthSlider();
     }
 
     public void ActivateShield(float duration)

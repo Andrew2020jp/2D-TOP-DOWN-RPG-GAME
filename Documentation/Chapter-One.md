@@ -157,10 +157,16 @@ Designed as Chapter One’s hardest duel. **Only an active counter after a perfe
 - Heavy and critical hits pause briefly, with repeated pauses suppressed during fast combos. Simultaneous casts dim companion effects while keeping boss warnings bright.
 - At max rank Kael crouches and charges behind his shield, Luna raises her staff above a turning star array and Aria lifts her handbell. Aria’s green motes follow the actual recipient. Healing resolves on cast. Settings can disable earthquake camera shake.
 - Stand beside a fallen ally and hold interact for 1.6 s to restore about one third health. Moving, blocking, rolling, taking damage or releasing interrupts. Nearby world interactions take priority. Allies at one third or less kneel for breath when stationary. Downed allies briefly float to keep up and stand again when healed. A solo trial pauses on defeat and shows the menu after the fall.
-- Each companion has two active moves and a passive, up to rank 3. Rank 2 changes the active animation and gives hits or heals a signature effect. Rank 3 adds a cosmetic halo. While traveling, Kael’s green wing signals stamina recovery, Luna’s crescent mana recovery and Aria’s heart extra healing. Disable flashes to lower brightness.
+- Each companion has two active skills and one passive skill. All three can reach rank 3. Rank 2 changes the active animation and gives hits or heals a signature effect. Rank 3 adds a cosmetic halo. While traveling, Kael’s green wing signals stamina recovery, Luna’s crescent mana recovery and Aria’s heart extra healing. Disable flashes to lower brightness.
 - Companions lists level, current health and mitigation. Skills shows attack, magic and healing. After their trials on a fresh save, Kael joins at 26 HP and 23% reduction, Luna at 22 HP and 9%, Aria at 26 HP and 15%. Each level adds 2 max HP and one percentage point of reduction.
 - Allies focus your aim or last hit while the target stays in range and in sight, even if another enemy draws closer. They retarget on a kill. Turn away and retreat about a tile to recall them. Attack to send them back in.
-- A health bar appears after damage. Aria prioritizes you, then the active ally with the lowest remaining health percentage. Allies do not automatically dodge boss areas.
+- A health bar appears after damage. Aria prioritizes you, then the active ally with the lowest remaining health percentage.
+- **Kael** alternates a driving bash with a rising shield strike. He stays planted when guarding or pressed up close. With two foes in reach he favors a jumping Ground Slam.
+- **Luna** can fire standing or spring back as she shoots. When enemies cluster she aims Moonfrost at the one with the most neighbors in range. Your marked enemy takes priority.
+- **Aria** swings her bell low to repel nearby foes or sends a note to one distant target. Both use Resonance’s 8 s cooldown. If someone gets hurt during the windup and Mending Chime is ready, she switches to healing. If everyone recovers in time, she saves the heal.
+- Allies check reach and sight again at release. If the target disappears, they can switch to a reachable enemy or cancel without spending the cooldown. Against the Oathbound Knight they leave attacks to your counters and can still protect and heal you.
+- Between attacks, allies can step out of marked circles, lanes and the Kiln Warden’s locked rush path. They need an open route and 1.8 s between sidesteps. They can still take damage. Guarding the traveler and emergency healing take priority.
+- Open **Companions → Skills → Moves** in the pause menu to see each companion’s three moves at your current skill ranks. The preview starts at half speed. You can switch to normal speed or pause on a pose. The battle stays paused. Moves that use the same skill share its cooldown.
 - Downed allies keep following and sharing XP, but lose combat and passive effects. Outside boss fights, about 8 s with no enemy within eight tiles restores them to roughly one third HP. A short rest recovers half the party’s health. Long rests, waylights and checkpoint respawns refill it. Saving and loading keep wounds. Solo trials use independent HP.
 
 ### Exploration and camp
@@ -446,10 +452,16 @@ Old Crossing の渡し船の標識から南西にある、ろうそくを載せ�
 - 強攻撃とクリティカルは短く止まりますが、速い連撃では連続して止まりません。複数人の同時詠唱では仲間の効果を薄くし、ボスの予告の明るさを保ちます。
 - 最大ランクでは Kael が腰を落として盾で突進し、Luna は回る星陣の上で杖を、Aria は手鈴を高く掲げます。Aria の緑の粒は実際の回復対象を追い、回復量は発動時に決まります。地震による画面の揺れは設定で切れます。
 - 倒れた仲間のそばで止まり、調べるボタンを1.6秒押すと約3分の1まで回復します。移動、ガード、回避、被弾、ボタンを離すと中断します。近くに調べられる物があればそちらが優先です。残り3分の1以下では止まると膝をついて息を整えます。倒れた仲間は追従中に少し浮き、回復すると立ち上がります。単独試練は倒れた時点で止まり、動作後に敗北メニューが開きます。
-- 各自にアクティブ2つとパッシブ1つがあり、最大ランク3です。ランク2から発動動作が変わり、命中・回復時に固有の光が出ます。ランク3の細い光輪は演出のみ。追従中は Kael の緑の翼がスタミナ回復、Luna の三日月が魔力回復、Aria のハートが回復量増加を示します。点滅を切ると光が弱まります。
+- 各自にアクティブスキルが2つ、パッシブスキルが1つあり、どれもランク3まで上げられます。ランク2から発動動作が変わり、命中・回復時に固有の光が出ます。ランク3の細い光輪は演出のみ。追従中は Kael の緑の翼がスタミナ回復、Luna の三日月が魔力回復、Aria のハートが回復量増加を示します。点滅を切ると光が弱まります。
 - Companions でレベル、現在の体力、軽減率を、Skills で攻撃、魔法、回復を確認できます。新規データで試練を経て加入すると Kael は26 HP・軽減23%、Luna は22 HP・9%、Aria は26 HP・15%。レベルごとに最大体力が2、軽減率が1ポイント増えます。
 - 仲間は狙った敵や攻撃を当てた敵を優先します。射程と視界内ならほかの敵が近づいても狙いを変えず、倒すと選び直します。敵に背を向け1マスほど離れると戻り、攻撃するとすぐ再び加勢します。
-- 傷を負うと頭上に体力バーが出ます。Aria は主人公を優先し、満タンなら戦える仲間の中で体力の割合が最も低い人を治します。仲間はボスの範囲技を自動で回避しません。
+- 傷を負うと頭上に体力バーが出ます。Aria は主人公を優先し、満タンなら戦える仲間の中で体力の割合が最も低い人を治します。
+- **Kael** は踏み込む盾撃と盾の振り上げを使い分けます。護衛中や敵が目の前にいる時はその場で踏ん張り、範囲内に敵が2体以上いれば跳び上がって Ground Slam を優先します。
+- **Luna** は足を止めて、または後ろへ跳びながら星を撃ちます。敵が集まると、周囲の敵を最も多く巻き込める相手に Moonfrost を放ちます。主人公が狙った敵が優先です。
+- **Aria** は手鈴を低く振って近くの敵を押し返し、遠くの敵には単体に届く音を放ちます。どちらも Resonance の再使用待ち8秒を共有します。構えの間に負傷者が出て Mending Chime が使える場合は回復に切り替えます。発動までに全員が全快すれば回復は温存します。
+- 仲間は攻撃の直前に射程と視界を確かめ、標的を失うと届く敵を狙い直します。相手がいなければ再使用待ちを消費せず中止します。誓いを違えた騎士との戦いでは攻撃を主人公の反撃に任せ、護衛と回復を続けます。
+- 仲間は攻撃の合間に円形や直線の予告、向きが決まった西窯の番人の突進経路から歩いて離れます。空いた退路が必要で、次に避けられるのは1.8秒後です。移動中もダメージを受けます。主人公の護衛と緊急回復を優先します。
+- ポーズメニューの **Companions → Skills → Moves** で、仲間ごとに現在のスキルランクでの3つの動作を確認できます。最初は0.5倍速で再生され、等速への切り替えや一時停止もできます。プレビュー中は戦闘が止まります。同じスキルを使う動作はクールダウンを共有します。
 - 体力ゼロでも追従と経験値の分配は続き、戦闘とパッシブ効果は止まります。ボス戦外で周囲8マスに敵がいない状態が約8秒続くと、倒れた仲間の体力が約3分の1まで戻ります。短い休息で全員の体力が半分回復し、長い休息、道標の灯、チェックポイント復帰で全快。セーブとロードでも傷は残ります。単独試練の体力は独立です。
 
 ### 探索と野営
@@ -735,10 +747,16 @@ Old Crossing 渡船路牌西南方的烛光纸船通往 The Last Ferry。接受�
 - 重击和暴击有短暂的命中停顿，密集连击不会连续触发。多人同时施法时，伙伴特效会自动减淡，Boss 的攻击预警保持原亮度。
 - 满级时，Kael 压低重心后举盾冲撞，Luna 在旋转星阵上抬杖，Aria 高举手铃。Aria 的绿色光粒追随实际获治疗的角色，治疗量在施放时结算。地震的镜头震动可在设置里关闭。
 - 伙伴倒下后，在身边站定并按住交互键 1.6 秒可帮其恢复约三分之一生命。移动、格挡、翻滚、受伤或松开按键会中断。附近有可交互的场景物件时优先与该物件互动。伙伴剩余生命不超过三分之一时，停步后会跪地喘气。倒下的伙伴随队移动时会短暂浮起，恢复生命后重新起身。单人试炼中倒下会立即暂停战斗，倒地动作结束后显示失败菜单。
-- 每人有两招主动技能和一项被动，最高三级。第二级开始，主动技能会改变出手动作，命中或治疗时出现专属光效。第三级会多出一圈细光纹，只作提示，不额外判定伤害。跟队时，Kael 的绿翼、Luna 的弯月和 Aria 的爱心分别提示体力恢复、魔力恢复和额外治疗。关闭闪光可减弱亮度。
+- 每位伙伴有两项主动技能和一项被动技能，都能升到三级。第二级开始，主动技能会改变出手动作，命中或治疗时出现专属光效。第三级会多出一圈细光纹，只作提示，不额外判定伤害。跟队时，Kael 的绿翼、Luna 的弯月和 Aria 的爱心分别提示体力恢复、魔力恢复和额外治疗。关闭闪光可减弱亮度。
 - 打开 Companions 查看个人等级、当前生命和防御减伤，选 Skills 查看各自的攻击、魔法或治疗能力。新档完成各自试炼后，Kael 入队时有 26 HP 和 23% 减伤，Luna 有 22 HP 和 9% 减伤，Aria 有 26 HP 和 15% 减伤。每升一级增加 2 点生命上限和 1 个百分点的减伤。
 - 攻击时，伙伴优先支援你瞄准或命中的敌人。目标仍在射程和视野内时，旁边出现更近的小怪也不会打断集火。目标死亡后会重新选敌。背向敌人撤开约一格，伙伴就会停手归队。重新攻击可立即召回他们参战。
-- 受伤后头顶显示血条。Aria 优先治疗主角，主角满血时改为治疗生命比例最低、仍能作战的队员。伙伴不会自动躲避 Boss 的范围技。
+- 受伤后头顶显示血条。Aria 优先治疗主角，主角满血时改为治疗生命比例最低、仍能作战的队员。
+- **Kael** 会交替使用踏步盾撞和上挑盾击。贴身或护卫时原地举盾上挑，周围有两名以上敌人时优先跳起砸地。
+- **Luna** 可以站定发射星弹，也会后仰跃射。遇到怪群，她会把月霜落在能覆盖最多敌人的目标身上。你指定的集火目标优先。
+- **Aria** 会压低手铃横扫，震退身边的敌人，也能用铃音打击远处的单个目标。两招共用「共鸣」的 8 秒冷却。起手时有人受伤，只要治疗技能可用，她就会改为救人。出手前全员回满则省下治疗。
+- 伙伴出手前会重查距离和视线。目标消失时会转向能打到的敌人，没有合适目标就收招，技能不进入冷却。面对失约骑士，伙伴会把进攻留给你的反击，继续护卫和治疗。
+- 出招间隙，伙伴会尝试走出圆形和直线预警，也会避开西窑守卫锁定方向后的冲锋路线。需要有路可走，两次避让至少间隔 1.8 秒，移动中仍会受伤。护卫主角和紧急治疗优先。
+- 在暂停菜单打开 **Companions → Skills → Moves**，可以按当前技能等级查看每位伙伴的三种动作。预览默认半速，可以切回原速或暂停看姿势。预览期间战斗保持暂停。使用同一技能的动作共用冷却时间。
 - 生命归零的伙伴仍然跟队和分享经验，暂时停止战斗和提供被动加成。脱离 Boss 战、周围八格内没有敌人约八秒后，跟队的失能伙伴恢复约三分之一生命。营地短休可恢复全队一半生命，长休、航灯和从检查点重生可回满。存读档保留伤势，单人试炼沿用独立生命值。
 
 ### 探索与营地

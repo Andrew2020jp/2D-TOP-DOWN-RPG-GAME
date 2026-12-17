@@ -192,7 +192,7 @@ namespace Cinderport
                 4 => $"Slow enemies for {power} damage.",
                 5 => $"+{rank*.5f+(relic?.8f:0):0.0} MP per second during recovery.",
                 6 => $"Heal {power} HP. Hero gains {p.BellMana(key,rank)} MP"+(relic?" and 15 stamina.":"."),
-                7 => $"Restore {p.BellMana(key,rank)} MP. Repel for {power} damage.",
+                7 => $"+{p.BellMana(key,rank)} MP. Repel nearby or hit one foe for {power} damage.",
                 _ => $"Hero's Heal restores {rank+(relic?1:0)} extra HP."
             };
         }
@@ -285,10 +285,12 @@ namespace Cinderport
                     },refresh);
                 },true).name="Train "+slot;
             }
-            Label(frame,!p.Following(id)?"At home   /   Skills inactive":p.FightingFit(id)?HarborCompanions.All[id].role+"   /   Skills active":"Down   /   Hold "+HarborSettings.UseHint+" nearby to help",-220,-253,420,34,17,Grey,TextAnchor.MiddleLeft);
+            Label(frame,!p.Following(id)?"At home   /   Skills inactive":p.FightingFit(id)?HarborCompanions.All[id].role+"   /   Skills active":"Down   /   Hold "+HarborSettings.UseHint+" nearby to help",-270,-253,320,34,17,Grey,TextAnchor.MiddleLeft);
+            int movesIndex=buttons.Count;
+            ActionButton(frame,"Moves",-24,-253,140,()=>CompanionMoves(id,()=>CompanionSkills(id,back,movesIndex)));
             int guideIndex=buttons.Count;
-            ActionButton(frame,"Monster drops",110,-253,218,()=>DropGuide(()=>CompanionSkills(id,back,guideIndex)));
-            ActionButton(frame,"Back",335,-253,190,back);
+            ActionButton(frame,"Monster drops",160,-253,200,()=>DropGuide(()=>CompanionSkills(id,back,guideIndex)));
+            ActionButton(frame,"Back",353,-253,158,back);
             Select(Mathf.Min(selected,buttons.Count-1));
         }
 

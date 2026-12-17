@@ -87,6 +87,8 @@ Start with these values and preserve their relative brightness. In night scenes,
 | Recruitment shot | Looks back at the forest ferry and offers a hand aboard | A star chart reflected in her eyes in a port loft | Bends over a bandage in the clinic after rain |
 | Keep at small size | Shield rim | Gap between ponytail and staff tip | Cape hem and bell |
 
+**Follower attacks · In game.** The [attack sheet](Assets/Resources/Companions/CompanionTechnique.png) has four drawings per row. Aria holds her bell to her chest, raises it, winds up and sweeps low. Kael crouches, lifts the shield, jumps and strikes the floor. Luna draws back, fires in midair, raises the staff and plants it. Match [faces and proportions](Assets/Resources/Companions/CompanionMotion.png) and [clothing, gear and light](Assets/Resources/Companions/AttackPoses.png). Use Point filtering at 236 pixels per unit. Anchor each drawing to the feet and mirror for left. Keep the shadow and collider on the floor when a pose lifts off.
+
 **Group shots.** Start with four black silhouettes on a shared baseline. They must read without names or effects. Use the traveler’s head as a unit. Give each friend equal detail and let the UI show R, SR and SSR. Upgrades keep faces and key colors, changing clasps, trim or personal items first.
 
 **Expressions.** Draw calm, joy, worry, anger, surprise and disappointment on one base. Lock head angle, hairline, shoulders and light. Adjust brows, eyes, mouth and slight cheek shading. Approve calm and worried first. Confirm the difference survives at icon size.
@@ -449,6 +451,8 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 | 加入時の絵 | 森の渡しで振り向き旅人に手を差し伸べる | 港の屋根裏で星図が瞳に映る | 雨上がりの診療所でかがんで包帯を結ぶ |
 | 縮小時に残すもの | 盾の縁 | 毛先と杖先の隙間 | ケープの裾と鈴 |
 
+**同行中の攻撃・実装済み**　[攻撃シート](Assets/Resources/Companions/CompanionTechnique.png)は各行4枚。上段の Aria は鈴を胸に抱え、掲げ、引き寄せ、低く払う。中段の Kael は腰を落とし、盾を振り上げ、跳び、地面に打ちつける。下段の Luna は杖を引き、空中で撃ち、杖を掲げ、地面に突く。[顔と頭身](Assets/Resources/Companions/CompanionMotion.png)、[服装・装備・光](Assets/Resources/Companions/AttackPoses.png)を参照。Point、236 PPU。各コマの足元に基点を置き、左向きは反転する。ジャンプ中も影と当たり判定は地面に残す。
+
 **集合画**　共通の地面線に4人の黒いシルエットを置き、名前と演出を外しても区別できるようにする。旅人の頭を単位にし、3人の描き込み量は同じにする。R、SR、SSR は UI が示す。昇格後も顔と主色を維持し、留め具、縁取り、持ち物から変える。
 
 **表情差分**　同じ下絵から平静、喜び、心配、怒り、驚き、落胆を作る。顔の角度、生え際、肩線、光源を固定し、眉、目、口、わずかな頬の影だけを変える。まず平静と心配を確認し、小さなアイコンでも違いが見えることを確かめる。
@@ -810,6 +814,8 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 | 小动作 | 等人时踮脚往前看 | 思考时用指尖压住书页 | 紧张时把铃舌握住 |
 | 招募画 | 森林渡口，回头伸手拉旅人上船 | 港口阁楼，星图倒映在瞳孔里 | 雨后诊所，俯身为伤员系好绷带 |
 | 缩小后必留 | 圆盾外缘 | 马尾与杖尖间的空隙 | 斗篷下摆和小铃 |
+
+**协战动作・已接入**　[伙伴招式图](Assets/Resources/Companions/CompanionTechnique.png)每行四帧。上排 Aria 抱铃、举铃、蓄势、低扫。中排 Kael 蹲身、挑盾、跃起、砸地。下排 Luna 收杖、跃射、举杖、点地。对照[脸型和头身比](Assets/Resources/Companions/CompanionMotion.png)及[服装、武器和光线](Assets/Resources/Companions/AttackPoses.png)。使用 Point 过滤和 236 PPU。每帧按脚底单独设轴心，向左时镜像。跳起时阴影和碰撞体仍留在地面。
 
 **同框规则**　四人先画成同一地面线上的黑色剪影，去掉名字和特效也要能认出。以旅人头部为比例尺。三位好友都保留同等细节，R、SR、SSR 由界面标示。升阶后沿用脸型和主色，优先改变扣饰、衣边或随身物件。
 

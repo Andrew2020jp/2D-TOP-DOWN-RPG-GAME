@@ -1,7 +1,13 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Cinderport
 {
+    internal interface ICompanionWarning
+    {
+        bool Threatens(Vector2 point);
+    }
+
     public sealed partial class HarborParty
     {
         Component marked;
@@ -71,10 +77,73 @@ namespace Cinderport
 
         static void CancelCombat(Actor actor)
         {
-            actor.combatState = CombatState.None;
-            actor.stateTimer = 0;
-            actor.focus = actor.combatTarget = null;
+            StopMove(actor);
+            actor.nextDecision = 0;
+            actor.stepUntil = 0;
+            actor.focus = null;
             actor.battleSlot = null;
+        }
+
+        // Only authored floor warnings participate. Use their live hit shapes
+        // so a moving circle, a rotated lane or a canceled attack cannot leave
+        // a stale forbidden tile. No scene-wide searches or extra colliders.
+        internal static readonly List<ICompanionWarning> Warnings = new List<ICompanionWarning>();
+
+        static bool Exposed(Vector2 feet)
+        {
+            Vector2 center = feet + Vector2.up * BodyRadius;
+            foreach (var warning in Warnings)
+                if (warning.Threatens(center)) return true;
+            return false;
+        }
+
+        bool TrySidestep(Actor actor, Vector2 pos, Vector2 feet, ref Vector2 target)
+        {
+            if (Warnings.Count == 0) return false;
+            if (actor.id == HarborCompanions.Aria && Critical(PlayerHealth.Instance) &&
+                Time.time >= readyAt[actor.id,0]) return false;
+            if (!Exposed(pos))
+            {
+                // Wait just outside the lane, but keep casting from safety.
+                if (Exposed(Vector2.MoveTowards(pos, target, 1.3f))) target = pos;
+                return false;
+            }
+            if (Time.time < actor.stepUntil && !Exposed(actor.stepGoal))
+            {
+                target = actor.stepGoal;
+                return true;
+            }
+            if (Time.time < actor.stepReady) return false;
+            actor.stepReady = Time.time + .16f;
+            float best = float.PositiveInfinity;
+            Vector2 offset = Vector2.up * BodyRadius;
+            for (int i = 0; i < 8; i++)
+            {
+                float angle = i * Mathf.PI / 4;
+                var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                for (float distance = .85f; distance <= 2.4f; distance += .75f)
+                {
+                    Vector2 spot = pos + dir * distance;
+                    float gap = (spot - feet).sqrMagnitude;
+                    if (gap < HeroClearance * HeroClearance || gap > 5.25f * 5.25f ||
+                        Exposed(spot) || Exposed(spot - dir * .18f)) continue;
+                    float cost = distance * distance + .15f * (spot - target).sqrMagnitude;
+                    for (int j = 0; j < actors.Count; j++)
+                        if (actors[j] != actor && (positions[j] - spot).sqrMagnitude < MinSeparation * MinSeparation)
+                            cost += 6;
+                    if (cost >= best || InlandCombat.Sweep(pos + offset, spot + offset, BodyRadius, actor.root) != spot + offset)
+                        continue;
+                    best = cost;
+                    actor.stepGoal = spot;
+                }
+            }
+            if (float.IsPositiveInfinity(best)) return false;
+            // This is ordinary movement with a reaction delay and cooldown.
+            // No teleport, invulnerability, or interrupt after committing a hit.
+            actor.stepReady = Time.time + 1.8f;
+            actor.stepUntil = Time.time + .52f;
+            target = actor.stepGoal;
+            return true;
         }
 
         // All three read the same line of battle, even between attacks. Their actual
@@ -207,15 +276,6 @@ namespace Cinderport
                 }
             }
             awayDistance = Mathf.Max(0, awayDistance - dt * 3);
-        }
-
-        bool ChooseEnemy(Actor actor, Vector2 from, Vector2 hero, float range, float leash,
-            out Component target, out Vector2 point)
-        {
-            bool found = HarborCompanionCombat.FindTarget(from, hero, range, leash, true,
-                out target, out point, assist: marked, locked: actor.focus);
-            actor.focus = target;
-            return found;
         }
 
         Actor WoundedAlly()

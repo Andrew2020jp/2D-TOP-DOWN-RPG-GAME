@@ -10,6 +10,7 @@ namespace Cinderport
     {
         static readonly Collider2D[] ScanHits = new Collider2D[64];
         static readonly HashSet<Component> Seen = new HashSet<Component>();
+        static readonly (Component target, Vector2 point)[] FrostTargets = new (Component, Vector2)[ScanHits.Length];
 
         internal static bool IsValidHostile(Component target)
         {
@@ -35,10 +36,22 @@ namespace Cinderport
         internal static bool FindTarget(Vector2 from, Vector2 heroFeet, float maxFromSelf, float maxFromHero,
             bool requireLos, out Component bestTarget, out Vector2 bestPoint, Vector2 preferred = default,
             bool melee = false, Component assist = null, Component locked = null)
+            => Scan(from, heroFeet, maxFromSelf, maxFromHero, requireLos, out bestTarget, out bestPoint,
+                out _, preferred, melee, assist, locked, -1, 0);
+
+        internal static bool Aim(int id, Vector2 from, Vector2 heroFeet, float range, float leash, float area,
+            Component assist, Component locked, out Component target, out Vector2 point, out bool crowded)
+            => Scan(from, heroFeet, range, leash, true, out target, out point, out crowded,
+                default, false, assist, locked, id, area);
+
+        static bool Scan(Vector2 from, Vector2 heroFeet, float maxFromSelf, float maxFromHero,
+            bool requireLos, out Component bestTarget, out Vector2 bestPoint, out bool crowded,
+            Vector2 preferred, bool melee, Component assist, Component locked, int id, float area)
         {
+            crowded = false;
             bestTarget = null;
             bestPoint = Vector2.zero;
-            int bestPriority = -1;
+            int count = 0, bestPriority = -1;
             float bestDistSq = float.MaxValue;
             int n = Physics2D.OverlapCircleNonAlloc(heroFeet, maxFromHero, ScanHits);
             Seen.Clear();
@@ -47,7 +60,10 @@ namespace Cinderport
                 var col = ScanHits[i];
                 if (!col || !col.enabled) continue;
                 var target = ArmoryStrike.Target(col);
-                if (!target || (!melee && !Seen.Add(target)) || !IsValidHostile(target)) continue;
+                if (!IsValidHostile(target) || (!melee && Seen.Contains(target))) continue;
+                // The Oathbound Knight can only be hurt by a player counter.
+                // Still track him for manual aim, formation and protection.
+                if (id >= 0 && target is WayfarerEnemy knight && knight.CounterOnly) continue;
                 Vector2 pt = col.bounds.center;
                 // A blade can reach the near side of a large body. Aim through its centre
                 // so the direction remains stable even when the two colliders touch.
@@ -57,6 +73,9 @@ namespace Cinderport
                 float dSelfSq = (contact - from).sqrMagnitude;
                 if (dSelfSq > maxFromSelf * maxFromSelf) continue;
                 if (requireLos && !ArmoryStrike.Visible(from, col, target)) continue;
+                if (!melee) Seen.Add(target);
+                if (id == HarborCompanions.Kael && dSelfSq <= area * area) count++;
+                if (id == HarborCompanions.Luna && area > 0) FrostTargets[count++] = (target,pt);
                 bool aligned = preferred != Vector2.zero && Vector2.Dot(preferred, (pt-from).normalized) > .985f;
                 int priority = target == assist ? 3 : target == locked ? 2 : aligned ? 1 : 0;
                 if (priority > bestPriority || priority == bestPriority && dSelfSq < bestDistSq)
@@ -68,6 +87,34 @@ namespace Cinderport
                 }
             }
             Seen.Clear();
+            if (id == HarborCompanions.Kael) crowded = count > 1;
+            if (id == HarborCompanions.Luna && count > 0)
+            {
+                // Center frost on a real, visible enemy. A player order takes
+                // precedence, and equal-sized groups keep the current target.
+                int bestCount = 0;
+                Component original = bestTarget;
+                for (int i = 0; i < count; i++)
+                {
+                    var candidate = FrostTargets[i];
+                    if (original == assist && candidate.target != assist) continue;
+                    int hits = 1;
+                    for (int j = 0; j < count; j++)
+                    {
+                        Vector2 other = FrostTargets[j].point;
+                        if (i != j && (other - candidate.point).sqrMagnitude <= area * area &&
+                            InlandCombat.LineOfSight(candidate.point, other, candidate.target.transform)) hits++;
+                    }
+                    if (hits > bestCount || hits == bestCount && candidate.target == original)
+                    {
+                        bestCount = hits;
+                        bestTarget = candidate.target;
+                        bestPoint = candidate.point;
+                    }
+                }
+                crowded = bestCount > 1;
+                System.Array.Clear(FrostTargets, 0, count);
+            }
             return bestTarget != null;
         }
 
@@ -76,7 +123,7 @@ namespace Cinderport
             var progress = HarborGame.Instance ? HarborGame.Instance.Progress : null;
             int compId = frost ? HarborCompanions.Luna : HarborCompanions.Kael;
             bool relic = progress != null && progress.HasCompanionRelic(compId);
-            float radius = relic ? 2.95f : 2.2f;
+            float radius = CompanionTactics.Radius(compId, relic);
             CompanionSkillFx.Play(InlandCombat.FxRoot, compId * 3 + 1,
                 progress?.CompanionRank(compId, 1) ?? 1, at, radius);
             int dmg = progress.SkillPower(frost?4:1,rank);
@@ -122,8 +169,8 @@ namespace Cinderport
                 var col = ScanHits[i];
                 if (!col || !col.enabled) continue;
                 var target = ArmoryStrike.Target(col);
-                if (!target || !Seen.Add(target) || !IsValidHostile(target)) continue;
-                if (!ArmoryStrike.Visible(origin + Vector2.up * .25f, col, target)) continue;
+                if (!IsValidHostile(target) || !ArmoryStrike.Visible(origin + Vector2.up * .25f, col, target) ||
+                    !Seen.Add(target)) continue;
                 totalDealt += ArmoryStrike.Resolve(target, dmg, HitKind.Slam, force);
             }
             Seen.Clear();
@@ -175,60 +222,65 @@ namespace Cinderport
             return CompanionStarBolt.Launch(muzzle, dir, lockTarget, dmg, speed, visualRank);
         }
 
-        internal static bool ExecuteAriaChime(Vector2 origin, Vector2 heroFeet, bool healHero, int companionLevel, AudioSource sfx, int rank)
+        internal static void ExecuteAriaChime(Vector2 origin, Vector2 heroFeet, CompanionMove move,
+            Component enemy, Vector2 contact, AudioSource sfx, int rank)
         {
             var game = HarborGame.Instance;
-            var progress = game ? game.Progress : null;
-            bool relic = progress != null && progress.HasCompanionRelic(HarborCompanions.Aria);
+            var progress = game.Progress;
+            bool relic = progress.HasCompanionRelic(HarborCompanions.Aria);
+            bool healHero = move == CompanionMove.Mend;
             Vector2 bellPos = origin + Vector2.up * .38f;
             if (sfx)
             {
                 sfx.pitch = healHero ? Random.Range(1.06f, 1.14f) : Random.Range(1.22f, 1.32f);
                 sfx.PlayOneShot(BossArt.Synth("chime"), relic ? .42f : .36f);
             }
-            InlandFade.Companion(InlandCombat.FxRoot, BossArt.Ring, bellPos,
-                Vector3.one * .35f, Vector3.one * (relic ? 2.75f : 2.15f),
-                healHero ? new Color(.58f, 1f, .72f) : new Color(1f, .92f, .54f), .85f, .36f, 12);
+            bool low = move == CompanionMove.BellSweep;
+            Vector2 ringAt = low ? origin + Vector2.up * .08f : bellPos;
+            Vector3 ring = low ? new Vector3(1,.31f,1) : Vector3.one;
+            float opacity = HarborSettings.Flashes ? (low ? .66f : .85f) : .39f;
+            InlandFade.Companion(InlandCombat.FxRoot, BossArt.Ring, ringAt,
+                ring * .35f, ring * (relic ? 2.75f : 2.15f),
+                healHero ? new Color(.58f, 1f, .72f) : new Color(1f, .92f, .54f), opacity, .36f, 12);
             if (relic)
-                InlandFade.Companion(InlandCombat.FxRoot, BossArt.Ring, bellPos,
-                    Vector3.one * .25f, Vector3.one * 1.9f, Color.white, .72f, .28f, 13);
-            CompanionCast.Burst(InlandCombat.FxRoot, bellPos, new Color(.65f, 1f, .76f), new Color(1f, .93f, .52f),
+                InlandFade.Companion(InlandCombat.FxRoot, BossArt.Ring, ringAt,
+                    ring * .25f, ring * 1.9f, Color.white, opacity * .85f, .28f, 13);
+            CompanionCast.Burst(InlandCombat.FxRoot, ringAt, new Color(.65f, 1f, .76f), new Color(1f, .93f, .52f),
                 relic ? 12 : 8, .7f, relic ? 2.4f : 1.9f, .04f, .08f, .38f, order: 13);
 
             var life = PlayerHealth.Instance;
-            bool helped = false;
             if (healHero && life && !life.isDead && life.Life < life.MaxLife)
             {
-                int heal = progress.SkillPower(6,rank);
-                for (int i = 0; i < heal; i++) life.HealPlayer();
-                if (game) game.RestoreMana(progress.BellMana(6,rank));
+                life.HealAmount(progress.SkillPower(6,rank));
+                game.RestoreMana(progress.BellMana(6,rank));
                 if (relic && Stamina.Instance) Stamina.Instance.RefreshStamina(15);
                 Vector2 heroPos = heroFeet + Vector2.up * .40f;
-                int level = progress?.CompanionRank(2, 0) ?? 1;
-                CompanionCast.Heal(InlandCombat.FxRoot,bellPos,life.transform,heroPos,level);
-                CompanionSkillFx.Play(InlandCombat.FxRoot, 6, level, heroPos);
+                CompanionCast.Heal(InlandCombat.FxRoot,bellPos,life.transform,heroPos,rank);
+                CompanionSkillFx.Play(InlandCombat.FxRoot, 6, rank, heroPos);
                 InlandFade.Companion(InlandCombat.FxRoot, BossArt.Ring, heroPos,
                     Vector3.one * .3f, Vector3.one * (relic ? 1.85f : 1.45f), new Color(.52f, 1f, .68f), .88f, .34f, 12);
                 CompanionCast.Burst(InlandCombat.FxRoot, heroPos, new Color(.6f, 1f, .74f), Color.white,
                     relic ? 9 : 6, .6f, 1.7f, .04f, .07f, .35f, order: 13);
-                helped = true;
             }
-            else if (healHero && game && game.Party)
+            else if (healHero)
             {
-                helped = game.Party.HealAlly(bellPos, progress.SkillPower(6,rank));
+                game.Party.HealAlly(bellPos, progress.SkillPower(6,rank));
             }
-            else if (!healHero)
+            else
             {
-                if (game && game.Mana < game.Growth.MaxMana)
-                {
-                    game.RestoreMana(progress.BellMana(7,rank));
-                    helped = true;
-                }
-                // Gentle ward pulse repels enemies crowding close to Aria or the Hero.
+                if (game.Mana < game.Growth.MaxMana) game.RestoreMana(progress.BellMana(7,rank));
                 int dmg = progress.SkillPower(7,rank);
-                float radius = relic ? 3.05f : 2.25f;
-                CompanionSkillFx.Play(InlandCombat.FxRoot, 7, progress?.CompanionRank(2, 1) ?? 1, bellPos, radius);
-                float force = (relic ? 8.5f : 6.5f) + (progress != null ? progress.CampMealKnockbackBonus : 0f);
+                // The distant note trades the area and shove for a single
+                // line-of-sight hit. Both deliveries use the same cooldown.
+                if (move == CompanionMove.BellEcho)
+                {
+                    CompanionCast.Echo(InlandCombat.FxRoot, bellPos, contact, rank);
+                    ArmoryStrike.Resolve(enemy, dmg, HitKind.Normal, 0);
+                    return;
+                }
+                float radius = CompanionTactics.Radius(HarborCompanions.Aria, relic);
+                CompanionSkillFx.Play(InlandCombat.FxRoot, 7, rank, bellPos, radius);
+                float force = (relic ? 8.5f : 6.5f) + progress.CampMealKnockbackBonus;
                 int n = Physics2D.OverlapCircleNonAlloc(bellPos, radius, ScanHits);
                 Seen.Clear();
                 for (int i = 0; i < n; i++)
@@ -236,12 +288,11 @@ namespace Cinderport
                     var col = ScanHits[i];
                     if (!col || !col.enabled) continue;
                     var target = ArmoryStrike.Target(col);
-                    if (!target || !Seen.Add(target) || !IsValidHostile(target)) continue;
-                    if (ArmoryStrike.Visible(bellPos, col, target) && ArmoryStrike.Resolve(target, dmg, HitKind.Normal, force) > 0) helped = true;
+                    if (IsValidHostile(target) && ArmoryStrike.Visible(bellPos, col, target) && Seen.Add(target))
+                        ArmoryStrike.Resolve(target, dmg, HitKind.Normal, force);
                 }
                 Seen.Clear();
             }
-            return helped;
         }
     }
 
