@@ -48,6 +48,11 @@ namespace Cinderport
             if (!ground) ground=HarborArt.Place(transform,"Cinderport",HarborPaving.Town(),Vector2.zero,1,-50);
             HarborCurrent.Over(ground,HarborCurrent.Surface.Port);
             BuildShore();
+            // Baked dock furniture already has its PNG outline. Use the same
+            // footprint for directions as for player movement.
+            if (authored.TryGetValue("Local landmarks", out var landmarks))
+                foreach (var shape in landmarks.GetComponentsInChildren<PolygonCollider2D>())
+                    if (shape.enabled && !shape.isTrigger) SpriteContour.RegisterPath(shape);
             for(int i=0;i<PortPlan.Homes.Length;i++)
             {
                 var house=PortPlan.Homes[i];

@@ -7,6 +7,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
 using UnityEngine.UI;
 
 namespace Cinderport
@@ -200,6 +201,76 @@ namespace Cinderport
             {
                 if (!ok) throw new InvalidOperationException(scene.name + " - " + why);
             }
+            var traveler = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Management/Player.prefab")
+                .GetComponent<CapsuleCollider2D>();
+            Vector2 travelerScale = traveler.transform.localScale;
+            var bodyOffset = Vector2.Scale(traveler.offset, travelerScale);
+            var bodySize = Vector2.Scale(traveler.size, travelerScale);
+            // A trial can contain several independent floors. Canvas activities clone
+            // only their scenery, and rooms move their entire root on entry.
+            if (scene.name != "Main Menu")
+            {
+                var layers = Find<Transform>().Where(t => t.name == "Local landmarks").ToArray();
+                var floors = Find<TrialStage>();
+                Require(layers.Length == Math.Max(1, floors.Length), "missing or duplicate scenery layer");
+                foreach (var floor in floors)
+                    Require(floor.transform.Find("Local landmarks"), "missing floor scenery " + floor.floor);
+                var stage = Find<ExplorationStage>().SingleOrDefault();
+                var entries = Find<AreaEntrance>().Where(e => e.isActiveAndEnabled).ToArray();
+                var exits = Find<AreaExit>().Where(e => e.isActiveAndEnabled)
+                    .Select(e => e.GetComponent<Collider2D>()).Where(c => c && c.enabled).ToArray();
+                Physics2D.SyncTransforms();
+                foreach (var layer in layers)
+                {
+                    Require(layer.gameObject.activeInHierarchy && layer.childCount > 0, "empty or hidden scenery");
+                    if (layer.Find("Canopy shade"))
+                    {
+                        // Parallax would move the trigger away from the covered path.
+                        var canopy = Find<Tilemap>().Single(t => t.name == "Top");
+                        var scroll = canopy.GetComponent<Parallax>();
+                        var fade = canopy.GetComponent<TransparentDetection>();
+                        Require(!scroll || !scroll.enabled ||
+                            new SerializedObject(scroll).FindProperty("parallaxOffset").floatValue == 0,
+                            "canopy moves away from its trail");
+                        Require(fade && fade.enabled && canopy.color.a < 1 &&
+                            new SerializedObject(fade).FindProperty("transparencyAmount").floatValue < canopy.color.a,
+                            "canopy does not reveal the trail");
+                    }
+                    if (stage)
+                        Require(layer.parent == (stage.scenery ? stage.scenery : stage.transform),
+                            "scenery will be left behind on arrival");
+                    if (scene.name == "Cinderport")
+                        Require(layer.parent && layer.parent.GetComponent<HarborWorld>(),
+                            "dock furniture must be under Harbor World for walking directions");
+                    foreach (var entry in entries)
+                    {
+                        var center = (Vector2)entry.transform.position + bodyOffset;
+                        var overlaps = Physics2D.OverlapCapsuleAll(center, bodySize, traveler.direction, 0);
+                        Require(!overlaps.Any(c => !c.isTrigger && c.transform.IsChildOf(layer)),
+                            "landmark blocks the player at " + entry.name);
+                    }
+                    foreach (Transform prop in layer)
+                    {
+                        Require(prop.gameObject.activeSelf, "hidden decoration " + prop.name);
+                        if (stage && stage.scenery)
+                            Require(prop.TryGetComponent<Image>(out var image) && image.enabled && image.sprite && !image.raycastTarget,
+                                "missing or interactive decoration " + prop.name);
+                        else
+                        {
+                            Require(prop.TryGetComponent<SpriteRenderer>(out var picture) && picture.sprite &&
+                                picture.enabled && picture.sortingOrder < 0, "invalid decoration " + prop.name);
+                            foreach (var hit in prop.GetComponentsInChildren<Collider2D>(true))
+                            {
+                                Require(prop.name != "Canopy shade", "a canopy shadow blocks the covered path");
+                                Require(hit is PolygonCollider2D shape && shape.isActiveAndEnabled && !shape.isTrigger &&
+                                    MatchesArt(picture, shape), "landmark collision does not follow " + prop.name);
+                                Require(!exits.Any(e => hit.Distance(e).isOverlapped),
+                                    "blocked exit at " + prop.name);
+                            }
+                        }
+                    }
+                }
+            }
             for(int i=0;i<ExplorationStage.Count;i++)
             {
                 if(scene.name!=ExplorationStage.Title(i)) continue;
@@ -210,9 +281,6 @@ namespace Cinderport
                     var walls=Find<BoxCollider2D>().Where(b=>b.enabled && !b.isTrigger).ToArray();
                     Require(walls.Length>=4,"missing map collisions");
                     Require(Find<SpriteRenderer>().All(r=>r.sprite && r.sharedMaterial),"missing scenery");
-                    var body=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Management/Player.prefab")
-                        .GetComponent<CapsuleCollider2D>();
-                    Vector2 scale=body.transform.localScale;
                     Physics2D.SyncTransforms();
                     foreach (var art in Find<SpriteRenderer>())
                     {
@@ -232,10 +300,10 @@ namespace Cinderport
                     {
                         Vector2 at=spawn.position;
                         Require(Vector2.Distance(at,door.position)>reach,"arrival triggers "+door.name);
-                        var bounds=new Bounds(at+Vector2.Scale(body.offset,scale),Vector2.Scale(body.size,scale));
+                        var bounds=new Bounds(at+bodyOffset,bodySize);
                         foreach(var wall in walls)
                             Require(!wall.bounds.Intersects(bounds),"arrival at "+door.name+" blocked by "+wall.name);
-                        foreach(var hit in Physics2D.OverlapCapsuleAll(bounds.center,bounds.size,body.direction,0))
+                        foreach(var hit in Physics2D.OverlapCapsuleAll(bounds.center,bounds.size,traveler.direction,0))
                             if(hit is PolygonCollider2D && !hit.isTrigger && !hit.transform.IsChildOf(spawn))
                                 Require(false,"arrival at "+door.name+" inside "+(hit.transform.parent ? hit.transform.parent.name : hit.name));
                     }

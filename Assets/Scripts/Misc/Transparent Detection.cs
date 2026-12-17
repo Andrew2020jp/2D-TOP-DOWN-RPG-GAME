@@ -11,11 +11,14 @@ public class TransparentDetection : MonoBehaviour
 
     private SpriteRenderer spriteRenderer;
     private Tilemap tilemap;
+    private float canopyAlpha;
+    private Coroutine canopyFade;
 
     private void Awake()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
         tilemap = GetComponent<Tilemap>();
+        if (tilemap) canopyAlpha = tilemap.color.a;
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -28,7 +31,7 @@ public class TransparentDetection : MonoBehaviour
             }
             else if (tilemap)
             {
-                StartCoroutine(FadeRoutine(tilemap, fadeTime, tilemap.color.a, transparencyAmount));
+                FadeCanopy(Mathf.Min(canopyAlpha, transparencyAmount));
             }
         }
     }
@@ -50,7 +53,7 @@ public class TransparentDetection : MonoBehaviour
             {
                 if (gameObject.activeInHierarchy)
                 {
-                    StartCoroutine(FadeRoutine(tilemap, fadeTime, tilemap.color.a, 1f));
+                    FadeCanopy(canopyAlpha);
                 }
             }
         }
@@ -69,14 +72,25 @@ public class TransparentDetection : MonoBehaviour
         }   
     }
 
-    private IEnumerator FadeRoutine(Tilemap tilemap, float fadeTime, float startValue, float targetTransparency)
+    // The covered paths in Old Crossing are visible through the trees at rest.
+    // Backtracking during a fade should restore the authored opacity exactly.
+    private void FadeCanopy(float target)
+    {
+        if (canopyFade != null) StopCoroutine(canopyFade);
+        canopyFade = StartCoroutine(FadeCanopyRoutine(tilemap.color.a, target));
+    }
+
+    private IEnumerator FadeCanopyRoutine(float startValue, float targetTransparency)
     {
         float elapsedTime = 0;
-        while (elapsedTime < fadeTime)
+        while (true)
         {
             elapsedTime += Time.deltaTime;
-            float newAlpha = Mathf.Lerp(startValue, targetTransparency, elapsedTime / fadeTime);
-            tilemap.color = new Color(tilemap.color.r, tilemap.color.g, tilemap.color.b, newAlpha);
+            var tint = tilemap.color;
+            tint.a = elapsedTime >= fadeTime ? targetTransparency :
+                Mathf.Lerp(startValue, targetTransparency, elapsedTime / fadeTime);
+            tilemap.color = tint;
+            if (elapsedTime >= fadeTime) yield break;
             yield return null;
         }
     }
