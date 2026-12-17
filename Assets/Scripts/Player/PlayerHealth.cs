@@ -66,6 +66,8 @@ public class PlayerHealth : Singleton<PlayerHealth>
         if (other.gameObject.TryGetComponent<EnemyHealth>(out var eh) &&
             (eh.Defeated || eh.CurrentHealth == 0 || Cinderport.EnemyStatus.StunnedOn(eh))) return;
         if (other.gameObject.TryGetComponent<Cinderport.InlandBoss>(out var inlandBoss) && inlandBoss.SuppressContact) return;
+        // The opening slime deals one telegraphed landing hit. Its body stays solid.
+        if (other.gameObject.TryGetComponent<Cinderport.InlandEnemy>(out var field) && field.Opening) return;
         EnemyAI enemy = other.gameObject.GetComponent<EnemyAI>();
 
         if (enemy)
@@ -137,6 +139,8 @@ public class PlayerHealth : Singleton<PlayerHealth>
         if (Cinderport.HarborGame.Instance)
             finalDamage = Cinderport.HarborGame.Instance.Growth.Mitigate(finalDamage, ref guardCredit);
         if (finalDamage > 0 && !blocked && Cinderport.HarborParty.CoverHero(this)) finalDamage--;
+        if (Cinderport.HarborGame.Instance && Cinderport.HarborGame.Instance.InBeginning)
+            finalDamage = Mathf.Min(finalDamage, Mathf.Max(0, currentHealth - 1));
         canTakeDamage = false;
         StartCoroutine(DamageRecoveryRoutine(Mathf.Min(damageRecoveryTime, recoveryLimit)));
         if (finalDamage == 0)

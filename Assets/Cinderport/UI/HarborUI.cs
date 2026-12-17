@@ -357,7 +357,7 @@ namespace Cinderport
         void UpdateHud()
         {
             UpdateVitals();
-            if (game.InBeginning) { UpdateBeginning(); return; }
+            if (game.InBeginning) { UpdateBeginning(); UpdateBattleRewards(); return; }
             if(game.Area<0) UpdateFieldCompass(); else UpdateCompass();
             UpdateJourneyHud();
             ShowLevelReady();

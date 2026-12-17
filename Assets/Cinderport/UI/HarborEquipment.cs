@@ -197,7 +197,7 @@ namespace Cinderport
             else
             {
                 Label(details,"Unlearned",0,41,312,47,24,Cream);
-                Label(details,"Learn spells on side stories.",0,-20,310,65,18,Grey);
+                Label(details,SkillLead(preview),0,-34,326,92,17,Grey);
             }
             FinishLoadout(panel,close,message??"Choose a spell, then confirm on the right. Select it again to clear its slot.",
                 selected<0?PotionSlot+1+preview:selected,message!=null?Mint:Grey);

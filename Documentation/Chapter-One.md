@@ -19,6 +19,12 @@ In pause, use WASD, arrows, the D-pad or the left stick. If you enter holding a 
 5. **Five letters.** Choose **Take the mail** or choose **Later** and see Mara again. Each keeper's relic reopens a road. Any order works. The letters connect the Slime King to Bea → Orin, the Dread Magistrate to Mo → Niko, the Crystal Warden to Vela → Iona, the Briar Sovereign to Pella → Morel and the Brood Weaver to Nessa → Linn. Visit the recipients for optional replies. After training, use **Esc / Start → Quests** for the gold main objective and blue side quests. Track or untrack a story there.
 6. **An answer.** With all five roads open, return to Mara in Bell Square and choose **Ring with Pip** in the finale. The replies and a paper-boat wish personalize the ending. The five roads are enough to finish. The Last Ferry, companion trials and undelivered letters can wait.
 
+**First field counter**
+
+In The Beginning, land both counters on the post to open the south gate. A blue slime appears on the right. You can leave immediately or practice with it. Watch where it lands, tap guard when the rings meet and turn gold, then attack within one second. You can also dodge or use ordinary attacks. The slime cannot take your last point of health. Lantern Wood stays free of monsters, even at night and after the compass is repaired.
+
+The first counter that damages an enemy rings the bell, briefly slows the action and awards **5 extra gold**. Regular loot is separate. A practice post, a block or a missed swing earns nothing. Skip the slime or defeat it normally and you can earn the bonus later. Save and Continue keep both the defeat and the reward.
+
 ### Weapons, spells and quick potions
 
 | Field action | Keyboard default | Xbox | PlayStation |
@@ -55,7 +61,7 @@ A new story starts with **Ember** in the first slot. The other two are empty. Pr
 
 Turn pages with F, Xbox A or PS × and confirm choices with Enter, Xbox A or PS ×. Pick Equip now on learning a move or open Skills with K. Choose a move and slot to equip, or select the same slot again to remove it. Focus jumps to the current slot, or prefers an empty one for unequipped skills. Ultimates point to slot three. Nothing changes until confirmed.
 
-Loading an older save preserves usable moves and completed stories. Active stories resume from the clues you have read. **Try all gear & skills** in settings is temporary. Switching it off restores the previous slots.
+Loading an older save preserves usable moves and completed stories. Active stories resume from the clues you have read. **Try all gear & skills** in settings is temporary. Switching it off restores the previous slots. New stories ignore the Free roam preview preference. After Nessa repairs the compass, you can enable a preview for the current session. Continue restores earned gear and skills. Choose an unlearned card in the skill book to find its teacher or open the matching story group.
 
 ### After falling
 
@@ -293,6 +299,12 @@ This score uses original melodies, synthesized timbres and the instrument librar
 5. **五通の手紙**　その場で **Take the mail** を選ぶか、**Later** で後から Mara を訪ねます。番人の遺物を取り戻すたびに道が一つ開きます。順番は自由です。Slime King は Bea → Orin、Dread Magistrate は Mo → Niko、Crystal Warden は Vela → Iona、Briar Sovereign は Pella → Morel、Brood Weaver は Nessa → Linn の手紙に対応します。宛先の住人から任意で返事をもらえます。練習後は **Esc / Start → Quests** で金色のメイン目標と青いサイドクエストを確認し、物語の追跡や解除ができます。
 6. **返事**　五つの道が開いたら Bell Square の Mara に報告し、結末で **Ring with Pip** を選びます。返事や紙の船に託した願いによって結末の言葉が変わります。道を五つ開けばクリアできます。The Last Ferry、仲間の試練、残った配達は後からでも遊べます。
 
+**初めての実戦反撃**
+
+The Beginning で木人への反撃を2回成功させると南門が開き、右手に青いスライムが現れます。そのまま出ても、実戦練習をしても構いません。着地点の輪が重なって金色になったらガードを押し、1秒以内に攻撃します。歩いて避けたり、通常攻撃で倒したりすることもできます。練習中はHPが最低1残ります。ランタンの森には夜も羅針盤の修理後も魔物は現れません。
+
+初めて反撃で敵にダメージを与えると、鐘が鳴って動きが一瞬遅くなり、通常の戦利品に加えて**金貨5枚**を獲得します。木人での練習、ガードだけ、空振りは対象外です。スライムを避けたり普通に倒したりしても、後の敵で獲得できます。スライムの撃破とボーナスは別々に保存されます。
+
 ### 武器、魔法、回復薬の切り替え
 
 | フィールド操作 | 初期キー | Xbox | PlayStation |
@@ -329,7 +341,7 @@ I で Armory を開きます。魔法や薬のキーでその枠に移動でき�
 
 F、Xbox A、PS × でページを進め、Enter、Xbox A、PS × で選択を決定します。習得時に Equip now を選ぶか、K で Skills を開きます。技と枠を選んで装備し、同じ枠を再度選ぶと外れます。装備中なら該当枠へ、未装備なら空き枠を優先して移動します。奥義は3枠目に移ります。決定まで装備は変わりません。
 
-旧セーブでは使える技と完了済みの物語を引き継ぎ、途中の話は既読の手がかりから再開します。設定の **Try all gear & skills** は試用機能です。オフにすると以前の装備枠に戻ります。
+旧セーブでは使える技と完了済みの物語を引き継ぎ、途中の話は既読の手がかりから再開します。設定の **Try all gear & skills** は試用機能です。オフにすると以前の装備枠に戻ります。 新しい物語には Free roam の試用設定を引き継ぎません。Nessa に羅針盤を直してもらうと、そのプレイ中だけ試用を有効にできます。Continue では獲得済みの装備と技に戻ります。スキルブックで未習得の枠を選ぶと、教えてくれる人の手がかりや該当する物語の一覧を確認できます。
 
 ### 倒れたとき
 
@@ -567,6 +579,12 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 5. **五封信**　当场选 **Take the mail**，或选 **Later** 稍后再找 Mara。每取回一位守护者的遗物就重开一条路，顺序自由。史莱姆王对应 Bea → Orin，幽灵庭对应 Mo → Niko，水晶砦对应 Vela → Iona，茨之砦对应 Pella → Morel，蜘蛛巢对应 Nessa → Linn。沿路可选拜访收信人取回信。教学后按 **Esc / Start → Quests** 可查看金色主线、蓝色支线，也能追踪或取消追踪故事。
 6. **回应**　五条路开通后，回 Bell Square 找 Mara，在结局选 **Ring with Pip** 一起摇铃。回信和纸船心愿会改变结局的文字。打通五条路就能结章，隐藏渡口、伙伴试炼和没送完的信都可以留到之后。
 
+**第一次实战反击**
+
+在 The Beginning 对木桩成功反击两次后，南门打开，右侧会出现一只蓝史莱姆。可以直接出门，也可以留下练手。看准落点，双环重合变金时点按格挡，一秒内按攻击。也能走开躲避或用普攻击倒它。练习时至少会保留 1 点生命。提灯林始终没有怪物，夜晚和修好罗盘后也一样。
+
+第一次反击对敌人造成伤害时，铃声响起，动作短暂停顿，额外获得 **5 金币**。普通掉落另算。练习木桩、只格挡或挥空都不发奖。绕过史莱姆或用普通攻击打倒它，仍能在之后的战斗里拿到奖励。击败史莱姆和领取奖励分别存档。
+
 ### 切换武器、法术和快捷药水
 
 | 野外动作 | 键盘默认 | Xbox | PlayStation |
@@ -603,7 +621,7 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 
 默认按 F、Xbox A 或 PS × 翻页，遇到选项时按 Enter、Xbox A 或 PS × 确认。学会招式后选 Equip now，或者按 K 打开 Skills。选择技能和位置即可装备，再选同一格可卸下。选中已学技能后，光标会移到它当前所在的格子，未装备时优先选空格。终极技能直接定位到第三格。确认前不会改动装备。
 
-旧档首次读取时保留已能使用的招式和已完成的故事。进行中的故事按已读线索接续。设置里的 Try all gear & skills 仅供试用，关闭后恢复之前的技能栏。
+旧档首次读取时保留已能使用的招式和已完成的故事。进行中的故事按已读线索接续。设置里的 Try all gear & skills 仅供试用，关闭后恢复之前的技能栏。新故事不沿用自由探索的试用设置。让 Nessa 修好罗盘后，可在本次游玩中主动开启试用。Continue 会恢复已经获得的装备和技能。在技能书里选未学的卡片，可以查找老师的线索或打开对应的故事分组。
 
 ### 倒下之后
 

@@ -30,7 +30,9 @@ namespace Cinderport
         public SupplyPack Bag { get; private set; } = new SupplyPack();
         ArmoryData earnedArmory = new ArmoryData(), trialArmory;
         public ArmoryData Armory => trialArmory ?? earnedArmory;
-        public bool AllAccess => PlayerPrefs.GetInt("Cinderport.AllAccess",0)==1;
+        static bool PreviewPreference => PlayerPrefs.GetInt("Cinderport.AllAccess",0)==1;
+        internal bool PreviewLocked => !inMenu && Progress.LearningBasics;
+        public bool AllAccess => inMenu || Progress.lesson == OpeningLesson.None ? PreviewPreference : trialArmory != null;
         internal bool OathbladeWaiting => Progress.knightFreed && !earnedArmory.IsUnlocked(HarborArmory.Oathblade);
         public bool CanUseSkill(int id) => Progress.InTraining ? id == HarborProgress.FireSkill : Progress.KnowsSkill(id,AllAccess);
         public bool CanWield(int id) => Progress.InTraining ? id == HarborArmory.Sword :
@@ -46,10 +48,13 @@ namespace Cinderport
         }
 
         int earnedSkills;
-        void ResetTrial()
+        // A story session starts with its earned loadout, even if the title
+        // screen or Free roam last used the equipment preview.
+        void ResetTrial(bool storyPreview = false)
         {
             earnedSkills = Progress.skillLoadout;
-            trialArmory = AllAccess ? earnedArmory.Copy() : null;
+            bool preview = Progress.lesson == OpeningLesson.None ? PreviewPreference : storyPreview;
+            trialArmory = preview ? earnedArmory.Copy() : null;
             if (trialArmory != null)
             {
                 trialArmory.unlocked = HarborArmory.AllMask;
@@ -59,10 +64,15 @@ namespace Cinderport
 
         internal void ToggleAccess()
         {
+            if (PreviewLocked) return;
+            bool enable = !AllAccess;
             if (trialArmory != null) Progress.skillLoadout = earnedSkills;
-            PlayerPrefs.SetInt("Cinderport.AllAccess",AllAccess ? 0 : 1);
-            PlayerPrefs.Save();
-            ResetTrial();
+            if (inMenu || Progress.lesson == OpeningLesson.None)
+            {
+                PlayerPrefs.SetInt("Cinderport.AllAccess", enable ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+            ResetTrial(!inMenu && enable);
             if (!InMenu && ActiveInventory.Instance)
                 ActiveInventory.Instance.RestoreSlot(ActiveInventory.Instance.SelectedSlot);
         }
@@ -185,6 +195,17 @@ namespace Cinderport
             int shards = boss ? Bag.AddMaterial(HarborArmory.Shard, 3) : 0;
             if (!boss) ui.BattleReward(part:part, count:gained, skillDust:dust);
             return (gained, cores, shards, dust);
+        }
+
+        internal static void RewardFirstCounter()
+        {
+            var game = Instance;
+            var bank = EconomyManager.Instance;
+            if (!game || !bank || !InlandCombat.PlayerAlive || !game.Progress.ClaimFirstCounter()) return;
+            bank.AddGold(HarborProgress.FirstCounterGold);
+            game.ui.BattleReward(firstCounter:true);
+            CombatJuice.FirstCounter();
+            game.Save();
         }
 
         public static void AwardExperience(int amount)
@@ -532,6 +553,12 @@ namespace Cinderport
             Party = new GameObject("Harbor Party").AddComponent<HarborParty>();
             Party.Bind(PlayerController.Instance.transform);
             if (World) World.RefreshCompanions();
+            if (tutorialGold > 0 && SceneName == Home && EconomyManager.Instance)
+            {
+                EconomyManager.Instance.ResetGold();
+                EconomyManager.Instance.AddGold(tutorialGold);
+            }
+            tutorialGold = 0;
             OnSceneReady?.Invoke(SceneName, zone);
             if (InBeginning) World.Yard.Bind(this);
             else if (CameraController.Instance && zone < 0 && FindObjectOfType<Cinemachine.CinemachineVirtualCamera>())
@@ -617,11 +644,14 @@ namespace Cinderport
             Travel(Progress.InTraining ? HarborPlaces.Beginning : port ? HarborWorld.Names[0] : Home);
         }
 
+        int tutorialGold;
+
         internal void FinishBeginning()
         {
             if (busy || !InBeginning || !World.Yard.CanLeave) return;
             Travel(Home);
             if (!busy) return; // Loading failed. The open gate is still usable.
+            tutorialGold = EconomyManager.Instance ? EconomyManager.Instance.CurrentGold : 0;
             Progress.lesson = OpeningLesson.Finished;
             Mana = Growth.MaxMana;
             regenDelay = 0;

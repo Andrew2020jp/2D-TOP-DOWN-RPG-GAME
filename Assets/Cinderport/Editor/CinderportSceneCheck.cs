@@ -342,7 +342,19 @@ namespace Cinderport
                     Vector2.Distance(yard.arrival.position,yard.exit.position) > 6 &&
                     !Find<AreaExit>().Any() && !Find<ToRandomScene>().Any() && !Find<EnemyHealth>().Any(),
                     "unsafe training ground or unguarded exit");
+                var hop = Find<OpeningSlime>().Single();
+                Require(hop.isActiveAndEnabled && hop.GetComponentInParent<HarborWorld>() &&
+                    hop.prefab && hop.prefab.gameObject.activeSelf && hop.prefab.GetComponent<EnemyHealth>() &&
+                    hop.prefab.GetComponent<EnemyPathfinding>() && hop.prefab.GetComponent<Rigidbody2D>() &&
+                    hop.prefab.GetComponent<Animator>() && hop.prefab.GetComponent<SpriteRenderer>(),
+                    "missing opening slime actor");
+                Require(hop.hop.Length == 15 && hop.hop.Select((s,i) => s && s.rect.x == i*64 &&
+                    s.rect.width == 64 && s.rect.height == 64 && s.pixelsPerUnit == 16 &&
+                    s.texture.filterMode == FilterMode.Point).All(ok => ok), "opening slime jump frames");
             }
+            if (scene.name == HarborPlaces.LanternWood)
+                Require(!Find<OpeningSlime>().Any() && !Find<EnemyHealth>().Any(e => e.gameObject.activeInHierarchy),
+                    "Lantern Wood must remain peaceful");
             int firstLight = HarborWorld.FirstWishLight(scene.name);
             if (firstLight >= 0)
             {

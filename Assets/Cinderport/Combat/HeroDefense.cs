@@ -119,6 +119,7 @@ namespace Cinderport
         // A timed guard earns one answer against this exact attacker. A spell
         // or arrow already in flight must not inherit the counter animation.
         WayfarerEnemy parriedKnight;
+        bool practiceGuard;
         readonly HashSet<Component> struck = new HashSet<Component>();
         readonly List<Component> targets = new List<Component>();
 
@@ -470,6 +471,8 @@ namespace Cinderport
             if (Stamina.Instance) Stamina.Instance.RefreshStamina(18);
             parriedKnight = source && source.TryGetComponent<WayfarerEnemy>(out var attacker) &&
                 attacker.CounterOnly ? attacker : null;
+            var world = HarborWorld.Current;
+            practiceGuard = world && source && (world.Yard && source == world.Yard.transform || world.PracticePost == source);
             counterUntil = now + CounterWindow;
             safeUntil = now + PerfectSafe;
             // The knight's next gold cue can start less than 0.7 s after a
@@ -664,7 +667,7 @@ namespace Cinderport
             if (moonrise)
             {
                 // Upgrade the existing traveling hit. Never add a third damage callback.
-                ArmoryProjectile.MoonWave(origin,dir,move.reach,damage,false,move.width,fullMoon);
+                ArmoryProjectile.MoonWave(origin,dir,move.reach,damage,false,move.width,fullMoon,counter:!practiceGuard);
                 if (fullMoon)
                 {
                     Spawn(BossArt.FineRing,origin,.46f,3.2f,color,Bright?.82f:.48f,.34f,4);
@@ -691,7 +694,9 @@ namespace Cinderport
                 {
                     if (target==knight) knight.AnswerParry(damage);
                     else if (target is TheBeginning yard) yard.CounterHit(this);
-                    else ArmoryStrike.Apply(target, damage, kind, moonrise ? 0 : kind == HitKind.Thrust ? 18f : -1f);
+                    else if (ArmoryStrike.Apply(target, damage, kind, moonrise ? 0 : kind == HitKind.Thrust ? 18f : -1f) > 0 &&
+                             !practiceGuard)
+                        HarborGame.RewardFirstCounter();
                 }
                 catch (Exception e) { Debug.LogException(e, this); }
                 BossArt.Burst(fxRoot.transform, at, color, Bright ? Color.white : PerfectColor,

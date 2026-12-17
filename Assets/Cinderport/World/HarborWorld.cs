@@ -54,13 +54,17 @@ namespace Cinderport
                 }
                 BuildField();
                 var quest = HarborGame.Instance.Progress;
-                if (quest.NeedsChart && (field == HarborGame.Home || field == HarborPeople.Crossing))
+                if (field == HarborGame.Home || quest.NeedsChart && field == HarborPeople.Crossing)
                 {
-                    // Keep the first clearing quiet. Inland encounters resume on the next visit.
+                    // Older builds can still include the original patrol in Lantern Wood.
+                    // Only Eastwatch resumes encounters after the compass is repaired.
                     foreach (var enemy in FindObjectsOfType<EnemyAI>())
                         if (field == HarborGame.Home || enemy.transform.position.x < -2f ||
                             (enemy.transform.position.x < 3 && enemy.transform.position.y < 0))
                             enemy.gameObject.SetActive(false);
+                }
+                if (quest.NeedsChart && (field == HarborGame.Home || field == HarborPeople.Crossing))
+                {
                     foreach (var light in FindObjectsOfType<Light2D>())
                     {
                         if (light.lightType != Light2D.LightType.Global) continue;

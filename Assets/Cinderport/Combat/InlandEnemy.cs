@@ -23,6 +23,7 @@ namespace Cinderport
         Shooter shooter;
         Knockback knockback;
         Collider2D col;
+        internal OpeningSlime Opening { get; private set; }
 
         string scene;
         int tier, maxHealth, lastHealth;
@@ -40,7 +41,7 @@ namespace Cinderport
         static readonly FieldInfo AttackRangeField =
             typeof(EnemyAI).GetField("attackRange", BindingFlags.Instance | BindingFlags.NonPublic);
 
-        internal void Begin(string sceneName)
+        internal void Begin(string sceneName, OpeningSlime opening = null)
         {
             if (begun) return;
             begun = true;
@@ -54,6 +55,8 @@ namespace Cinderport
             shooter = GetComponent<Shooter>();
             knockback = GetComponent<Knockback>();
             col = GetComponent<Collider2D>();
+            Opening = opening;
+            if (Opening) Opening.Bind(body, rb, path);
 
             tier = InlandCombat.Tier(scene);
             ranged = name.Contains("Ghost") || shooter != null;
@@ -67,7 +70,7 @@ namespace Cinderport
             if (health && !passive)
             {
                 int hp = scene switch {
-                    HarborPlaces.LanternWood => 3,
+                    HarborPlaces.Beginning => 3,
                     HarborPlaces.Eastwatch => 4,
                     HarborPlaces.WaystoneHall => 6,
                     HarborPlaces.BellRuins => 8,
@@ -200,6 +203,11 @@ namespace Cinderport
             Vector2 at = transform.position;
             float dist = Vector2.Distance(at, p);
             bool aggro = dist <= AggroRange && InlandCombat.LineOfSight(at, p, transform);
+            if (Opening)
+            {
+                showNearbyBar = Opening.Approach(p, aggro && !EnemyStatus.StunnedOn(this));
+                return;
+            }
             // Use the same sight check for the bar, including during a special move.
             showNearbyBar = aggro && dist <= BarRange;
             if (passive || busy || EnemyStatus.StunnedOn(this)) return;
@@ -430,6 +438,7 @@ namespace Cinderport
         internal void Interrupt()
         {
             if (dead || !begun || passive) return;
+            if (Opening) Opening.Cancel();
             CancelSpecial();
             if (path) path.StopMoving();
         }
@@ -493,6 +502,11 @@ namespace Cinderport
         {
             if (!begun || dead) return;
             if (health != null) lastHealth = health.CurrentHealth;
+            if (Opening)
+            {
+                Opening.Cancel();
+                if (lastHealth <= 0) HarborGame.Instance.Progress.openingSlimeCleared = true;
+            }
             barShownUntil = Time.time + 3f;
             blink = 0.09f;
             SetBar(true);
@@ -513,6 +527,7 @@ namespace Cinderport
             int gold = tier == 0 ? 1 : tier == 1 ? Random.Range(1, 3) : 2;
             if (EconomyManager.Instance) EconomyManager.Instance.AddGold(gold);
             InlandCombat.Play("chime", 0.22f, 1.35f);
+            if (Opening) HarborGame.Instance.Save();
             Cleanup();
         }
 
@@ -532,6 +547,7 @@ namespace Cinderport
         void OnDisable()
         {
             if (!begun) return;
+            if (Opening) Opening.Cancel();
             if (special != null) StopCoroutine(special);
             special = null;
             if (busy)

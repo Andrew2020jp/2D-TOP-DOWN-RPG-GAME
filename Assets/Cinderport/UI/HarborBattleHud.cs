@@ -113,21 +113,23 @@ namespace Cinderport
         float rewardsUntil;
         HarborProgress rewardOwner;
         int rewardScene, rewardRoom;
-        bool rewardDirty;
+        bool rewardDirty, counterReward;
         CanvasGroup rewardPanel;
         TMP_Text rewardLabel;
 
-        internal void BattleReward(int xp=0,int shared=0,int levels=0,int part=-1,int count=0,int skillDust=0)
+        internal void BattleReward(int xp=0,int shared=0,int levels=0,int part=-1,int count=0,int skillDust=0,bool firstCounter=false)
         {
-            if(!IsPlaying || (xp==0 && shared==0 && levels==0 && count==0 && skillDust==0)) return;
+            if(!IsPlaying || (!firstCounter && xp==0 && shared==0 && levels==0 && count==0 && skillDust==0)) return;
             if(!CurrentRewards())
             {
                 Array.Clear(materials,0,materials.Length);
                 earnedXp=teamXp=dust=ranked=0;
+                counterReward=false;
                 rewardOwner=game.Progress;
                 rewardScene=SceneManager.GetActiveScene().handle;
                 rewardRoom=game.World ? game.World.RoomIndex : -1;
             }
+            counterReward|=firstCounter;
             earnedXp+=xp;
             teamXp+=shared;
             ranked|=levels;
@@ -171,6 +173,7 @@ namespace Cinderport
                     if(lines++>0) rewardText.Append('\n');
                     rewardText.Append(text);
                 }
+                if(counterReward) Row("First counter    +"+HarborProgress.FirstCounterGold+" G");
                 if(earnedXp>0 || teamXp>0)
                     Row("+"+earnedXp+" XP"+(teamXp>0 ? "    Allies  +"+teamXp+" XP" : ""));
                 for(int i=0;i<materials.Length;i++)

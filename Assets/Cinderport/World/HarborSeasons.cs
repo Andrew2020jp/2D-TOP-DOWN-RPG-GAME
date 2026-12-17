@@ -449,7 +449,7 @@ namespace Cinderport
             if (area >= 3) return p.CanEnter(area - 3);
             if (string.IsNullOrEmpty(field) || HarborPlaces.IsBoss(field)) return false;
             // Never spawn night monsters in the initial tutorial scene or early pre-compass Eastwatch.
-            if (field == HarborGame.Home) return false;
+            if (field == HarborGame.Home || field == HarborPlaces.Beginning) return false;
             if (field == HarborPeople.Crossing && p.NeedsChart) return false;
             return true;
         }

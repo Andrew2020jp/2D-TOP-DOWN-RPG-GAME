@@ -30,7 +30,7 @@ namespace Cinderport
             page.Text("CHAPTER 01  /  SPRITE REFERENCE",Width-Margin-31*24,76,4,Mint);
             page.Box(Margin,139,Width-2*Margin,3,Ink(0x876949));
             page.Row(0,5,Ink(0x9fc6fc));
-            page.Card("L01  LEGACY","Blue Slime","Lantern Wood",Prefab("Enemies/Blue Slime"));
+            page.Card("L01  LEGACY","Blue Slime","The Beginning",Prefab("Enemies/Blue Slime"));
             page.Card("L02  LEGACY","Ghost","Eastwatch",Prefab("Enemies/Ghost"));
             var grape=Prefab("Enemies/Enemie1");
             page.Card("L03  LEGACY","Grape","Briar Hollow",grape);
