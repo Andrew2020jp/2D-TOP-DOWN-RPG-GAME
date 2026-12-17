@@ -402,7 +402,7 @@ namespace Cinderport
     }
 
     // A ground marking that fills during the warning, with a timing ring closing in, then strikes once.
-    internal sealed class InlandStrike : InlandHazard
+    internal sealed class InlandStrike : InlandHazard, ICompanionWarning
     {
         // PrepareInlandView puts the original tilemaps at -4/-3, not the
         // harbor floor's -50. Keep the fill below actors and the rim visible.
@@ -420,6 +420,11 @@ namespace Cinderport
         public Vector2 Origin => transform.position;
         public float Angle => angle;
         public float Length => length;
+
+        void OnEnable() => HarborParty.Warnings.Add(this);
+        void OnDisable() => HarborParty.Warnings.Remove(this);
+        bool ICompanionWarning.Threatens(Vector2 point) => damage > 0 &&
+            (struck ? t <= .08f : t >= .1f && warn - t <= .72f) && Contains(point);
 
         public static InlandStrike Circle(Transform root, Transform knock, Vector2 center, float radius, float warn,
                                           int damage, Color color, Action<Vector2> onStrike = null, bool falling = false)

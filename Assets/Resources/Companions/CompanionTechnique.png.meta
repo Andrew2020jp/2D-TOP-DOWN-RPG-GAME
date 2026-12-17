@@ -1,0 +1,378 @@
+fileFormatVersion: 2
+guid: 0c949f201db640eaada1adc043df3b35
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 236
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 3
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: AriaTechnique_0
+      rect:
+        serializedVersion: 2
+        x: 94
+        y: 745
+        width: 206
+        height: 307
+      alignment: 9
+      pivot: {x: 0.592233010, y: 0.042345277}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8360f18abb84cf3a85df7d5b9bb73f8
+      internalID: 2326487455177597825
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AriaTechnique_1
+      rect:
+        serializedVersion: 2
+        x: 406
+        y: 745
+        width: 241
+        height: 307
+      alignment: 9
+      pivot: {x: 0.514522822, y: 0.042345277}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c61e87e5deb4a55b5307b09e030e3f5
+      internalID: 1306707021991971017
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AriaTechnique_2
+      rect:
+        serializedVersion: 2
+        x: 742
+        y: 748
+        width: 263
+        height: 281
+      alignment: 9
+      pivot: {x: 0.505703422, y: 0.042704626}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9520c9a4241246cabb6dc53ecf856991
+      internalID: 1668697578697895811
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AriaTechnique_3
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 746
+        width: 311
+        height: 286
+      alignment: 9
+      pivot: {x: 0.392282958, y: 0.052447552}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 437776c122444d0d847408316bcf926d
+      internalID: 3726413708408986896
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelTechnique_0
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 392
+        width: 231
+        height: 292
+      alignment: 9
+      pivot: {x: 0.471861472, y: 0.092465753}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9353cc4c421e4446af66b1c50d545c5d
+      internalID: 974971668248795232
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelTechnique_1
+      rect:
+        serializedVersion: 2
+        x: 402
+        y: 400
+        width: 276
+        height: 308
+      alignment: 9
+      pivot: {x: 0.423913043, y: 0.042207792}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a357b50a3f8d446e82c00c0bbb3746cd
+      internalID: 3171310137242492726
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelTechnique_2
+      rect:
+        serializedVersion: 2
+        x: 769
+        y: 449
+        width: 216
+        height: 278
+      alignment: 9
+      pivot: {x: 0.518518519, y: 0.046762590}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ae5d1dcd5a64bf2b503372eecafd204
+      internalID: 2162513209418716995
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: KaelTechnique_3
+      rect:
+        serializedVersion: 2
+        x: 1079
+        y: 394
+        width: 307
+        height: 280
+      alignment: 9
+      pivot: {x: 0.390879479, y: 0.089285714}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d68e7106136d49e4bfeb29eff20c00e4
+      internalID: 34365252415291836
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaTechnique_0
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 29
+        width: 287
+        height: 313
+      alignment: 9
+      pivot: {x: 0.533101045, y: 0.041533546}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85a66ef1846c40cdbb662acfa36cbd20
+      internalID: 3388815787321133711
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaTechnique_1
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 74
+        width: 343
+        height: 283
+      alignment: 9
+      pivot: {x: 0.428571429, y: 0.042402827}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fb55c5efbea42b08b4a41651d740573
+      internalID: 1583634903804113384
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaTechnique_2
+      rect:
+        serializedVersion: 2
+        x: 722
+        y: 36
+        width: 264
+        height: 349
+      alignment: 9
+      pivot: {x: 0.606060606, y: 0.040114613}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d46c2b41cb14b13bb876c5d61ee230c
+      internalID: 3375945809859487788
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LunaTechnique_3
+      rect:
+        serializedVersion: 2
+        x: 1092
+        y: 27
+        width: 287
+        height: 296
+      alignment: 9
+      pivot: {x: 0.487804878, y: 0.043918919}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a759d212ec34388b045e7df9b48ca7e
+      internalID: 668467793601850726
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    nameFileIdTable:
+      AriaTechnique_0: 2326487455177597825
+      AriaTechnique_1: 1306707021991971017
+      AriaTechnique_2: 1668697578697895811
+      AriaTechnique_3: 3726413708408986896
+      KaelTechnique_0: 974971668248795232
+      KaelTechnique_1: 3171310137242492726
+      KaelTechnique_2: 2162513209418716995
+      KaelTechnique_3: 34365252415291836
+      LunaTechnique_0: 3388815787321133711
+      LunaTechnique_1: 1583634903804113384
+      LunaTechnique_2: 3375945809859487788
+      LunaTechnique_3: 668467793601850726
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

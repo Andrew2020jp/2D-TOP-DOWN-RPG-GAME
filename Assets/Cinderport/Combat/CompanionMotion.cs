@@ -7,6 +7,7 @@ namespace Cinderport
     internal struct CompanionMotion
     {
         static readonly Sprite[,] art = new Sprite[3,4], rest = new Sprite[3,4];
+        static readonly Sprite[,] techniques = new Sprite[3,4];
         internal static Sprite Rest(int id,int pose) => Drawing(rest,"Idle",id,pose);
 
         internal static Sprite Idle(int id, float time)
@@ -16,6 +17,7 @@ namespace Cinderport
         }
 
         internal static Sprite Frame(int id, int pose) => Drawing(art,"Motion",id,pose);
+        internal static Sprite Technique(int id, int pose) => Drawing(techniques,"Technique",id,pose);
 
         static Sprite Drawing(Sprite[,] art, string action, int id, int pose)
         {
@@ -43,6 +45,65 @@ namespace Cinderport
                 if (accent) return Frame(id,3);
             }
             return HarborParty.AttackPose(frames, phase / 3);
+        }
+
+        // The paired anticipation/contact drawings have sole pivots. The jump
+        // arc ends exactly at phase 1 for a slam, and spans release for a shot.
+        static float Arc(float t) => 4 * Mathf.Clamp01(t) * Mathf.Clamp01(1-t);
+
+        internal static Sprite Attack(int id, Sprite[] frames, int rank, CompanionMove move,
+            float phase, Vector2 direction, out Vector2 offset)
+        {
+            int slot = CompanionTactics.Secondary(move) ? 1 : 0;
+            offset = CompanionSkillFx.Pose(id * 3 + slot, rank, phase, direction);
+            if (frames.Length < 6) return Cast(id, frames, rank, slot, phase);
+            float lift = rank == 3 ? 1.18f : rank == 2 ? 1.09f : 1;
+            switch (move)
+            {
+                case CompanionMove.ShieldLift:
+                    offset = Vector2.up * (.10f * lift * Arc(phase - .73f))
+                        + direction * (.12f * Arc((phase - .6f) / 1.65f) - .06f * Arc(phase));
+                    if (phase < .37f) return frames[1];
+                    if (phase < 1) return Technique(id,0);
+                    if (phase < 1.66f) return Technique(id,1);
+                    return phase < 2.38f ? frames[2] : frames[5];
+                case CompanionMove.GroundSlam:
+                    offset = Vector2.up * (.33f * lift * Arc((phase - .2f) / .8f));
+                    if (phase < .23f) return Technique(id,0);
+                    if (phase < .49f) return Technique(id,1);
+                    if (phase < 1) return Technique(id,2);
+                    if (phase < 1.73f) return Technique(id,3);
+                    return phase < 2.42f ? Frame(id,3) : frames[1];
+                case CompanionMove.VaultShot:
+                    float hop = Arc((phase - .36f) / 1.8f);
+                    offset = (.26f * Vector2.up - .16f * direction) * (hop * lift);
+                    if (phase < .74f) return Technique(id,0);
+                    if (phase < 1.64f) return Technique(id,1);
+                    return phase < 2.34f ? frames[4] : frames[5];
+                case CompanionMove.Moonfrost:
+                    offset = Vector2.up * (.25f * lift * Arc((phase - .12f) / .88f));
+                    if (phase < .28f) return frames[1];
+                    if (phase < 1) return Technique(id,2);
+                    if (phase < 1.78f) return Technique(id,3);
+                    return phase < 2.46f ? frames[4] : frames[0];
+                case CompanionMove.Mend:
+                    offset = Vector2.up * (.13f * lift * Arc((phase - .65f) / 1.75f));
+                    if (phase < .68f) return Technique(id,0);
+                    if (phase < 1.63f) return Technique(id,1);
+                    return phase < 2.12f ? Frame(id,3) : phase < 2.53f ? frames[1] : frames[0];
+                case CompanionMove.BellSweep:
+                    offset = direction * (.13f * Arc((phase - .66f) / 1.6f) - .08f * Arc(phase));
+                    if (phase < .32f) return frames[0];
+                    if (phase < 1) return Technique(id,2);
+                    if (phase < 1.66f) return Technique(id,3);
+                    return phase < 2.32f ? frames[4] : frames[5];
+                case CompanionMove.BellEcho:
+                    if (phase < .42f) return frames[1];
+                    if (phase < 1) return Frame(id,3);
+                    return phase < 1.58f ? frames[3] : phase < 2.34f ? frames[4] : frames[0];
+                default:
+                    return Cast(id, frames, rank, slot, phase);
+            }
         }
 
         int previous;

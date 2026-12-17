@@ -52,7 +52,11 @@ namespace Cinderport
             public bool playerIgnored;
             public CombatState combatState;
             public float stateTimer;
-            public bool secondary;
+            public CompanionMove move, lastPrimary;
+            public CompanionFlourish flourish;
+            public float nextDecision;
+            public float stepUntil, stepReady;
+            public Vector2 stepGoal;
             public Vector2 combatDir = Vector2.right;
             public Component combatTarget, focus;
             public SpriteRenderer healthBar, healthFill;
@@ -196,6 +200,7 @@ namespace Cinderport
             var prevPos = new Dictionary<int, Vector2>();
             for (int i = 0; i < actors.Count; i++)
             {
+                StopMove(actors[i]);
                 if (actors[i].root)
                 {
                     prevPos[actors[i].id] = actors[i].rb ? actors[i].rb.position : (Vector2)actors[i].root.position;
@@ -591,10 +596,11 @@ namespace Cinderport
                 bool protect = false;
                 if (fighting && game.Progress.FightingFit(actor.id))
                 {
-                    protect = actor.id == HarborCompanions.Kael && Critical(life);
+                    protect = actor.id == HarborCompanions.Kael && Critical(life) && GuardHero(actor, feet, ref target);
                     if (actor.battleSlot.HasValue && !protect) target = actor.battleSlot.Value;
-                    StepCombat(actor, pos, feet, game.Progress.CompanionLevel(actor.id), dt, ref target, ref overrideVelocity, ref combatVel);
-                    if (protect) protect = GuardHero(actor,feet,ref target);
+                    bool step = !protect && actor.combatState == CombatState.None &&
+                        TrySidestep(actor, pos, feet, ref target);
+                    if (!step) overrideVelocity = StepCombat(actor, pos, feet, protect, dt, ref target, out combatVel);
                 }
                 else
                 {
@@ -699,12 +705,13 @@ namespace Cinderport
                     int pose = actor.combatState == CombatState.Windup ? 0 :
                         actor.combatState == CombatState.Active ? 1 : 2;
                     var timing = HarborCompanions.Combat[actor.id];
-                    float duration = pose == 0 ? timing.windup : pose == 1 ? timing.active : timing.recover;
+                    float duration = pose == 0 ? CompanionTactics.Windup(actor.id, actor.move) :
+                        pose == 1 ? timing.active : timing.recover;
                     float part = Mathf.Clamp01(1 - actor.stateTimer / duration);
-                    int slot = actor.secondary ? 1 : 0;
+                    int slot = CompanionTactics.Secondary(actor.move) ? 1 : 0;
                     int rank = HarborGame.Instance.Progress.CompanionRank(actor.id, slot);
-                    offset = CompanionSkillFx.Pose(actor.id * 3 + slot, rank, pose + part, actor.combatDir);
-                    actor.body.sprite = CompanionMotion.Cast(actor.id, actor.attackFrames, rank, slot, pose + part);
+                    actor.body.sprite = CompanionMotion.Attack(actor.id, actor.attackFrames, rank, actor.move,
+                        pose + part, actor.combatDir, out offset);
                     actor.body.flipX = actor.combatDir.x < -.02f;
                 }
                 else if (actor.frames.Length >= 9)
@@ -753,180 +760,6 @@ namespace Cinderport
                 actor.shadow.sortingLayerID = layerId;
                 actor.shadow.sortingOrder = order - 1;
                 DisplayHealth(actor, layerId, order);
-            }
-        }
-
-        void StepCombat(Actor actor, Vector2 pos, Vector2 heroFeet, int companionLevel, float dt,
-            ref Vector2 moveTarget, ref bool overrideVelocity, ref Vector2 combatVel)
-        {
-            var spec = HarborCompanions.Combat[actor.id];
-            // Redirect an uncommitted offensive chime without spending its cooldown.
-            if (actor.id == HarborCompanions.Aria && actor.secondary && actor.combatState == CombatState.Windup &&
-                Critical(PlayerHealth.Instance) && Time.time >= readyAt[actor.id,0])
-            {
-                actor.secondary = false;
-                actor.combatTarget = null;
-                actor.combatDir = (heroFeet-pos).normalized;
-            }
-            bool healing = actor.id == HarborCompanions.Aria && !actor.secondary;
-            if (actor.combatState == CombatState.Windup && !healing &&
-                !HarborCompanionCombat.IsValidHostile(actor.combatTarget))
-                CancelCombat(actor);
-            if (actor.combatState != CombatState.None)
-            {
-                if(actor.combatState==CombatState.Windup && actor.stateTimer==spec.windup)
-                    CompanionFlourish.Play(InlandCombat.FxRoot,actor.id,pos+Vector2.up*.48f,
-                        actor.id==HarborCompanions.Luna ? actor.combatDir*.6f : actor.combatDir,
-                        actor.secondary ? 1 : 0);
-                actor.stateTimer -= dt;
-                if (actor.combatState == CombatState.Windup)
-                {
-                    overrideVelocity = true;
-                    combatVel = Vector2.zero;
-                    if (actor.stateTimer <= 0)
-                    {
-                        actor.combatState = CombatState.Active;
-                        actor.stateTimer = spec.active;
-                        int slot = actor.secondary ? 1 : 0;
-                        var progress = HarborGame.Instance.Progress;
-                        int rank = progress.CompanionRank(actor.id, slot);
-                        CompanionCast.Sound(actor.id * 3 + slot, rank);
-                        readyAt[actor.id, slot] = Time.time + spec.active + spec.recover +
-                            (actor.secondary ? HarborCompanions.SecondaryCooldown : HarborCompanions.ActionCooldown(actor.id, companionLevel));
-                        if (actor.secondary && actor.id != HarborCompanions.Aria)
-                        {
-                            bool frost = actor.id == HarborCompanions.Luna;
-                            HarborCompanionCombat.ExecutePulse(frost ? actor.castPoint : pos + Vector2.up * .25f, frost, rank);
-                        }
-                        else if (actor.id == HarborCompanions.Kael)
-                        {
-                            HarborCompanionCombat.ExecuteKaelBash(pos, actor.combatDir, companionLevel, sound, rank);
-                            combatVel = actor.combatDir * 5.2f;
-                        }
-                        else if (actor.id == HarborCompanions.Luna)
-                        {
-                            HarborCompanionCombat.ExecuteLunaCast(pos, actor.combatDir, actor.combatTarget, companionLevel, sound, rank);
-                        }
-                        else if (actor.id == HarborCompanions.Aria)
-                        {
-                            HarborCompanionCombat.ExecuteAriaChime(pos, heroFeet, !actor.secondary, companionLevel, sound, rank);
-                        }
-                    }
-                    return;
-                }
-                if (actor.combatState == CombatState.Active)
-                {
-                    overrideVelocity = true;
-                    combatVel = !actor.secondary && actor.id == HarborCompanions.Kael
-                        ? actor.combatDir * Mathf.Lerp(0f, 4.6f, Mathf.Clamp01(actor.stateTimer / spec.active))
-                        : Vector2.zero;
-                    if (actor.stateTimer <= 0)
-                    {
-                        actor.combatState = CombatState.Recover;
-                        actor.stateTimer = spec.recover;
-                    }
-                    return;
-                }
-                // Recover in the assigned position while finishing the follow-through.
-                if (actor.stateTimer <= 0)
-                {
-                    actor.combatState = CombatState.None;
-                    actor.combatTarget = null;
-                }
-                return;
-            }
-
-            bool primaryReady = Time.time >= readyAt[actor.id, 0];
-            bool secondaryReady = Time.time >= readyAt[actor.id, 1];
-            if (!primaryReady && !secondaryReady) return;
-            actor.secondary = false;
-            if (actor.id != HarborCompanions.Aria && !primaryReady)
-            {
-                Vector2 center = pos + Vector2.up * .25f;
-                float range = actor.id == HarborCompanions.Kael ? 2.2f : spec.detectRange;
-                if (ChooseEnemy(actor, center, heroFeet, range, spec.detectRange + 1f, out var foe, out var point))
-                {
-                    actor.secondary = true;
-                    actor.combatTarget = foe;
-                    actor.castPoint = point;
-                    actor.combatDir = (point - center).normalized;
-                    actor.combatState = CombatState.Windup;
-                    actor.stateTimer = spec.windup;
-                    overrideVelocity = true;
-                    combatVel = Vector2.zero;
-                }
-                return;
-            }
-
-            if (actor.id == HarborCompanions.Kael)
-            {
-                if (ChooseEnemy(actor, pos + Vector2.up * .25f, heroFeet,
-                        spec.detectRange + 1.2f, spec.detectRange, out var target, out var targetPt))
-                {
-                    Vector2 delta = targetPt - (pos + Vector2.up * .25f);
-                    float d = delta.magnitude;
-                    if (d <= spec.engageRange)
-                    {
-                        actor.combatDir = d > .01f ? delta / d : lastMoveDir;
-                        actor.combatTarget = target;
-                        actor.combatState = CombatState.Windup;
-                        actor.stateTimer = spec.windup;
-                        overrideVelocity = true;
-                        combatVel = Vector2.zero;
-                    }
-                    else if (!Critical(PlayerHealth.Instance) && target != formationEnemy)
-                    {
-                        // A nearer target can be visible to Kael before the next group scan.
-                        moveTarget = BattleSlot(actor, heroFeet, targetPt) ?? moveTarget;
-                    }
-                }
-            }
-            else if (actor.id == HarborCompanions.Luna)
-            {
-                if (ChooseEnemy(actor, pos + Vector2.up * .30f, heroFeet,
-                        spec.detectRange, spec.detectRange + 1.0f, out var target, out var targetPt))
-                {
-                    Vector2 delta = targetPt - (pos + Vector2.up * .30f);
-                    actor.combatDir = delta.sqrMagnitude > .001f ? delta.normalized : lastMoveDir;
-                    actor.combatTarget = target;
-                    actor.combatState = CombatState.Windup;
-                    actor.stateTimer = spec.windup;
-                    overrideVelocity = true;
-                    combatVel = Vector2.zero;
-                }
-            }
-            else if (actor.id == HarborCompanions.Aria)
-            {
-                var life = PlayerHealth.Instance;
-                var game = HarborGame.Instance;
-                bool needHeal = life && !life.isDead && life.Life < life.MaxLife;
-                Actor patient = primaryReady && !needHeal ? WoundedAlly() : null;
-                if (primaryReady && (needHeal || patient != null))
-                {
-                    Vector2 toHero = (patient != null ? patient.rb.position : heroFeet) - pos;
-                    actor.combatDir = toHero.sqrMagnitude > .01f ? toHero.normalized : lastMoveDir;
-                    actor.combatState = CombatState.Windup;
-                    actor.stateTimer = spec.windup;
-                    overrideVelocity = true;
-                    combatVel = Vector2.zero;
-                }
-                else if (secondaryReady && ChooseEnemy(actor, pos + Vector2.up * .25f, heroFeet,
-                             spec.detectRange, spec.detectRange, out var target, out var targetPt))
-                {
-                    bool needMana = game && game.Mana < game.Growth.MaxMana - 1f;
-                    bool foeClose = Vector2.Distance(targetPt, pos) < 2.25f;
-                    if ((needMana || foeClose) && !(Critical(life) && readyAt[actor.id,0]-Time.time < .6f))
-                    {
-                        Vector2 delta = targetPt - pos;
-                        actor.combatDir = delta.sqrMagnitude > .01f ? delta.normalized : lastMoveDir;
-                        actor.secondary = true;
-                        actor.combatTarget = target;
-                        actor.combatState = CombatState.Windup;
-                        actor.stateTimer = spec.windup;
-                        overrideVelocity = true;
-                        combatVel = Vector2.zero;
-                    }
-                }
             }
         }
 

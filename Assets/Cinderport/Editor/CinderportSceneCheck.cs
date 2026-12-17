@@ -488,7 +488,7 @@ namespace Cinderport
                     Require(sheet != null && sheet.Length == 9, "missing 9-frame companion sheet " + profile.key);
                     var attack = Resources.LoadAll<Sprite>("Companions/" + profile.key + "Attack");
                     Require(attack != null && attack.Length == 3, "missing 3-frame companion attack sheet " + profile.key);
-                    foreach (string group in new[] { "Motion", "Idle" })
+                    foreach (string group in new[] { "Motion", "Idle", "Technique" })
                     {
                         var motion = Resources.LoadAll<Sprite>("Companions/Companion"+group);
                         for (int pose = 0; pose < 4; pose++)

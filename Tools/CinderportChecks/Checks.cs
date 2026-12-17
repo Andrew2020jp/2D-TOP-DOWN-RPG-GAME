@@ -324,8 +324,46 @@ class Checks
             Assert(!new HarborProgress {skillLoadout=bad}.Valid);
     }
 
+    static void CompanionAttacks()
+    {
+        const CompanionMove none = CompanionMove.None;
+        float radius = CompanionTactics.Radius(HarborCompanions.Kael, false);
+        var charge = CompanionTactics.Shield(1.4f, radius, true, true, false, false, none);
+        Assert(charge == CompanionMove.ShieldDrive);
+        Assert(CompanionTactics.Shield(1.4f, radius, true, true, false, false, charge) == CompanionMove.ShieldLift);
+        Assert(CompanionTactics.Shield(.6f, radius, true, true, false, false, none) == CompanionMove.ShieldLift);
+        Assert(CompanionTactics.Shield(1.4f, radius, true, true, false, true, none) == CompanionMove.ShieldLift);
+        Assert(CompanionTactics.Shield(1.4f, radius, true, true, true, false, none) == CompanionMove.GroundSlam);
+        Assert(CompanionTactics.Shield(1.4f, radius, true, false, true, false, none) == charge);
+        Assert(CompanionTactics.Shield(2.6f, radius, false, true, false, false, none) == none);
+        Assert(CompanionTactics.Shield(2.6f, CompanionTactics.Radius(0,true), false, true, false, false, none) == CompanionMove.GroundSlam);
+        var shot = CompanionTactics.Staff(5, true, true, false, none);
+        Assert(shot == CompanionMove.StarShot);
+        Assert(CompanionTactics.Staff(5, true, true, false, shot) == CompanionMove.VaultShot);
+        Assert(CompanionTactics.Staff(2, true, true, false, none) == CompanionMove.VaultShot);
+        Assert(CompanionTactics.Staff(5, true, true, true, none) == CompanionMove.Moonfrost);
+        Assert(CompanionTactics.Staff(5, false, true, false, none) == CompanionMove.Moonfrost);
+        Assert(CompanionTactics.Staff(5, true, false, true, none) == shot);
+        float bell = CompanionTactics.Radius(HarborCompanions.Aria, false);
+        Assert(CompanionTactics.Bell(true, 0, false, true, .5f, bell) == CompanionMove.Mend);
+        Assert(CompanionTactics.Bell(true, 0, true, false, float.PositiveInfinity, bell) == CompanionMove.Mend);
+        Assert(CompanionTactics.Bell(false, .5f, true, true, .5f, bell) == none);
+        Assert(CompanionTactics.Bell(false, .5f, false, true, bell, bell) == CompanionMove.BellSweep);
+        Assert(CompanionTactics.Bell(false, 0, false, true, 2.8f, bell) == CompanionMove.BellEcho);
+        Assert(CompanionTactics.Bell(false, 0, false, true, 2.8f, CompanionTactics.Radius(2,true)) == CompanionMove.BellSweep);
+        Assert(CompanionTactics.Bell(false, 0, false, true, 6.51f, bell) == none);
+        Assert(CompanionTactics.Bell(false, 0, false, false, .5f, bell) == none);
+        foreach (var move in new[] { CompanionMove.GroundSlam, CompanionMove.Moonfrost, CompanionMove.BellEcho, CompanionMove.BellSweep })
+            Assert(CompanionTactics.Secondary(move));
+        foreach (var move in new[] { charge, CompanionMove.ShieldLift, shot, CompanionMove.VaultShot, CompanionMove.Mend })
+            Assert(!CompanionTactics.Secondary(move));
+        Assert(CompanionTactics.Windup(0, CompanionMove.GroundSlam) > CompanionTactics.Windup(0, charge));
+        Assert(CompanionTactics.Windup(1, CompanionMove.Moonfrost) > CompanionTactics.Windup(1, shot));
+    }
+
     static void Companions()
     {
+        CompanionAttacks();
         // Missing HP defaults to zero for legacy saves. Downed companions can
         // travel and gain XP, but swapping the party must not heal them.
         var team = new HarborProgress { companions = 7, following = 7 };

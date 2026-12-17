@@ -12,6 +12,8 @@ namespace Cinderport
         static Sprite star, note, arc;
         readonly SpriteRenderer[] parts = new SpriteRenderer[Count];
         Vector2 path;
+        CompanionMove move;
+        float windup;
         int id, skillKey, rank;
         float age;
 
@@ -98,13 +100,22 @@ namespace Cinderport
             }
         }
 
-        internal static void Play(Transform parent,int hero,Vector2 origin,Vector2 delta,int slot=-1)
+        internal void Aim(CompanionMove attack, Vector2 direction)
+        {
+            move = attack;
+            path = direction * (id == HarborCompanions.Luna ? .6f : 1);
+        }
+
+        internal static CompanionFlourish Play(Transform parent,int hero,Vector2 origin,Vector2 delta,
+            int slot=-1, CompanionMove move=CompanionMove.None)
         {
             var fx=new GameObject("Companion flourish").AddComponent<CompanionFlourish>();
             fx.transform.SetParent(parent,false);
             fx.transform.position=origin;
             fx.path=delta;
             fx.id=hero;
+            fx.move = move;
+            fx.windup = move == CompanionMove.None ? .12f : CompanionTactics.Windup(hero, move);
             fx.skillKey=hero*3+slot;
             if (slot >= 0) HarborParty.CastStarted(hero);
             fx.rank=slot<0 ? 1 : HarborGame.Instance.Progress.CompanionRank(hero,slot);
@@ -119,36 +130,58 @@ namespace Cinderport
                 fx.parts[i]=BossArt.NewSprite(fx.transform,"Accent",sprite,Color.white,12);
             }
             fx.Draw();
+            return fx;
         }
 
         void Update()
         {
             age+=Time.deltaTime;
-            if(age>=Duration) Destroy(gameObject);
+            if(age>=Duration + windup - .12f) Destroy(gameObject);
             else Draw();
         }
 
         void Draw()
         {
+            // Stretch anticipation only. The contact accent always starts
+            // when the gameplay clock releases the shield, star or bell.
+            float t = age < windup ? .12f * age / windup : .12f + age - windup;
             for(int i=0;i<Count;i++)
             {
-                Sample(id,i,age,path,out var at,out var size,out float angle,out var tint);
-                if (skillKey == 1)
+                Sample(id,i,t,path,out var at,out var size,out float angle,out var tint);
+                if (move == CompanionMove.ShieldLift)
+                {
+                    float sweep = Mathf.Clamp01((t - .07f - i * .012f) / .24f);
+                    float a = Mathf.Lerp(-1.12f, 1.24f, sweep);
+                    float side = path.x < 0 ? -1 : 1;
+                    at = new Vector2(side * (.16f + .69f * Mathf.Cos(a)), .08f + .63f * Mathf.Sin(a));
+                    angle = side * a * Mathf.Rad2Deg;
+                    if (i >= 2) { size = new Vector2(.06f,.23f * (1-sweep)); angle += 25 * side; }
+                    else size *= .72f;
+                }
+                else if (skillKey == 1)
                 {
                     // Ground Slam drops into the floor, then throws sparks out to both sides.
-                    float u = Mathf.Clamp01((age - .12f) / .32f);
+                    float u = Mathf.Clamp01((t - .12f) / .32f);
                     float x = (i-3) / 3f;
                     at = new Vector2(x * (.22f + u * 1.45f),
-                        -.44f + .52f * Mathf.Clamp01(1-age/.12f) + .46f * Mathf.Sin(u*Mathf.PI));
+                        -.44f + .52f * Mathf.Clamp01(1-t/.12f) + .46f * Mathf.Sin(u*Mathf.PI));
                     size = new Vector2(.067f,.27f * (1-u) + .04f);
                     angle = -x * u * 100;
                 }
                 else if (skillKey == 4 && i > 0)
                 {
-                    float a = i * Mathf.PI / 3 + age * 6;
-                    at = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (.65f + age * 1.5f);
+                    float a = i * Mathf.PI / 3 + t * 6;
+                    at = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (.65f + t * 1.5f);
                     size = Vector2.one * .21f;
                 }
+                else if (move == CompanionMove.VaultShot)
+                    at += Vector2.up * (.27f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / .42f)));
+                else if (move == CompanionMove.BellSweep)
+                {
+                    at.y = at.y * .36f - .31f;
+                    if (i < 2) size.y *= .48f;
+                }
+                else if (move == CompanionMove.Mend) tint = Color.Lerp(tint,InlandCombat.A(CompanionSkillFx.Tint(6),tint.a),.72f);
                 if (rank > 1)
                 {
                     float power = rank == 3 ? 1 : .5f;
@@ -163,7 +196,7 @@ namespace Cinderport
                 sr.transform.localPosition=at;
                 sr.transform.localScale=new Vector3(size.x,size.y,1);
                 sr.transform.localRotation=Quaternion.Euler(0,0,angle);
-                tint.a *= HarborParty.EffectOpacity;
+                tint.a *= HarborParty.EffectOpacity * (HarborSettings.Flashes ? 1 : .6f);
                 sr.color=tint;
             }
         }

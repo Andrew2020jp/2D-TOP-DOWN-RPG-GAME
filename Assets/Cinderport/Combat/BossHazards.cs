@@ -35,7 +35,7 @@ namespace Cinderport
     }
 
     // A ground marking that fills up during the warning and then strikes once.
-    internal sealed class TelegraphStrike : BossHazard
+    internal sealed class TelegraphStrike : BossHazard, ICompanionWarning
     {
         private enum Shape { Circle, Line }
 
@@ -52,6 +52,17 @@ namespace Cinderport
 
         public Vector2 Origin => transform.position;
         public float Angle => angle;
+
+        void OnEnable() => HarborParty.Warnings.Add(this);
+        void OnDisable() => HarborParty.Warnings.Remove(this);
+        bool ICompanionWarning.Threatens(Vector2 point)
+        {
+            if (OwnerGone) return false;
+            // Furnace Rush locks its heading for the final .48 seconds.
+            // The charging body does the damage, not the painted lane.
+            if (hold) return warn - t <= .45f && Contains(point);
+            return damage > 0 && (struck ? t <= active : t >= .1f && warn - t <= .72f) && Contains(point);
+        }
 
         public static TelegraphStrike Circle(HarborBoss owner, Vector2 center, float radius, float warn, float active,
                                              int damage, Color color, Action<Vector2> onStrike = null, bool falling = false)

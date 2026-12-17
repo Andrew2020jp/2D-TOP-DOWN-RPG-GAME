@@ -80,6 +80,23 @@ namespace Cinderport
             fx.duration = Mathf.Clamp(.35f + Vector2.Distance(from,to)*.055f,.4f,.72f);
         }
 
+        internal static void Echo(Transform root, Vector2 from, Vector2 to, int rank)
+        {
+            Color gold = CompanionSkillFx.Tint(7);
+            float alpha = HarborSettings.Flashes ? .92f : .5f;
+            int notes = Mathf.Clamp(Mathf.CeilToInt(Vector2.Distance(from, to) * 1.4f), 3, 8);
+            for (int i = 1; i < notes; i++)
+            {
+                float t = (float)i / notes;
+                var at = Vector2.Lerp(from, to, t) + Vector2.up * (.32f * Mathf.Sin(t * Mathf.PI * 2));
+                InlandFade.Companion(root, CompanionSkillFx.Mark(7), at, Vector3.one * (.17f + .08f*t),
+                    Vector3.zero, gold, alpha, .16f + .24f*t, 12);
+            }
+            InlandFade.Companion(root, BossArt.FineRing, to, Vector3.one * .27f,
+                Vector3.one * 1.18f, gold, alpha, .29f, 12);
+            CompanionSkillFx.Play(root, 7, rank, to, .65f);
+        }
+
         void Update()
         {
             age += Time.deltaTime;
