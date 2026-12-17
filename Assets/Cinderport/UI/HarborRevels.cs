@@ -209,7 +209,7 @@ namespace Cinderport
             var places=RevelPlaces;
             bool Open(Vector2 at)
             {
-                if(!Activity.walkArea.Contains(at) || ActivityBlocked(at)) return false;
+                if(!Activity.walkArea.Contains(at)) return false;
                 for(int i=0;i<places.Length;i++)
                 {
                     if(!RevelPresent(i) || i==places.Length-1 || (inLowglass ? i>=3 : i==1)) continue;
@@ -220,9 +220,9 @@ namespace Cinderport
             }
             Vector2 was=revelFeet;
             var dx=was+Vector2.right*(move.x*dt*310);
-            if(Open(dx)) revelFeet=dx;
+            if(Open(dx)) revelFeet=WalkAxis(was,dx);
             var dy=revelFeet+Vector2.up*(move.y*dt*310);
-            if(Open(dy)) revelFeet=dy;
+            if(Open(dy)) revelFeet=WalkAxis(revelFeet,dy);
             float t=Time.unscaledTime;
             revelWalk.Advance(move.x,move.y,Vector2.Distance(was,revelFeet)/56,t);
             bool vertical=revelWalk.Vertical;

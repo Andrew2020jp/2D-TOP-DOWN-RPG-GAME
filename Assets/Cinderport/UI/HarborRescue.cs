@@ -176,7 +176,7 @@ namespace Cinderport
             }
             else WaterPanel(scene,Color.white,Activity.surface,HarborCurrent.Surface.Quay);
             var dressing=Instantiate(Activity.scenery,scene,false);
-            if(!r.Search) ReadActivityScenery(dressing);
+            ReadActivityScenery(dressing);
             Vector2 safe=r.Search?Trailhead:Refuge;
             var shelter=RescueSprite(scene,r.Search?(leg==0?CampArt.Tent:HarborArt.Trail(10)):HarborArt.Building(0),safe+Vector2.up*(r.Search?-59:12),leg==0?132:76,Color.white);
             if(!r.Search) AddActivitySolid(shelter);
@@ -279,11 +279,7 @@ namespace Cinderport
             r.feet.x=Mathf.Clamp(r.feet.x,Activity.walkArea.xMin,Activity.walkArea.xMax);
             r.feet.y=Mathf.Clamp(r.feet.y,Activity.walkArea.yMin,Activity.walkArea.yMax);
             if(r.leg==1) r.feet=FordStep(old,r.feet);
-            if(!r.Search)
-            {
-                if(ActivityBlocked(new Vector2(r.feet.x,old.y))) r.feet.x=old.x;
-                if(ActivityBlocked(r.feet)) r.feet.y=old.y;
-            }
+            r.feet=WalkPastScenery(old,r.feet);
             float distance=Vector2.Distance(old,r.feet)/58;
             Sprite art;
             bool flip;

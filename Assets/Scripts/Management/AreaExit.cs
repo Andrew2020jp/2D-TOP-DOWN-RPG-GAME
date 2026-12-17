@@ -9,6 +9,9 @@ public class AreaExit : MonoBehaviour
     [SerializeField] private string sceneTransitionName;
     public string Destination => Cinderport.HarborPlaces.Name(sceneToLoad);
     internal string Entrance => sceneTransitionName;
+    // Set only after the host has installed the matching travel action.
+    internal bool AtWaylight { get; set; }
+    internal bool Open => isActiveAndEnabled && TryGetComponent(out Collider2D gate) && gate.enabled;
 
     [Header("Audio Settings")]
     [Tooltip("If empty, it will try to load 'AreaExitDefault' from the Resources folder.")]
@@ -39,6 +42,7 @@ public class AreaExit : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (!isActiveAndEnabled || AtWaylight) return;
         if (Cinderport.HarborGame.Blocked || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
         if (other.gameObject.GetComponent<PlayerController>())
         {

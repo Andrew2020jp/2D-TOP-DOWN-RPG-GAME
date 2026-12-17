@@ -67,6 +67,11 @@ namespace Cinderport
             scene == CrystalKeep || scene == BriarKeep || scene == SlimeKingsHall ||
             scene == SpiderDen || scene == GhostCourt;
 
+        // Boss exits stay under their arena's control, including the return to the hall.
+        public static bool IsWaylightRoute(string scene, string destination) =>
+            !IsArena(scene) && (scene == WaystoneHall || destination == WaystoneHall ||
+                                scene == BellRuins || destination == BellRuins);
+
         // Full scenes, additive rooms and trials all pass their destination title.
         internal static string LoadingArt(string destination)
         {
@@ -171,14 +176,13 @@ namespace Cinderport
                 if(next==SunkenGrove && scene==BriarHollow) return tally+"West trail > Sunken Grove";
                 if(next==SunkenGrove) return tally+"South > Sunken Grove > Briar Hollow";
                 if(next==BriarHollow) return tally+"Southeast > Briar Hollow > Briar Keep";
-                if(next==OldCrossing) return tally+"Old Crossing waylight > Spider Den";
+                if(next==OldCrossing) return tally+"South gate > Old Crossing > Spider Den";
+                if(scene==WaystoneHall) return tally+(next==BellRuins ? "Stairs north > Bell Ruins" : "Southwest > Lantern Wood");
                 return tally+"Go to "+next+".";
             }
             if (scene == HarborPlaces.WaystoneHall)
             {
-                if (p.stage == HarborProgress.Inland && !p.InlandCleared(4))
-                    return "Use the Old Crossing waylight to reach Spider Den.";
-                return p.NeedsLens ? "Take the waystone to Bell Ruins." : "Take the waystone to Lantern Wood.";
+                return p.NeedsLens ? "Climb the central stairs north to Bell Ruins." : "Use the southwest waylight to Lantern Wood.";
             }
             if (scene == HarborPlaces.OldCrossing)
                 return p.InlandCleared(4) ? "Use the ferry or waystone to return." : "Cross east to Spider Den and defeat Brood Weaver.";

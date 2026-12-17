@@ -49,6 +49,9 @@ public class EnemyHealth : MonoBehaviour
     // All attacks use the same health pool. Feedback reflects the actual loss
     // after boss limits and overkill, including hits during the death flash.
     internal int ReceiveHit(int damage, HitKind kind, float thrust = -1f)
+        => ReceiveHitFrom(damage, kind, thrust, null);
+
+    internal int ReceiveHitFrom(int damage, HitKind kind, float thrust, Vector2? impactOrigin)
     {
         if (defeated || damage <= 0) return 0;
         if (Invulnerable)
@@ -69,8 +72,12 @@ public class EnemyHealth : MonoBehaviour
         if (!boss && currentHealth > 0)
         {
             EnemyStatus.Apply(gameObject, kind);
-            if (knockback && PlayerController.Instance && thrust != 0)
-                knockback.GetKnockedBack(PlayerController.Instance.transform, thrust < 0 ? knockBackThrust : thrust);
+            if (knockback && thrust != 0)
+            {
+                float force = thrust < 0 ? knockBackThrust : thrust;
+                if (impactOrigin.HasValue) knockback.PushFrom(impactOrigin.Value, force);
+                else if (PlayerController.Instance) knockback.GetKnockedBack(PlayerController.Instance.transform, force);
+            }
         }
         if (flash)
         {

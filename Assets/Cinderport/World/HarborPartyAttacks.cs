@@ -4,8 +4,71 @@ namespace Cinderport
 {
     public sealed partial class HarborParty
     {
-        static void StopMove(Actor actor)
+        Actor responder;
+        Component counterTarget;
+        int answeredCounter;
+        float followAt, followReady;
+
+        static Vector2 CastOrigin(int id, Vector2 pos) => pos + Vector2.up *
+            (id == HarborCompanions.Aria ? .38f : id == HarborCompanions.Luna ? .36f : .25f);
+
+        static float Leash(int id) => HarborCompanions.Combat[id].detectRange + (id == HarborCompanions.Luna ? 1 : 0);
+
+        // Called only for actual counter damage. The close hit and travelling
+        // crescent share a serial, even if either one hits several enemies.
+        internal static void CounterLanded(Component target, int serial)
         {
+            var party = Active;
+            var defense = HeroDefense.Instance;
+            if (!party || !defense || serial <= 0 || serial != defense.Counters ||
+                party.answeredCounter == serial || Time.time < party.followReady || party.responder != null ||
+                party.regrouping || HarborWorld.Solo || HarborGame.Instance.InBeginning ||
+                !HarborCompanionCombat.CanAttack(target)) return;
+
+            float nearest = float.PositiveInfinity;
+            Vector2 feet = party.HeroFeet;
+            foreach (var actor in party.actors)
+            {
+                if (!party.CanRespond(actor) || actor.combatState != CombatState.None) continue;
+                int id = actor.id;
+                Vector2 from = CastOrigin(id, actor.rb.position);
+                if (!HarborCompanionCombat.Aim(id, from, feet, HarborCompanions.Combat[id].engageRange,
+                    Leash(id), 0, target, null, out var hit, out var contact, out _) || hit != target) continue;
+                float d = (contact - from).sqrMagnitude;
+                if (d >= nearest) continue;
+                nearest = d;
+                party.responder = actor;
+            }
+            if (party.responder == null) return;
+            party.answeredCounter = serial;
+            party.counterTarget = target;
+            party.followAt = Time.time + CompanionTactics.FollowDelay;
+        }
+
+        bool CanRespond(Actor actor)
+        {
+            if (!Present(actor) || actor.grounded || Time.time < actor.hurtUntil || Time.time < actor.stepUntil)
+                return false;
+            int id = actor.id;
+            int slot = CompanionTactics.Secondary(CompanionTactics.FollowUp(id)) ? 1 : 0;
+            if (Time.time < readyAt[id,slot]) return false;
+            var life = PlayerHealth.Instance;
+            if (id == HarborCompanions.Kael && Critical(life)) return false;
+            if (id != HarborCompanions.Aria) return true;
+            float healIn = readyAt[id,0] - Time.time;
+            return !(Critical(life) && healIn < .6f) &&
+                (healIn > 0 || life.Life >= life.MaxLife && WoundedAlly() == null);
+        }
+
+        void DropResponse()
+        {
+            responder = null;
+            counterTarget = null;
+        }
+
+        void StopMove(Actor actor)
+        {
+            if (actor == responder) DropResponse();
             if (actor.combatState == CombatState.Windup && actor.flourish)
                 Destroy(actor.flourish.gameObject);
             actor.flourish = null;
@@ -40,12 +103,17 @@ namespace Cinderport
             out float distance, out bool crowded)
         {
             int id = actor.id;
-            Vector2 from = pos + Vector2.up * (id == HarborCompanions.Aria ? .38f : id == HarborCompanions.Luna ? .36f : .25f);
-            float leash = HarborCompanions.Combat[id].detectRange + (id == HarborCompanions.Luna ? 1 : 0);
-            bool found = HarborCompanionCombat.Aim(id, from, feet, range, leash, area, marked,
-                actor.focus, out actor.combatTarget, out actor.castPoint, out crowded);
-            actor.focus = actor.combatTarget;
+            Vector2 from = CastOrigin(id, pos);
+            // Let the responder take the next swing. Other allies can start on
+            // a different enemy, heal or finish attacks they already committed.
+            bool responding = actor == responder;
+            Component defer = !responding && actor.combatState == CombatState.None ? counterTarget : null;
+            bool found = HarborCompanionCombat.Aim(id, from, feet, range, Leash(id), area,
+                responding ? counterTarget : marked, actor.focus, out actor.combatTarget, out actor.castPoint,
+                out crowded, defer);
             distance = float.PositiveInfinity;
+            if (responding && actor.combatTarget != counterTarget) return false;
+            actor.focus = actor.combatTarget;
             if (!found) return false;
             Vector2 delta = actor.castPoint - from;
             distance = delta.magnitude;
@@ -58,10 +126,20 @@ namespace Cinderport
         CompanionMove ChooseMove(Actor actor, Vector2 pos, Vector2 feet, bool guarding, ref Vector2 target)
         {
             int id = actor.id;
+            var spec = HarborCompanions.Combat[id];
+            if (actor == responder)
+            {
+                if (CanRespond(actor) && HarborCompanionCombat.CanAttack(counterTarget))
+                {
+                    var response = CompanionTactics.FollowUp(id);
+                    if (Time.time + CompanionTactics.Windup(id, response) < followAt) return CompanionMove.None;
+                    if (AimAttack(actor, pos, feet, spec.engageRange, 0, out _, out _)) return response;
+                }
+                DropResponse();
+            }
             float primaryIn = readyAt[id, 0] - Time.time;
             bool primary = primaryIn <= 0, secondary = Time.time >= readyAt[id, 1];
             if (!primary && !secondary || guarding && !actor.covering) return CompanionMove.None;
-            var spec = HarborCompanions.Combat[id];
             float radius = Reach(id);
             if (id == HarborCompanions.Aria)
             {
@@ -79,9 +157,11 @@ namespace Cinderport
                 actor.nextDecision = Time.time + .1f;
                 return CompanionMove.None;
             }
-            if (id == HarborCompanions.Luna)
-                return CompanionTactics.Staff(distance, primary, secondary, crowded, actor.lastPrimary);
-            var move = CompanionTactics.Shield(distance, radius, primary, secondary, crowded, guarding, actor.lastPrimary);
+            var move = id == HarborCompanions.Luna
+                ? CompanionTactics.Staff(distance, primary, secondary, crowded, actor.lastPrimary)
+                : CompanionTactics.Shield(distance, radius, primary, secondary, crowded, guarding, actor.lastPrimary);
+            if (move is CompanionMove.GroundSlam or CompanionMove.Moonfrost &&
+                HeroDefense.Instance && HeroDefense.Instance.HoldAreaAttack) return CompanionMove.None;
             if (move == CompanionMove.None && !guarding && actor.combatTarget != formationEnemy)
                 target = BattleSlot(actor, feet, actor.castPoint) ?? target;
             return move;
@@ -101,6 +181,7 @@ namespace Cinderport
         {
             int id = actor.id;
             if (actor.move == CompanionMove.Mend) return AimHeal(actor, pos, feet);
+            if (actor == responder && !CanRespond(actor)) return false;
             float radius = Reach(id);
             float range = actor.move == CompanionMove.GroundSlam ? radius : HarborCompanions.Combat[id].engageRange;
             if (!AimAttack(actor, pos, feet, range, actor.move == CompanionMove.Moonfrost ? radius : 0,
@@ -110,7 +191,7 @@ namespace Cinderport
             // the traveler or spend a close pulse on an enemy who pulled away.
             if (actor.move == CompanionMove.ShieldDrive && (guarding || distance < .92f))
                 actor.move = CompanionMove.ShieldLift;
-            if (id == HarborCompanions.Aria)
+            if (id == HarborCompanions.Aria && actor != responder)
                 actor.move = distance <= radius ? CompanionMove.BellSweep : CompanionMove.BellEcho;
             if (actor.flourish) actor.flourish.Aim(actor.move, actor.combatDir);
             return true;
@@ -130,6 +211,15 @@ namespace Cinderport
             if (slot == 0) actor.lastPrimary = actor.move;
             readyAt[id, slot] = Time.time + spec.active + spec.recover +
                 (slot == 1 ? HarborCompanions.SecondaryCooldown : HarborCompanions.ActionCooldown(id, level));
+            if (actor == responder)
+            {
+                // One existing attack, with its usual rank, damage and cooldown.
+                followReady = Time.time + CompanionTactics.FollowCooldown;
+                DropResponse();
+                InlandFade.Companion(InlandCombat.FxRoot, BossArt.FineRing, pos + Vector2.up * .46f,
+                    Vector3.one * .38f, Vector3.one * 1.36f, CompanionFlourish.Gold,
+                    HarborSettings.Flashes ? .72f : .4f, .24f, 9);
+            }
             CompanionCast.Sound(id * 3 + slot, rank);
             switch (actor.move)
             {
@@ -148,7 +238,10 @@ namespace Cinderport
                     HarborCompanionCombat.ExecuteLunaCast(pos, actor.combatDir, actor.combatTarget, level, sound, rank);
                     break;
                 default:
+                    var life = PlayerHealth.Instance;
+                    int before = actor.move == CompanionMove.Mend && Critical(life) ? life.Life : -1;
                     HarborCompanionCombat.ExecuteAriaChime(pos, feet, actor.move, actor.combatTarget, actor.castPoint, sound, rank);
+                    if (before >= 0 && life.Life > before) NoteRescue(actor);
                     break;
             }
         }

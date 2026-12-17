@@ -249,7 +249,9 @@ namespace Cinderport
             if(id==HarborWorld.ThreadBell) return p.Replied(4) ? "Ring Linn's bell" : "Tug the silk";
             if(id==HarborWorld.Outpost) return game.AtLevelCap ? "Watch Outpost    /    Rest & shop" : "Watch Outpost    /    Rest, shop & level up";
             if(id==HarborWorld.CrossingPortal) return "Old Crossing Gate    /    Travel to Old Crossing";
-            if(game.World.LightFor(id)!=null)
+            var light=game.World.LightFor(id);
+            if(light!=null && light.portal) return "Waylight    /    "+light.portal.Destination;
+            if(light!=null)
                 return game.LevelReady ? "Waylight    /    Level up ready" : "Waylight    /    Rest & travel";
             if(HarborWorld.IsGather(id)) return game.World.GatherLabel(id);
             if(HarborCompanions.IsAction(id))

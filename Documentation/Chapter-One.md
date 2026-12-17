@@ -21,11 +21,24 @@ In pause, use WASD, arrows, the D-pad or the left stick. If you enter holding a 
 
 **The path between maps**
 
-Leave the training pier through the south gate. You enter Lantern Wood from the north, between the same two bells. Follow the dirt path south toward the campfire. The eastern path leads to the west entrance of Eastwatch. Return along it to reach the eastern edge of Lantern Wood. You can steer as soon as you arrive. Continue keeps your saved position.
+Leave the training pier through the south gate. You enter Lantern Wood from the north, between the same two bells. Follow the dirt path south toward the campfire. The eastern path leads to the west entrance of Eastwatch. Return along it to reach the eastern edge of Lantern Wood. You can steer as soon as you arrive. Continue keeps your saved position. If a bench or another obstacle now occupies the spot, you resume on nearby open ground.
 
 At the campfire, follow the west fork to Orin and the winch beside the pond. The ferry sign and the landing are together on that bank. East of the fire, the mail cart and paired lamps lead to the market stall in Eastwatch. The south path there leads to Sunken Grove. When you leave Briar Hollow to the west, you return to the grove. Leaving Spider Den brings you back to the east end of Old Crossing.
 
 With hints on, nearby exits show their destinations. Waystones and one-way shortcuts have distinct labels. Interactions take priority. On arrival, the traveler takes a short step into the map where space allows. You can turn immediately.
+
+**Roads and portals**
+
+- Walk across ordinary map borders. At the ten marked waylight portals around Waystone Hall and Bell Ruins, use **F / A / ×** and choose **Travel to** the named destination. **Leave** keeps you on this map. Until the compass is repaired, travel is available but rest and leveling are locked.
+- In Waystone Hall, follow the central stairs north to Bell Ruins. The southern sign leads to Old Crossing. The southwest waylight takes you back to Lantern Wood. Five new stairways replace the fifteen random pads. You can reach all six chests on foot. From Old Crossing, go east to Spider Den.
+- Eastwatch's northeast road still chooses Ivy Maze or Thorn Maze. Both have an exit to Lantern Bridge. On the southern road through Sunken Grove and Briar Hollow, leave the supplies intact and walk around them. Passing travelers stand beside the route. Benches, carts, railings and lamp posts follow their sprite outlines.
+- On deck, walk between the flower carts and the cargo to reach the clues. At Lantern Ford, cross the stream on any of the three bridges. The lamps stand beside the walking lanes. Petals, shadows and overhead decorations leave the path clear.
+
+**Story pictures**
+
+In a story save, **Journal → Memories** lists 12 story sequences and five optional replies. A complete run shows 21 distinct illustrations, plus one for each reply you take. After the first win at West Kiln or Tide Shrine, choose **Next** to see the story that follows the victory portrait or **Skip** to go to the results. You can still replay the scene later.
+
+Choose **Take reply** when delivering a letter. Replay its picture from Memories or open the letter under **Journal → Mail** and choose **View scene**. Deliveries can wait until after the festival. Five replies change the morning post, and the wish changes the final paper boat. Replays grant no rewards. The [storyboard](Chapter-One-Storyboard.md) shows all 30 pictures, including ending spoilers.
 
 **First field counter**
 
@@ -152,7 +165,7 @@ Designed as Chapter One’s hardest duel. **Only an active counter after a perfe
 ### Companions in battle and recovery
 
 - On an open path, the nearest companion stops about two tiles behind you. In battle, Kael closes in from the side, Luna looks for a clear shot, and Aria supports you from the other flank. Luna and Aria hold their ground when you take a small step. In narrow passages, the party follows your trail.
-- At one third HP or less, Kael moves to the threatened side. Within 1.65 tiles and with a clear path, he absorbs 1 damage at most once every 12 s. An already blocked hit preserves this protection. Aria prioritizes you when her healing cooldown ends.
+- At one third HP or less, Kael looks for a safe spot on the threatened side and leaves your escape route open. Within 1.65 tiles and with a clear path, he absorbs 1 damage at most once every 12 s. An already blocked hit preserves this protection. Aria prioritizes you when her healing cooldown ends.
 - In safety Kael adjusts his shield, Luna tidies her hair and Aria checks her bag. After combat they relax one by one and sometimes speak. Moving or meeting an enemy interrupts rest.
 - Heavy and critical hits pause briefly, with repeated pauses suppressed during fast combos. Simultaneous casts dim companion effects while keeping boss warnings bright.
 - At max rank Kael crouches and charges behind his shield, Luna raises her staff above a turning star array and Aria lifts her handbell. Aria’s green motes follow the actual recipient. Healing resolves on cast. Settings can disable earthquake camera shake.
@@ -164,8 +177,12 @@ Designed as Chapter One’s hardest duel. **Only an active counter after a perfe
 - **Kael** alternates a driving bash with a rising shield strike. He stays planted when guarding or pressed up close. With two foes in reach he favors a jumping Ground Slam.
 - **Luna** can fire standing or spring back as she shoots. When enemies cluster she aims Moonfrost at the one with the most neighbors in range. Your marked enemy takes priority.
 - **Aria** swings her bell low to repel nearby foes or sends a note to one distant target. Both use Resonance’s 8 s cooldown. If someone gets hurt during the windup and Mending Chime is ready, she switches to healing. If everyone recovers in time, she saves the heal.
-- Allies check reach and sight again at release. If the target disappears, they can switch to a reachable enemy or cancel without spending the cooldown. Against the Oathbound Knight they leave attacks to your counters and can still protect and heal you.
-- Between attacks, allies can step out of marked circles, lanes and the Kiln Warden’s locked rush path. They need an open route and 1.8 s between sidesteps. They can still take damage. Guarding the traveler and emergency healing take priority.
+- When an obstacle blocks a shot, Luna and Aria look for another angle behind you. Luna checks that the gap is wide enough for her star. Allies check range and sight again before attacking. If the target disappears, they can redirect a normal attack to a reachable enemy. They cancel a follow-up without spending its cooldown. Against the Oathbound Knight they leave attacks to your counters and can still protect and heal you.
+- **Perfect guard** gives you up to 1 s to answer. Until you counter or time runs out, allies spare the ordinary enemy whose attack you parried, even with a shield already raised, a splash attack or a star already in flight. They can still fight nearby enemies. Their effects and sounds soften during the cue and your counter. Ground Slam and Moonfrost wait up to 0.3 s before starting.
+- **Land the counter yourself.** If the enemy survives, the nearest available ally in range and in sight can follow about 0.25 s later. Kael uses Rising shield, Luna fires Star shot and Aria sends Distant echo. They use normal damage and the skill’s own cooldown. The whole party can follow once every 6 s. Moonrise and its wave count together.
+- A missed counter and practice at a post give no follow-up. The ally cancels if the target is lost, and urgent healing takes priority. Ally hits never fill the boss break gauge or spend your finisher. The Oathbound Knight takes damage only from your own counters.
+- Between attacks, allies step out of circles, lanes, locked charges and lingering kiln fire. They judge visible shots by their current heading, so a turning shot or a second volley can still hit. They need an open route and 1.8 s between sidesteps. Shield strikes and area attacks push from their point of impact. Stars push along their flight path.
+- Kael taps his shield after protecting you, Luna counts a streak starting at three perfect guards and Aria rings her bell after an emergency heal. One ally speaks at a time, at most once per ally every 20 s and three times per ally per boss fight. Turn off hints to silence these reactions.
 - Open **Companions → Skills → Moves** in the pause menu to see each companion’s three moves at your current skill ranks. The preview starts at half speed. You can switch to normal speed or pause on a pose. The battle stays paused. Moves that use the same skill share its cooldown.
 - Downed allies keep following and sharing XP, but lose combat and passive effects. Outside boss fights, about 8 s with no enemy within eight tiles restores them to roughly one third HP. A short rest recovers half the party’s health. Long rests, waylights and checkpoint respawns refill it. Saving and loading keep wounds. Solo trials use independent HP.
 
@@ -316,11 +333,24 @@ This score uses original melodies, synthesized timbres and the instrument librar
 
 **マップをつなぐ道**
 
-練習用の桟橋の南門を出ると、ランタンの森の北口で同じ二つの鐘の間を通ります。土の道を南へ進むと焚き火があります。森の東の道は Eastwatch の西口につながり、引き返すと森の東口に戻ります。到着したらすぐに進む方向を変えられます。Continue では保存した位置から再開します。
+練習用の桟橋の南門を出ると、ランタンの森の北口で同じ二つの鐘の間を通ります。土の道を南へ進むと焚き火があります。森の東の道は Eastwatch の西口につながり、引き返すと森の東口に戻ります。到着したらすぐに進む方向を変えられます。Continue では保存した位置から再開します。ベンチなどでその位置がふさがった場合は、近くの空いた場所から再開します。
 
 焚き火の西の分かれ道を進むと、池のほとりに Orin と巻き上げ機が見えます。渡し船の看板と船着き場は同じ岸にあります。焚き火の東では、郵便の荷車と一対の明かりを目印に進むと Eastwatch の露店に着きます。そこから南の道は Sunken Grove に続きます。Briar Hollow の西口からはその森へ戻り、Spider Den を出ると Old Crossing の東端に戻ります。
 
 ヒントを有効にすると、出口に近づいたときに行き先が表示されます。転移石と一方通行の近道にはそれぞれ目印が付きます。話しかけたり調べたりできるときは、その案内が優先されます。到着時に足元が空いていれば旅人は少し歩きます。すぐに方向を変えられます。
+
+**道と転移門**
+
+- 普通のマップの境は歩いて越えます。Waystone Hall と Bell Ruins 周辺の灯りがある10か所の転移門では、**F / A / ×** を押し、目的地の付いた **Travel to** を選びます。**Leave** で今のマップに残れます。羅針盤の修理前でも移動できますが、休息とレベルアップは修理後に使えます。
+- Waystone Hall の中央の階段を北へ進むと Bell Ruins に着きます。南の道標は Old Crossing に、南西の灯りは Lantern Wood に通じます。ランダムに飛ばされる15か所の床を撤去して階段を5か所に設けたので、6個の宝箱すべてに歩いて行けます。Old Crossing から東へ進むと Spider Den です。
+- Eastwatch の北東の道では引き続き Ivy Maze と Thorn Maze のどちらかに入ります。両方とも Lantern Bridge に通じます。南の Sunken Grove と Briar Hollow では木箱や樽を壊さずに通れます。旅人との出会いは道の脇に移しました。ベンチ、花車、柵、街灯の当たり判定は絵の輪郭に沿います。
+- 甲板では花車と積み荷の間を抜けて手がかりを探せます。Lantern Ford では3本の橋のどれでも川を渡れます。街灯は通路の脇に立ち、花びらや影、頭上の飾りは通行を妨げません。
+
+**本編の挿絵**
+
+ストーリーのセーブで **Journal → Memories** を開くと、本編の12場面と任意の返事5通が並びます。最後まで進めると異なる21枚の絵が登場し、受け取った返事1通につき1枚増えます。西の窯と潮の神殿で初めて勝った後は、守護者の絵で **Next** を選ぶと物語の続きを見られます。**Skip** で結果画面へ進んでも、後から回想で再生できます。
+
+手紙を届けたら **Take reply** を選びます。絵は回想か **Journal → Mail** で手紙を開いて **View scene** から再生できます。祭りの後でも配達できます。返事が5通そろうと朝の郵便が変わり、願いによって最後の紙舟が変わります。再生しても報酬は増えません。[絵コンテ](Chapter-One-Storyboard.md)には結末を含む全30枚を掲載しています。
 
 **初めての実戦反撃**
 
@@ -447,7 +477,7 @@ Old Crossing の渡し船の標識から南西にある、ろうそくを載せ�
 ### 仲間の戦いと回復
 
 - 開けた道で立ち止まると、先頭の仲間は主人公の約2マス後ろで止まります。戦闘では Kael が敵の側面に詰め、Luna が射線を確保し、Aria が反対側から支援します。主人公が少し動いても Luna と Aria は持ち場を保ちます。狭い通路では仲間も主人公の通った道をたどります。
-- 主人公の体力が3分の1以下になると Kael が敵の側に回り込みます。遮蔽物がなく1.65マス以内なら12秒に一度まで1ダメージを肩代わりします。ガード済みの攻撃では消費しません。Aria は回復の再使用待ちが終わると主人公を優先します。
+- 主人公の体力が3分の1以下になると、Kael は退路を空けながら敵のいる側に安全な護衛位置を探します。遮蔽物がなく1.65マス以内なら12秒に一度まで1ダメージを肩代わりします。ガード済みの攻撃では消費しません。Aria は回復の再使用待ちが終わると主人公を優先します。
 - 安全な場所では Kael は盾を直し、Luna は髪を整え、Aria は薬袋を点検します。戦闘後は順にくつろぎ、時々一言話します。移動や再交戦で休憩は中断します。
 - 強攻撃とクリティカルは短く止まりますが、速い連撃では連続して止まりません。複数人の同時詠唱では仲間の効果を薄くし、ボスの予告の明るさを保ちます。
 - 最大ランクでは Kael が腰を落として盾で突進し、Luna は回る星陣の上で杖を、Aria は手鈴を高く掲げます。Aria の緑の粒は実際の回復対象を追い、回復量は発動時に決まります。地震による画面の揺れは設定で切れます。
@@ -459,8 +489,12 @@ Old Crossing の渡し船の標識から南西にある、ろうそくを載せ�
 - **Kael** は踏み込む盾撃と盾の振り上げを使い分けます。護衛中や敵が目の前にいる時はその場で踏ん張り、範囲内に敵が2体以上いれば跳び上がって Ground Slam を優先します。
 - **Luna** は足を止めて、または後ろへ跳びながら星を撃ちます。敵が集まると、周囲の敵を最も多く巻き込める相手に Moonfrost を放ちます。主人公が狙った敵が優先です。
 - **Aria** は手鈴を低く振って近くの敵を押し返し、遠くの敵には単体に届く音を放ちます。どちらも Resonance の再使用待ち8秒を共有します。構えの間に負傷者が出て Mending Chime が使える場合は回復に切り替えます。発動までに全員が全快すれば回復は温存します。
-- 仲間は攻撃の直前に射程と視界を確かめ、標的を失うと届く敵を狙い直します。相手がいなければ再使用待ちを消費せず中止します。誓いを違えた騎士との戦いでは攻撃を主人公の反撃に任せ、護衛と回復を続けます。
-- 仲間は攻撃の合間に円形や直線の予告、向きが決まった西窯の番人の突進経路から歩いて離れます。空いた退路が必要で、次に避けられるのは1.8秒後です。移動中もダメージを受けます。主人公の護衛と緊急回復を優先します。
+- 障害物で射線が通らないと、Luna と Aria は主人公の後ろで別の角度を探します。Luna は星の弾が通る幅まで確かめます。仲間は攻撃の直前に射程と視界を再確認します。標的を失った場合、通常攻撃なら射程内の別の敵を狙えます。追撃なら再使用待ちを消費せず中止します。誓いを違えた騎士との戦いでは攻撃を主人公の反撃に任せ、護衛と回復を続けます。
+- **ジャストガード**後は1秒以内に反撃できます。反撃を出すか時間切れになるまで、仲間は攻撃を受け止めた相手が通常の敵ならその敵を狙いません。構え済みの盾撃、範囲攻撃、飛んでいる星もその敵を避け、周りの敵には当たります。合図と反撃の間は仲間の光と効果音が控えめになり、Ground Slam と Moonfrost は出始めを最大0.3秒遅らせます。
+- **自分で反撃を当てる**と、敵が生き残った場合は、その敵が見えて射程内にいる仲間のうち、攻撃できる一番近い一人が約0.25秒後に追撃します。Kael は Rising shield、Luna は Star shot、Aria は Distant echo を使います。威力とスキルの再使用待ちは通常通りで、追撃は仲間全員で6秒に1回までです。Moonrise の近接斬りと月光波は合わせて1回と数えます。
+- 空振りや木人での練習では追撃しません。標的を見失うと中止し、緊急の回復を優先します。仲間の攻撃でボスの体勢ゲージは増えず、主人公の決め技の機会も残ります。誓いを違えた騎士にダメージを与えられるのは主人公の反撃だけです。
+- 仲間は攻撃の合間に円や直線の予告、向きが決まった突進、西窯の残り火から離れます。見えている弾の進行方向から避けるので、途中で曲がる弾や続けて飛んでくる弾には当たることがあります。空いた退路が必要で、次に避けられるのは1.8秒後です。盾撃や範囲攻撃は衝撃の中心から外へ、星は飛ぶ方向へ敵を押し返します。
+- Kael は主人公をかばうと盾を叩き、Luna はジャストガードが3回続くと数を読み上げ、Aria は緊急回復の後に鈴を鳴らします。発言は一度に一人で、一人につき20秒に1回まで、ボス戦ごとに最大3回です。ヒントをオフにすると、これらの反応も止まります。
 - ポーズメニューの **Companions → Skills → Moves** で、仲間ごとに現在のスキルランクでの3つの動作を確認できます。最初は0.5倍速で再生され、等速への切り替えや一時停止もできます。プレビュー中は戦闘が止まります。同じスキルを使う動作はクールダウンを共有します。
 - 体力ゼロでも追従と経験値の分配は続き、戦闘とパッシブ効果は止まります。ボス戦外で周囲8マスに敵がいない状態が約8秒続くと、倒れた仲間の体力が約3分の1まで戻ります。短い休息で全員の体力が半分回復し、長い休息、道標の灯、チェックポイント復帰で全快。セーブとロードでも傷は残ります。単独試練の体力は独立です。
 
@@ -611,11 +645,24 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 
 **地图之间的路**
 
-从练习栈桥的南门离开，穿过同一对铃，就从北口进入提灯林。沿土路往南能看到营火。提灯林的东路通往东望西口，原路返回会回到提灯林东口。进图后可以立刻转向，Continue 仍从保存的位置继续。
+从练习栈桥的南门离开，穿过同一对铃，就从北口进入提灯林。沿土路往南能看到营火。提灯林的东路通往东望西口，原路返回会回到提灯林东口。进图后可以立刻转向，Continue 会保留存档坐标。如果长椅等摆设占用了旧位置，就从附近的空地继续。
 
 从营火往西走，沿岔路能看到池边的 Orin 和绞盘。渡船牌和下船的位置都在这边岸上。往东则沿着邮车和成对的路灯走到东望的摊位。东望南路通往沉林。从荆棘谷西口折返会回到沉林，离开蜘蛛巢会回到旧渡口东端。
 
 开启提示后，靠近出口会显示目的地，传送石和单向捷径各有标记。附近有可交互的对象时，优先显示交互提示。进图后，前方有空间时旅人会往里走几步，随时可以转向。
+
+**道路与传送**
+
+- 普通地图边界直接走过去。Waystone Hall 和 Bell Ruins 一带有 10 个带航灯的传送口，默认按 **F / A / ×**，选带目的地的 **Travel to** 才会换图。选 **Leave** 留在原地。罗盘修好前可以通行，休息和升级要等修好后才能用。
+- 在 Waystone Hall 沿中央阶梯往北走可到 Bell Ruins，南面的路牌通往 Old Crossing，西南角的航灯可以回提灯林。大厅撤掉了 15 个随机传送点，增加 5 段阶梯，6 个宝箱全部能走到。从 Old Crossing 往东走就是蜘蛛巢。
+- 东望东北路仍会随机进入 Ivy Maze 或 Thorn Maze，两边都能走到 Lantern Bridge。往南经过 Sunken Grove 和 Briar Hollow，木箱和桶可以绕过，路遇的旅人站在通道旁。长椅、花车、栏杆、灯柱的碰撞沿各自贴图的外轮廓计算。
+- 甲板上的花车和货箱之间留了路，可以穿过去找线索。Lantern Ford 的三座桥都能过河，灯柱立在桥边。花瓣、影子和头顶的挂饰不会挡路。
+
+**主线插画**
+
+剧情存档的 **Journal → Memories** 收录 12 段主线和五封可选回信。完整看完一轮主线有 21 张不同的图，每收一封回信另加一张。西窑、潮汐神殿首次获胜后，在守护者插画上选 **Next** 继续看后续剧情，选 **Skip** 直接结算。跳过的画面也能补看。
+
+送信时选 **Take reply** 收下回信。可从回忆页回看，也可以在 **Journal → Mail** 打开信件，选择 **View scene**。灯火节后仍能补送。收齐五封回信会改变早班邮车的画面，心愿决定最后的纸船。回看不会重复发奖。[分镜表](Chapter-One-Storyboard.md)列出全部 30 张图，包含结局剧透。
 
 **第一次实战反击**
 
@@ -742,7 +789,7 @@ Old Crossing 渡船路牌西南方的烛光纸船通往 The Last Ferry。接受�
 ### 伙伴协战与恢复
 
 - 在开阔的路上停下时，离你最近的伙伴会停在身后约两格。战斗时，Kael 从侧面近身，Luna 寻找射击角度，Aria 在另一侧支援。你小步挪动时，Luna 和 Aria 会守住原来的位置。遇到窄道，伙伴会沿着你走过的路跟进。
-- 主角生命不超过三分之一时，Kael 会绕到敌人来袭的一侧护卫。距离主角 1.65 格内且没有障碍阻隔时，每 12 秒最多替主角挡下 1 点伤害。已经格挡的攻击不会消耗这次保护。Aria 会优先救援主角，治疗仍需等冷却结束。
+- 主角生命不超过三分之一时，Kael 会在来敌一侧找安全的护卫位置，给你让出退路。距离主角 1.65 格内且没有障碍阻隔时，每 12 秒最多替主角挡下 1 点伤害。已经格挡的攻击不会消耗这次保护。Aria 会优先救援主角，治疗仍需等冷却结束。
 - 在安全处停留时，Kael 会调整盾牌，Luna 会整理头发，Aria 会检查药包。战斗结束后，队员依次放松，偶尔说句话。移动或重新接敌会中断休息动作。
 - 重击和暴击有短暂的命中停顿，密集连击不会连续触发。多人同时施法时，伙伴特效会自动减淡，Boss 的攻击预警保持原亮度。
 - 满级时，Kael 压低重心后举盾冲撞，Luna 在旋转星阵上抬杖，Aria 高举手铃。Aria 的绿色光粒追随实际获治疗的角色，治疗量在施放时结算。地震的镜头震动可在设置里关闭。
@@ -754,8 +801,12 @@ Old Crossing 渡船路牌西南方的烛光纸船通往 The Last Ferry。接受�
 - **Kael** 会交替使用踏步盾撞和上挑盾击。贴身或护卫时原地举盾上挑，周围有两名以上敌人时优先跳起砸地。
 - **Luna** 可以站定发射星弹，也会后仰跃射。遇到怪群，她会把月霜落在能覆盖最多敌人的目标身上。你指定的集火目标优先。
 - **Aria** 会压低手铃横扫，震退身边的敌人，也能用铃音打击远处的单个目标。两招共用「共鸣」的 8 秒冷却。起手时有人受伤，只要治疗技能可用，她就会改为救人。出手前全员回满则省下治疗。
-- 伙伴出手前会重查距离和视线。目标消失时会转向能打到的敌人，没有合适目标就收招，技能不进入冷却。面对失约骑士，伙伴会把进攻留给你的反击，继续护卫和治疗。
-- 出招间隙，伙伴会尝试走出圆形和直线预警，也会避开西窑守卫锁定方向后的冲锋路线。需要有路可走，两次避让至少间隔 1.8 秒，移动中仍会受伤。护卫主角和紧急治疗优先。
+- 遇到障碍物，Luna 和 Aria 会在你身后另找角度。Luna 还会检查空隙能否让整颗星弹通过。伙伴出手前会再确认距离和视线。目标消失时，常规攻击可以转向附近能打到的敌人，反击后的追击则会取消，不消耗冷却。面对失约骑士，伙伴会把进攻留给你的反击，继续护卫和治疗。
+- **精准格挡**后有 1 秒可以反击。在你出手或时间耗尽前，伙伴会把刚刚被格挡的普通敌人留给你。已经蓄力的盾击、范围攻击和飞到半路的星弹也会避开它，旁边的怪仍会受伤。提示和反击期间，伙伴的光效和音量会减弱，Ground Slam 和 Moonfrost 最多推迟 0.3 秒起手。
+- **亲手反击命中**后，如果敌人还活着，能看见、打得到它且技能就绪的伙伴中，最近的一位会在约 0.25 秒后追击。Kael 用 Rising shield 挑盾，Luna 发射 Star shot，Aria 打出单体的 Distant echo。伤害和技能冷却照常计算，全队每 6 秒最多追击一次。Moonrise 的近斩和月光剑波合计一次。
+- 反击落空、打练习木桩都不会触发追击。目标丢失时收招，紧急治疗优先。伙伴不会增加 Boss 破防值，也不会抢走你的处决机会。失约骑士依然只有主角亲手反击才能打伤。
+- 出招间隙，伙伴会尝试走出圆形和直线预警，避开锁定方向的冲锋和西窑残火。面对看得见的弹丸，他们根据当前飞行方向侧移，所以转弯弹和紧接着的第二轮弹幕仍可能命中。需要有路可走，两次侧步至少间隔 1.8 秒。盾击和范围攻击从施力点向外击退敌人，星弹沿飞行方向击退。
+- Kael 替你挡伤后会敲盾，Luna 从连续三次精准格挡开始报数，Aria 在紧急治疗后摇铃。一次只有一人说话，每人至少间隔 20 秒，每场 Boss 战每人最多三次。关闭提示也会关闭这些反应。
 - 在暂停菜单打开 **Companions → Skills → Moves**，可以按当前技能等级查看每位伙伴的三种动作。预览默认半速，可以切回原速或暂停看姿势。预览期间战斗保持暂停。使用同一技能的动作共用冷却时间。
 - 生命归零的伙伴仍然跟队和分享经验，暂时停止战斗和提供被动加成。脱离 Boss 战、周围八格内没有敌人约八秒后，跟队的失能伙伴恢复约三分之一生命。营地短休可恢复全队一半生命，长休、航灯和从检查点重生可回满。存读档保留伤势，单人试炼沿用独立生命值。
 

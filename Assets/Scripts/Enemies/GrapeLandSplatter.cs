@@ -5,6 +5,7 @@ using UnityEngine;
 public class GrapeLandSplatter : MonoBehaviour
 {
     internal const float HitWindow = .2f;
+    internal Transform FiredBy { get; set; }
     private SpriteFade spriteFade;
 
     private void Awake()

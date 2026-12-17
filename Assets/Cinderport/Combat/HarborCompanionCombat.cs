@@ -33,6 +33,16 @@ namespace Cinderport
             }
         }
 
+        // A windup, a splash or a bolt can all predate a perfect guard.
+        // Check the same rule at selection and at the actual damage boundary.
+        internal static bool CanAttack(Component target)
+        {
+            if (!IsValidHostile(target) || target is TheBeginning ||
+                target is WayfarerEnemy knight && knight.CounterOnly) return false;
+            var defense = HeroDefense.Instance;
+            return !defense || !defense.ReservedForCounter(target);
+        }
+
         internal static bool FindTarget(Vector2 from, Vector2 heroFeet, float maxFromSelf, float maxFromHero,
             bool requireLos, out Component bestTarget, out Vector2 bestPoint, Vector2 preferred = default,
             bool melee = false, Component assist = null, Component locked = null)
@@ -40,13 +50,14 @@ namespace Cinderport
                 out _, preferred, melee, assist, locked, -1, 0);
 
         internal static bool Aim(int id, Vector2 from, Vector2 heroFeet, float range, float leash, float area,
-            Component assist, Component locked, out Component target, out Vector2 point, out bool crowded)
+            Component assist, Component locked, out Component target, out Vector2 point, out bool crowded,
+            Component defer = null)
             => Scan(from, heroFeet, range, leash, true, out target, out point, out crowded,
-                default, false, assist, locked, id, area);
+                default, false, assist, locked, id, area, defer);
 
         static bool Scan(Vector2 from, Vector2 heroFeet, float maxFromSelf, float maxFromHero,
             bool requireLos, out Component bestTarget, out Vector2 bestPoint, out bool crowded,
-            Vector2 preferred, bool melee, Component assist, Component locked, int id, float area)
+            Vector2 preferred, bool melee, Component assist, Component locked, int id, float area, Component defer = null)
         {
             crowded = false;
             bestTarget = null;
@@ -60,10 +71,10 @@ namespace Cinderport
                 var col = ScanHits[i];
                 if (!col || !col.enabled) continue;
                 var target = ArmoryStrike.Target(col);
-                if (!IsValidHostile(target) || (!melee && Seen.Contains(target))) continue;
-                // The Oathbound Knight can only be hurt by a player counter.
-                // Still track him for manual aim, formation and protection.
-                if (id >= 0 && target is WayfarerEnemy knight && knight.CounterOnly) continue;
+                if (target == defer) continue;
+                // Manual aim, formation and protection still track a reserved foe.
+                if (id < 0 ? !IsValidHostile(target) : !CanAttack(target)) continue;
+                if (!melee && Seen.Contains(target)) continue;
                 Vector2 pt = col.bounds.center;
                 // A blade can reach the near side of a large body. Aim through its centre
                 // so the direction remains stable even when the two colliders touch.
@@ -130,7 +141,7 @@ namespace Cinderport
             float force = (relic ? (frost ? 4.5f : 5.5f) : 3f) + (progress != null ? progress.CampMealKnockbackBonus : 0f);
             var color = frost ? new Color(.5f, .84f, 1f) : new Color(1f, .63f, .21f);
             if (!frost) CompanionCast.Impact(InlandCombat.FxRoot,at-Vector2.up*.25f,true);
-            InlandCombat.Play(frost ? "chime" : "thud", relic ? .4f : .32f);
+            HarborParty.PlayCue(frost ? "chime" : "thud", relic ? .4f : .32f);
             InlandFade.Companion(InlandCombat.FxRoot, BossArt.FineRing, at, Vector3.one * .35f,
                 Vector3.one * radius * 2, color, .9f, .3f, 11);
             if (relic)
@@ -144,8 +155,8 @@ namespace Cinderport
                 var col = ScanHits[i];
                 if (!col || !col.enabled) continue;
                 var target = ArmoryStrike.Target(col);
-                if (IsValidHostile(target) && ArmoryStrike.Visible(at, col, target) && Seen.Add(target))
-                    ArmoryStrike.Resolve(target, dmg, frost ? HitKind.Frost : HitKind.Slam, force);
+                if (CanAttack(target) && ArmoryStrike.Visible(at, col, target) && Seen.Add(target))
+                    ArmoryStrike.Resolve(target, dmg, frost ? HitKind.Frost : HitKind.Slam, force, at);
             }
             Seen.Clear();
         }
@@ -169,9 +180,9 @@ namespace Cinderport
                 var col = ScanHits[i];
                 if (!col || !col.enabled) continue;
                 var target = ArmoryStrike.Target(col);
-                if (!IsValidHostile(target) || !ArmoryStrike.Visible(origin + Vector2.up * .25f, col, target) ||
+                if (!CanAttack(target) || !ArmoryStrike.Visible(origin + Vector2.up * .25f, col, target) ||
                     !Seen.Add(target)) continue;
-                totalDealt += ArmoryStrike.Resolve(target, dmg, HitKind.Slam, force);
+                totalDealt += ArmoryStrike.Resolve(target, dmg, HitKind.Slam, force, origin);
             }
             Seen.Clear();
 
@@ -275,7 +286,7 @@ namespace Cinderport
                 if (move == CompanionMove.BellEcho)
                 {
                     CompanionCast.Echo(InlandCombat.FxRoot, bellPos, contact, rank);
-                    ArmoryStrike.Resolve(enemy, dmg, HitKind.Normal, 0);
+                    if (CanAttack(enemy)) ArmoryStrike.Resolve(enemy, dmg, HitKind.Normal, 0);
                     return;
                 }
                 float radius = CompanionTactics.Radius(HarborCompanions.Aria, relic);
@@ -288,8 +299,8 @@ namespace Cinderport
                     var col = ScanHits[i];
                     if (!col || !col.enabled) continue;
                     var target = ArmoryStrike.Target(col);
-                    if (IsValidHostile(target) && ArmoryStrike.Visible(bellPos, col, target) && Seen.Add(target))
-                        ArmoryStrike.Resolve(target, dmg, HitKind.Normal, force);
+                    if (CanAttack(target) && ArmoryStrike.Visible(bellPos, col, target) && Seen.Add(target))
+                        ArmoryStrike.Resolve(target, dmg, HitKind.Normal, force, bellPos);
                 }
                 Seen.Clear();
             }
@@ -299,12 +310,16 @@ namespace Cinderport
     // Homing cyan-gold starlight orb launched by Luna.
     public sealed class CompanionStarBolt : MonoBehaviour
     {
+        internal const float HitRadius = .28f;
         static readonly Collider2D[] Hits = new Collider2D[16];
         Vector2 dir;
         Component lockTarget;
         int damage, rank;
         internal bool PlayerCast;
         float speed, life, nextSpark;
+        SpriteRenderer halo, core;
+        TrailRenderer trail;
+        bool muted;
 
         internal static CompanionStarBolt Launch(Vector2 start, Vector2 direction, Component target, int dmg, float speed, int rank)
         {
@@ -330,6 +345,9 @@ namespace Cinderport
             trail.startColor = new Color(.56f,.98f,1f,.92f);
             trail.endColor = new Color(.55f,.27f,1f,0);
             var bolt = go.AddComponent<CompanionStarBolt>();
+            bolt.halo = halo;
+            bolt.core = core;
+            bolt.trail = trail;
             bolt.dir = direction.normalized;
             bolt.lockTarget = target;
             bolt.damage = dmg;
@@ -346,8 +364,17 @@ namespace Cinderport
             life -= dt;
             if (life <= 0) { Destroy(gameObject); return; }
 
+            bool dim = !PlayerCast && HarborParty.GiveCounterSpace;
+            if (muted != dim)
+            {
+                muted = dim;
+                float opacity = dim ? .35f : 1;
+                halo.color = InlandCombat.A(halo.color, .55f * opacity);
+                core.color = InlandCombat.A(core.color, opacity);
+                trail.startColor = InlandCombat.A(trail.startColor, .92f * opacity);
+            }
             Vector2 pos = transform.position;
-            if (HarborCompanionCombat.IsValidHostile(lockTarget))
+            if (PlayerCast ? HarborCompanionCombat.IsValidHostile(lockTarget) : HarborCompanionCombat.CanAttack(lockTarget))
             {
                 Vector2 toTarget = (Vector2)lockTarget.transform.position - pos;
                 if (toTarget.sqrMagnitude > .01f)
@@ -370,7 +397,7 @@ namespace Cinderport
                     rotation: Quaternion.Euler(0, 0, 45));
             }
 
-            int n = Physics2D.OverlapCircleNonAlloc(next, .28f, Hits);
+            int n = Physics2D.OverlapCircleNonAlloc(next, HitRadius, Hits);
             for (int i = 0; i < n; i++)
             {
                 var col = Hits[i];
@@ -379,7 +406,12 @@ namespace Cinderport
                 if (target && HarborCompanionCombat.IsValidHostile(target))
                 {
                     if (PlayerCast) ArmoryStrike.Apply(target, damage, HitKind.Spark, 4f);
-                    else ArmoryStrike.Resolve(target, damage, HitKind.Spark, 4f);
+                    else
+                    {
+                        if (!HarborCompanionCombat.CanAttack(target)) continue;
+                        // Use the bolt's incoming heading, independent of sprite pivot or hero position.
+                        ArmoryStrike.Resolve(target, damage, HitKind.Spark, 4f, (Vector2)target.transform.position - dir);
+                    }
                     Burst(next);
                     Destroy(gameObject);
                     return;

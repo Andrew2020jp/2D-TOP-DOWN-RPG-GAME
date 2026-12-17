@@ -32,6 +32,7 @@ public class Grape : MonoBehaviour, IEnemy
     }
     public void SpawnProjectileAnimEvent()
     {
-        Instantiate(grapeProjectilePrefab, transform.position, Quaternion.identity);
+        var fruit = Instantiate(grapeProjectilePrefab, transform.position, Quaternion.identity);
+        if (fruit.TryGetComponent(out GrapeProjectile projectile)) projectile.FiredBy = transform;
     }
 }

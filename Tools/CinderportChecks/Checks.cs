@@ -327,6 +327,30 @@ class Checks
     static void CompanionAttacks()
     {
         const CompanionMove none = CompanionMove.None;
+        Assert(CompanionTactics.FollowUp(-1) == none && CompanionTactics.FollowUp(HarborCompanions.Count) == none);
+        Assert(CompanionTactics.FollowUp(HarborCompanions.Kael) == CompanionMove.ShieldLift);
+        Assert(CompanionTactics.FollowUp(HarborCompanions.Luna) == CompanionMove.StarShot);
+        Assert(CompanionTactics.FollowUp(HarborCompanions.Aria) == CompanionMove.BellEcho);
+        Assert(CompanionTactics.FollowDelay == .25f && CompanionTactics.FollowCooldown == 6f);
+        for (int id = 0; id < HarborCompanions.Count; id++)
+        {
+            var response = CompanionTactics.FollowUp(id);
+            Assert(CompanionTactics.Secondary(response) == (id == HarborCompanions.Aria));
+            Assert(CompanionTactics.Windup(id, response) < CompanionTactics.FollowDelay);
+        }
+        for (int streak = 0; streak <= 20; streak++)
+            Assert(CompanionTactics.CountGuard(streak) == (streak is 3 or 5 or 8 or 12 or 16 or 20));
+        Assert(CompanionTactics.ShotDelay == .12f && CompanionTactics.SidestepCooldown == 1.8f);
+        Assert(CompanionTactics.Incoming(3, 0, 10, 0, .45f, 1));
+        Assert(!CompanionTactics.Incoming(3.01f, 0, 10, 0, .45f, 1));
+        Assert(CompanionTactics.Incoming(0, -1.6f, 0, -5, .45f, 1));
+        Assert(!CompanionTactics.Incoming(0, -1.61f, 0, -5, .45f, 1));
+        Assert(!CompanionTactics.Incoming(0, -1, 0, 5, .45f, 1));
+        Assert(!CompanionTactics.Incoming(.1f, 0, 0, 0, .45f, 1));
+        Assert(!CompanionTactics.Incoming(1, 1, 5, 5, .45f, .19f));
+        Assert(CompanionTactics.Incoming(1, 1, 5, 5, .45f, .21f));
+        Assert(CompanionTactics.Incoming(1, .44f, 5, 0, .45f, .3f));
+        Assert(!CompanionTactics.Incoming(1, .46f, 5, 0, .45f, .3f));
         float radius = CompanionTactics.Radius(HarborCompanions.Kael, false);
         var charge = CompanionTactics.Shield(1.4f, radius, true, true, false, false, none);
         Assert(charge == CompanionMove.ShieldDrive);
@@ -698,11 +722,14 @@ class Checks
     {
         Assert(HarborMail.Routes.Length==HarborProgress.InlandBossCount);
         var recipients=new System.Collections.Generic.HashSet<int>();
+        var illustrations=new System.Collections.Generic.HashSet<string>();
         foreach(var route in HarborMail.Routes)
         {
             Assert((uint)route.sender < HarborProgress.FolkCount && recipients.Add(route.recipient));
             Assert((uint)route.recipient < HarborProgress.FolkCount && route.recipient != route.sender);
             Assert(route.title.Length<=32 && route.message.Length<=105 && route.reply.Length<=105 && route.after.Length<=105);
+            Assert(!string.IsNullOrWhiteSpace(route.art) && illustrations.Add(route.art));
+            Assert(!string.IsNullOrWhiteSpace(route.memory) && route.memory.Length<=105 && route.memory!=route.reply);
         }
         var p=new HarborProgress { journey=true, letter=true, chart=true, mended=true,
             sawStorm=true, lens=true, stage=HarborProgress.Complete };

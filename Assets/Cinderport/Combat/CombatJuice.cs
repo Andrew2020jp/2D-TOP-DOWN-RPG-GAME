@@ -170,6 +170,68 @@ namespace Cinderport
             if (amount > 0) Current.Show(pos, "+" + amount, new Color(.48f, .96f, .76f), 23);
         }
 
+        // One shared line follows its speaker without borrowing a damage-number slot.
+        internal const float RemarkDuration = 1.6f;
+        Popup remark;
+        Transform speaker;
+        int speakerId;
+
+        internal static void Remark(Transform speaker, int id, string line, Color color)
+        {
+            var juice = Current;
+            var popup = juice.remark ??= juice.NewLabel("Remark", new Vector2(220, 30));
+            popup.text.gameObject.SetActive(true);
+            popup.text.color = color;
+            popup.text.alpha = 0;
+            popup.text.text = line;
+            popup.text.fontSize = 15;
+            popup.age = 0;
+            juice.speaker = speaker;
+            juice.speakerId = id;
+        }
+
+        internal static void ClearRemarks()
+        {
+            if (!instance || instance.remark == null) return;
+            instance.remark.text.gameObject.SetActive(false);
+            instance.speaker = null;
+        }
+
+        Popup NewLabel(string name, Vector2 size)
+        {
+            var popup = new Popup();
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(canvasRect, false);
+            var label = popup.text = go.AddComponent<TextMeshProUGUI>();
+            label.rectTransform.sizeDelta = size;
+            if (TMP_Settings.defaultFontAsset) label.font = TMP_Settings.defaultFontAsset;
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableWordWrapping = false;
+            label.raycastTarget = false;
+            label.outlineWidth = .22f;
+            label.outlineColor = new Color32(14, 16, 32, 235);
+            return popup;
+        }
+
+        void UpdateRemark(Camera cam)
+        {
+            if (remark == null || !remark.text.gameObject.activeSelf) return;
+            var game = HarborGame.Instance;
+            remark.age += Time.deltaTime;
+            float u = remark.age / RemarkDuration;
+            if (u >= 1 || !speaker || !speaker.gameObject.activeInHierarchy || !game ||
+                !game.Progress.FightingFit(speakerId) || !HarborSettings.ShowHints || HarborParty.GiveCounterSpace ||
+                !PlayerHealth.Instance || PlayerHealth.Instance.isDead)
+            {
+                ClearRemarks();
+                return;
+            }
+            Vector3 head = speaker.position + Vector3.up * (1.62f + .18f * Mathf.Min(1, u * 4));
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, cam.WorldToScreenPoint(head), null, out var local);
+            remark.text.rectTransform.anchoredPosition = local;
+            remark.text.alpha = Mathf.Clamp01(Mathf.Min(u * 8, (1f - u) * 4));
+        }
+
         void Show(Vector2 pos, string value, Color color, int size)
         {
             int index = next;
@@ -177,18 +239,8 @@ namespace Cinderport
             var popup = pool[index];
             if (popup == null)
             {
-                popup = pool[index] = new Popup();
-                var go = new GameObject("Damage", typeof(RectTransform));
-                go.transform.SetParent(canvasRect, false);
-                var label = popup.text = go.AddComponent<TextMeshProUGUI>();
-                label.rectTransform.sizeDelta = new Vector2(138, 42);
-                if (TMP_Settings.defaultFontAsset) label.font = TMP_Settings.defaultFontAsset;
-                label.alignment = TextAlignmentOptions.Center;
-                label.fontStyle = FontStyles.Bold;
-                label.enableWordWrapping = false;
-                label.raycastTarget = false;
-                label.outlineWidth = .22f;
-                label.outlineColor = new Color32(14, 16, 32, 235);
+                popup = pool[index] = NewLabel("Damage", new Vector2(138, 42));
+                popup.text.fontStyle = FontStyles.Bold;
             }
             popup.text.gameObject.SetActive(true);
             popup.text.color = color;
@@ -230,6 +282,7 @@ namespace Cinderport
             if (Time.timeScale == 0) return;
             var cam = Camera.main;
             if (!cam) return;
+            UpdateRemark(cam);
             foreach (var p in pool)
             {
                 if (p == null || !p.text.gameObject.activeSelf) continue;

@@ -35,20 +35,30 @@ namespace Cinderport
             activitySolids.Clear();
             foreach(var image in dressing.GetComponentsInChildren<Image>())
             {
-                // AuthorActivity names the panels after their original atlas cells.
-                // Persisted sprites themselves have content hashes for names.
-                string key=image.name;
-                if(key.StartsWith("Houses",System.StringComparison.Ordinal) || key=="Season_NightAwning" ||
-                   key=="Market7" || key=="Wharf7" || key=="Wharf6")
-                    AddActivitySolid(image);
+                if (SolidActivityProp(image.name)) AddActivitySolid(image);
             }
         }
+
+        // The original panels use atlas cell names. The later landmark layer
+        // names the same props by role. Hanging lamps and ground art stay clear.
+        static bool SolidActivityProp(string key) => key.StartsWith("Houses", System.StringComparison.Ordinal) ||
+            key is "Season_NightAwning" or "Market5" or "Market7" or "Wharf2" or "Wharf3" or "Wharf4" or
+                "Wharf6" or "Wharf7" or "Supplies2" or "FlowerCart" or "Lamp" or "Freight" or "Dory" or
+                "Sailboat" or "Winch" or "Pillar" or "Crystal" or "Tent" or "Timber" or "Basket" or
+                "Provisions" or "Festival";
 
         void AddActivitySolid(Image image)
         {
             if(!image.sprite) return;
             var tr=image.rectTransform;
             var rect=tr.rect;
+            if (image.preserveAspect)
+            {
+                var pixels = image.sprite.rect.size;
+                var size = pixels * Mathf.Min(rect.width / pixels.x, rect.height / pixels.y);
+                rect.position += Vector2.Scale(rect.size - size, tr.pivot);
+                rect.size = size;
+            }
             // All panels are direct children of the scene or its centred scenery layer.
             var matrix=Matrix4x4.TRS(tr.localPosition,tr.localRotation,tr.localScale);
             foreach(var loop in SpriteContour.Shape(image.sprite))
@@ -84,7 +94,46 @@ namespace Cinderport
             return false;
         }
 
+        // A slow frame moves the traveler up to 25 canvas units, enough to
+        // skip a lamp post entirely. Stop at its edge and slide on the other axis.
+        Vector2 WalkAxis(Vector2 from, Vector2 to)
+        {
+            int steps = Mathf.CeilToInt(Vector2.Distance(from, to) / 2f);
+            Vector2 last = from;
+            for (int i = 1; i <= steps; i++)
+            {
+                var point = Vector2.Lerp(from, to, (float)i / steps);
+                if (ActivityBlocked(point)) break;
+                last = point;
+            }
+            return last;
+        }
+
+        Vector2 WalkPastScenery(Vector2 from, Vector2 to)
+        {
+            var across = WalkAxis(from, new Vector2(to.x, from.y));
+            return WalkAxis(across, new Vector2(across.x, to.y));
+        }
+
 #if UNITY_EDITOR
+        public void CheckActivityScenery(ExplorationStage stage, System.Action<bool, string> require)
+        {
+            ReadActivityScenery(stage.scenery);
+            require(!ActivityBlocked(stage.arrival.localPosition), "scenery blocks the arrival");
+            foreach (var image in stage.scenery.GetComponentsInChildren<Image>())
+            {
+                if (image.name is not ("Market7" or "Market5" or "Wharf6" or "Lamp")) continue;
+                Vector2 at = image.rectTransform.localPosition;
+                require(ActivityBlocked(at), "walk-through " + image.name + " at " + at);
+                if (image.name is "Wharf6" or "Lamp")
+                {
+                    Vector2 step = Vector2.right * 12f;
+                    require(WalkAxis(at - step, at + step).x < at.x && WalkAxis(at + step, at - step).x > at.x,
+                        "single frame can skip a lamp post at " + at);
+                }
+            }
+        }
+
         internal void TestShore(int id)
         {
             game.World.OpenStage(ExplorationStage.EventStart,_=>{

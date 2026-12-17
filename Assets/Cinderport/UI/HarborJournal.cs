@@ -441,7 +441,7 @@ namespace Cinderport
             Select(selected);
         }
 
-        void ReadLetter(int route, Action back)
+        void ReadLetter(int route, Action back, bool focusScene=false)
         {
             Begin(Page.People,back);
             var mail=HarborMail.Routes[route];
@@ -476,33 +476,87 @@ namespace Cinderport
             }
             Label(frame,replied && recipient==HarborProgress.Linn ? "A thread hangs north of the Old Crossing ferry." :
                 replied ? "Reply filed in the harbor office." : "Folded into the pocket where Pip's bell used to be.",
-                -117,-210,557,40,18,replied?Mint:Cream,TextAnchor.MiddleLeft);
+                -195,-210,404,48,18,replied?Mint:Cream,TextAnchor.MiddleLeft);
             ActionButton(frame,"Back",310,-210,174,back,true);
-            Select(0);
+            if(replied)
+                ActionButton(frame,"View scene",118,-210,178,
+                    ()=>Show(ReplyPicture(route),()=>ReadLetter(route,back,true),"Back to letter"));
+            Select(replied && focusScene ? 1 : 0);
         }
 
-        void Memories(Action close)
+        void Memories(Action close) => MemoryGallery(close,0);
+
+        void MemoryGallery(Action close,int selected)
         {
             Begin(Page.People,close);
             var p=game.Progress;
-            var frame=Frame(root,0,0,656,560);
-            Label(frame,"Chapter 1   /   Memories",0,222,522,66,32,Gold,TextAnchor.MiddleCenter,true);
-            Action again=()=>Memories(close);
-            void SceneButton(string label,int i,bool known,Shot[] sequence)
+            var frame=Frame(root,0,0,1180,630);
+            Label(frame,"Chapter 1   /   Memories",0,257,820,56,32,Gold,TextAnchor.MiddleCenter,true);
+            Label(frame,"The crossing",-377,199,350,36,20,Mint,TextAnchor.MiddleCenter,true);
+            Label(frame,"The light and the roads",0,199,350,36,20,Mint,TextAnchor.MiddleCenter,true);
+            Label(frame,"Replies   "+p.ReplyCount+" / "+HarborMail.Routes.Length,377,199,350,36,20,Mint,TextAnchor.MiddleCenter,true);
+            // Only earned memories take a row. Keep one illustrated hint in the space left over.
+            int[] rows=new int[3];
+            void Bookmark(int column,int item,string hint)
             {
-                if (known) ActionButton(frame,label,0,150-i*56,412,()=>Show(sequence,again));
-                else Label(frame,"Undiscovered",0,150-i*56,386,45,18,Grey);
+                int left=6-rows[column];
+                if(left==0) return;
+                float height=left*58-9;
+                var card=Panel(frame,(column-1)*377,-144+(left-1)*29,354,height,Blue).transform;
+                if(left==1)
+                {
+                    Label(card,hint,0,0,334,41,17,Grey);
+                    return;
+                }
+                float size=Mathf.Min(104,height-61);
+                Panel(card,0,22,size,size,Color.white,HarborArt.Supply(item)).preserveAspect=true;
+                Label(card,hint,0,-size*.5f-6,324,47,17,Cream);
             }
-            SceneButton("1.1   A forest morning",0,true,Morning);
-            SceneButton("1.1   Pip's letter",1,p.letter,Dispatch);
-            SceneButton("1.2   Lantern Night",2,p.sawStorm,Opening);
-            SceneButton("1.4   Homecoming",3,p.stage>=HarborProgress.Complete,BeaconRelit);
-            SceneButton("1.5   Five letters",4,p.stage>=HarborProgress.Inland,InlandCharter);
-            SceneButton("1.6   Two bells together",5,p.stage>=HarborProgress.Legend,LanternNight());
-            ActionButton(frame,"Victory gallery   "+HarborAftermath.UnlockedCount(p)+" / "+HarborAftermath.Count,-86,-212,276,
-                ()=>VictoryGallery(again));
-            ActionButton(frame,"Back",154,-212,156,close,true);
-            Select(0);
+            void SceneButton(int column,string label,bool known,Shot[] sequence,int recipient=-1)
+            {
+                if(!known) return;
+                float x=(column-1)*377,y=146-rows[column]++*58;
+                int index=buttons.Count;
+                var button=ActionButton(frame,label,x,y,354,
+                    ()=>Show(sequence,()=>MemoryGallery(close,index),"Back to memories"));
+                if(recipient<0) return;
+                var title=button.GetComponentInChildren<TMPro.TMP_Text>().rectTransform;
+                title.anchoredPosition=new Vector2(21,1);
+                title.sizeDelta=new Vector2(285,44);
+                var face=Panel(button.transform,-148,0,41,42,Color.white,HarborArt.Resident(recipient));
+                face.preserveAspect=true;
+                HarborGaze.Portrait(face,recipient);
+            }
+            SceneButton(0,"1.1   A forest morning",true,Morning);
+            SceneButton(0,"1.1   The first passenger",p.mended,FerryPatch);
+            SceneButton(0,"1.1   Pip's letter",p.letter,Dispatch);
+            SceneButton(0,"1.1   A needle for Nessa",p.chart,FixedCompass);
+            SceneButton(0,"1.2   Lantern Night",p.sawStorm,Opening);
+            SceneButton(0,"1.2   West Kiln",p.stage>=HarborProgress.Kiln,KilnOrders);
+            SceneButton(1,"1.3   A borrowed glove",p.stage>=HarborProgress.Shrine,SavedCoal);
+            SceneButton(1,"1.3   The clockmaker's glass",p.lens,SpareGlass);
+            SceneButton(1,"1.3   Through salt water",p.stage>=HarborProgress.Collect,ClearGlass);
+            SceneButton(1,"1.4   Homecoming",p.stage>=HarborProgress.Complete,BeaconRelit);
+            SceneButton(1,"1.5   Five letters",p.stage>=HarborProgress.Inland,InlandCharter);
+            SceneButton(1,"1.6   Two bells together",p.stage>=HarborProgress.Legend,LanternNight());
+            for(int i=0;i<HarborMail.Routes.Length;i++)
+            {
+                if(!p.Replied(i)) continue;
+                var mail=HarborMail.Routes[i];
+                SceneButton(2,mail.title,true,ReplyPicture(i),mail.recipient);
+            }
+            Bookmark(0,4,"Each stop adds a memory.");
+            Bookmark(1,8,p.stage<HarborProgress.Kiln ? "The journey continues across the bay." :
+                "Follow the main quest to see more.");
+            Bookmark(2,5,p.ReplyCount==HarborMail.Routes.Length ? "Every letter has an answer." :
+                "Collect a reply to see its story.");
+            Panel(frame,0,-193,1112,2,Edge);
+            Label(frame,"Story scenes   "+(rows[0]+rows[1])+" / 12",0,-247,350,44,19,Gold,TextAnchor.MiddleCenter,true);
+            int gallery=buttons.Count;
+            ActionButton(frame,"Victory gallery   "+HarborAftermath.UnlockedCount(p)+" / "+HarborAftermath.Count,-377,-247,354,
+                ()=>VictoryGallery(()=>MemoryGallery(close,gallery)));
+            ActionButton(frame,"Back",377,-247,354,close,true);
+            Select(selected);
         }
 
         void VictoryGallery(Action close, int selected=0)

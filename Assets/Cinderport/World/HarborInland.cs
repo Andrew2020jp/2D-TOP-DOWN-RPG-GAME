@@ -66,7 +66,8 @@ namespace Cinderport
             if (!hasOutpost && (field == HarborPlaces.SunkenGrove || field == HarborPlaces.LanternBridge))
             {
                 // The northern arrival is on the bridge centreline. Keep its width clear.
-                Vector2 pos = field == HarborPlaces.SunkenGrove ? new Vector2(3.2f, 6.4f) : new Vector2(1.65f, 6.1f);
+                // Leave a walking lane south of the sign all the way to Morel.
+                Vector2 pos = field == HarborPlaces.SunkenGrove ? new Vector2(3.55f, 7.28f) : new Vector2(1.65f, 6.1f);
                 Solidify(HarborArt.Place(transform, "Watch Outpost", HarborArt.Market(9), pos, 1.35f, 1));
                 Shadow(pos, 1.02f, .28f);
                 outpostPoint = pos;

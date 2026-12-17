@@ -593,8 +593,18 @@ namespace Cinderport
     }
 
     // A glowing bolt. It can curve toward the player, and pops on walls.
-    internal sealed class InlandBolt : InlandHazard
+    internal sealed class InlandBolt : InlandHazard, ICompanionShot
     {
+        void OnEnable() => HarborParty.Shots.Add(this);
+        void OnDisable() => HarborParty.Shots.Remove(this);
+        bool ICompanionShot.Incoming(Vector2 center, out Vector2 motion)
+        {
+            motion = velocity;
+            return damage > 0 && age >= CompanionTactics.ShotDelay &&
+                HarborParty.InPath(center - (Vector2)transform.position, velocity, radius + PlayerRadius, life - age) &&
+                InlandCombat.LineOfSight(transform.position, center, self);
+        }
+
         Vector2 velocity;
         float radius, life, turnRate, accel, maxSpeed, age;
         int damage;

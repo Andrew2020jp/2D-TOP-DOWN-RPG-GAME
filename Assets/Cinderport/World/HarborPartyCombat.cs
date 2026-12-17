@@ -8,6 +8,11 @@ namespace Cinderport
         bool Threatens(Vector2 point);
     }
 
+    internal interface ICompanionShot
+    {
+        bool Incoming(Vector2 center, out Vector2 motion);
+    }
+
     public sealed partial class HarborParty
     {
         Component marked;
@@ -75,7 +80,7 @@ namespace Cinderport
             }
         }
 
-        static void CancelCombat(Actor actor)
+        void CancelCombat(Actor actor)
         {
             StopMove(actor);
             actor.nextDecision = 0;
@@ -84,8 +89,19 @@ namespace Cinderport
             actor.battleSlot = null;
         }
 
-        // Only authored floor warnings participate. Use their live hit shapes
-        // so a moving circle, a rotated lane or a canceled attack cannot leave
+        internal static readonly List<ICompanionShot> Shots = new List<ICompanionShot>();
+        internal static bool InPath(Vector2 delta, Vector2 velocity, float radius, float remaining)
+            => CompanionTactics.Incoming(delta.x, delta.y, velocity.x, velocity.y, radius, remaining);
+
+        static Vector2 Incoming(Vector2 pos)
+        {
+            Vector2 center = pos + Vector2.up * BodyRadius;
+            foreach (var shot in Shots)
+                if (shot.Incoming(center, out var motion)) return motion.normalized;
+            return Vector2.zero;
+        }
+
+        // Use live floor hit shapes so a moving circle, a rotated lane or a canceled attack cannot leave
         // a stale forbidden tile. No scene-wide searches or extra colliders.
         internal static readonly List<ICompanionWarning> Warnings = new List<ICompanionWarning>();
 
@@ -99,21 +115,27 @@ namespace Cinderport
 
         bool TrySidestep(Actor actor, Vector2 pos, Vector2 feet, ref Vector2 target)
         {
-            if (Warnings.Count == 0) return false;
-            if (actor.id == HarborCompanions.Aria && Critical(PlayerHealth.Instance) &&
-                Time.time >= readyAt[actor.id,0]) return false;
-            if (!Exposed(pos))
+            if (Warnings.Count == 0 && Shots.Count == 0)
             {
-                // Wait just outside the lane, but keep casting from safety.
-                if (Exposed(Vector2.MoveTowards(pos, target, 1.3f))) target = pos;
+                actor.stepUntil = 0;
                 return false;
             }
-            if (Time.time < actor.stepUntil && !Exposed(actor.stepGoal))
+            if (actor.id == HarborCompanions.Aria && Critical(PlayerHealth.Instance) &&
+                Time.time >= readyAt[actor.id,0]) return false;
+            bool floor = Exposed(pos);
+            // At ordinary walking speed a short sidestep can finish before a
+            // bolt crosses the old position. Do not immediately step back into it.
+            if (Time.time < actor.stepUntil && !Exposed(actor.stepGoal) &&
+                (floor || (actor.stepGoal - pos).sqrMagnitude > .04f ||
+                 Shots.Count > 0 && Time.time < actor.holdSideUntil))
             {
                 target = actor.stepGoal;
                 return true;
             }
+            actor.stepUntil = 0;
             if (Time.time < actor.stepReady) return false;
+            Vector2 incoming = floor ? Vector2.zero : Incoming(pos);
+            if (!floor && incoming == Vector2.zero) return false;
             actor.stepReady = Time.time + .16f;
             float best = float.PositiveInfinity;
             Vector2 offset = Vector2.up * BodyRadius;
@@ -127,6 +149,8 @@ namespace Cinderport
                     float gap = (spot - feet).sqrMagnitude;
                     if (gap < HeroClearance * HeroClearance || gap > 5.25f * 5.25f ||
                         Exposed(spot) || Exposed(spot - dir * .18f)) continue;
+                    if (!floor && (Mathf.Abs(Vector2.Dot(dir, incoming)) > .5f ||
+                        Exposed((pos + spot) * .5f) || Incoming(spot) != Vector2.zero)) continue;
                     float cost = distance * distance + .15f * (spot - target).sqrMagnitude;
                     for (int j = 0; j < actors.Count; j++)
                         if (actors[j] != actor && (positions[j] - spot).sqrMagnitude < MinSeparation * MinSeparation)
@@ -140,8 +164,9 @@ namespace Cinderport
             if (float.IsPositiveInfinity(best)) return false;
             // This is ordinary movement with a reaction delay and cooldown.
             // No teleport, invulnerability, or interrupt after committing a hit.
-            actor.stepReady = Time.time + 1.8f;
+            actor.stepReady = Time.time + CompanionTactics.SidestepCooldown;
             actor.stepUntil = Time.time + .52f;
+            actor.holdSideUntil = floor ? 0 : Time.time + CompanionTactics.ShotHorizon + .08f;
             target = actor.stepGoal;
             return true;
         }
@@ -178,9 +203,18 @@ namespace Cinderport
             // Let the player sidestep without dragging the back line along with them.
             if (actor.battleSlot is Vector2 held && CompanionSpacing.HoldPosition(actor.id, distance,
                 Vector2.Distance(held, feet), Vector2.Distance(held, foe), Vector2.Distance(held, desired)) &&
-                InlandCombat.LineOfSight(held + Vector2.up * BodyRadius, point, actor.root)) return held;
+                !Exposed(held) && CanFireFrom(actor, held, point)) return held;
 
             Vector2? spot = Flank(actor, feet, desired);
+            // A walkable flank can still leave a crate between the staff or bell
+            // and the enemy. Look behind the hero before crossing to the other side.
+            if (actor.id != HarborCompanions.Kael && (!spot.HasValue || !CanFireFrom(actor, spot.Value, point)))
+            {
+                Vector2 rear = feet - forward * 2.35f;
+                Vector2 offset = side * (Mathf.Sign(lateral) * .95f);
+                return ClearShot(actor, feet, rear + offset, point) ??
+                       ClearShot(actor, feet, rear - offset, point) ?? spot;
+            }
             // A wall on Kael's side shouldn't put the shield bash out of reach.
             if (actor.id == HarborCompanions.Kael && distance <= HarborCompanions.Combat[actor.id].detectRange)
             {
@@ -191,6 +225,28 @@ namespace Cinderport
                     if (other.HasValue && (other.Value - foe).sqrMagnitude <= reach * reach) return other;
                 }
             }
+            return spot;
+        }
+
+        static bool CanFireFrom(Actor actor, Vector2 spot, Vector2 point)
+        {
+            Vector2 from = CastOrigin(actor.id, spot);
+            // Luna's star can graze a corner even if the centre ray clears it.
+            return actor.id == HarborCompanions.Luna
+                ? InlandCombat.Sweep(from, point, CompanionStarBolt.HitRadius, actor.root) == point
+                : InlandCombat.LineOfSight(from, point, actor.root);
+        }
+
+        Vector2? ClearShot(Actor actor, Vector2 feet, Vector2 desired, Vector2 point)
+        {
+            if (Flank(actor, feet, desired) is not Vector2 spot || Exposed(spot) ||
+                (spot - feet).sqrMagnitude < HeroClearance * HeroClearance) return null;
+            float range = HarborCompanions.Combat[actor.id].engageRange;
+            if ((CastOrigin(actor.id, spot) - point).sqrMagnitude > range * range ||
+                !CanFireFrom(actor, spot, point)) return null;
+            foreach (var ally in actors)
+                if (ally != actor && (ally.rb.position - spot).sqrMagnitude < MinSeparation * MinSeparation)
+                    return null;
             return spot;
         }
 

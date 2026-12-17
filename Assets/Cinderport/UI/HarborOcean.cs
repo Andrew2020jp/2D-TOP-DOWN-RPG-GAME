@@ -378,7 +378,7 @@ namespace Cinderport
             seaChart.gameObject.SetActive(false);
             seaBoard=Box(root,SeaNames[id],0,0,1280,720);
             WaterPanel(seaBoard,id==1?Hex(0x446488):Color.white,map.surface);
-            Instantiate(map.scenery,seaBoard,false);
+            ReadActivityScenery(Instantiate(map.scenery,seaBoard,false));
             if(id==1)
             {
                 var winch=Box(seaBoard,"Winch",map.arrival.localPosition.x,map.arrival.localPosition.y,646,40);
@@ -394,7 +394,7 @@ namespace Cinderport
                 if(id==2) for(int i=0;i<3;i++)
                 {
                     var at=SeaLamps[i];
-                    SeaPicture(HarborArt.Prop(6),at+Vector2.up*48,106,Color.white);
+                    AddActivitySolid(SeaPicture(HarborArt.Prop(6),at+Vector2.up*48,106,Color.white));
                     seaLights[i]=SeaPicture(BossArt.SoftDisc,at+Vector2.up*86,151,Hex(0xffcf45,.8f));
                     seaLights[i].enabled=false;
                     var name=Panel(seaBoard,at.x,at.y-23,98,31,Ink);
@@ -463,7 +463,8 @@ namespace Cinderport
             var bounds=game.World.Shore.walkArea;
             var norm=(p-bounds.center)*2/bounds.size;
             norm=Vector2.ClampMagnitude(norm,1);
-            seaFeet=bounds.center+Vector2.Scale(norm,bounds.size)*.5f;
+            var next=bounds.center+Vector2.Scale(norm,bounds.size)*.5f;
+            seaFeet=WalkPastScenery(old,next);
             seaGait.Advance(move.x,move.y,Vector2.Distance(old,seaFeet)/51,seaClock);
             bool vertical=seaGait.Vertical;
             int frame=vertical?(seaGait.Up?4:0)+(seaGait.Walking && seaGait.Step%2==1?1+seaGait.Step/2%2:0):

@@ -55,8 +55,7 @@ namespace Cinderport
             }
             if (hasRandom && Vector2.Distance(here,randomExit) < nearest) return "Hedge maze   /   Path to Lantern Bridge";
             if (road == null) return null;
-            if (field == HarborPlaces.WaystoneHall || road == HarborPlaces.WaystoneHall)
-                return "Waystone   /   " + road;
+            if (HarborPlaces.IsWaylightRoute(field,road)) return "Waylight   /   " + road;
             if (field == HarborPlaces.LanternBridge && road == HarborPlaces.Eastwatch ||
                 field == HarborPlaces.SlimeKingsHall && road == HarborGame.Home)
                 return "Shortcut   /   " + road;

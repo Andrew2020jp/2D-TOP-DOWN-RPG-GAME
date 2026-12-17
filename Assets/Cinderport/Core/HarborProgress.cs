@@ -419,7 +419,7 @@ namespace Cinderport
             districts |= 1<<id;
             return true;
         }
-        public const int Linn = 0, Orin = 1, Nessa = 2, Fen = 11, Grete = 16;
+        public const int Linn = 0, Orin = 1, Nessa = 2, Niko = 9, Fen = 11, Grete = 16;
         public const int Finch = 17, Doran = 44;
         public const int FolkCount = 48;
         public bool CanStamp => !passportReward && VisitedCount==DistrictCount;

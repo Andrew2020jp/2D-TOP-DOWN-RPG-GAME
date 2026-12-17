@@ -38,13 +38,16 @@ namespace Cinderport
 
         // Ally hits must never overwrite the hero's selected opponent.
         internal static int Resolve(Component target, int damage, HitKind kind, float thrust)
+            => Resolve(target, damage, kind, thrust, null);
+
+        internal static int Resolve(Component target, int damage, HitKind kind, float thrust, Vector2? impactOrigin)
         {
             if (!target) return 0;
             switch (target)
             {
                 case WayfarerEnemy spirit: return spirit.ReceiveHit(damage, kind);
                 case HarborBoss boss: return boss.ReceiveHit(damage, kind);
-                case EnemyHealth health: return health.ReceiveHit(damage, kind, thrust);
+                case EnemyHealth health: return health.ReceiveHitFrom(damage, kind, thrust, impactOrigin);
                 case SlimeKingAI king:
                     int before = king.currentHealth;
                     king.TakeDamage(damage);
@@ -388,6 +391,7 @@ namespace Cinderport
         float rangeLeft, radius, speed, age, acquireAt, trailAt;
         int damage;
         bool returning, awakened, moon, fullMoon, counterWave;
+        int counterSerial;
         Collider2D focus;
 
         static ArmoryProjectile Create(Sprite sprite, Vector2 origin, Vector2 direction, float scale, bool flip = false)
@@ -416,6 +420,7 @@ namespace Cinderport
             var p = Create(MoonlightArt.Wave, origin, dir, scale, (dir.x < 0) != descending);
             p.fullMoon = fullMoon;
             p.counterWave = counter;
+            if (counter && HeroDefense.Instance) p.counterSerial = HeroDefense.Instance.Counters;
             if (fullMoon)
             {
                 p.name = "Full Moon";
@@ -526,7 +531,10 @@ namespace Cinderport
                 {
                     if (struck != null && !struck.Add(target)) continue;
                     if (ArmoryStrike.Apply(target, damage, kind, blade ? 0 : 2f) > 0 && counterWave)
+                    {
                         HarborGame.RewardFirstCounter();
+                        HarborParty.CounterLanded(target, counterSerial);
+                    }
                     if (blade || moon) continue;
                     Destroy(gameObject);
                     return;

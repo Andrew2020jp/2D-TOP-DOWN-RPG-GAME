@@ -8,6 +8,18 @@ namespace Cinderport
         void WaylightMenu(HarborWorld.Waylight light, int selected=-1)
         {
             if (!game.World || game.World.LightFor(light.action)!=light) { Play(); return; }
+            if (light.portal && game.Progress.NeedsChart)
+            {
+                Begin(Page.Waylight,Play);
+                var gate=Frame(root,0,0,588,288);
+                Label(gate,"Repair the compass to rest and level up.",0,86,520,48,20,Cream,TextAnchor.MiddleCenter);
+                ActionButton(gate,"Travel to "+light.portal.Destination,0,12,476,()=>{
+                    if (!game.Cross(light.portal.Destination,light.portal.Entrance,light.portal)) Play();
+                },true);
+                ActionButton(gate,"Leave",0,-70,224,Play,false,45);
+                Select(0);
+                return;
+            }
             bool restored = HarborGame.RestoreStatus(false);
             Begin(Page.Waylight,Play);
             int action=light.action;
