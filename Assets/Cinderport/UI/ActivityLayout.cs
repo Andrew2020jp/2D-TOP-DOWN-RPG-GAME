@@ -7,6 +7,23 @@ namespace Cinderport
     public sealed partial class HarborUI
     {
         ExplorationStage Activity => game.World.Activity;
+        Vector2 activityEntry;
+        float activityUntil;
+
+        // These stages use canvas coordinates while the world clock is paused.
+        // Follow the approach briefly through each map's own collision checks.
+        void StartApproach(Vector2 direction)
+        {
+            activityEntry = direction.normalized;
+            activityUntil = Time.unscaledTime + .17f;
+        }
+
+        Vector2 ApproachInput()
+        {
+            Vector2 input = HarborSettings.CampMove();
+            if (input != Vector2.zero || HarborSettings.Interact) activityUntil = 0;
+            return Time.unscaledTime < activityUntil ? activityEntry : input;
+        }
         internal void OpenClearing() => game.World.OpenStage(ExplorationStage.Camp,_=>EnterCampMap());
 
         // These activities move the hero in canvas units while Physics2D is paused.

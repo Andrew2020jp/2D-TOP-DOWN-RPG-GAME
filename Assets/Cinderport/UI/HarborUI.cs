@@ -401,7 +401,14 @@ namespace Cinderport
             {
                 int near=world ? world.Nearby : -1;
                 bool canInteract = near>=0 && drill==0 && !PracticingCombat;
-                prompt.transform.parent.gameObject.SetActive(canInteract);
+                string road = !canInteract && world && !counter && drill == 0 && HarborSettings.ShowHints &&
+                    !arrivalCard && !game.FightingBoss ? world.RoadAhead() : null;
+                prompt.transform.parent.gameObject.SetActive(canInteract || road != null);
+                if (road != null)
+                {
+                    shownNearby = -1;
+                    prompt.text = road;
+                }
                 if(canInteract && (near==640 || near!=shownNearby || HarborSettings.UsingPad!=shownPad ||
                     HarborSettings.PlayStation!=shownPS || shownObjective!=game.Objective))
                 {

@@ -94,6 +94,7 @@ namespace Cinderport
             Begin(Page.LanternShip,close);
             deckSites=Activity.Positions();
             if(!resume) shipFeet=Activity.arrival.localPosition;
+            StartApproach(resume ? Vector2.zero : Vector2.up);
             shipTune=-1;shipGait=default;
             Fill(root,Hex(0x071931),true);
             var scene=Box(root,"The empty packet boat",0,0,1280,720);
@@ -159,7 +160,7 @@ namespace Cinderport
                 }
                 return;
             }
-            Vector2 move=HarborSettings.CampMove();
+            Vector2 move=ApproachInput();
             Vector2 next=shipFeet+move*(Mathf.Min(.06f,Time.unscaledDeltaTime)*273);
             var bounds=Activity.walkArea;
             next.y=Mathf.Clamp(next.y,bounds.yMin,bounds.yMax);

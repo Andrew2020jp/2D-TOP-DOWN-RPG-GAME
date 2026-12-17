@@ -154,6 +154,7 @@ namespace Cinderport
         void EnterCampMap()
         {
             campFeet=Activity.arrival.localPosition;
+            StartApproach(Vector2.up);
             CampPlaces=Activity.Positions();
             for(int i=0;i<3;i++) CampRoutes[i][0]=CampPlaces[i+3];
             campGait=default;
@@ -266,7 +267,7 @@ namespace Cinderport
         void WalkCamp(bool escape,Gamepad pad)
         {
             if(escape || pad!=null && pad.buttonEast.wasPressedThisFrame){Play();return;}
-            var move=HarborSettings.CampMove();
+            var move=ApproachInput();
             float dt=Mathf.Min(Time.unscaledDeltaTime,.08f);
             Vector2 delta=move*(dt*265);
             var was=campFeet;

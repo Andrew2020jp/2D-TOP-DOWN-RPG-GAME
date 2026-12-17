@@ -146,12 +146,33 @@ public class PlayerController : Singleton<PlayerController>
 
     Vector2 trailDirection;
     float trailUntil;
+    readonly RaycastHit2D[] trailHits = new RaycastHit2D[24];
 
-    // Use normal movement, collisions and walk poses. Any player input takes over immediately.
-    internal void EnterTrail(Vector2 direction)
+    internal void CancelTrail() => trailUntil = 0;
+
+    // Use the player's body to shorten the step before a wall, actor or exit.
+    // Movement input always takes over immediately.
+    internal void EnterTrail(Vector2 direction, float distance)
     {
+        CancelTrail();
+        if (!rb || direction == Vector2.zero || moveSpeed <= 0) return;
+        Physics2D.SyncTransforms();
+        // Sweep the traveler's footprint only. The weapon trigger and camera
+        // bounds can overlap the body on the frame the scene becomes active.
+        var origin = rb.position + InlandCombat.PlayerCenterOffset;
+        int count = Physics2D.CircleCastNonAlloc(origin, .38f, direction, trailHits, distance + .14f);
+        if (count == trailHits.Length) return;
+        for (int i=0; i<count; i++)
+        {
+            var hit = trailHits[i];
+            var other = hit.collider;
+            if (hit.distance <= .001f || !other || other.transform.IsChildOf(transform)) continue;
+            if (other.isTrigger && !other.GetComponent<AreaExit>() && !other.GetComponent<ToRandomScene>()) continue;
+            distance = Mathf.Min(distance, hit.distance - .14f);
+        }
+        if (distance < .15f) return;
         trailDirection = direction;
-        trailUntil = Time.time + .56f;
+        trailUntil = Time.time + distance / (moveSpeed * HarborGame.SpeedMoveScale);
     }
 
     private void PlayerInput()

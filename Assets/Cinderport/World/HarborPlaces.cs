@@ -136,7 +136,7 @@ namespace Cinderport
                 case IvyMaze: case ThornMaze: return !p.InlandCleared(2) ? LanternBridge : Eastwatch;
                 case LanternBridge: return !p.InlandCleared(2) ? CrystalKeep : Eastwatch;
                 case SunkenGrove: return !p.InlandCleared(3) ? BriarHollow : Eastwatch;
-                case BriarHollow: return !p.InlandCleared(3) ? BriarKeep : Eastwatch;
+                case BriarHollow: return !p.InlandCleared(3) ? BriarKeep : SunkenGrove;
                 case WaystoneHall:
                     if(!p.InlandCleared(4)) return OldCrossing;
                     return !p.InlandCleared(0) || !p.InlandCleared(1) ? BellRuins : LanternWood;
@@ -168,6 +168,7 @@ namespace Cinderport
                 if(next==null) return tally+"Take the ferry to Cinderport.";
                 if(next==IvyMaze) return tally+"Northeast maze > Lantern Bridge";
                 if(next==LanternBridge) return tally+"Northwest exit > Lantern Bridge";
+                if(next==SunkenGrove && scene==BriarHollow) return tally+"West trail > Sunken Grove";
                 if(next==SunkenGrove) return tally+"South > Sunken Grove > Briar Hollow";
                 if(next==BriarHollow) return tally+"Southeast > Briar Hollow > Briar Keep";
                 if(next==OldCrossing) return tally+"Old Crossing waylight > Spider Den";

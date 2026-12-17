@@ -41,13 +41,43 @@ namespace Cinderport
             for(int i=0;i<ExplorationStage.Count;i++)
                 if(!levels.Contains(ExplorationStage.Title(i)))
                     throw new InvalidOperationException("Missing map "+ExplorationStage.Title(i));
+            var gateways = new HashSet<(string scene,string key)>();
+            var roads = new List<(string source,string destination,string key)>();
             foreach (var entry in entries)
             {
                 var scene = EditorSceneManager.OpenScene(entry.path, OpenSceneMode.Single);
                 Check(scene, roster, levels);
+                foreach (var root in scene.GetRootGameObjects())
+                {
+                    foreach (var gate in root.GetComponentsInChildren<AreaEntrance>())
+                    {
+                        string key = new SerializedObject(gate).FindProperty("transitionName").stringValue;
+                        if (!gate.enabled || string.IsNullOrWhiteSpace(key) || !gateways.Add((scene.name,key)))
+                            throw new InvalidOperationException("Invalid or duplicate entrance " + scene.name + " / " + key);
+                    }
+                    foreach (var road in root.GetComponentsInChildren<AreaExit>())
+                    {
+                        var data = new SerializedObject(road);
+                        roads.Add((scene.name,road.Destination,data.FindProperty("sceneTransitionName").stringValue));
+                    }
+                    foreach (var maze in root.GetComponentsInChildren<ToRandomScene>())
+                    {
+                        var data = new SerializedObject(maze);
+                        var maps = data.FindProperty("scenesToLoad");
+                        var keys = data.FindProperty("sceneTransitionNames");
+                        if (maps.arraySize == 0 || keys.arraySize != maps.arraySize)
+                            throw new InvalidOperationException("Invalid maze routes in " + scene.name);
+                        for (int i=0; i<maps.arraySize; i++)
+                            roads.Add((scene.name,maps.GetArrayElementAtIndex(i).stringValue,keys.GetArrayElementAtIndex(i).stringValue));
+                    }
+                }
                 Debug.Log("Cinderport scene OK " + scene.name);
                 count++;
             }
+            foreach (var road in roads)
+                if (!gateways.Contains((road.destination,road.key)))
+                    throw new InvalidOperationException($"Missing entrance {road.source} -> {road.destination} / {road.key}");
+            Debug.Log("Cinderport roads checked " + roads.Count);
             if (count == 0) throw new InvalidOperationException("No enabled scenes");
             if (roster.Count != HarborProgress.FolkCount)
                 throw new InvalidOperationException("Missing residents in enabled scenes");

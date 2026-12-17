@@ -489,7 +489,7 @@ namespace Cinderport
                 return;
             }
             LeaveEncounter();
-            g.Position(DoorPoint(RoomIndex));
+            g.StepInside(DoorPoint(RoomIndex), Vector2.down);
             Nearby=-1;
             RoomIndex=-1;
             SetCamera(player.position);

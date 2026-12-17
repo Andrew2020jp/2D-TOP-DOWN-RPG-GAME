@@ -113,6 +113,8 @@ namespace Cinderport
         bool enteredScene, inMenu, busy, returning, landing;
         Vector2? fieldLanding;
         Vector2 trailDirection;
+        string departure;
+        internal string ArrivedFrom { get; private set; }
         int ignoreUntil;
         int arrival = -1;
         string target;
@@ -486,7 +488,14 @@ namespace Cinderport
                 return;
             }
             foreach (var cameraRig in FindObjectsOfType<Cinemachine.CinemachineVirtualCamera>())
+            {
                 cameraRig.m_Lens.OrthographicSize = 6.5f;
+                // The camera prefab can bake its bounds at size 8 before the new
+                // entrance is positioned. Frame this gate without panning from the last one.
+                cameraRig.PreviousStateIsValid = false;
+                var confiner = cameraRig.GetComponent<Cinemachine.CinemachineConfiner2D>();
+                if (confiner) confiner.InvalidateCache();
+            }
         }
 
         IEnumerator Ready(int zone)
@@ -537,7 +546,7 @@ namespace Cinderport
                 Position(entry);
             }
             // The south gate and the north trail are the two ends of the same path.
-            if (trailDirection == Vector2.down && SceneName == Home && World) Position(World.NorthTrail);
+            if (departure == HarborPlaces.Beginning && SceneName == Home && World) Position(World.NorthTrail);
             else if (fieldLanding.HasValue && zone < 0) Position(fieldLanding.Value);
             else if (returning && zone < 0 && World && World.HasFerry)
             {
@@ -545,13 +554,20 @@ namespace Cinderport
                 // the sign so a return trip never requires gathering it first.
                 Position(World.FerryArrival);
             }
+            ArrivedFrom = restore == null ? departure : null;
+            departure = null;
             if (restore != null)
             {
                 Apply(restore);
                 restore = null;
             }
             else if (trailDirection != Vector2.zero)
-                PlayerController.Instance.EnterTrail(trailDirection);
+            {
+                bool longPath = ArrivedFrom == HarborPlaces.Beginning ||
+                    SceneName == Home && ArrivedFrom == HarborPeople.Crossing ||
+                    SceneName == HarborPeople.Crossing && (ArrivedFrom == Home || ArrivedFrom == HarborPlaces.SunkenGrove);
+                PlayerController.Instance.EnterTrail(trailDirection, longPath ? 2.24f : 1.08f);
+            }
             trailDirection = Vector2.zero;
             // AreaEntrance has run by now. A retry has no incoming gate, so remember
             // the safe arrival point instead of spawning on the killing blow.
@@ -610,9 +626,16 @@ namespace Cinderport
 #endif
         }
 
+        internal void StepInside(Vector2 p, Vector2 direction)
+        {
+            Position(p);
+            PlayerController.Instance.EnterTrail(direction.normalized, .81f);
+        }
+
         internal void Position(Vector2 p)
         {
             var hero = PlayerController.Instance;
+            hero.CancelTrail();
             // Doorways and signposts can move us without a scene load.
             if (HeroDefense.Instance) HeroDefense.Instance.Cancel();
             var rb = hero.GetComponent<Rigidbody2D>();
@@ -665,6 +688,7 @@ namespace Cinderport
             // Use the forest's authored spawn and fresh combat state. No practice
             // fury, guard windows or practice damage carry into the journey.
             Cleanup();
+            departure = HarborPlaces.Beginning;
             trailDirection = Vector2.down;
         }
 
@@ -694,8 +718,15 @@ namespace Cinderport
             CancelAftermath();
             int next = HarborWorld.Index(scene);
             arrival = Area > 0 && next == 0 ? (Area-1)%2 : -1;
-            landing = next == 0 && Area < 0 && Progress.journey && restore == null;
+            landing = next == 0 && Area < 0 && !inMenu && restore == null;
             returning = (Area >= 0 && scene == Home) || scene == HarborPlaces.OldCrossing;
+            if (!inMenu && restore == null && scene != Menu)
+            {
+                departure = SceneName;
+                if (next == 0) trailDirection = arrival < 0 ? Vector2.up : arrival == 0 ? Vector2.right : Vector2.left;
+                else if (next >= 0) trailDirection = next == 3 ? Vector2.left : Vector2.right;
+                else trailDirection = scene == HarborPeople.Crossing ? Vector2.left : Vector2.right;
+            }
             busy = true;
             if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(string.Empty);
             Time.timeScale = 1;
@@ -716,6 +747,7 @@ namespace Cinderport
             catch (System.Exception error) { Debug.LogException(error); }
 
             retryEncounter = -1;
+            departure = null;
             busy = landing = returning = false;
             trailDirection = Vector2.zero;
             arrival = -1;
@@ -763,6 +795,7 @@ namespace Cinderport
             if (BaseSingleton.Instance) Destroy(BaseSingleton.Instance.gameObject);
             if (FlagHolder.Instance) Destroy(FlagHolder.Instance.transform.root.gameObject);
             if (MusicManager.Instance) Destroy(MusicManager.Instance.transform.root.gameObject);
+            departure = null;
             returning = landing = false;
             trailDirection = Vector2.zero;
             fieldLanding = null;

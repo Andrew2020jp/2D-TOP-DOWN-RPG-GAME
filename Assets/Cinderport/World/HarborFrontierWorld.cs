@@ -97,7 +97,8 @@ namespace Cinderport
             }
             MarkHiddenRoom();
             UpdatePools(g.Progress);
-            g.Position(map.approaches[entry].position);
+            var landing = map.approaches[entry].position;
+            g.StepInside(landing, landing - map.sites[entry].position);
             Nearby=-1;
             SetCamera(player.position);
             g.Save();

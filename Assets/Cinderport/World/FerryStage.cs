@@ -128,7 +128,8 @@ namespace Cinderport
                 map.arrival.gameObject.SetActive(false);
                 map.sites[0].gameObject.SetActive(false);
                 map.gameObject.SetActive(true);
-                game.Position(map.arrival.position);
+                if (game.Progress.knightFreed) game.StepInside(map.arrival.position,Vector2.up);
+                else game.Position(map.arrival.position);
                 SetCamera(player.position);
                 Nearby=-1;
                 lastFerry=map.GetComponent<FerryStage>();
