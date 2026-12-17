@@ -103,13 +103,17 @@ namespace Cinderport
             if (world && world.HasFerry && world.Spots != null && world.Spots.Length > HarborWorld.Ferry)
                 fieldPois.Add(new FieldPoi(PoiFerry, "ferry", "Cinderport Ferry", "Harbor Crossing", "FERRY", world.Spots[HarborWorld.Ferry], icoBoat, Hex(0x8cd7ff), "Ferry"));
             if (world)
-                foreach(var light in world.Waylights)
-                    if (light.portal || light.action == HarborWorld.Outpost || light.action == HarborWorld.CrossingPortal)
-                        fieldPois.Add(new FieldPoi(PoiFerry,LightKey(light),light.title,
-                            light.action == HarborWorld.Outpost ? "Watch Outpost & Shop" : "Portal waylight",
-                            light.action == HarborWorld.Outpost ? "OUTPOST" : "PORTAL",
-                            light.point,HarborWorld.Lantern,Color.white,
-                            light.action == HarborWorld.Outpost ? "Outpost" : "Waylight"));
+                foreach (var light in world.Waylights)
+                {
+                    bool outpost = light.action == HarborWorld.Outpost;
+                    if (!light.Available || (!light.portal && !outpost && light.action != HarborWorld.CrossingPortal)) continue;
+                    bool boss = light.portal && HarborPlaces.IsBoss(light.portal.Destination);
+                    fieldPois.Add(new FieldPoi(PoiFerry, LightKey(light), light.title,
+                        outpost ? "Watch Outpost & Shop" : boss ? "Boss waylight" : "Portal waylight",
+                        outpost ? "OUTPOST" : boss ? "BOSS" : "PORTAL",
+                        light.point, boss ? icoBoss : HarborWorld.Lantern, boss ? Hex(0xfd854a) : Color.white,
+                        outpost ? "Outpost" : boss ? "Boss" : "Waylight"));
+                }
             for(int i=0;i<HarborCompanions.Count;i++)
                 if(HarborCamp.HasWorldStep(game.Progress,i,out var step) && step.scene==game.SceneName)
                     fieldPois.Add(new FieldPoi(PoiNpc,"story:"+i,step.markerName,step.promptLabel,"STORY",
@@ -133,9 +137,8 @@ namespace Cinderport
             int exitIdx = 0, randIdx = 0;
             foreach (var ex in FindObjectsOfType<AreaExit>())
             {
-                if (!ex || !ex.enabled || !ex.gameObject.activeInHierarchy || string.IsNullOrEmpty(ex.Destination) || !HarborPlaces.CanLoad(ex.Destination)) continue;
-                var col = ex.GetComponent<Collider2D>(); if (col && !col.enabled) continue;
-                Vector2 pos = HarborWorld.Approach(game.SceneName, ex.Destination, col ? col.bounds.center : ex.transform.position);
+                if (!ex || ex.AtWaylight || !ex.Open || string.IsNullOrEmpty(ex.Destination) || !HarborPlaces.CanLoad(ex.Destination)) continue;
+                Vector2 pos = HarborWorld.Approach(game.SceneName, ex.Destination, ex.GetComponent<Collider2D>().bounds.center);
                 bool dup = false;
                 for (int j = 0; j < fieldPois.Count; j++) if (fieldPois[j].kind == PoiExit && (fieldPois[j].pos - pos).sqrMagnitude < 0.25f) { dup = true; break; }
                 if (dup) continue;
@@ -686,7 +689,9 @@ namespace Cinderport
                 else if (e.kind == PoiFerry)
                 {
                     string option = game.AtLevelCap ? "Rest" : "Level up";
-                    desc = game.Progress.NeedsChart ? "Finish the forest tasks for a working compass." :
+                    desc = game.Progress.NeedsChart && (e.status == "PORTAL" || e.status == "BOSS")
+                        ? "Choose Travel at the light. Repair the compass to rest here." :
+                        game.Progress.NeedsChart ? "Finish the forest tasks for a working compass." :
                         e.key == "waylight:" + HarborWorld.Outpost ? option + " or shop at this outpost." :
                         e.key != "ferry" ? option + " or take this portal." :
                         game.Progress.NeedsLens && game.SceneName != HarborPeople.Ruins ?

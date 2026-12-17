@@ -98,15 +98,15 @@ Start with these values and preserve their relative brightness. In night scenes,
 
 **The Beginning.** Stage the [training pier](Assets/Scenes/The%20Beginning.unity) on the [quay](Assets/Cinderport/Art/Exploration/Ground-f44027164537.png). Keep [Linn](Assets/Cinderport/Art/Resident_0.png) left of the [practice post](Assets/Cinderport/Art/Trail_11.png), with two [bells](Assets/Cinderport/Art/FerryBell.png) at the south gate. The first spark lights a wick. The cyan ring closes to gold, one bell lights per landed counter, then the path opens. Keep Ember small and leave the aiming mark visible. Reuse the invitation as a memory before Pip rings the bell.
 
-| 01 · Lantern Wood | 02 · The invitation |
+| 01 · The crossing stones | 02 · The invitation |
 |---|---|
-| ![In the woods](Assets/StreamingAssets/Cinderport/Woodland.png) | ![Handoff](Assets/StreamingAssets/Cinderport/Dispatch.png) |
-| A boat, a crescent moon and a lantern on the near bank. Leave water to lead the eye into the distance. | Keep the moonlit night. Frame the envelope between the two figures and dim the background one step. |
-| **03 · Storm** | **04 · Homecoming** |
-| ![Storm](Assets/StreamingAssets/Cinderport/Sundown.png) | ![Daybreak](Assets/StreamingAssets/Cinderport/Daybreak.png) |
-| Put out the beacon, dim the windows and cut cold light through the clouds. Keep the ship legible. | Retain the tower and shoreline. Wash the sea in warmth, bring the figures close and give the reunion time. |
+| ![Wet stepping stones](Assets/StreamingAssets/Cinderport/StoryTrail.png) | ![Linn hands over the bell](Assets/StreamingAssets/Cinderport/Dispatch.png) |
+| The traveler's outstretched arms balance a high step. Let the ducklings cross below. | Hold the envelope and bell between Linn and the traveler. The hands set the scale for the promise at the end. |
+| **04 · One flash** | **06 · Homecoming** |
+| ![Storm](Assets/StreamingAssets/Cinderport/StoryStorm.png) | ![Reunion](Assets/StreamingAssets/Cinderport/StoryHome.png) |
+| Darken the tower. Let the ship's one light pick out the rough sea. Keep the yellow hood visible. | Mum kneels and hugs Pip. The shell in her hair distinguishes her from Mara. Leave the wet postbag in view for the next cut. |
 
-**Suggested next shot · Lantern Night eve.** Keep the cover angle. At lower right Pip stands on tiptoe, bell raised, with the traveler crouched beside him. A paper boat has just left the pier. Leave dark water to the left as the ship flashes once. In the next shot change only the lights and the characters’ gaze. Establish what two flashes mean.
+**Chapter One sequence.** The [18 illustrations in story order](Documentation/Chapter-One-Storyboard.md) cover 14 shots per run. Five replies change the morning post. The wish determines which paper boat closes the chapter. Use the same pictures in Memories. The victory gallery and loading art have their own sequences.
 
 #### Loading illustration · Waiting at the pier
 
@@ -331,7 +331,7 @@ Frame the shallow flagstones of the [arena](Assets/Cinderport/Art/Exploration/La
 
 | Asset | Baseline or proposal | Delivery check |
 |---|---|---|
-| Chapter art | Woodland is 1671 × 941, the other four are 1672 × 941, about 16∶9 | Text-free. Check people, hands and tokens at 4∶3, 16∶9 and 21∶9 |
+| Chapter art | 18 main-story PNGs at 1672 × 941, about 16∶9 | Text-free. Check people, hands and tokens at 4∶3, 16∶9 and 21∶9 |
 | Traveler idle | Current 202 × 282, 224 PPU, Point, mipmaps off | [Import settings](Assets/Cinderport/Art/Traveler_Rest.png.meta) give a pivot near (0.5495, 0.3708) specific to this sprite |
 | Companion sprites | Proposed transparent PNG, front, side and back idle first | Match height and soles in scene. Check foot sliding, pale fringes, obscured faces and handedness frame by frame |
 | Busts and icons | Proposed 1024² master, 256² icon | Crop the same drawing. Check gaze and identifying features at 48 × 48 |
@@ -462,15 +462,15 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 **The Beginning**　[練習用の桟橋](Assets/Scenes/The%20Beginning.unity)には[岸壁の背景](Assets/Cinderport/Art/Exploration/Ground-f44027164537.png)を使います。[木人](Assets/Cinderport/Art/Trail_11.png)の左に [Linn](Assets/Cinderport/Art/Resident_0.png)、南門に二つの[鐘](Assets/Cinderport/Art/FerryBell.png)を置きます。最初の火の粉で芯がともり、水色の輪が重なると金色に変わります。反撃が当たるたびに鐘が一つずつ光り、道が開きます。Ember は小さく描き、的を隠しません。Pip と鐘を鳴らす前に招待状の絵を回想として再び使います。
 
-| 01・Lantern Wood | 02・招待状を受け取る |
+| 01・飛び石 | 02・招待状 |
 |---|---|
-| ![森の中](Assets/StreamingAssets/Cinderport/Woodland.png) | ![手紙を渡す](Assets/StreamingAssets/Cinderport/Dispatch.png) |
-| 小舟、三日月、手前の岸の灯籠。水面を空けて遠くに視線を導く。 | 月夜を引き継ぐ。封筒は2人の間に置き、背景の明度を1段落とす。 |
-| **03・嵐** | **04・帰航** |
-| ![嵐](Assets/StreamingAssets/Cinderport/Sundown.png) | ![夜明け](Assets/StreamingAssets/Cinderport/Daybreak.png) |
-| 灯台を消し、窓を暗くし、冷光で雲を切る。遠くの船は見えるままに。 | 塔と海岸線を保ち、暖色を海に広げる。人物を近づけて再会の間を取る。 |
+| ![濡れた飛び石](Assets/StreamingAssets/Cinderport/StoryTrail.png) | ![Linn から鈴を受け取る](Assets/StreamingAssets/Cinderport/Dispatch.png) |
+| 旅人は片足を高く上げ、両手を広げてバランスを取る。足元をアヒルが横切る。 | 封筒と小鈴を Linn と旅人の間に置く。終盤の約束の場面でも手と鈴の比率を合わせる。 |
+| **04・一度の光** | **06・再会** |
+| ![嵐](Assets/StreamingAssets/Cinderport/StoryStorm.png) | ![再会](Assets/StreamingAssets/Cinderport/StoryHome.png) |
+| 灯台を消し、船の一度の光で波を浮かべる。黄色いフードは見えるようにする。 | 母がひざをついて Pip を抱きしめる。貝の髪留めで Mara と区別する。次のカットにつながる濡れた郵袋を見せる。 |
 
-**次のカット案・灯祭り前夜**　表紙と同じカメラ。右下で Pip がつま先立ちで小鈴を掲げ、旅人が横にしゃがむ。手前の紙の舟は桟橋を離れたばかり。左側に暗い海を残し、遠い船が一度光る。次のカットは灯りと視線だけを変える。二度の光の意味を先に伝える。
+**第1章の流れ**　[物語順の全18枚](Documentation/Chapter-One-Storyboard.md)のうち、1周で14枚が登場する。返事が5通そろうと朝の郵便が変わり、願いによって最後の紙舟が変わる。Memories でも同じ絵を使う。勝利後とロード中の絵は別に管理する。
 
 #### ロード画面・桟橋で船を待つ
 
@@ -695,7 +695,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 | 種類 | 基準または候補 | 納品時の確認 |
 |---|---|---|
-| 章の挿絵 | 現行の Woodland は1671 × 941、ほか4枚は1672 × 941、約16∶9 | 文字なし。4∶3、16∶9、21∶9で人物、手、大切な品が見えるか確認 |
+| 章の挿絵 | 本編の PNG 全18枚は 1672 × 941、約16∶9 | 文字なし。4∶3、16∶9、21∶9で人物、手、大切な品が見えるか確認 |
 | 旅人の待機 | 現行202 × 282、224 PPU、Point、Mip Maps オフ | [インポート設定](Assets/Cinderport/Art/Traveler_Rest.png.meta)の Pivot は約 (0.5495, 0.3708)。この絵専用の参考値 |
 | 仲間のスプライト | 透過 PNG 案。正面、横、背面の待機を先に作る | 場面内で身長と足裏を揃える。足滑り、白縁、顔の隠れ、手の左右をコマごとに確認 |
 | 上半身とアイコン | 原画1024²、アイコン256²の案 | 同じ下絵から切り出し、48 × 48 で視線と特徴を確認 |
@@ -826,15 +826,15 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 **The Beginning**　[练习栈桥](Assets/Scenes/The%20Beginning.unity)沿用[码头地面](Assets/Cinderport/Art/Exploration/Ground-f44027164537.png)。[Linn](Assets/Cinderport/Art/Resident_0.png) 站在[木桩](Assets/Cinderport/Art/Trail_11.png)左侧，南门两边各放一只[铃](Assets/Cinderport/Art/FerryBell.png)。第一颗火星点亮灯芯，青色圆环重合时变金，每打中一次反击就亮一只铃，两只都亮才开路。Ember 保持小巧，别盖住靶心。和 Pip 摇铃前，复用收到邀请的插画作为回忆。
 
-| 01 · Lantern Wood | 02 · 收到邀请 |
+| 01 · 踏过湿石 | 02 · 收到邀请 |
 |---|---|
-| ![林间](Assets/StreamingAssets/Cinderport/Woodland.png) | ![交信](Assets/StreamingAssets/Cinderport/Dispatch.png) |
-| 小船、月牙、近岸灯笼。留出水面引导视线走向远方。 | 延续月夜。让信封落在两人之间，背景亮度退一档。 |
-| **03 · 风暴** | **04 · 归航** |
-| ![风暴](Assets/StreamingAssets/Cinderport/Sundown.png) | ![黎明](Assets/StreamingAssets/Cinderport/Daybreak.png) |
-| 熄掉塔灯，压暗屋窗，冷光切开云层。远船仍然能辨认。 | 保留塔与岸线，让暖色铺过海面。人物挨近，给重逢留时间。 |
+| ![踏过湿石](Assets/StreamingAssets/Cinderport/StoryTrail.png) | ![Linn 递来小铃](Assets/StreamingAssets/Cinderport/Dispatch.png) |
+| 旅人抬起一只脚，双臂张开保持平衡。让小鸭从脚下游过。 | 信封与小铃放在 Linn 和旅人手间。结尾兑现约定时，手与铃的比例要和这里一致。 |
+| **04 · 一次闪光** | **06 · 归航** |
+| ![风暴](Assets/StreamingAssets/Cinderport/StoryStorm.png) | ![重逢](Assets/StreamingAssets/Cinderport/StoryHome.png) |
+| 熄掉塔灯。船上唯一一次闪光照出浪尖，黄兜帽始终可见。 | 妈妈跪下抱住 Pip，贝壳发夹让她和 Mara 容易分辨。留下湿邮袋，引出下一镜。 |
 
-**下一张推荐画面 · 灯火节前夕**　沿用封面机位。Pip 在右下方踮脚举起小铃，旅人蹲在旁边。近景纸船刚离开码头，画面左侧留下深色海面，远船亮起第一束光。下一镜只改变灯光与人物视线。先让玩家学会两次闪光的含义。
+**第一章主线**　[按剧情顺序列出的 18 幅原图](Documentation/Chapter-One-Storyboard.md)中，一次通关会看到 14 幅。收齐五封回信会改变早班邮车的画面，心愿决定结尾的纸船。Memories 回看沿用同一套分镜。胜利图鉴和加载插画各自独立。
 
 #### 切图插画 · 码头候船
 
@@ -1059,7 +1059,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 | 类型 | 基准或候选规格 | 交付检查 |
 |---|---|---|
-| 章节插画 | 现有 Woodland 为 1671 × 941，其余四张为 1672 × 941，约 16∶9 | 无字原图。实看 4∶3、16∶9、21∶9，关键人物、手、信物都可见 |
+| 章节插画 | 主线 18 张 PNG 均为 1672 × 941，约 16∶9 | 无字原图。实看 4∶3、16∶9、21∶9，关键人物、手、信物都可见 |
 | 旅人待机 | 现有 202 × 282，224 PPU，Point，关闭 Mip Maps | [导入配置](Assets/Cinderport/Art/Traveler_Rest.png.meta) 的 Pivot 约为 (0.5495, 0.3708)，仅作该图参考 |
 | 伙伴精灵 | 候选透明 PNG，先做正、侧、背待机 | 按场景内身高和脚底对齐。逐帧检查脚滑、白边、遮脸和左右手 |
 | 半身像与头像 | 候选 1024² 母图，256² 头像 | 同一底稿裁切，另在 48 × 48 实看眼神和身份标志 |

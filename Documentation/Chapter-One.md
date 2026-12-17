@@ -21,11 +21,22 @@ In pause, use WASD, arrows, the D-pad or the left stick. If you enter holding a 
 
 **The path between maps**
 
-Leave the training pier through the south gate. You enter Lantern Wood from the north, between the same two bells. Follow the dirt path south toward the campfire. The eastern path leads to the west entrance of Eastwatch. Return along it to reach the eastern edge of Lantern Wood. You can steer as soon as you arrive. Continue keeps your saved position.
+Leave the training pier through the south gate. You enter Lantern Wood from the north, between the same two bells. Follow the dirt path south toward the campfire. The eastern path leads to the west entrance of Eastwatch. Return along it to reach the eastern edge of Lantern Wood. You can steer as soon as you arrive. Continue keeps your saved position. If a bench or another obstacle now occupies the spot, you resume on nearby open ground.
 
 At the campfire, follow the west fork to Orin and the winch beside the pond. The ferry sign and the landing are together on that bank. East of the fire, the mail cart and paired lamps lead to the market stall in Eastwatch. The south path there leads to Sunken Grove. When you leave Briar Hollow to the west, you return to the grove. Leaving Spider Den brings you back to the east end of Old Crossing.
 
 With hints on, nearby exits show their destinations. Waystones and one-way shortcuts have distinct labels. Interactions take priority. On arrival, the traveler takes a short step into the map where space allows. You can turn immediately.
+
+**Roads and portals**
+
+- Walk across ordinary map borders. At the ten marked waylight portals around Waystone Hall and Bell Ruins, use **F / A / ×** and choose **Travel to** the named destination. **Leave** keeps you on this map. Until the compass is repaired, travel is available but rest and leveling are locked.
+- In Waystone Hall, follow the central stairs north to Bell Ruins. The southern sign leads to Old Crossing. The southwest waylight takes you back to Lantern Wood. Five new stairways replace the fifteen random pads. You can reach all six chests on foot. From Old Crossing, go east to Spider Den.
+- Eastwatch's northeast road still chooses Ivy Maze or Thorn Maze. Both have an exit to Lantern Bridge. On the southern road through Sunken Grove and Briar Hollow, leave the supplies intact and walk around them. Passing travelers stand beside the route. Benches, carts, railings and lamp posts follow their sprite outlines.
+- On deck, walk between the flower carts and the cargo to reach the clues. At Lantern Ford, cross the stream on any of the three bridges. The lamps stand beside the walking lanes. Petals, shadows and overhead decorations leave the path clear.
+
+**Story pictures**
+
+In a story save, open **Journal → Memories** for unlocked scenes. The [storyboard](Chapter-One-Storyboard.md) contains ending spoilers. One run shows 14 distinct illustrations. Five replies change the post office scene, and your wish changes the last paper boat. Replays grant no rewards.
 
 **First field counter**
 
@@ -320,11 +331,22 @@ This score uses original melodies, synthesized timbres and the instrument librar
 
 **マップをつなぐ道**
 
-練習用の桟橋の南門を出ると、ランタンの森の北口で同じ二つの鐘の間を通ります。土の道を南へ進むと焚き火があります。森の東の道は Eastwatch の西口につながり、引き返すと森の東口に戻ります。到着したらすぐに進む方向を変えられます。Continue では保存した位置から再開します。
+練習用の桟橋の南門を出ると、ランタンの森の北口で同じ二つの鐘の間を通ります。土の道を南へ進むと焚き火があります。森の東の道は Eastwatch の西口につながり、引き返すと森の東口に戻ります。到着したらすぐに進む方向を変えられます。Continue では保存した位置から再開します。ベンチなどでその位置がふさがった場合は、近くの空いた場所から再開します。
 
 焚き火の西の分かれ道を進むと、池のほとりに Orin と巻き上げ機が見えます。渡し船の看板と船着き場は同じ岸にあります。焚き火の東では、郵便の荷車と一対の明かりを目印に進むと Eastwatch の露店に着きます。そこから南の道は Sunken Grove に続きます。Briar Hollow の西口からはその森へ戻り、Spider Den を出ると Old Crossing の東端に戻ります。
 
 ヒントを有効にすると、出口に近づいたときに行き先が表示されます。転移石と一方通行の近道にはそれぞれ目印が付きます。話しかけたり調べたりできるときは、その案内が優先されます。到着時に足元が空いていれば旅人は少し歩きます。すぐに方向を変えられます。
+
+**道と転移門**
+
+- 普通のマップの境は歩いて越えます。Waystone Hall と Bell Ruins 周辺の灯りがある10か所の転移門では、**F / A / ×** を押し、目的地の付いた **Travel to** を選びます。**Leave** で今のマップに残れます。羅針盤の修理前でも移動できますが、休息とレベルアップは修理後に使えます。
+- Waystone Hall の中央の階段を北へ進むと Bell Ruins に着きます。南の道標は Old Crossing に、南西の灯りは Lantern Wood に通じます。ランダムに飛ばされる15か所の床を撤去して階段を5か所に設けたので、6個の宝箱すべてに歩いて行けます。Old Crossing から東へ進むと Spider Den です。
+- Eastwatch の北東の道では引き続き Ivy Maze と Thorn Maze のどちらかに入ります。両方とも Lantern Bridge に通じます。南の Sunken Grove と Briar Hollow では木箱や樽を壊さずに通れます。旅人との出会いは道の脇に移しました。ベンチ、花車、柵、街灯の当たり判定は絵の輪郭に沿います。
+- 甲板では花車と積み荷の間を抜けて手がかりを探せます。Lantern Ford では3本の橋のどれでも川を渡れます。街灯は通路の脇に立ち、花びらや影、頭上の飾りは通行を妨げません。
+
+**本編の挿絵**
+
+ストーリーのセーブで **Journal → Memories** を開くと、発見済みの場面を再生できます。[絵コンテ](Chapter-One-Storyboard.md)には結末のネタバレがあります。1周で見る14枚はすべて別の絵です。返事が5通そろうと郵便局の場面が変わり、願いによって最後の紙舟が変わります。回想では報酬は増えません。
 
 **初めての実戦反撃**
 
@@ -619,11 +641,22 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 
 **地图之间的路**
 
-从练习栈桥的南门离开，穿过同一对铃，就从北口进入提灯林。沿土路往南能看到营火。提灯林的东路通往东望西口，原路返回会回到提灯林东口。进图后可以立刻转向，Continue 仍从保存的位置继续。
+从练习栈桥的南门离开，穿过同一对铃，就从北口进入提灯林。沿土路往南能看到营火。提灯林的东路通往东望西口，原路返回会回到提灯林东口。进图后可以立刻转向，Continue 会保留存档坐标。如果长椅等摆设占用了旧位置，就从附近的空地继续。
 
 从营火往西走，沿岔路能看到池边的 Orin 和绞盘。渡船牌和下船的位置都在这边岸上。往东则沿着邮车和成对的路灯走到东望的摊位。东望南路通往沉林。从荆棘谷西口折返会回到沉林，离开蜘蛛巢会回到旧渡口东端。
 
 开启提示后，靠近出口会显示目的地，传送石和单向捷径各有标记。附近有可交互的对象时，优先显示交互提示。进图后，前方有空间时旅人会往里走几步，随时可以转向。
+
+**道路与传送**
+
+- 普通地图边界直接走过去。Waystone Hall 和 Bell Ruins 一带有 10 个带航灯的传送口，默认按 **F / A / ×**，选带目的地的 **Travel to** 才会换图。选 **Leave** 留在原地。罗盘修好前可以通行，休息和升级要等修好后才能用。
+- 在 Waystone Hall 沿中央阶梯往北走可到 Bell Ruins，南面的路牌通往 Old Crossing，西南角的航灯可以回提灯林。大厅撤掉了 15 个随机传送点，增加 5 段阶梯，6 个宝箱全部能走到。从 Old Crossing 往东走就是蜘蛛巢。
+- 东望东北路仍会随机进入 Ivy Maze 或 Thorn Maze，两边都能走到 Lantern Bridge。往南经过 Sunken Grove 和 Briar Hollow，木箱和桶可以绕过，路遇的旅人站在通道旁。长椅、花车、栏杆、灯柱的碰撞沿各自贴图的外轮廓计算。
+- 甲板上的花车和货箱之间留了路，可以穿过去找线索。Lantern Ford 的三座桥都能过河，灯柱立在桥边。花瓣、影子和头顶的挂饰不会挡路。
+
+**主线插画**
+
+剧情存档中打开 **Journal → Memories** 就能回看已解锁的片段。[分镜表](Chapter-One-Storyboard.md)包含结局剧透。一次通关会看到 14 张不同的图。收齐五封回信会改变邮局那一幕，心愿会改变最后的纸船。回看不会重复发奖。
 
 **第一次实战反击**
 

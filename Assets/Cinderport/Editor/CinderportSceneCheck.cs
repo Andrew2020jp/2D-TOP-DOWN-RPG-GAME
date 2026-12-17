@@ -20,6 +20,7 @@ namespace Cinderport
         {
             if (!Application.isBatchMode)
                 throw new InvalidOperationException("Run the scene check in a dedicated Unity batch process.");
+            CheckStoryboard();
             foreach (HarborSong song in Enum.GetValues(typeof(HarborSong)))
             {
                 if (song < 0) continue;
@@ -83,6 +84,28 @@ namespace Cinderport
             if (roster.Count != HarborProgress.FolkCount)
                 throw new InvalidOperationException("Missing residents in enabled scenes");
             Debug.Log("Cinderport scenes checked " + count);
+        }
+
+        static void CheckStoryboard()
+        {
+            var shots = new HashSet<string>();
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            foreach (string name in HarborUI.ChapterIllustrations())
+            {
+                string path = Path.Combine(Application.streamingAssetsPath, "Cinderport", name + ".png");
+                byte[] bytes = File.ReadAllBytes(path);
+                var picture = new Texture2D(2, 2, TextureFormat.RGB24, false);
+                try
+                {
+                    if (!picture.LoadImage(bytes, false) || Mathf.Abs(picture.width - picture.height * 16f / 9f) > 3)
+                        throw new InvalidDataException("Invalid widescreen chapter illustration " + path);
+                    // Re-exporting a PNG with different compression should not hide a duplicate.
+                    if (!shots.Add(Convert.ToBase64String(sha.ComputeHash(picture.GetRawTextureData()))))
+                        throw new InvalidDataException("Repeated chapter illustration " + name);
+                }
+                finally { UnityEngine.Object.DestroyImmediate(picture); }
+            }
+            Debug.Log("Cinderport unique chapter illustrations " + shots.Count);
         }
 
         // The original behaviours must stay wired in the scenes. A health
@@ -192,6 +215,74 @@ namespace Cinderport
             finally { UnityEngine.Object.DestroyImmediate(texture); }
         }
 
+        // Flood from an actual arrival using the player's feet. Leave crates and
+        // chests intact. A connected graph of scene names can't detect a walled-in exit.
+        static void CheckPaths(Tilemap field, CapsuleCollider2D traveler, Vector2 offset, Vector2 size,
+            AreaEntrance[] entries, Collider2D[] exits, Action<bool, string> require)
+        {
+            const float step = .08f; // Fits the remaining clearance in a single-tile passage.
+            var cells = field.cellBounds;
+            Vector2 origin = field.CellToWorld(cells.min);
+            Vector2 span = (Vector2)field.CellToWorld(cells.max) - origin;
+            int width = Mathf.CeilToInt(span.x / step), height = Mathf.CeilToInt(span.y / step);
+            var grid = new byte[width, height];
+            var todo = new Queue<Vector2Int>();
+            var filter = new ContactFilter2D { useTriggers = true };
+            filter.SetLayerMask(Physics2D.GetLayerCollisionMask(traveler.gameObject.layer) & ~LayerMask.GetMask("Camera"));
+            var hits = new Collider2D[24];
+            var automatic = new HashSet<Collider2D>(exits.Where(c => !c.TryGetComponent<AreaExit>(out var gate) ||
+                !HarborPlaces.IsWaylightRoute(field.gameObject.scene.name, gate.Destination)));
+            var touched = new HashSet<Collider2D>();
+            var actors = new HashSet<Collider2D>(UnityEngine.Object.FindObjectsOfType<Collider2D>().Where(c =>
+                c.GetComponentInParent<PlayerController>() || c.GetComponentInParent<EnemyHealth>() ||
+                c.GetComponentInParent<WayfarerEnemy>() || c.transform.root.name == "Enemies"));
+            Vector2Int Cell(Vector2 point) => Vector2Int.RoundToInt((point - origin) / step);
+            Vector2 Point(int x, int y) => origin + new Vector2(x * step, y * step);
+            bool Inside(int x, int y) => x >= 0 && y >= 0 && x < width && y < height;
+            void Visit(int x, int y)
+            {
+                if (!Inside(x, y) || grid[x, y] != 0) return;
+                grid[x, y] = 1;
+                int n = Physics2D.OverlapCapsule(Point(x, y) + offset, size, traveler.direction, 0, filter, hits);
+                for (int i = 0; i < n; i++) if (!hits[i].isTrigger && !actors.Contains(hits[i])) return;
+                // Touching a road is success for that exit. Don't continue through
+                // it and come back in from outside the map to reach another exit.
+                for (int i = 0; i < n; i++)
+                    if (automatic.Contains(hits[i])) { touched.Add(hits[i]); return; }
+                grid[x, y] = 2;
+                todo.Enqueue(new Vector2Int(x, y));
+            }
+            bool Reached(Vector2 point, float radius)
+            {
+                var cell = Cell(point);
+                int r = Mathf.CeilToInt(radius / step);
+                for (int x = cell.x - r; x <= cell.x + r; x++)
+                    for (int y = cell.y - r; y <= cell.y + r; y++)
+                        if (Inside(x, y) && grid[x, y] == 2 && (Point(x, y) - point).sqrMagnitude <= radius * radius)
+                            return true;
+                return false;
+            }
+            var seed = Cell(entries[0].transform.position);
+            Visit(seed.x, seed.y);
+            while (todo.Count > 0)
+            {
+                var p = todo.Dequeue();
+                Visit(p.x - 1, p.y); Visit(p.x + 1, p.y);
+                Visit(p.x, p.y - 1); Visit(p.x, p.y + 1);
+            }
+            foreach (var entry in entries)
+                require(Reached(entry.transform.position, .14f), "cannot walk to arrival " + entry.name);
+            foreach (var exit in exits)
+                require(automatic.Contains(exit) ? touched.Contains(exit) : Reached(exit.bounds.center, .45f),
+                    "cannot walk to exit " + exit.name);
+            var guest = GameObject.Find("Harbor World/Passing traveler");
+            if (guest) require(Reached(guest.transform.position, 1.55f), "cannot approach passing traveler");
+            if (field.gameObject.scene.name == HarborPlaces.WaystoneHall)
+                foreach (var item in UnityEngine.Object.FindObjectsOfType<Destructible>())
+                    if (new SerializedObject(item).FindProperty("treasureChest").boolValue)
+                        require(Reached(item.transform.position, 1.25f), "cannot reach chest at " + item.transform.position);
+        }
+
         static void Check(Scene scene, HashSet<int> roster, HashSet<string> levels)
         {
             var roots = scene.GetRootGameObjects();
@@ -219,7 +310,30 @@ namespace Cinderport
                 var entries = Find<AreaEntrance>().Where(e => e.isActiveAndEnabled).ToArray();
                 var exits = Find<AreaExit>().Where(e => e.isActiveAndEnabled)
                     .Select(e => e.GetComponent<Collider2D>()).Where(c => c && c.enabled).ToArray();
+                if (scene.name == HarborPlaces.LanternWood || scene.name == HarborPlaces.Eastwatch ||
+                    scene.name == HarborPlaces.BellRuins || scene.name == HarborPlaces.ChapelYard ||
+                    scene.name == HarborPlaces.SunkenGrove || scene.name == HarborPlaces.BriarHollow ||
+                    scene.name == HarborPlaces.LanternBridge || scene.name == HarborPlaces.OldCrossing ||
+                    scene.name == "Cinderport")
+                {
+                    var guest = GameObject.Find("Harbor World/Passing traveler");
+                    Require(guest && guest.TryGetComponent<SpriteRenderer>(out var art) && art.sprite &&
+                        guest.TryGetComponent<BoxCollider2D>(out var feet) && feet.enabled && !feet.isTrigger,
+                        "missing roadside visitor or feet");
+                }
+                foreach (var pad in Find<TeleporterTp>().Where(p => p.isActiveAndEnabled))
+                    Require(new SerializedObject(pad).FindProperty("teleportDestinations").arraySize == 0,
+                        "automatic random pad " + pad.name);
+                foreach (var tiles in Find<TilemapCollider2D>().Where(t => t.isActiveAndEnabled))
+                    tiles.ProcessTilemapChanges();
                 Physics2D.SyncTransforms();
+                var field = Find<Tilemap>().FirstOrDefault(t => t.name == "ForeGround");
+                if (field && entries.Length > 0 && !Find<InlandBoss>().Any())
+                {
+                    var mazes = Find<ToRandomScene>().Where(m => m.isActiveAndEnabled)
+                        .Select(m => m.GetComponent<Collider2D>()).Where(c => c && c.enabled);
+                    CheckPaths(field, traveler, bodyOffset, bodySize, entries, exits.Concat(mazes).ToArray(), Require);
+                }
                 foreach (var layer in layers)
                 {
                     Require(layer.gameObject.activeInHierarchy && layer.childCount > 0, "empty or hidden scenery");
@@ -259,7 +373,12 @@ namespace Cinderport
                         {
                             Require(prop.TryGetComponent<SpriteRenderer>(out var picture) && picture.sprite &&
                                 picture.enabled && picture.sortingOrder < 0, "invalid decoration " + prop.name);
-                            foreach (var hit in prop.GetComponentsInChildren<Collider2D>(true))
+                            var solids = prop.GetComponentsInChildren<Collider2D>(true);
+                            if (prop.name == "Bench" || prop.name == "Wayside bench" || prop.name == "Rest bench" ||
+                                prop.name == "Repair bench" || prop.name == "Camp seat" ||
+                                (scene.name == "Bronze Works" && prop.name == "Brazier"))
+                                Require(solids.Length > 0, "missing collision on " + prop.name);
+                            foreach (var hit in solids)
                             {
                                 Require(prop.name != "Canopy shade", "a canopy shadow blocks the covered path");
                                 Require(hit is PolygonCollider2D shape && shape.isActiveAndEnabled && !shape.isTrigger &&
@@ -276,6 +395,13 @@ namespace Cinderport
                 if(scene.name!=ExplorationStage.Title(i)) continue;
                 var map=Find<ExplorationStage>().Single();
                 Require(map.id==i && map.HasLayout() && !Find<Camera>().Any(),"map layout, arrival or camera");
+                if (map.scenery && i != ExplorationStage.EventStart && i != ExplorationStage.ShoreStart + 1)
+                {
+                    // The sailing chart and winch have no walking character.
+                    var probe = new GameObject("Activity collision check");
+                    try { probe.AddComponent<HarborUI>().CheckActivityScenery(map, Require); }
+                    finally { UnityEngine.Object.DestroyImmediate(probe); }
+                }
                 if(i<ExplorationStage.Camp || i>=ExplorationStage.CoastStart && i<ExplorationStage.TrailStart || i>=ExplorationStage.HiddenStart)
                 {
                     var walls=Find<BoxCollider2D>().Where(b=>b.enabled && !b.isTrigger).ToArray();

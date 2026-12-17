@@ -5,8 +5,8 @@ namespace Cinderport
 {
     public sealed partial class HarborWorld
     {
-        // Fields with native trigger portals get a lamp on the approach. Walking
-        // through the old trigger still works without opening the lamp menu.
+        // A portal and its lamp are one destination. A road at the edge of a
+        // field is still a walking exit, even when a waylight is nearby.
         internal sealed class Waylight
         {
             internal Vector2 point;
@@ -15,12 +15,12 @@ namespace Cinderport
             internal string title;
             internal AreaExit portal;
             internal SpriteRenderer lamp, halo, ring;
+            internal bool Available => action < PortalBase || (portal && portal.Open);
             internal bool Lit => !HarborGame.Instance.Progress.NeedsChart &&
                 (district < 0 || HarborGame.Instance.Progress.Visited(district));
         }
 
         const int PortalBase = 70;
-        internal static readonly Vector2 ForestPortal = new Vector2(-8.78f,-2.85f);
         readonly List<Waylight> waylights = new List<Waylight>();
         internal IReadOnlyList<Waylight> Waylights => waylights;
         static Sprite lantern;
@@ -83,7 +83,12 @@ namespace Cinderport
             lamp.lamp=SceneArt("Waylight "+marker) ??
                 HarborArt.Place(transform,"Waylight "+title,Lantern,point+offset,.91f,area<0 ? 1 : -3);
             Vector2 at=lamp.lamp.transform.position;
-            if (portal) lamp.point=point=at-offset;
+            if (portal)
+            {
+                lamp.point=point=at-offset;
+                exits[portal.Destination]=point;
+                portal.AtWaylight=true;
+            }
             lamp.halo=Glow(at,2.1f,Color.clear);
             lamp.halo.sortingOrder=area<0 ? 0 : -4;
             lamp.ring=HarborArt.Place(transform,"Landing ring",BossArt.Ring,point,1,area<0 ? 0 : -21);
@@ -110,64 +115,35 @@ namespace Cinderport
             }
             if(area<0)
             {
-                bool direct=!HarborPlaces.CanLoad(HarborPlaces.WaystoneHall);
                 foreach(var exit in FindObjectsOfType<AreaExit>())
                 {
-                    if(!exit.isActiveAndEnabled || !exit.TryGetComponent(out Collider2D bounds) || !bounds.enabled) continue;
+                    if(!exit.Open) continue;
                     string dest=exit.Destination;
                     if(string.IsNullOrEmpty(dest) || !HarborPlaces.CanLoad(dest)) continue;
-                    bool oldWaystone=direct && ((field==HarborGame.Home && dest==HarborPeople.Ruins) ||
-                                          (field==HarborPeople.Ruins && dest==HarborGame.Home));
-                    if(field!=HarborPlaces.WaystoneHall && dest!=HarborPlaces.WaystoneHall && !oldWaystone) continue;
-                    if(TryLanding(bounds,out Vector2 at))
-                        PutLight(PortalBase+waylights.Count,at,HarborPlaces.Name(dest)+" Portal",Vector2.up*.97f,-1,exit);
+                    if(!HarborPlaces.IsWaylightRoute(field,dest)) continue;
+                    Vector2 at=exit.GetComponent<Collider2D>().bounds.center;
+#if CINDERPORT_DESKTOP_PREVIEW
+                    // The original demo predates the visible south gates.
+                    if (field==HarborGame.Home) at=new Vector2(-8.78f,-2.85f);
+                    if (field==HarborPlaces.OldCrossing) at=new Vector2(-9.39f,-8.41f);
+#endif
+                    PutLight(PortalBase+waylights.Count,at,dest+" Portal",Vector2.up*.97f,-1,exit);
                 }
             }
             UpdateLights();
         }
 
-        // Leave space for the player's capsule between the lamp and the loading trigger.
-        bool TryLanding(Collider2D gate,out Vector2 point)
-        {
-            var b=gate.bounds;
-            // The original exit is hidden by a canopy. At night the clearing
-            // between the pond and the crates stays visible from the road.
-            if (field==HarborGame.Home && Vector2.Distance(b.center,new Vector2(-9.39f,-10.29f))<.5f)
-            {
-                point=ForestPortal;
-                return true;
-            }
-            point=b.center;
-            for (int ring=0;ring<3;ring++)
-            for (int i=0;i<12;i++)
-            {
-                float angle=30*i*Mathf.Deg2Rad;
-                Vector2 axis=new Vector2(Mathf.Sin(angle),Mathf.Cos(angle));
-                Vector2 p=(Vector2)b.center+axis*(1.08f+ring*.62f+Mathf.Max(b.extents.x,b.extents.y));
-                bool free=true;
-                foreach(var c in Physics2D.OverlapBoxAll(p+Vector2.down*.11f,new Vector2(.95f,.79f),0))
-                {
-                    if(c==gate || c.GetComponent<AreaExit>() || c.GetComponent<ToRandomScene>()) { free=false; break; }
-                    if(c.isTrigger || c.transform.root==player.root || c.GetComponentInParent<EnemyHealth>() ||
-                        c.GetComponentInParent<HarborCompanionBody>() ||
-                        c.name.Contains("Confiner") || c.GetComponentInParent<Camera>()) continue;
-                    free=false;break;
-                }
-                if(!free) continue;
-                point=p;
-                return true;
-            }
-            return false;
-        }
-
         internal Waylight NearestLight(bool inReach)
         {
-            if(!player || Inside || !HarborGame.Instance || HarborGame.Instance.Progress.NeedsChart) return null;
+            if(!player || Inside || !HarborGame.Instance) return null;
+            bool needsChart=HarborGame.Instance.Progress.NeedsChart;
             Waylight best=null;
             float range=float.PositiveInfinity;
             foreach(var light in waylights)
             {
-                if(light.action>=PortalBase && (!light.portal || !light.portal.isActiveAndEnabled))continue;
+                // The compass unlocks rest and leveling. A traveler on an older
+                // save must still be able to take a portal back to the forest.
+                if(!light.Available || (needsChart && !light.portal)) continue;
                 float d=((Vector2)player.position-light.point).sqrMagnitude;
                 if(d<range && (!inReach || d<light.radius*light.radius)) { range=d; best=light; }
             }

@@ -99,14 +99,16 @@ namespace Cinderport
             Fill(root,Hex(0x071931),true);
             var scene=Box(root,"The empty packet boat",0,0,1280,720);
             WaterPanel(scene,Hex(0x476c91),Activity.surface);
-            Instantiate(Activity.scenery,scene,false);
+            ReadActivityScenery(Instantiate(Activity.scenery,scene,false));
             Sprite[] art={CampArt.Pot,HarborArt.Prop(7),HarborArt.Prop(6),HarborRebirthArt.SeaBuoy};
             for(int i=0;i<4;i++)
             {
                 var v=deckSites[i];
                 Panel(scene,v.x,v.y,134,134,Hex(0xffbb65,.45f),BossArt.SoftDisc);
-                if(i==0) Panel(scene,v.x,v.y,90,68,Hex(0x462638));
-                Panel(scene,v.x,v.y+16,68,68,Color.white,art[i]).preserveAspect=true;
+                if(i==0) AddActivitySolid(Panel(scene,v.x,v.y,90,68,Hex(0x462638),BossArt.Square));
+                var prop=Panel(scene,v.x,v.y+16,68,68,Color.white,art[i]);
+                prop.preserveAspect=true;
+                AddActivitySolid(prop);
                 var tag=Panel(scene,v.x,v.y+78,150,33,Ink);
                 shipTags[i]=Label(tag.transform,deckLabels[i],0,0,144,31,17,Gold);
                 if((game.Progress.supperFlags&(1<<i))!=0) MarkShipSite(i);
@@ -165,15 +167,7 @@ namespace Cinderport
             var bounds=Activity.walkArea;
             next.y=Mathf.Clamp(next.y,bounds.yMin,bounds.yMax);
             next.x=Mathf.Clamp(next.x,bounds.xMin+Mathf.Max(0,Mathf.Abs(next.y)-105),bounds.xMax-Mathf.Max(0,Mathf.Abs(next.y)-105));
-            for(int i=0;i<4;i++)
-            {
-                var delta=next-deckSites[i];
-                if(Mathf.Abs(delta.x)<(i==0?109:44) && Mathf.Abs(delta.y)<44)
-                {
-                    if(Mathf.Abs(shipFeet.y-deckSites[i].y)>=44) next.y=shipFeet.y;
-                    else next.x=shipFeet.x;
-                }
-            }
+            next=WalkPastScenery(shipFeet,next);
             shipGait.Advance(move.x,move.y,Vector2.Distance(shipFeet,next)/54,Time.unscaledTime);
             shipFeet=next;shipHero.rectTransform.anchoredPosition=next;
             int step=shipGait.Walking?shipGait.Step:0;

@@ -332,7 +332,7 @@ namespace Cinderport
         internal bool AtLevelCap => Growth.AtCap(Progress.LevelCap, Progress.StatCap);
         internal bool LevelReady => Growth.ReadyFor(Progress.LevelCap, Progress.StatCap);
         internal bool CanLevelHere => !busy && !inMenu && World && PlayerHealth.Instance &&
-            !PlayerHealth.Instance.isDead && World.NearestLight(true)!=null;
+            !PlayerHealth.Instance.isDead && !Progress.NeedsChart && World.NearestLight(true)!=null;
 
         internal float DrinkCooldownLeft => Mathf.Max(0f, drinkCooldownUntil - Time.time);
         float drinkCooldownUntil;
@@ -1071,12 +1071,50 @@ namespace Cinderport
             LastSave.Write(saveSlot);
         }
 
+        // Old saves can be inside a bench or a stack of supplies moved since the save.
+        // Keep the exact position (including normal wall contact) whenever it still fits.
+        static Vector2 ResumePoint(Vector2 saved)
+        {
+            var body = PlayerController.Instance.GetComponent<CapsuleCollider2D>();
+            if (!body || !body.enabled) return saved;
+            Physics2D.SyncTransforms();
+            Vector2 offset = body.bounds.center - body.transform.position;
+            Vector2 size = body.bounds.size;
+            int mask = Physics2D.GetLayerCollisionMask(body.gameObject.layer);
+            var hits = new Collider2D[24];
+            bool Fits(Vector2 point, Vector2 dimensions)
+            {
+                int count = Physics2D.OverlapCapsuleNonAlloc(point + offset, dimensions, body.direction, 0, hits, mask);
+                for (int i = 0; i < count; i++)
+                {
+                    var hit = hits[i];
+                    if (InlandCombat.IsWall(hit, body.transform)) return false;
+                    if (!hit.isTrigger) continue;
+                    if (hit.TryGetComponent<AreaExit>(out var exit) && exit.Open && !exit.AtWaylight) return false;
+                    if (hit.TryGetComponent<ToRandomScene>(out var maze) && maze.isActiveAndEnabled) return false;
+                }
+                return count < hits.Length;
+            }
+            if (Fits(saved, size - Vector2.one * .02f)) return saved;
+            for (int ring = 1; ring <= 24; ring++)
+            {
+                int samples = 8 * ring;
+                for (int i = 0; i < samples; i++)
+                {
+                    float angle = 2 * Mathf.PI * i / samples;
+                    var point = saved + new Vector2(Mathf.Sin(angle), -Mathf.Cos(angle)) * (.12f * ring);
+                    if (Fits(point, size)) return point;
+                }
+            }
+            return body.transform.position;
+        }
+
         void Apply(HarborSave data)
         {
             var life = PlayerHealth.Instance;
             life.RestoreLife(data.maxLife,data.life,data.defense);
             life.TOWN_TEXT = Checkpoint(data.checkpoint);
-            if (!data.useSpawn && SceneName == data.scene) Position(data.position);
+            if (!data.useSpawn && SceneName == data.scene) Position(ResumePoint(data.position));
             var stats = PlayerStatManager.Instance;
             if (stats) { stats.attackBuffFlat = data.attack; stats.cooldownReduction = data.cooldown; }
             if (EconomyManager.Instance)

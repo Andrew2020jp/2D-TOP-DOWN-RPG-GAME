@@ -182,14 +182,14 @@ namespace Cinderport
         void Flowers(float x,float y,float h=1f) => Prop(5,new Vector2(x,y),h,-23);
         void Cargo(float x,float y,float h=1.4f) => Solidify(Prop(7,new Vector2(x,y),h,-11));
 
-        // Stalls and cargo follow the artwork. Sailboats float on
-        // the water, which already blocks the hero.
-        void Bazaar(int id,float x,float y,float h,float width=0)
+        // Every land prop uses its sprite outline for movement and directions.
+        // Skiffs (11) float on water, which already blocks the hero.
+        void Bazaar(int id,float x,float y,float h)
         {
             var pt=new Vector2(x,y);
             if(id!=11) Shadow(pt,h*.82f,.32f);
             var sr=HarborArt.Place(transform,"Quay "+id,HarborArt.Market(id),pt,h,id==11?-22:-12);
-            if(id==5 || width>0) Solidify(sr);
+            if(id!=11) Solidify(sr);
             if(id==11) { sails.Add(sr); moorings.Add(pt); }
             if(id==10 || id==2)
             {
@@ -212,8 +212,8 @@ namespace Cinderport
             var fountain=Prop(8,new Vector2(0,-3.07f),2.45f);
             HarborCurrent.Over(fountain,HarborCurrent.Surface.Fountain);
             Solidify(fountain);
-            Bazaar(6,-4.9f,-5.34f,1.78f,1.53f);
-            Bazaar(7,5.54f,-5.53f,1.2f,1.52f);
+            Bazaar(6,-4.9f,-5.34f,1.78f);
+            Bazaar(7,5.54f,-5.53f,1.2f);
             Bazaar(10,4.62f,2.04f,2.13f);
             Bazaar(10,-4.72f,2.04f,2.13f);
             for(int s=-1;s<=1;s+=2)
@@ -234,7 +234,7 @@ namespace Cinderport
                 Lamp(s*52.1f,1.83f); Lamp(s*56.31f,1.84f);
                 Cargo(s*56,-7.09f); Cargo(s*57,-6.65f,1);
                 Bazaar(10,s*47.39f,2.03f,2.11f);
-                Bazaar(4,s*48.41f,-7.53f,3.64f,2.64f);
+                Bazaar(4,s*48.41f,-7.53f,3.64f);
                 Bazaar(11,s*50.05f,-13.06f,4.13f);
                 Bazaar(8,s*57.59f,3.19f,1.51f);
                 TownTree(s*47.38f,4.31f,3.38f,s<0);
@@ -261,7 +261,7 @@ namespace Cinderport
                 TownTree(s*9.08f,30.09f,3.5f,s>0);
                 Flowers(s*6.14f,20.25f,1.15f); Flowers(s*12.73f,24.2f);
                 Flowers(s*9.61f,24.65f); Flowers(s*2.52f,27.95f);
-                Bazaar(7,s*8.63f,19.88f,1.14f,1.48f);
+                Bazaar(7,s*8.63f,19.88f,1.14f);
                 Bazaar(10,s*3.54f,25.48f,2.17f);
                 Bazaar(8,s*5.86f,17.75f,1.2f);
                 Bazaar(8,s*8.1f,17.75f,1.2f);
@@ -283,8 +283,8 @@ namespace Cinderport
                 TownTree(s*21.35f,-9.95f,3.99f,s>0);
                 Flowers(s*35.62f,-10.25f); Flowers(s*36.52f,-10.12f,.76f);
             }
-            Bazaar(0,-9.04f,-21.43f,2.65f,2.27f); Bazaar(1,-4.78f,-21.38f,2.29f,1.94f);
-            Bazaar(2,6.27f,-21.46f,2.65f,2.34f); Bazaar(5,11.5f,-21.59f,1.77f,1.45f);
+            Bazaar(0,-9.04f,-21.43f,2.65f); Bazaar(1,-4.78f,-21.38f,2.29f);
+            Bazaar(2,6.27f,-21.46f,2.65f); Bazaar(5,11.5f,-21.59f,1.77f);
             Bazaar(5,-6.31f,-26.78f,1.18f); Bazaar(8,5.68f,-27.63f,1.11f);
 
             // Copper Orchard. The three avenues have an opening down to the southern bridge.
@@ -295,9 +295,9 @@ namespace Cinderport
                 TownTree(-38.42f+j*3.84f,20.05f+Mathf.Sin(j)*.52f,3.34f+j%2*.62f,true);
                 Flowers(-38.75f+j*3.8f,19.7f,.95f);
             }
-            Bazaar(1,-38.39f,25.44f,2.37f,1.95f);
-            Bazaar(3,-30.65f,25.38f,2.32f,1.99f);
-            Bazaar(6,-21.94f,19.2f,1.84f,1.55f);
+            Bazaar(1,-38.39f,25.44f,2.37f);
+            Bazaar(3,-30.65f,25.38f,2.32f);
+            Bazaar(6,-21.94f,19.2f,1.84f);
             Cargo(-25.6f,25.3f,1.13f);
             // The mill's garden rows.
             for(int j=0;j<6;j++)
@@ -306,28 +306,28 @@ namespace Cinderport
                 Flowers(21.95f+j*.79f,20.21f+Mathf.Sin(j)*.31f,1.11f);
                 Flowers(21.95f+j*.79f,18.94f+Mathf.Sin(j)*.19f,.88f);
             }
-            Bazaar(3,23.95f,25.84f,2.72f,2.12f); Bazaar(7,34.61f,20.27f,1.35f);
+            Bazaar(3,23.95f,25.84f,2.72f); Bazaar(7,34.61f,20.27f,1.35f);
             TownTree(39.88f,23.46f,4.17f); TownTree(39.12f,28.98f,3.73f);
             TownTree(21.76f,27.71f,4.27f); TownTree(35.6f,29.31f,3.61f,true);
             // Shipyard, foundry and fruit market.
-            Bazaar(4,-40.6f,-27.51f,4.09f,2.45f); Bazaar(4,-26.2f,-27.91f,3.74f,2.75f);
+            Bazaar(4,-40.6f,-27.51f,4.09f); Bazaar(4,-26.2f,-27.91f,3.74f);
             Bazaar(11,-34.41f,-33.47f,5.68f); Bazaar(11,-21.61f,-33.07f,4.74f);
             MoorSkiff(-41,-32.11f,2.27f);
             Cargo(-42.17f,-21.61f,1.69f); Cargo(-35.11f,-27.53f,1.72f); Cargo(-33.37f,-27.08f,1.13f);
             Cargo(-21.61f,-26.73f,1.76f); Bazaar(5,-23f,-27.28f,1.44f);
-            Bazaar(4,-35.48f,-3.8f,3.28f,2.36f); Cargo(-33.8f,-4.28f);
+            Bazaar(4,-35.48f,-3.8f,3.28f); Cargo(-33.8f,-4.28f);
             Bazaar(5,-26.06f,-8.91f,1.55f); Cargo(-25.5f,-9.64f,1.03f);
             Cargo(-21.52f,3.37f); Bazaar(8,-36.04f,-12.81f,1.27f); Bazaar(8,-33.88f,-12.81f,1.27f);
             // Greenhouses, garden booths and lantern lookout.
-            Bazaar(3,25.5f,-8.54f,2.2f,1.85f); Bazaar(6,34.36f,-4.26f,1.85f,1.55f);
+            Bazaar(3,25.5f,-8.54f,2.2f); Bazaar(6,34.36f,-4.26f,1.85f);
             Bazaar(7,21.53f,-4.38f,1.31f); Bazaar(6,32.12f,5.93f,1.73f);
             for(int j=0;j<4;j++)
             {
                 Flowers(22.32f+j*.9f,2.07f,.98f); Flowers(36+j*.55f,2.86f,.73f);
                 Flowers(31.94f+j*.92f,-11.48f,1f); Flowers(29.77f+j*.81f,-5.76f,.88f);
             }
-            Bazaar(11,35.37f,-33.15f,4.82f); Bazaar(7,35.81f,-26.92f,1.44f,1.77f);
-            Bazaar(2,33.6f,-21.45f,2.35f,1.97f); Bazaar(10,38.83f,-24.46f,2.46f);
+            Bazaar(11,35.37f,-33.15f,4.82f); Bazaar(7,35.81f,-26.92f,1.44f);
+            Bazaar(2,33.6f,-21.45f,2.35f); Bazaar(10,38.83f,-24.46f,2.46f);
             TownTree(42.54f,-26.89f,3.26f); TownTree(21.68f,-26.93f,3.42f,true);
             Flowers(41.25f,-22.51f,1.1f); Flowers(22.63f,-27.05f,.91f);
             for(int i=0;i<5;i++) Bazaar(8,22.61f+i*1.84f,-28.64f,1.34f);

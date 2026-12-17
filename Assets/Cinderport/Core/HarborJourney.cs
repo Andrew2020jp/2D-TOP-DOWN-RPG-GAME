@@ -51,16 +51,17 @@ namespace Cinderport
             busy = true;
             if (portal)
             {
-                HarborGame.RestoreStatus(false);
+                if (!Progress.NeedsChart) HarborGame.RestoreStatus(false);
                 ui.Clear();
                 Time.timeScale=1;
             }
-            // Place the hero next to the visible waylight. The forest entrance
-            // is under the canopy and the legacy ruins spawn sits behind the HUD.
+#if CINDERPORT_DESKTOP_PREVIEW
+            // The original demo lacks the new arrival markers.
             if (destination==Home && entrance=="E1Entry")
-                fieldLanding=HarborWorld.ForestPortal+Vector2.right*.68f;
+                fieldLanding=new Vector2(-8.10f,-2.85f);
             else if (destination==HarborPeople.Ruins && entrance=="ruinsEntry")
                 fieldLanding=new Vector2(-15.12f,-8.84f);
+#endif
             trailDirection = GateDirection(entrance);
             departure = SceneName;
             if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(entrance);

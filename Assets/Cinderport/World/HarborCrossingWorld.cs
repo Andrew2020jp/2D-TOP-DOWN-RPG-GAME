@@ -110,10 +110,18 @@ namespace Cinderport
                 if(area<3 && g.SceneName==spot.scene)
                 {
                     region=spot.id;
-                    Physics2D.SyncTransforms();
-                    Vector2 at=FindOpenSeasonSpot(spot.point+Vector2.right*1.7f,.48f,area<0);
-                    roadGuest=HarborArt.Place(transform,"Passing traveler",HarborArt.Resident(17),at,1.13f,area<0?2:-5);
-                    guestFeet=ResidentFeet(roadGuest);
+                    // A clear patch of ground may be the only way through a hedge.
+                    // Use the roadside spot tested with the traveler's feet in place.
+                    roadGuest=SceneArt("Passing traveler");
+                    if (roadGuest) BossArt.Apply(roadGuest);
+                    else
+                    {
+                        // The original desktop preview has no authored roadside stops.
+                        Physics2D.SyncTransforms();
+                        Vector2 at=FindOpenSeasonSpot(spot.point+Vector2.right*1.7f,.48f,area<0);
+                        roadGuest=HarborArt.Place(transform,"Passing traveler",HarborArt.Resident(17),at,1.13f,area<0?2:-5);
+                    }
+                    if (!roadGuest.TryGetComponent(out guestFeet)) guestFeet=ResidentFeet(roadGuest);
                     guestFeet.enabled=roadGuest.enabled=false;
                     break;
                 }
@@ -152,7 +160,8 @@ namespace Cinderport
                     if(incident>=0) roadGuest.sprite=HarborArt.Resident(12+incident);
                 }
                 bool available=incident>=0 && !IsSheltered && !p.NeedsChart && p.basicsStep==0;
-                bool near=available && (player.position-roadGuest.transform.position).sqrMagnitude<196f;
+                float distance=(player.position-roadGuest.transform.position).sqrMagnitude;
+                bool near=available && distance<196f;
                 if(near && Time.time>=nextGuestCheck)
                 {
                     guestSafe=!HarborEncounterSafety.InCombat(player.position) &&
@@ -160,7 +169,8 @@ namespace Cinderport
                     nextGuestCheck=Time.time+.22f;
                 }
                 if(!near) nextGuestCheck=0f;
-                guestFeet.enabled=roadGuest.enabled=near && guestSafe;
+                // Wait for space when an encounter becomes available under the player.
+                guestFeet.enabled=roadGuest.enabled=near && guestSafe && (guestFeet.enabled || distance>1.44f);
                 if(roadGuest.enabled) ConsiderGuest(roadGuest,RoadGuest,ref best,ref nearest);
             }
             if(area!=0) return;

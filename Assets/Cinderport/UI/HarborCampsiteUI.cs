@@ -232,7 +232,7 @@ namespace Cinderport
         }
         bool CampOpen(Vector2 at)
         {
-            if(!Activity.walkArea.Contains(at) || ActivityBlocked(at)) return false;
+            if(!Activity.walkArea.Contains(at)) return false;
             for(int i=3;i<6;i++)
                 if(CampPresent(i) && (at-CampPoint(i)).sqrMagnitude<54*54) return false;
             return true;
@@ -272,9 +272,9 @@ namespace Cinderport
             Vector2 delta=move*(dt*265);
             var was=campFeet;
             var step=campFeet+Vector2.right*delta.x;
-            if(CampOpen(step)) campFeet=step;
+            if(CampOpen(step)) campFeet=WalkAxis(campFeet,step);
             step=campFeet+Vector2.up*delta.y;
-            if(CampOpen(step)) campFeet=step;
+            if(CampOpen(step)) campFeet=WalkAxis(campFeet,step);
             UpdateCampPrompt();
             WalkCampers(dt);
             float t=Time.unscaledTime;
