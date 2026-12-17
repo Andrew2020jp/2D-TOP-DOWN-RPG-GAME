@@ -568,12 +568,12 @@ namespace Cinderport
                     SceneName == HarborPeople.Crossing && (ArrivedFrom == Home || ArrivedFrom == HarborPlaces.SunkenGrove);
                 PlayerController.Instance.EnterTrail(trailDirection, longPath ? 2.24f : 1.08f);
             }
-            trailDirection = Vector2.zero;
             // AreaEntrance has run by now. A retry has no incoming gate, so remember
             // the safe arrival point instead of spawning on the killing blow.
             if (HarborPlaces.IsBoss(SceneName)) arenaEntry = PlayerController.Instance.transform.position;
             Party = new GameObject("Harbor Party").AddComponent<HarborParty>();
-            Party.Bind(PlayerController.Instance.transform);
+            Party.Bind(PlayerController.Instance.transform, trailDirection);
+            trailDirection = Vector2.zero;
             if (World) World.RefreshCompanions();
             if (tutorialGold > 0 && SceneName == Home && EconomyManager.Instance)
             {

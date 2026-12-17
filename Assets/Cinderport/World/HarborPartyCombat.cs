@@ -5,6 +5,8 @@ namespace Cinderport
     public sealed partial class HarborParty
     {
         Component marked;
+        Component formationEnemy;
+        float nextFormation;
         float markUntil, aimUntil, awayDistance, regroupUntil, recoveryCheck, safeSince;
         bool regrouping;
         Vector2 retreatDirection;
@@ -29,6 +31,7 @@ namespace Cinderport
                 HarborCompanionCombat.IsValidHostile(party.marked))) return;
             // Multi-target hits from one cast should only mark once.
             party.aimUntil = Time.time + (aimed ? .45f : .15f);
+            if (party.marked != target) party.nextFormation = 0;
             party.marked = target;
             party.markUntil = Time.time + 2f;
             party.awayDistance = 0;
@@ -37,7 +40,8 @@ namespace Cinderport
 
         void ClearOrders()
         {
-            marked = null;
+            marked = formationEnemy = null;
+            nextFormation = 0;
             markUntil = aimUntil = awayDistance = 0;
             regrouping = false;
         }
@@ -70,6 +74,99 @@ namespace Cinderport
             actor.combatState = CombatState.None;
             actor.stateTimer = 0;
             actor.focus = actor.combatTarget = null;
+            actor.battleSlot = null;
+        }
+
+        // All three read the same line of battle, even between attacks. Their actual
+        // casts still check their own reach, line of sight and the player's orders.
+        void PlanBattleLine(HarborGame game, Vector2 feet)
+        {
+            if (Time.time < nextFormation) return;
+            nextFormation = Time.time + .16f;
+            Component enemy = null;
+            Vector2 point = default;
+            if (danger || marked)
+            {
+                float sight = game.FightingBoss ? 18f : HarborCompanions.Combat[HarborCompanions.Luna].detectRange;
+                HarborCompanionCombat.FindTarget(feet, feet, sight, sight, true,
+                    out enemy, out point, assist: marked, locked: formationEnemy);
+            }
+            formationEnemy = enemy;
+            foreach (var actor in actors)
+                actor.battleSlot = enemy && !actor.grounded ? BattleSlot(actor, feet, point) : null;
+        }
+
+        Vector2? BattleSlot(Actor actor, Vector2 feet, Vector2 point)
+        {
+            Vector2 foe = point - Vector2.up * .25f;
+            Vector2 toFoe = foe - feet;
+            float distance = toFoe.magnitude;
+            Vector2 forward = distance > .1f ? toFoe / distance : lastMoveDir;
+            Vector2 side = new Vector2(-forward.y, forward.x);
+            CompanionSpacing.BattleOffset(actor.id, distance, out float advance, out float lateral);
+            Vector2 desired = feet + forward * advance + side * lateral;
+
+            // Let the player sidestep without dragging the back line along with them.
+            if (actor.battleSlot is Vector2 held && CompanionSpacing.HoldPosition(actor.id, distance,
+                Vector2.Distance(held, feet), Vector2.Distance(held, foe), Vector2.Distance(held, desired)) &&
+                InlandCombat.LineOfSight(held + Vector2.up * BodyRadius, point, actor.root)) return held;
+
+            Vector2? spot = Flank(actor, feet, desired);
+            // A wall on Kael's side shouldn't put the shield bash out of reach.
+            if (actor.id == HarborCompanions.Kael && distance <= HarborCompanions.Combat[actor.id].detectRange)
+            {
+                float reach = HarborCompanions.Combat[actor.id].engageRange;
+                if (!spot.HasValue || (spot.Value - foe).sqrMagnitude > reach * reach)
+                {
+                    var other = Flank(actor, feet, feet + forward * advance - side * lateral);
+                    if (other.HasValue && (other.Value - foe).sqrMagnitude <= reach * reach) return other;
+                }
+            }
+            return spot;
+        }
+
+        // Shorten the flank beside a wall, or follow the trail through a doorway.
+        static Vector2? Flank(Actor actor, Vector2 feet, Vector2 desired)
+        {
+            Vector2 offset = Vector2.up * BodyRadius;
+            Vector2 spot = InlandCombat.Sweep(feet + offset, desired + offset, BodyRadius, actor.root) - offset;
+            if ((spot - feet).sqrMagnitude < 1.4f * 1.4f ||
+                !InlandCombat.LineOfSight(actor.rb.position + offset, spot + offset, actor.root))
+                return null;
+            return spot;
+        }
+
+        // A melee approach from behind, a U-turn and a recall can all put the
+        // traveler on the segment to the next slot. Walk around their boots.
+        static Vector2 PassHero(Actor actor, Vector2 pos, Vector2 feet, Vector2 target)
+        {
+            float passingSide = actor.passingSide;
+            actor.passingSide = 0;
+            Vector2 radial = pos - feet;
+            Vector2 goal = target - feet;
+            if (radial.sqrMagnitude < .01f) return target;
+            if (goal.sqrMagnitude < HeroClearance * HeroClearance)
+                target = feet + (goal.sqrMagnitude < .01f ? radial : goal).normalized * HeroClearance;
+            Vector2 step = target - pos;
+            float along = -Vector2.Dot(radial, step);
+            if (along <= 0 || (radial + step * Mathf.Clamp01(along / step.sqrMagnitude)).sqrMagnitude > 1.35f * 1.35f)
+                return target;
+
+            float turn = Vector2.SignedAngle(radial, target - feet);
+            if (Mathf.Abs(turn) < 55f) return target;
+            // If a wall forces the longer route, keep that side until the path clears.
+            float side = passingSide != 0 ? passingSide : Mathf.Sign(turn);
+            Vector2 offset = Vector2.up * BodyRadius;
+            for (int i = 0; i < 2; i++, side = -side)
+            {
+                Vector2 around = Quaternion.Euler(0, 0, side * 55f) * radial.normalized;
+                Vector2 waypoint = feet + around * 1.8f;
+                if (InlandCombat.Sweep(pos + offset, waypoint + offset, BodyRadius, actor.root) != waypoint + offset) continue;
+                actor.passingSide = side;
+                return waypoint;
+            }
+            // In single file let the hero pass us using the normal corridor yield.
+            return pos;
         }
 
         void UpdateOrders(Vector2 feet, Vector2 delta, Vector2 intent, float dt)

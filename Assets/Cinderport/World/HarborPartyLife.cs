@@ -130,7 +130,7 @@ namespace Cinderport
 
         // Approach the exposed side without chasing a target away from the hero.
         // Continue to use ordinary movement, separation and corridor yielding.
-        void GuardHero(Actor actor, Vector2 feet, ref Vector2 target)
+        bool GuardHero(Actor actor, Vector2 feet, ref Vector2 target)
         {
             if (Time.time >= nextThreat)
             {
@@ -139,7 +139,7 @@ namespace Cinderport
                     out threat,out var point,locked:threat))
                     guardDirection = (point-feet).normalized;
             }
-            if (!HarborCompanionCombat.IsValidHostile(threat)) return;
+            if (!HarborCompanionCombat.IsValidHostile(threat)) return false;
             // Walk around the hero rather than steering straight through their collider.
             Vector2 radial = actor.rb.position - feet;
             Vector2 direction = guardDirection;
@@ -156,6 +156,7 @@ namespace Cinderport
                 target = desired;
             actor.covering = radial.sqrMagnitude >= .55f*.55f && radial.sqrMagnitude <= 1.65f*1.65f &&
                 InlandCombat.LineOfSight(feet,actor.rb.position,actor.root);
+            return true;
         }
 
         internal static bool CoverHero(PlayerHealth life)
