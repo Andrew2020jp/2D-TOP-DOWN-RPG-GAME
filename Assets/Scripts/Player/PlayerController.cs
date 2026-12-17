@@ -144,9 +144,27 @@ public class PlayerController : Singleton<PlayerController>
         return weaponCollider;
     }
 
+    Vector2 trailDirection;
+    float trailUntil;
+
+    // Use normal movement, collisions and walk poses. Any player input takes over immediately.
+    internal void EnterTrail(Vector2 direction)
+    {
+        trailDirection = direction;
+        trailUntil = Time.time + .56f;
+    }
+
     private void PlayerInput()
     {
         movement = playerControls.Movement.Move.ReadValue<Vector2>();
+        if (Time.time < trailUntil)
+        {
+            if (movement.sqrMagnitude > .0001f || knockback.GettingKnockedBack ||
+                defense && (defense.Rolling || defense.Guarding || defense.Drinking) ||
+                ActiveWeapon.Instance && ActiveWeapon.Instance.Striking)
+                trailUntil = 0;
+            else movement = trailDirection;
+        }
 
         myAnimator.SetFloat("moveX", movement.x);
         myAnimator.SetFloat("moveY", movement.y);

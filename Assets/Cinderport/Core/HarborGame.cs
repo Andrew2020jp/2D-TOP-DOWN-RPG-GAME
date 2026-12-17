@@ -112,6 +112,7 @@ namespace Cinderport
         HarborUI ui;
         bool enteredScene, inMenu, busy, returning, landing;
         Vector2? fieldLanding;
+        Vector2 trailDirection;
         int ignoreUntil;
         int arrival = -1;
         string target;
@@ -535,7 +536,9 @@ namespace Cinderport
                     entry = World.Spots[HarborWorld.Ferry] + Vector2.up * 2.07f;
                 Position(entry);
             }
-            if (fieldLanding.HasValue && zone < 0) Position(fieldLanding.Value);
+            // The south gate and the north trail are the two ends of the same path.
+            if (trailDirection == Vector2.down && SceneName == Home && World) Position(World.NorthTrail);
+            else if (fieldLanding.HasValue && zone < 0) Position(fieldLanding.Value);
             else if (returning && zone < 0 && World && World.HasFerry)
             {
                 // The original spawn is also the first wood pickup. Land next to
@@ -547,6 +550,9 @@ namespace Cinderport
                 Apply(restore);
                 restore = null;
             }
+            else if (trailDirection != Vector2.zero)
+                PlayerController.Instance.EnterTrail(trailDirection);
+            trailDirection = Vector2.zero;
             // AreaEntrance has run by now. A retry has no incoming gate, so remember
             // the safe arrival point instead of spawning on the killing blow.
             if (HarborPlaces.IsBoss(SceneName)) arenaEntry = PlayerController.Instance.transform.position;
@@ -659,6 +665,7 @@ namespace Cinderport
             // Use the forest's authored spawn and fresh combat state. No practice
             // fury, guard windows or practice damage carry into the journey.
             Cleanup();
+            trailDirection = Vector2.down;
         }
 
         internal void Continue(bool port = false)
@@ -710,6 +717,7 @@ namespace Cinderport
 
             retryEncounter = -1;
             busy = landing = returning = false;
+            trailDirection = Vector2.zero;
             arrival = -1;
             fieldLanding = null;
             target = null;
@@ -756,6 +764,7 @@ namespace Cinderport
             if (FlagHolder.Instance) Destroy(FlagHolder.Instance.transform.root.gameObject);
             if (MusicManager.Instance) Destroy(MusicManager.Instance.transform.root.gameObject);
             returning = landing = false;
+            trailDirection = Vector2.zero;
             fieldLanding = null;
             restore = null;
             arrival = -1;

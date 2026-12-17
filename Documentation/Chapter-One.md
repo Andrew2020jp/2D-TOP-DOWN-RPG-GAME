@@ -19,6 +19,10 @@ In pause, use WASD, arrows, the D-pad or the left stick. If you enter holding a 
 5. **Five letters.** Choose **Take the mail** or choose **Later** and see Mara again. Each keeper's relic reopens a road. Any order works. The letters connect the Slime King to Bea → Orin, the Dread Magistrate to Mo → Niko, the Crystal Warden to Vela → Iona, the Briar Sovereign to Pella → Morel and the Brood Weaver to Nessa → Linn. Visit the recipients for optional replies. After training, use **Esc / Start → Quests** for the gold main objective and blue side quests. Track or untrack a story there.
 6. **An answer.** With all five roads open, return to Mara in Bell Square and choose **Ring with Pip** in the finale. The replies and a paper-boat wish personalize the ending. The five roads are enough to finish. The Last Ferry, companion trials and undelivered letters can wait.
 
+**The path between maps**
+
+Leave the training pier through the south gate. You enter Lantern Wood from the north, between the same two bells. Follow the dirt path south toward the campfire. The eastern path leads to the west entrance of Eastwatch. Return along it to reach the eastern edge of Lantern Wood. You can steer as soon as you arrive. Continue keeps your saved position.
+
 **First field counter**
 
 In The Beginning, land both counters on the post to open the south gate. A blue slime appears on the right. You can leave immediately or practice with it. Watch where it lands, tap guard when the rings meet and turn gold, then attack within one second. You can also dodge or use ordinary attacks. The slime cannot take your last point of health. Lantern Wood stays free of monsters, even at night and after the compass is repaired.
@@ -299,6 +303,10 @@ This score uses original melodies, synthesized timbres and the instrument librar
 5. **五通の手紙**　その場で **Take the mail** を選ぶか、**Later** で後から Mara を訪ねます。番人の遺物を取り戻すたびに道が一つ開きます。順番は自由です。Slime King は Bea → Orin、Dread Magistrate は Mo → Niko、Crystal Warden は Vela → Iona、Briar Sovereign は Pella → Morel、Brood Weaver は Nessa → Linn の手紙に対応します。宛先の住人から任意で返事をもらえます。練習後は **Esc / Start → Quests** で金色のメイン目標と青いサイドクエストを確認し、物語の追跡や解除ができます。
 6. **返事**　五つの道が開いたら Bell Square の Mara に報告し、結末で **Ring with Pip** を選びます。返事や紙の船に託した願いによって結末の言葉が変わります。道を五つ開けばクリアできます。The Last Ferry、仲間の試練、残った配達は後からでも遊べます。
 
+**マップをつなぐ道**
+
+練習用の桟橋の南門を出ると、ランタンの森の北口で同じ二つの鐘の間を通ります。土の道を南へ進むと焚き火があります。森の東の道は Eastwatch の西口につながり、引き返すと森の東口に戻ります。到着したらすぐに進む方向を変えられます。Continue では保存した位置から再開します。
+
 **初めての実戦反撃**
 
 The Beginning で木人への反撃を2回成功させると南門が開き、右手に青いスライムが現れます。そのまま出ても、実戦練習をしても構いません。着地点の輪が重なって金色になったらガードを押し、1秒以内に攻撃します。歩いて避けたり、通常攻撃で倒したりすることもできます。練習中はHPが最低1残ります。ランタンの森には夜も羅針盤の修理後も魔物は現れません。
@@ -578,6 +586,10 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 4. **接海鸥号回家**　往西走 Ashen Causeway，打败守卫，先后点亮北、南两道封印，击败 Kiln Warden。乘船到 Bell Ruins，穿西拱门进 Chapel Yard，从下方进东北角的屋子，向 Fen 拿透镜。回港往东走 Saltwind Reach，点亮两道封印，打败 Tide Oracle，带透镜回去找 Mara。原来内陆邮路中断，海鸥号才会冒险绕过礁石。
 5. **五封信**　当场选 **Take the mail**，或选 **Later** 稍后再找 Mara。每取回一位守护者的遗物就重开一条路，顺序自由。史莱姆王对应 Bea → Orin，幽灵庭对应 Mo → Niko，水晶砦对应 Vela → Iona，茨之砦对应 Pella → Morel，蜘蛛巢对应 Nessa → Linn。沿路可选拜访收信人取回信。教学后按 **Esc / Start → Quests** 可查看金色主线、蓝色支线，也能追踪或取消追踪故事。
 6. **回应**　五条路开通后，回 Bell Square 找 Mara，在结局选 **Ring with Pip** 一起摇铃。回信和纸船心愿会改变结局的文字。打通五条路就能结章，隐藏渡口、伙伴试炼和没送完的信都可以留到之后。
+
+**地图之间的路**
+
+从练习栈桥的南门离开，穿过同一对铃，就从北口进入提灯林。沿土路往南能看到营火。提灯林的东路通往东望西口，原路返回会回到提灯林东口。进图后可以立刻转向，Continue 仍从保存的位置继续。
 
 **第一次实战反击**
 

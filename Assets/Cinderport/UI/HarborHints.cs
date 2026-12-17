@@ -108,6 +108,15 @@ namespace Cinderport
             }
         }
 
+        // The camera stops at the tree line. Keep both panels clear of the
+        // traveler while walking out from under the canopy or resuming there.
+        bool AtNorthTrail(float depth)
+        {
+            if (game.SceneName != HarborGame.Home || !game.World || !PlayerController.Instance) return false;
+            Vector2 delta = (Vector2)PlayerController.Instance.transform.position - game.World.NorthTrail;
+            return Mathf.Abs(delta.x) < 5f && delta.y > -depth;
+        }
+
         internal void Arrived()
         {
             if(page!=Page.Play || game.InArena || game.InBeginning || !game.World || !HarborSettings.ShowHints) return;
@@ -142,7 +151,9 @@ namespace Cinderport
                     "Spider Den lies east. A candle floats west of the ferry.";
             else if (p.stage==HarborProgress.Inland) tip="Roads open " + p.InlandCount + " / 5   /   Rest & shop at watch outposts";
             else tip=HarborSettings.MapHint+"   Map     /     "+(HarborSettings.UsingPad?"Start   Menu":"Tab   Journal");
-            var box=Panel(root,0,205,466,90,Hex(0x0b142b,.87f)).rectTransform;
+            bool north = AtNorthTrail(3.7f);
+            if (north && p.NeedsSupplies) tip="Gather wood for Orin by the pond.";
+            var box=Panel(root,0,north ? -103 : 205,466,90,Hex(0x0b142b,.87f)).rectTransform;
             arrivalCard=box.gameObject.AddComponent<CanvasGroup>();
             Label(box,HarborPlaces.Name(game.SceneName),0,16,435,44,25,Gold,TextAnchor.MiddleCenter,true);
             Label(box,tip,0,-20,441,31,17,Cream);

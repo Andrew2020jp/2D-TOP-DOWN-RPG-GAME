@@ -61,6 +61,12 @@ namespace Cinderport
                 fieldLanding=HarborWorld.ForestPortal+Vector2.right*.68f;
             else if (destination==HarborPeople.Ruins && entrance=="ruinsEntry")
                 fieldLanding=new Vector2(-15.12f,-8.84f);
+            // These two entrances already face each other across the map boundary.
+            // Preserve their authored positions and take the first steps inland.
+            if (SceneName == Home && destination == HarborPeople.Crossing && entrance == "WEntry")
+                trailDirection = Vector2.right;
+            else if (SceneName == HarborPeople.Crossing && destination == Home && entrance == "EEntry")
+                trailDirection = Vector2.left;
             if (SceneManagement.Instance) SceneManagement.Instance.SetTransitionName(entrance);
             // Boss entrances keep the departure scene visible until the arena is ready.
             if (HarborPlaces.IsArena(destination))

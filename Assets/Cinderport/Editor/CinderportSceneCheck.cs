@@ -353,8 +353,18 @@ namespace Cinderport
                     s.texture.filterMode == FilterMode.Point).All(ok => ok), "opening slime jump frames");
             }
             if (scene.name == HarborPlaces.LanternWood)
+            {
+                var trail = Find<HarborWorld>().Single().transform;
+                var north = trail.Find("North trail");
+                var callBell = trail.Find("Call");
+                var answerBell = trail.Find("Answer");
+                Require(north && callBell && answerBell && callBell.position.x < north.position.x - 1 &&
+                    north.position.x < answerBell.position.x - 1 && north.position.y > callBell.position.y &&
+                    callBell.GetComponentInChildren<PolygonCollider2D>() && answerBell.GetComponentInChildren<PolygonCollider2D>(),
+                    "north trail must enter between the two bells");
                 Require(!Find<OpeningSlime>().Any() && !Find<EnemyHealth>().Any(e => e.gameObject.activeInHierarchy),
                     "Lantern Wood must remain peaceful");
+            }
             int firstLight = HarborWorld.FirstWishLight(scene.name);
             if (firstLight >= 0)
             {

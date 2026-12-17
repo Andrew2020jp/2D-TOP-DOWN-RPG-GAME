@@ -413,7 +413,7 @@ namespace Cinderport
             if(objective)
             {
                 bool show = HarborSettings.ShowHints && !PracticingCombat && (world || game.Area>=0) && !(world && world.RoomBoss);
-                objective.transform.parent.gameObject.SetActive(show);
+                objective.transform.parent.gameObject.SetActive(show && !AtNorthTrail(Screen.width * 9 < Screen.height * 15 ? 3.3f : 1.7f));
                 if(show) objective.text=CurrentGoal(world);
             }
             UpdateBossHud(world, counter);

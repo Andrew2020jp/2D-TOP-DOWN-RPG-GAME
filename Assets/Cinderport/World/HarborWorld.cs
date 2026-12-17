@@ -14,6 +14,7 @@ namespace Cinderport
         public HarborBoss Boss { get; private set; }
         public int Nearby { get; private set; } = -1;
         public Vector2 Spawn { get; private set; }
+        internal Vector2 NorthTrail => Mark("North trail", 0, 7.35f);
         internal TheBeginning Yard { get; private set; }
         public static readonly string[] Names = { "Cinderport", "West Kiln", "Tide Shrine", "Ashen Causeway", "Saltwind Reach" };
         public readonly Vector2[] Spots = new Vector2[7];
