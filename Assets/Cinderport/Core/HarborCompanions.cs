@@ -253,10 +253,13 @@ namespace Cinderport
     {
         public const float BodyRadius = .26f;
         public const float MinSeparation = .88f;
-        public const float TrailSpacing = 1.04f;
+        // Leave a larger gap to the traveler without putting the last member off screen.
+        public const float LeadGap = 1.9f;
+        public const float TrailSpacing = 1.1f;
+        public const float HeroClearance = 1.5f;
+        public static float TrailDistance(int slot) => LeadGap + TrailSpacing * slot;
 
         // Computes separated candidate offsets behind a facing direction for up to 3 companions.
-        // Guaranteed pairwise distance >= MinSeparation and distance from origin >= 0.92.
         public static void IdleFan(float faceX, float faceY, int count, float[] outX, float[] outY)
         {
             float len = (float)System.Math.Sqrt(faceX * faceX + faceY * faceY);
@@ -266,26 +269,47 @@ namespace Cinderport
             float px = -by, py = bx;
             for (int i = 0; i < count; i++)
             {
-                if (count == 1)
-                {
-                    outX[i] = bx * 1.04f;
-                    outY[i] = by * 1.04f;
-                }
-                else if (count == 2)
-                {
-                    float side = i == 0 ? -.52f : .52f;
-                    outX[i] = bx * 1.04f + px * side;
-                    outY[i] = by * 1.04f + py * side;
-                }
-                else
-                {
-                    // Staggered column behind hero: strictly ordered by distance so
-                    // walking forward never causes slot crossings, with pairwise separation >= 0.96.
-                    if (i == 0) { outX[i] = bx * 1.02f; outY[i] = by * 1.02f; }
-                    else if (i == 1) { outX[i] = bx * 1.90f - px * .48f; outY[i] = by * 1.90f - py * .48f; }
-                    else { outX[i] = bx * 2.74f + px * .44f; outY[i] = by * 2.74f + py * .44f; }
-                }
+                bool centre = count == 1 || (count == 3 && i == 0);
+                float back = centre ? LeadGap : count == 2 ? 1.7f : 2.4f;
+                float side = centre ? 0f : i == count - 1 ? 1.24f : -1.24f;
+                outX[i] = bx * back + px * side;
+                outY[i] = by * back + py * side;
             }
+        }
+
+        // Measured from the traveler along and across the line to the enemy.
+        // Keep Kael within bash reach even when the enemy is right on top of the hero.
+        internal static void BattleOffset(int id, float distance, out float forward, out float side)
+        {
+            if (id == HarborCompanions.Kael)
+            {
+                // Ease back from the edge of bash range as a target moves away.
+                float reach = HarborCompanions.Combat[id].detectRange;
+                forward = distance > reach ? System.Math.Max(1.65f, reach - .8f - (distance - reach)) :
+                    distance + System.Math.Clamp(1.65f - distance, -.8f, .8f);
+                side = 1.18f;
+            }
+            else if (id == HarborCompanions.Luna)
+            {
+                forward = System.Math.Clamp(distance - 4.5f, -1.35f, .95f);
+                side = 2.55f;
+            }
+            else
+            {
+                forward = -1.15f;
+                side = -2.22f;
+            }
+        }
+
+        // When a charging enemy crosses the traveler, the two flanks can swap
+        // in a single frame. Let the back line keep a usable firing position.
+        internal static bool HoldPosition(int id, float enemyDistance, float heroGap, float shotDistance, float adjustment)
+        {
+            var spec = HarborCompanions.Combat[id];
+            if (heroGap < 1.8f || (enemyDistance <= spec.detectRange && shotDistance > spec.engageRange))
+                return false;
+            if (id == HarborCompanions.Kael) return adjustment < .18f;
+            return heroGap <= 3.7f && (enemyDistance <= LeadGap || adjustment < 1.35f);
         }
 
         static readonly int[,] Perms3 = {

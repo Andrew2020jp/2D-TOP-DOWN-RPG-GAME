@@ -543,16 +543,22 @@ class Checks
         follower.Follow(-.2f, 0, .004f, 2.28f);
         Assert(!follower.Walking && follower.Row == 2);
 
-        // Verify IdleFan keeps all 3 companions separated >= MinSeparation and clear of hero.
+        // A wider lead gap should still keep the third companion in view.
+        Assert(CompanionSpacing.TrailDistance(0) >= 1.8f);
+        Assert(CompanionSpacing.TrailDistance(2) <= 4.3f);
+        for (int i = 1; i < 3; i++)
+            Assert(CompanionSpacing.TrailDistance(i) - CompanionSpacing.TrailDistance(i-1) >= CompanionSpacing.MinSeparation);
         float[] fx = new float[3], fy = new float[3];
-        foreach (var d in dirs)
+        for (int count = 1; count <= 3; count++)
+        foreach (var d in new (float dx, float dy)[] { (1,0), (-1,0), (0,1), (0,-1), (1,-1), (-2,1), (0,0) })
         {
-            CompanionSpacing.IdleFan(d.dx, d.dy, 3, fx, fy);
-            for (int i = 0; i < 3; i++)
+            CompanionSpacing.IdleFan(d.dx, d.dy, count, fx, fy);
+            for (int i = 0; i < count; i++)
             {
                 float heroDist = (float)Math.Sqrt(fx[i] * fx[i] + fy[i] * fy[i]);
-                Assert(heroDist >= .95f);
-                for (int j = i + 1; j < 3; j++)
+                Assert(heroDist >= 1.8f && heroDist <= 3f);
+                Assert(fx[i] * d.dx + fy[i] * d.dy <= 0f);
+                for (int j = i + 1; j < count; j++)
                 {
                     float dx = fx[i] - fx[j], dy = fy[i] - fy[j];
                     float pairDist = (float)Math.Sqrt(dx * dx + dy * dy);
@@ -560,6 +566,43 @@ class Checks
                 }
             }
         }
+
+        // A flank should leave the traveler's lane clear without putting a ready
+        // shield bash or starlight bolt out of reach of an enemy in detection range.
+        foreach (float distance in new[] { 0f, .6f, 1f, 1.65f, 2.5f, 4.6f, 4.7f, 6f, 7.8f, 12f, 18f })
+        {
+            for (int id = 0; id < 3; id++)
+            {
+                CompanionSpacing.BattleOffset(id, distance, out float forward, out float side);
+                fx[id] = forward;
+                fy[id] = side;
+                float gap = MathF.Sqrt(forward * forward + side * side);
+                Assert(gap >= (id == HarborCompanions.Kael ? 1.4f : 2.2f) && gap <= 4.2f);
+                var spec = HarborCompanions.Combat[id];
+                if (id != HarborCompanions.Aria && distance <= spec.detectRange)
+                    Assert(MathF.Sqrt((distance-forward)*(distance-forward) + side*side) <= spec.engageRange);
+                for (int j = 0; j < id; j++)
+                    Assert(MathF.Sqrt((fx[j]-forward)*(fx[j]-forward) + (fy[j]-side)*(fy[j]-side)) >= CompanionSpacing.MinSeparation);
+            }
+            Assert(fy[HarborCompanions.Luna] * fy[HarborCompanions.Aria] < 0);
+        }
+
+        // A charging enemy crossing the hero should not send both casters
+        // running to the opposite side, but crowding and lost reach take priority.
+        foreach (int id in new[] { HarborCompanions.Luna, HarborCompanions.Aria })
+        {
+            Assert(CompanionSpacing.HoldPosition(id, 1.2f, 2.5f, 3f, 5f));
+            Assert(CompanionSpacing.HoldPosition(id, 3.2f, 2.5f, 4f, .65f));
+            Assert(!CompanionSpacing.HoldPosition(id, 1.2f, 1.5f, 2f, .1f));
+            Assert(!CompanionSpacing.HoldPosition(id, 1.2f, 4f, 4.5f, 5f));
+            Assert(!CompanionSpacing.HoldPosition(id, 6.4f, 2.5f, 8f, 1.2f));
+        }
+        Assert(CompanionSpacing.HoldPosition(HarborCompanions.Kael, 3.2f, 2.7f, 1.43f, .1f));
+        Assert(!CompanionSpacing.HoldPosition(HarborCompanions.Kael, 3.2f, 2.7f, 1.56f, .1f));
+        float reach = HarborCompanions.Combat[HarborCompanions.Kael].detectRange;
+        CompanionSpacing.BattleOffset(HarborCompanions.Kael, reach, out var approach, out _);
+        CompanionSpacing.BattleOffset(HarborCompanions.Kael, reach + .05f, out var withdraw, out _);
+        Assert(Math.Abs(approach - withdraw) < .1f);
 
         // Verify AssignSlots reverses cleanly on 180-degree U-turns with zero path crossing.
         int[] order = new int[3];

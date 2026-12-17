@@ -151,6 +151,7 @@ Designed as Chapter One’s hardest duel. **Only an active counter after a perfe
 
 ### Companions in battle and recovery
 
+- On an open path, the nearest companion stops about two tiles behind you. In battle, Kael closes in from the side, Luna looks for a clear shot, and Aria supports you from the other flank. Luna and Aria hold their ground when you take a small step. In narrow passages, the party follows your trail.
 - At one third HP or less, Kael moves to the threatened side. Within 1.65 tiles and with a clear path, he absorbs 1 damage at most once every 12 s. An already blocked hit preserves this protection. Aria prioritizes you when her healing cooldown ends.
 - In safety Kael adjusts his shield, Luna tidies her hair and Aria checks her bag. After combat they relax one by one and sometimes speak. Moving or meeting an enemy interrupts rest.
 - Heavy and critical hits pause briefly, with repeated pauses suppressed during fast combos. Simultaneous casts dim companion effects while keeping boss warnings bright.
@@ -439,6 +440,7 @@ Old Crossing の渡し船の標識から南西にある、ろうそくを載せ�
 
 ### 仲間の戦いと回復
 
+- 開けた道で立ち止まると、先頭の仲間は主人公の約2マス後ろで止まります。戦闘では Kael が敵の側面に詰め、Luna が射線を確保し、Aria が反対側から支援します。主人公が少し動いても Luna と Aria は持ち場を保ちます。狭い通路では仲間も主人公の通った道をたどります。
 - 主人公の体力が3分の1以下になると Kael が敵の側に回り込みます。遮蔽物がなく1.65マス以内なら12秒に一度まで1ダメージを肩代わりします。ガード済みの攻撃では消費しません。Aria は回復の再使用待ちが終わると主人公を優先します。
 - 安全な場所では Kael は盾を直し、Luna は髪を整え、Aria は薬袋を点検します。戦闘後は順にくつろぎ、時々一言話します。移動や再交戦で休憩は中断します。
 - 強攻撃とクリティカルは短く止まりますが、速い連撃では連続して止まりません。複数人の同時詠唱では仲間の効果を薄くし、ボスの予告の明るさを保ちます。
@@ -727,6 +729,7 @@ Old Crossing 渡船路牌西南方的烛光纸船通往 The Last Ferry。接受�
 
 ### 伙伴协战与恢复
 
+- 在开阔的路上停下时，离你最近的伙伴会停在身后约两格。战斗时，Kael 从侧面近身，Luna 寻找射击角度，Aria 在另一侧支援。你小步挪动时，Luna 和 Aria 会守住原来的位置。遇到窄道，伙伴会沿着你走过的路跟进。
 - 主角生命不超过三分之一时，Kael 会绕到敌人来袭的一侧护卫。距离主角 1.65 格内且没有障碍阻隔时，每 12 秒最多替主角挡下 1 点伤害。已经格挡的攻击不会消耗这次保护。Aria 会优先救援主角，治疗仍需等冷却结束。
 - 在安全处停留时，Kael 会调整盾牌，Luna 会整理头发，Aria 会检查药包。战斗结束后，队员依次放松，偶尔说句话。移动或重新接敌会中断休息动作。
 - 重击和暴击有短暂的命中停顿，密集连击不会连续触发。多人同时施法时，伙伴特效会自动减淡，Boss 的攻击预警保持原亮度。

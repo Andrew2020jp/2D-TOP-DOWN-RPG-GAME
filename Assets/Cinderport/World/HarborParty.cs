@@ -25,7 +25,8 @@ namespace Cinderport
         const float HeroFootOffset = .44f;
         const float BodyRadius = CompanionSpacing.BodyRadius;
         const float MinSeparation = CompanionSpacing.MinSeparation;
-        const float TrailSpacing = CompanionSpacing.TrailSpacing;
+        const float HeroClearance = CompanionSpacing.HeroClearance;
+        static readonly float[] SpawnRadii = { CompanionSpacing.LeadGap, 2.4f, 3.05f, 4.1f, 1.45f, 1.02f };
 
         enum CombatState { None, Windup, Active, Recover }
 
@@ -45,6 +46,8 @@ namespace Cinderport
             public Vector2 previousFeet;
             public Vector2 travelVelocity;
             public Vector2 anchorSlot;
+            public Vector2? battleSlot;
+            public float passingSide;
             public float yieldTimer;
             public bool playerIgnored;
             public CombatState combatState;
@@ -162,10 +165,12 @@ namespace Cinderport
 
         Vector2 HeroFeet => (playerBody ? playerBody.position : (Vector2)player.position) + Vector2.down * HeroFootOffset;
 
-        internal void Bind(Transform hero)
+        internal void Bind(Transform hero, Vector2 entryDirection)
         {
             HarborGame.Instance.Progress.EndGuest();
             safeSince = Time.time;
+            // Leave the walk-in lane ahead of the traveler open, including westbound gates.
+            if (entryDirection != Vector2.zero) lastMoveDir = entryDirection.normalized;
             player = hero;
             playerController = hero ? hero.GetComponent<PlayerController>() : null;
             playerBody = hero ? hero.GetComponent<Rigidbody2D>() : null;
@@ -199,6 +204,7 @@ namespace Cinderport
             }
             actors.Clear();
             ignoredHostiles.Clear();
+            nextFormation = 0;
 
             var game = HarborGame.Instance;
             if (!game || !player) return;
@@ -333,14 +339,13 @@ namespace Cinderport
             trail.Add(feet);
 
             var placed = new List<Vector2>(actors.Count);
+            if (keepFallen)
+                foreach (var member in actors)
+                    if (member.grounded) placed.Add(member.rb.position);
             for (int i = 0; i < actors.Count; i++)
             {
                 var actor = actors[i];
-                if (keepFallen && actor.grounded)
-                {
-                    placed.Add(actor.rb.position);
-                    continue;
-                }
+                if (keepFallen && actor.grounded) continue;
                 Vector2 slot = FindClearSlot(feet, lastMoveDir, i, actors.Count, placed);
                 placed.Add(slot);
                 actor.rb.velocity = Vector2.zero;
@@ -349,14 +354,12 @@ namespace Cinderport
                 actor.previousFeet = slot;
                 actor.travelVelocity = Vector2.zero;
                 actor.anchorSlot = slot;
+                actor.passingSide = 0;
                 actor.stillSince = Time.time;
                 actor.covering = false;
                 actor.braceUntil = 0;
                 actor.yieldTimer = 0;
-                actor.focus = null;
-                actor.combatState = CombatState.None;
-                actor.stateTimer = 0;
-                actor.combatTarget = null;
+                CancelCombat(actor);
                 slotOrder[i] = i;
                 actor.gait = default;
                 actor.gait.SetFacing(lastMoveDir.x, lastMoveDir.y);
@@ -396,29 +399,14 @@ namespace Cinderport
                     return false;
                 if (c.isTrigger) continue;
                 if (player && c.transform.root == player.root) return false;
-                if (c.GetComponentInParent<EnemyHealth>() || c.GetComponentInParent<HarborBoss>()) continue;
-                if (c.name.Contains("Confiner") || c.GetComponentInParent<Camera>()) continue;
-                return false;
+                // A snap repositions the whole group. Only alreadyPlaced represents
+                // their new positions, including anyone staying down at the old spot.
+                if (c.transform.parent == transform && c.GetComponent<HarborCompanionBody>()) continue;
+                if (c.GetComponent<HarborCompanionBody>() || InlandCombat.IsWall(c, transform)) return false;
             }
-            // Also verify no solid wall lies straight between hero and candidate spot.
-            Vector2 heroCenter = heroFeet + new Vector2(0, BodyRadius);
-            Vector2 delta = center - heroCenter;
-            float dist = delta.magnitude;
-            if (dist > .05f)
-            {
-                var hits = Physics2D.RaycastAll(heroCenter, delta / dist, dist);
-                for (int i = 0; i < hits.Length; i++)
-                {
-                    var c = hits[i].collider;
-                    if (!c || c.isTrigger) continue;
-                    if (player && c.transform.root == player.root) continue;
-                    if (c.GetComponentInParent<HarborCompanionBody>() != null) continue;
-                    if (c.GetComponentInParent<EnemyHealth>() || c.GetComponentInParent<HarborBoss>()) continue;
-                    if (c.name.Contains("Confiner") || c.GetComponentInParent<Camera>()) continue;
-                    return false;
-                }
-            }
-            return true;
+            // Test the full body width and ignore moving actors just as we do in battle.
+            Vector2 start = heroFeet + Vector2.up * BodyRadius;
+            return InlandCombat.Sweep(start, center, BodyRadius, transform) == center;
         }
 
         Vector2 FindClearSlot(Vector2 heroFeet, Vector2 facingDir, int slotIndex, int totalCount, List<Vector2> alreadyPlaced)
@@ -431,22 +419,25 @@ namespace Cinderport
                 if (IsClearSpot(preferred, alreadyPlaced, heroFeet)) return preferred;
             }
 
-            float baseAngle = Mathf.Atan2(-facingDir.y, -facingDir.x);
-            float[] radii = { 1.02f, 1.38f, 1.82f, 2.25f };
-            for (int r = 0; r < radii.Length; r++)
+            // Include exact horizontal and vertical candidates even after a diagonal approach.
+            const float increment = Mathf.PI / 8f;
+            float baseAngle = Mathf.Round(Mathf.Atan2(-facingDir.y, -facingDir.x) / increment) * increment;
+            for (int r = 0; r < SpawnRadii.Length; r++)
             {
-                float rad = radii[r];
+                float rad = SpawnRadii[r];
                 for (int step = 0; step < 16; step++)
                 {
                     int signed = step == 0 ? 0 : ((step & 1) == 1 ? (step + 1) / 2 : -(step / 2));
-                    float a = baseAngle + signed * (Mathf.PI / 8f);
+                    float a = baseAngle + signed * increment;
                     Vector2 cand = heroFeet + new Vector2(Mathf.Cos(a) * rad, Mathf.Sin(a) * rad);
                     if (IsClearSpot(cand, alreadyPlaced, heroFeet)) return cand;
                 }
             }
-            // Last-resort tight fallback: keep separated along opposite angle even in tiny pockets.
+            // In a pocket too small for the party, compress the line on this side of the wall.
             float fallbackAngle = baseAngle + (slotIndex - 1) * .55f;
-            return heroFeet + new Vector2(Mathf.Cos(fallbackAngle), Mathf.Sin(fallbackAngle)) * (.92f + slotIndex * .12f);
+            Vector2 start = heroFeet + Vector2.up * BodyRadius;
+            Vector2 end = start + new Vector2(Mathf.Cos(fallbackAngle), Mathf.Sin(fallbackAngle)) * (.92f + slotIndex * .12f);
+            return InlandCombat.Sweep(start, end, BodyRadius, transform) - Vector2.up * BodyRadius;
         }
 
         void ScanHostiles(bool force = false)
@@ -543,7 +534,7 @@ namespace Cinderport
             for (int s = 0; s < n; s++)
             {
                 Vector2 pt = formationAnchored ? actors[s].anchorSlot
-                    : SampleTrail(feet, TrailSpacing * (s + 1), actors[s].anchorSlot);
+                    : SampleTrail(feet, CompanionSpacing.TrailDistance(s), actors[s].anchorSlot);
                 slotX[s] = pt.x;
                 slotY[s] = pt.y;
             }
@@ -555,6 +546,9 @@ namespace Cinderport
             {
                 CompanionSpacing.AssignSlots(n, posX, posY, slotX, slotY, slotOrder, changeCost: .12f);
             }
+
+            bool fighting = combatAllowed && !regrouping;
+            if (fighting) PlanBattleLine(game, feet);
 
             for (int i = 0; i < n; i++)
             {
@@ -573,6 +567,8 @@ namespace Cinderport
                     actor.rb.velocity = Vector2.zero;
                     actor.rb.position = rescue;
                     CancelCombat(actor);
+                    actor.anchorSlot = rescue;
+                    actor.passingSide = 0;
                     actor.previousFeet = rescue;
                     actor.travelVelocity = Vector2.zero;
                     actor.gait = default;
@@ -592,11 +588,13 @@ namespace Cinderport
 
                 bool overrideVelocity = false;
                 Vector2 combatVel = Vector2.zero;
-                if (combatAllowed && !regrouping && game.Progress.FightingFit(actor.id))
+                bool protect = false;
+                if (fighting && game.Progress.FightingFit(actor.id))
                 {
-                    bool protect = actor.id == HarborCompanions.Kael && Critical(life);
+                    protect = actor.id == HarborCompanions.Kael && Critical(life);
+                    if (actor.battleSlot.HasValue && !protect) target = actor.battleSlot.Value;
                     StepCombat(actor, pos, feet, game.Progress.CompanionLevel(actor.id), dt, ref target, ref overrideVelocity, ref combatVel);
-                    if (protect) GuardHero(actor,feet,ref target);
+                    if (protect) protect = GuardHero(actor,feet,ref target);
                 }
                 else
                 {
@@ -606,6 +604,14 @@ namespace Cinderport
                         var beside=feet+new Vector2(actor.id==0 ? -1 : actor.id==1 ? 0 : 1,actor.id==1 ? 1.1f : .14f);
                         if(InlandCombat.LineOfSight(pos,beside,actor.root)) target=beside;
                     }
+                }
+
+                if (!overrideVelocity && !protect && life && !life.isDead)
+                {
+                    // Once stopped, ignore short corrections. Never quantize an ongoing walk.
+                    if (!actor.battleSlot.HasValue && !actor.focus && actor.rb.velocity.sqrMagnitude < .0025f &&
+                        (target - pos).sqrMagnitude < .4f * .4f) target = pos;
+                    target = PassHero(actor, pos, feet, target);
                 }
 
                 // Proportional arrival has no minimum speed: a slow stick
@@ -630,11 +636,13 @@ namespace Cinderport
                 // Keep comfortable clearance behind the hero and sidestep when hero walks toward us.
                 Vector2 fromHero = pos - feet;
                 bool heroPushingIntoUs = false;
-                if (distToHero < .88f)
+                float clearance = protect || !life || life.isDead ? .88f : HeroClearance;
+                if (distToHero < clearance)
                 {
                     Vector2 away = distToHero > .001f ? fromHero / distToHero : -lastMoveDir;
-                    float strength = (.88f - distToHero) / .88f;
-                    vel += away * (8f * strength);
+                    // A shield charge or a folded trail must not shove an idle player.
+                    float radialSpeed = Vector2.Dot(vel, away);
+                    vel += away * Mathf.Max(0, (clearance - distToHero) * 8f - radialSpeed);
                 }
                 if (moveIntent.sqrMagnitude > .04f && distToHero < 1.35f)
                 {
@@ -819,7 +827,7 @@ namespace Cinderport
                     }
                     return;
                 }
-                // Recover: smoothly return toward formation while finishing follow-through frame.
+                // Recover in the assigned position while finishing the follow-through.
                 if (actor.stateTimer <= 0)
                 {
                     actor.combatState = CombatState.None;
@@ -866,10 +874,10 @@ namespace Cinderport
                         overrideVelocity = true;
                         combatVel = Vector2.zero;
                     }
-                    else if (!Critical(PlayerHealth.Instance) && Vector2.Distance(pos, heroFeet) < spec.detectRange + .4f)
+                    else if (!Critical(PlayerHealth.Instance) && target != formationEnemy)
                     {
-                        // Step forward to meet close enemies without running off-screen.
-                        moveTarget = targetPt - (delta / d) * .95f;
+                        // A nearer target can be visible to Kael before the next group scan.
+                        moveTarget = BattleSlot(actor, heroFeet, targetPt) ?? moveTarget;
                     }
                 }
             }
