@@ -722,11 +722,14 @@ class Checks
     {
         Assert(HarborMail.Routes.Length==HarborProgress.InlandBossCount);
         var recipients=new System.Collections.Generic.HashSet<int>();
+        var illustrations=new System.Collections.Generic.HashSet<string>();
         foreach(var route in HarborMail.Routes)
         {
             Assert((uint)route.sender < HarborProgress.FolkCount && recipients.Add(route.recipient));
             Assert((uint)route.recipient < HarborProgress.FolkCount && route.recipient != route.sender);
             Assert(route.title.Length<=32 && route.message.Length<=105 && route.reply.Length<=105 && route.after.Length<=105);
+            Assert(!string.IsNullOrWhiteSpace(route.art) && illustrations.Add(route.art));
+            Assert(!string.IsNullOrWhiteSpace(route.memory) && route.memory.Length<=105 && route.memory!=route.reply);
         }
         var p=new HarborProgress { journey=true, letter=true, chart=true, mended=true,
             sawStorm=true, lens=true, stage=HarborProgress.Complete };

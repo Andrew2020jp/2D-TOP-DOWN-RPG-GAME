@@ -268,7 +268,12 @@ namespace Cinderport
         internal void VictoryScene(int id,Action finish)
         {
             game.Score.Celebrate();
-            ShowAftermath(id,finish);
+            // Only the first story win reaches this path. Replays open ShowAftermath directly.
+            var p=game.Progress;
+            Shot[] followUp=!p.journey ? null :
+                id==HarborAftermath.Kiln && p.NeedsLens ? SavedCoal :
+                id==HarborAftermath.Tide && p.stage==HarborProgress.Collect ? ClearGlass : null;
+            ShowAftermath(id,finish,followUp);
             if((uint)id<Themes.Length) Flourish(id,true);
         }
 

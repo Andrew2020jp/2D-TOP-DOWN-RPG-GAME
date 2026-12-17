@@ -18,7 +18,7 @@ Once both bells ring in The Beginning, you can practice against the blue slime o
 
 Pip is waiting for two flashes from the Gull. Help the crew get home, then reopen five roads so the next mail can go by land. Visit the recipients for optional replies and ring the bell with Pip at Lantern Night. See the [route guide](Documentation/Chapter-One.md#en).
 
-Walk through ordinary exits. At a waylight portal, use **F / A / ×** and pick a destination. In a story save, replay unlocked scenes in **Journal → Memories**. The [storyboard](Documentation/Chapter-One-Storyboard.md) contains ending spoilers.
+Walk through ordinary exits. At a waylight portal, use **F / A / ×** and pick a destination. In a story save, open **Journal → Memories** for unlocked story scenes and replies. A delivered letter also has a **View scene** button. The [storyboard](Documentation/Chapter-One-Storyboard.md) contains ending spoilers.
 
 ### Find a quest
 
@@ -84,7 +84,7 @@ The Beginning で二つの鐘が鳴ったら、右手の青いスライムで練
 
 Pip が待つのは Gull 号からの2度の光です。船を港に戻し、次の手紙を陸路で運べるよう五つの道を開きます。希望すれば宛先で返事を受け取り、灯籠祭で Pip と鐘を鳴らしましょう。詳しくは[進行ガイド](Documentation/Chapter-One.md#ja)へ。
 
-通常の出口は歩いて通れます。灯りのある転移門では **F / A / ×** で行き先を選びます。ストーリーのセーブでは **Journal → Memories** で発見済みの場面を再生できます。[本編の絵コンテ](Documentation/Chapter-One-Storyboard.md)には結末のネタバレがあります。
+通常の出口は歩いて通れます。灯りのある転移門では **F / A / ×** で行き先を選びます。ストーリーのセーブでは **Journal → Memories** で本編と受け取った返事の場面を再生できます。返事をもらった手紙の **View scene** からも開けます。[本編の絵コンテ](Documentation/Chapter-One-Storyboard.md)には結末のネタバレがあります。
 
 ### クエストを探す
 
@@ -150,7 +150,7 @@ The Beginning 的两声铃响后，可以找右侧的蓝史莱姆练手，也可
 
 Pip 一直在等海鸥号闪两下灯。先帮船员回家，再重开五条路，让下一封信能从陆路送达。沿途可选取回信，提灯节上和 Pip 一起摇铃。详见[第一章路线](Documentation/Chapter-One.md#zh)。
 
-普通出口直接走过。有航灯的传送口按 **F / A / ×** 再选目的地。剧情存档可从 **Journal → Memories** 回看已解锁的过场。[主线分镜表](Documentation/Chapter-One-Storyboard.md)含结局剧透。
+普通出口直接走过。有航灯的传送口按 **F / A / ×** 再选目的地。剧情存档可从 **Journal → Memories** 回看已解锁的主线和回信插画。已收到回信的信件里也有 **View scene** 按钮。[主线分镜表](Documentation/Chapter-One-Storyboard.md)含结局剧透。
 
 ### 查看任务
 

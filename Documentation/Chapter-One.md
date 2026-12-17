@@ -36,7 +36,9 @@ With hints on, nearby exits show their destinations. Waystones and one-way short
 
 **Story pictures**
 
-In a story save, open **Journal → Memories** for unlocked scenes. The [storyboard](Chapter-One-Storyboard.md) contains ending spoilers. One run shows 14 distinct illustrations. Five replies change the post office scene, and your wish changes the last paper boat. Replays grant no rewards.
+In a story save, **Journal → Memories** lists 12 story sequences and five optional replies. A complete run shows 21 distinct illustrations, plus one for each reply you take. After the first win at West Kiln or Tide Shrine, choose **Next** to see the story that follows the victory portrait or **Skip** to go to the results. You can still replay the scene later.
+
+Choose **Take reply** when delivering a letter. Replay its picture from Memories or open the letter under **Journal → Mail** and choose **View scene**. Deliveries can wait until after the festival. Five replies change the morning post, and the wish changes the final paper boat. Replays grant no rewards. The [storyboard](Chapter-One-Storyboard.md) shows all 30 pictures, including ending spoilers.
 
 **First field counter**
 
@@ -346,7 +348,9 @@ This score uses original melodies, synthesized timbres and the instrument librar
 
 **本編の挿絵**
 
-ストーリーのセーブで **Journal → Memories** を開くと、発見済みの場面を再生できます。[絵コンテ](Chapter-One-Storyboard.md)には結末のネタバレがあります。1周で見る14枚はすべて別の絵です。返事が5通そろうと郵便局の場面が変わり、願いによって最後の紙舟が変わります。回想では報酬は増えません。
+ストーリーのセーブで **Journal → Memories** を開くと、本編の12場面と任意の返事5通が並びます。最後まで進めると異なる21枚の絵が登場し、受け取った返事1通につき1枚増えます。西の窯と潮の神殿で初めて勝った後は、守護者の絵で **Next** を選ぶと物語の続きを見られます。**Skip** で結果画面へ進んでも、後から回想で再生できます。
+
+手紙を届けたら **Take reply** を選びます。絵は回想か **Journal → Mail** で手紙を開いて **View scene** から再生できます。祭りの後でも配達できます。返事が5通そろうと朝の郵便が変わり、願いによって最後の紙舟が変わります。再生しても報酬は増えません。[絵コンテ](Chapter-One-Storyboard.md)には結末を含む全30枚を掲載しています。
 
 **初めての実戦反撃**
 
@@ -656,7 +660,9 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 
 **主线插画**
 
-剧情存档中打开 **Journal → Memories** 就能回看已解锁的片段。[分镜表](Chapter-One-Storyboard.md)包含结局剧透。一次通关会看到 14 张不同的图。收齐五封回信会改变邮局那一幕，心愿会改变最后的纸船。回看不会重复发奖。
+剧情存档的 **Journal → Memories** 收录 12 段主线和五封可选回信。完整看完一轮主线有 21 张不同的图，每收一封回信另加一张。西窑、潮汐神殿首次获胜后，在守护者插画上选 **Next** 继续看后续剧情，选 **Skip** 直接结算。跳过的画面也能补看。
+
+送信时选 **Take reply** 收下回信。可从回忆页回看，也可以在 **Journal → Mail** 打开信件，选择 **View scene**。灯火节后仍能补送。收齐五封回信会改变早班邮车的画面，心愿决定最后的纸船。回看不会重复发奖。[分镜表](Chapter-One-Storyboard.md)列出全部 30 张图，包含结局剧透。
 
 **第一次实战反击**
 
