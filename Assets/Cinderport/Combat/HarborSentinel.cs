@@ -9,6 +9,17 @@ namespace Cinderport
         System.Action<int> defeated;
         public const float CopperSize = 3.6f, MoonSize = 2.75f;
         int guardian, cast, coast=-1;
+        CapsuleCollider2D solidBody;
+        bool rushStopped;
+
+        internal bool IsFootprint(Collider2D shape) => shape == solidBody;
+
+        // Once a rush meets the hero, do not jump to its old endpoint if the
+        // hero steps aside a frame later. The next attack picks a new lane.
+        void RushTo(Vector2 point)
+        {
+            if (!rushStopped) transform.position=BossBody.Advance(solidBody,point,out rushStopped);
+        }
         bool sanctuary, charge, seaActor;
         SpriteRenderer safeRing;
         float duration;
@@ -95,7 +106,11 @@ namespace Cinderport
             guardian=foe;
             defeated=finish;
             Begin(foe==0?1:foe==1?2:foe,room,target,true);
-            if (ChapterBoss) Guard = new BossGuard();
+            if (ChapterBoss)
+            {
+                Guard = new BossGuard();
+                solidBody = BossBody.Attach(transform, EncounterId);
+            }
             maximum=health=foe==0?280:foe==1?360:65;
             hue=foe==0 ? new Color(1,.55f,.23f) : new Color(.68f,.47f,1);
             if(foe<2)
@@ -155,13 +170,14 @@ namespace Cinderport
                 safeRing.enabled=false;
                 Vector2 delta=p-at;
                 if(!OpenToCounter && delta.magnitude>(guardian==0 ? 2.05f : flowing ? 3.6f : 1.6f))
-                    transform.position=Vector2.MoveTowards(at,p,dt*speed*(furious?2.9f:2));
+                    transform.position=BossBody.Advance(solidBody,Vector2.MoveTowards(at,p,dt*speed*(furious?2.9f:2)),out _);
                 ready-=dt;
                 if(ready>0) return;
                 cast++;
                 sanctuary=guardian==1 && cast%2==0;
                 charge=coast==0 ? cast%3==0 : coast==1 ? cast%3!=0 :
                     coast==2 ? cast%4==3 : guardian==0 && cast%2==1;
+                rushStopped=false;
                 origin=transform.position;
                 impact=sanctuary?origin:p;
                 radius=sanctuary?2.55f:coast==0?2.38f:major?(furious?2.15f:1.78f):1.4f;
@@ -193,7 +209,7 @@ namespace Cinderport
             warning.transform.position=charge?(origin+impact)*.5f:impact;
             dial.transform.position=impact;
             dial.transform.localScale=Vector3.one*(radius*2*(sanctuary?1+windup/duration:Mathf.Max(0,windup/duration)));
-            if (charge) transform.position=Vector2.Lerp(origin,impact,1-windup/.25f);
+            if (charge) RushTo(Vector2.Lerp(origin,impact,1-windup/.25f));
             if(windup>0) return;
             if(major) ReleaseCast();
             else fieldRecovery=RecoveryTime;

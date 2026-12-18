@@ -111,8 +111,7 @@ namespace Cinderport
 
         void ContinueEclipse(Vector2 player)
         {
-            // First two cuts cross the hero. Turn back for the rising slash,
-            // then make space for one large crescent, never a second wave.
+            // Two rushing cuts and a rising slash, then make space for a single crescent.
             if(eclipse==4)
             {
                 eclipse=0;

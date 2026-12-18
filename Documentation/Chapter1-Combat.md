@@ -68,6 +68,8 @@ Free roam allows +5 immediately if you have the materials. The save format reser
 
 **Field enemies.** Watch the body before the strike. The seven field and shore families alternate two attacks, each with a distinct windup, release and recovery. The damage cue stays on the same beat. Slimes crouch before jumping, ghosts gather light before firing, grapes brace for impact and the two night creatures have their own movement cycles.
 
+**Fighting at close range.** All 17 bosses block walking and rolls at their grounded bodies. Circle around the shoulders or roll across a marked lane before the charge arrives. Wings, blades and tail tips can extend beyond the solid body. Watch the attack markers for damage. A vault, dive or mist step can briefly leave the ground clear. The knight must still be hurt with a counter after a perfect guard.
+
 **Hidden encounters.** In Prism Mine and Moonvault, walk up to the Copper Heart or Moon-Eater. Their resting bodies block walking and rolling. Press F / A / × at the edge to challenge them. The first entrance takes 2.85 seconds and a retry takes 1.45. Skip with Enter, A, × or a left click. Movement and enemy attack timers pause during the illustration. Look for the pincers lifting or the wings opening when play resumes.
 
 **Bellmaw.** Ring the bell at the north pool on Last Watch Atoll. She has 720 HP alone and gains 20% for each active companion. Phases change at two thirds and one third. Cross the wake to dodge a charge, move off the shadow before she surfaces and enter the mint ring for the undertow. Guard when the brass flashes gold in the last 0.19 seconds. Press attack within one second of a perfect guard. The answer breaks a pending echo, applies three points of guard pressure and deals a 32-point hit even at range. Ordinary strikes also work.
@@ -141,6 +143,8 @@ Heal は Eastwatch の Ada から、残りの8つは Stories の8つの修行で
 ### 戦闘の合図
 
 **道中の敵**　攻撃の前に胴の動きを見ます。野外と海辺の7種は、構え、振り出し、戻りが異なる2種類の攻撃を交互に使います。ダメージが発生する拍は同じです。スライムは跳ぶ前に身を縮め、ゴーストは光を集めてから弾を放ち、ブドウは体当たりに備えて身構えます。夜の2種にも固有の移動動作があります。
+
+**近距離での立ち回り**　ボス17体は接地中、歩いてもローリングしても胴体を通り抜けられません。肩の横を回り込むか、突進が届く前に予告線を横切って回避します。翼や剣、尾の先は体の当たり判定からはみ出すことがあります。攻撃範囲は地面の予告を見てください。跳躍、潜水、霧に消える技の間は足元が一時的に空きます。騎士には引き続きジャストガード後の反撃だけが効きます。
 
 **隠し戦**　Prism Mine の Copper Heart と Moonvault の Moon-Eater は待機中も歩行やローリングで通り抜けられません。体の縁に近づいて F / A / × で挑戦します。登場は初回2.85秒、再挑戦1.45秒。Enter、A、×、左クリックで飛ばせます。絵が出ている間は移動と敵の攻撃時間が止まります。再開後、はさみを振り上げる動きや翼が開く瞬間に注目してください。
 
@@ -217,6 +221,8 @@ HUD は控えの武器を表示し、切替時にアイコンが動きます。�
 ### 战斗反馈
 
 **野外小怪。** 先看身体怎么蓄力。野外和海岸七类小怪会交替使用两套动作，起手、出招和收势各有区别，伤害判定时机保持不变。史莱姆起跳前会压低身体，幽灵先聚光再发射，葡萄怪撞来之前会收紧身体。两种夜行怪也有各自的移动动作。
+
+**近身走位。** 17 位 Boss 在地面上时，走路和翻滚都会被躯干挡住。可以沿肩侧绕行，也可以趁冲锋还没到，横向翻滚离开预警线。翅尖、剑尖和尾梢可以伸出实体范围，判断招式伤害时看地面预警。腾空、下潜或化雾时，原来的位置会短暂让开。失约骑士仍然只能靠精准格挡后的反击来伤害。
 
 **隐藏战。** 晶矿的铜心蟹和月库的噬月蛾在待机时有实体，走路、翻滚都会被挡住。靠近身体边缘，按 F / A / × 挑战。首次登场 2.85 秒，重试 1.45 秒。按 Enter、A、× 或鼠标左键可跳过。插画播放时移动和敌人攻击计时暂停。回到场上可以看到铜心蟹举钳、噬月蛾展翼。
 

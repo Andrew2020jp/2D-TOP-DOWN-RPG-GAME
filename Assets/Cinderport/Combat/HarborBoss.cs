@@ -710,7 +710,7 @@ namespace Cinderport
                         Vector2 to = p - (Vector2)transform.position;
                         if (to.magnitude > 2.2f)
                         {
-                            transform.position = ClampToInner((Vector2)transform.position + to.normalized * speed * Time.deltaTime);
+                            transform.position = BossBody.Advance(col, ClampToInner((Vector2)transform.position + to.normalized * speed * Time.deltaTime), out _);
                         }
                     }
                     yield return null;
@@ -731,7 +731,7 @@ namespace Cinderport
                         if (away.sqrMagnitude < 0.01f) { away = side; }
                         Vector2 orbit = new Vector2(-away.y, away.x).normalized * (side.x > 0f ? 1f : -1f) * 1.5f;
                         Vector2 goal = ClampToInner(p + away.normalized * 4.5f + orbit);
-                        transform.position = Vector2.MoveTowards(transform.position, goal, speed * Time.deltaTime);
+                        transform.position = BossBody.Advance(col, Vector2.MoveTowards(transform.position, goal, speed * Time.deltaTime), out _);
                     }
                     yield return null;
                 }
@@ -793,7 +793,8 @@ namespace Cinderport
                 {
                     float step = Mathf.Min(speed * Time.deltaTime, distance - travelled);
                     travelled += step;
-                    transform.position = from + dir * travelled;
+                    transform.position = BossBody.Advance(col, from + dir * travelled, out bool stopped);
+                    if (stopped) distance = travelled;
                     ghost -= Time.deltaTime;
                     if (ghost <= 0f)
                     {
@@ -867,7 +868,7 @@ namespace Cinderport
                 if (k > 0.75f) { squashPose = new Vector2(-0.12f, 0.2f); }
                 yield return null;
             }
-            transform.position = bodyLand;
+            transform.position = BossBody.Land(col, bodyLand, from, Inner());
             lift = 0f;
             col.enabled = true;
             invulnerable = false;
@@ -1138,6 +1139,7 @@ namespace Cinderport
             }
             alpha = 1f;
             squashPose = Vector2.zero;
+            transform.position = BossBody.Land(col, dest, arena.center, Inner());
             col.enabled = true;
             invulnerable = false;
             bodyHurts = true;

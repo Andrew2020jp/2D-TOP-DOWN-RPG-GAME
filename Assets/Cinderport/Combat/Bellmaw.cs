@@ -75,6 +75,7 @@ namespace Cinderport
         void BeginToll(Vector2 target,bool answer)
         {
             origin=transform.position;
+            rushStopped=false;
             aiming=true;
             OpenToCounter=false;
             if(!answer)
@@ -147,7 +148,7 @@ namespace Cinderport
                     Vector2 at=transform.position;
                     body.flipX=player.x>at.x;
                     var goal=InPool(player+(at-player).normalized*2.6f);
-                    transform.position=Vector2.MoveTowards(at,goal,dt*(2.6f+verse*.4f));
+                    transform.position=BossBody.Advance(solidBody,Vector2.MoveTowards(at,goal,dt*(2.6f+verse*.4f)),out _);
                 }
                 if(ready>0) return;
                 BeginToll(player,false);
@@ -168,9 +169,16 @@ namespace Cinderport
             {
                 float move=note==Toll.Breach ? Mathf.SmoothStep(0,1,(.32f-windup)/.32f) :
                     Mathf.SmoothStep(0,1,(k-.26f)/.55f);
-                transform.position=Vector2.Lerp(origin,impact,move);
-                if(note==Toll.Sound)
+                var point=Vector2.Lerp(origin,impact,move);
+                if(note==Toll.Breach) RushTo(point);
+                else
                 {
+                    if(k>=.26f && k<.81f)
+                    {
+                        solidBody.enabled=false;
+                        transform.position=point;
+                    }
+                    else Surface(point);
                     body.color=InlandCombat.A(Color.white,1-.82f*Mathf.Sin(Mathf.PI*k));
                     body.transform.localPosition-=Vector3.up*(1.23f*Mathf.Sin(Mathf.PI*k));
                 }
@@ -192,8 +200,17 @@ namespace Cinderport
             else CancelToll(Guard.Recovery(this,verse==1 ? 1.12f : verse==2 ? .82f : .59f));
         }
 
+        void Surface(Vector2 point)
+        {
+            if (solidBody.enabled) return;
+            transform.position=BossBody.Land(solidBody,point,origin,pool);
+            solidBody.enabled=true;
+        }
+
         void CancelToll(float rest)
         {
+            // A phase change may interrupt the dive before the splash.
+            Surface(transform.position);
             warning.enabled=dial.enabled=safeRing.enabled=aiming=false;
             OpenToCounter=true;
             ready=rest;

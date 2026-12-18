@@ -14,7 +14,7 @@ namespace Cinderport
             var world = HarborWorld.Current;
             if (world && world.Yard && world.Yard.postShape == col) return world.Yard;
             var spirit = col.GetComponentInParent<WayfarerEnemy>();
-            if (spirit) return spirit;
+            if (spirit) return spirit.IsFootprint(col) ? null : spirit;
             var boss = col.GetComponentInParent<HarborBoss>();
             if (boss) return boss;
             var health = col.GetComponentInParent<EnemyHealth>();

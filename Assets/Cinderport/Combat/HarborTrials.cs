@@ -166,7 +166,8 @@ namespace Cinderport
             if(!aiming)
             {
                 if(ready<=.35f) OpenToCounter=false;
-                if(!OpenToCounter && (at-p).sqrMagnitude>5) transform.position=Vector2.MoveTowards(at,p,dt*speed*(1.2f+phase*.45f));
+                if(!OpenToCounter && (at-p).sqrMagnitude>5)
+                    transform.position=BossBody.Advance(solidBody,Vector2.MoveTowards(at,p,dt*speed*(1.2f+phase*.45f)),out _);
                 ready-=dt;
                 if(ready>0) return;
                 aiming=true; cast++; zoneCount=0;
@@ -223,7 +224,7 @@ namespace Cinderport
                 BossArt.Burst(transform.parent,z.transform.position,hue,Color.white,12,1,3,.06f,.13f,.35f);
             }
             if(windup>0) return;
-            if(dash) transform.position=impact;
+            if(dash) transform.position=BossBody.Advance(solidBody,impact,out _);
             ReleaseCast();
             if(hit) PlayerHealth.Instance.TakeDamage(phase==2?3:2,transform);
             voice.PlayOneShot(BossArt.Synth(trial==0?"splash":"thud"),.48f);

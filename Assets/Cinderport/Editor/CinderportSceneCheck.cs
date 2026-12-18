@@ -21,6 +21,7 @@ namespace Cinderport
             if (!Application.isBatchMode)
                 throw new InvalidOperationException("Run the scene check in a dedicated Unity batch process.");
             CheckStoryboard();
+            CheckEncounterBodies();
             var motions=Resources.Load<FieldAttacks>("FieldAttacks");
             if(!motions || motions.hop.Length!=15 || motions.grape.Length!=6 ||
                 motions.hop.Concat(motions.grape).Any(frame=>!frame))
@@ -131,6 +132,29 @@ namespace Cinderport
                 finally { UnityEngine.Object.DestroyImmediate(picture); }
             }
             Debug.Log("Cinderport unique chapter illustrations " + shots.Count);
+        }
+
+        static void CheckEncounterBodies()
+        {
+            // The guardians from the Copper Heart onward are built at runtime.
+            // A trigger alone takes damage but lets the traveler walk through.
+            var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Management/Player.prefab");
+            var root = new GameObject("Guardian collision check", typeof(Rigidbody2D));
+            try
+            {
+                var rb = root.GetComponent<Rigidbody2D>();
+                rb.bodyType = RigidbodyType2D.Kinematic;
+                for (int i = HarborAftermath.SecretOffset; i < HarborAftermath.Count; i++)
+                {
+                    var body = BossBody.Attach(root.transform, i);
+                    if (!body.isActiveAndEnabled || body.isTrigger || body.attachedRigidbody != rb ||
+                        Physics2D.GetIgnoreLayerCollision(player.layer, body.gameObject.layer) ||
+                        !body.OverlapPoint(root.transform.position))
+                        throw new InvalidDataException("Missing solid body for " + HarborAftermath.All[i].place);
+                    UnityEngine.Object.DestroyImmediate(body.gameObject);
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
         }
 
         // The original behaviours must stay wired in the scenes. A health
@@ -714,6 +738,11 @@ namespace Cinderport
                 Require(bosses.Length == 1 && bosses[0].isActiveAndEnabled, "inland boss bridge");
                 Require(Find<AreaExit>().Length > 0, "no return path from keep");
                 Require(!Find<GameEnding>().Any(ending => ending.enabled), "old ending on an open road");
+                var body = bosses[0].GetComponent<Collider2D>();
+                Require(body && body.isActiveAndEnabled && !body.isTrigger &&
+                    body.attachedRigidbody && body.attachedRigidbody.simulated &&
+                    !Physics2D.GetIgnoreLayerCollision(traveler.gameObject.layer, body.gameObject.layer),
+                    "inland boss needs a solid body that blocks the traveler");
                 CheckGuardian(bosses[0], bossId, Require);
             }
 

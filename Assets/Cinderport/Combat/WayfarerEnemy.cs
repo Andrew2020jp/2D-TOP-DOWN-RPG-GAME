@@ -117,6 +117,7 @@ namespace Cinderport
                 .8f,2.9f,.045f,.1f,.45f);
             if (health==0)
             {
+                if (solidBody) solidBody.enabled=false;
                 if(IsBellmaw)
                 {
                     enabled=false;

@@ -83,6 +83,7 @@ namespace Cinderport
         // ---- parts ----
         Rigidbody2D rb;
         Collider2D body;
+        internal Collider2D BodyShape => body;
         SpriteRenderer main;
         Knockback knockback;
         PlayerController controller;
@@ -353,19 +354,22 @@ namespace Cinderport
         }
 
         // Clip a roll step against walls and other solid colliders, sliding along them.
-        // Dynamic bodies (enemies) are left to the physics solver.
+        // Keep the original dynamic enemies on the solver. Bosses also get a
+        // sweep, so rolls and walking cannot push a heavy body across the room.
         internal Vector2 WalkStep(Vector2 delta)
         {
+            var game = HarborGame.Instance;
+            if (game && game.FightingBoss) return Sweep(delta, bossesOnly:true);
             var world=HarborWorld.Current;
             return world ? world.ApproachSeal(body,delta) : delta;
         }
 
-        Vector2 Sweep(Vector2 delta)
+        Vector2 Sweep(Vector2 delta, bool bossesOnly = false)
         {
             float distance = delta.magnitude;
             if (!body || distance < 1e-5f) return delta;
             Vector2 dir = delta / distance;
-            float allowed = Clear(dir, distance, out Vector2 normal);
+            float allowed = Clear(dir, distance, bossesOnly, out Vector2 normal);
             Vector2 move = dir * allowed;
             float rest = distance - allowed;
             if (rest > 1e-3f && normal != Vector2.zero)
@@ -375,13 +379,13 @@ namespace Cinderport
                 if (length > .05f)
                 {
                     along /= length;
-                    move += along * Clear(along, rest * length, out _);
+                    move += along * Clear(along, rest * length, bossesOnly, out _);
                 }
             }
             return move;
         }
 
-        float Clear(Vector2 dir, float distance, out Vector2 normal)
+        float Clear(Vector2 dir, float distance, bool bossesOnly, out Vector2 normal)
         {
             normal = Vector2.zero;
             float best = distance;
@@ -391,16 +395,34 @@ namespace Cinderport
                 var hit = casts[i];
                 var other = hit.collider;
                 if (!other || other.isTrigger || other.transform.IsChildOf(transform)) continue;
-                var companion = other.GetComponentInParent<HarborCompanionBody>();
-                if (companion && companion.following) continue;
                 var owner = other.attachedRigidbody;
-                if (owner && owner.bodyType == RigidbodyType2D.Dynamic) continue;
-                if (hit.distance <= 1e-4f && Vector2.Dot(hit.normal, dir) > -.1f) continue; // already touching, moving away
+                bool boss = owner && (owner.TryGetComponent<InlandBoss>(out _) ||
+                    owner.TryGetComponent<HarborBoss>(out _) || owner.TryGetComponent<WayfarerEnemy>(out _));
+                if (!boss)
+                {
+                    if (bossesOnly || (owner && owner.bodyType == RigidbodyType2D.Dynamic)) continue;
+                    var companion = other.GetComponentInParent<HarborCompanionBody>();
+                    if (companion && companion.following) continue;
+                }
+                Vector2 surface = hit.normal;
+                if (hit.distance <= 1e-4f)
+                {
+                    // A cast starting inside a collider can return -dir even when
+                    // backing out. Recover a real outward normal for a boss contact.
+                    if (boss)
+                    {
+                        Vector2 centre = body.bounds.center;
+                        surface = centre - other.ClosestPoint(centre);
+                        if (surface.sqrMagnitude < 1e-6f) surface = centre - (Vector2)other.bounds.center;
+                        surface.Normalize();
+                    }
+                    if (Vector2.Dot(surface, dir) > -.1f) continue;
+                }
                 float free = Mathf.Max(0, hit.distance - Skin);
                 if (free < best)
                 {
                     best = free;
-                    normal = hit.normal;
+                    normal = surface;
                 }
             }
             return best;
@@ -724,7 +746,7 @@ namespace Cinderport
                     new Vector2(move.reach, move.width), heading), origin);
                 CounterLane(origin, axis, rotation, move.reach, color);
             }
-            // A rush may have crossed through the hero by the time attack is pressed.
+            // The knight can already be on his next step when attack is pressed.
             // Keep the parried knight in reach, even for a short or radial counter.
             if (knight && knight.isActiveAndEnabled && struck.Add(knight)) targets.Add(knight);
             Component followTarget = null;

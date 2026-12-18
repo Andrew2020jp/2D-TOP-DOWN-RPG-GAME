@@ -266,7 +266,7 @@ namespace Cinderport
             Transform t = c.transform;
             if (self != null && (t == self || t.IsChildOf(self))) return false;
             if (c.GetComponentInParent<PlayerController>() != null) return false;
-            if (c.GetComponentInParent<HarborCompanionBody>() != null) return false;
+            if (c.GetComponentInParent<HarborCompanionBody>() != null || c.GetComponentInParent<WayfarerEnemy>()) return false;
             if (c.GetComponentInParent<EnemyHealth>() != null || c.GetComponentInParent<HarborBoss>()) return false;
             // Some inland scenes put a non-trigger polygon around the camera's entire view.
             if (c is PolygonCollider2D && c.name.Contains("Confiner")) return false;

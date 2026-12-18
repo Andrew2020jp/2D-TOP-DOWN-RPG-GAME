@@ -157,7 +157,7 @@ Designed as Chapter One’s hardest duel. **Only an active counter after a perfe
 - At or below 350 HP and above 100 HP, watch for a single **Eclipse**. The landing darkens. Wait out the long first windup and guard three cuts followed by a wide crescent. At 100 HP the visor splinters, red trails follow his eyes and a second drum part enters. The brief clash on a successful counter does not interrupt his next move.
 - Protection after damage or a normal block lasts at most 0.55 s here. You can still perfect-guard after a mistake. Holding guard drains stamina on impact and may cost health. Release and time a new press to earn a counter.
 - Once the lamps go out, his reflection leads by 0.34 s. Read its direction, then guard just before the real hit. Use right click or V by default, followed within a second by left click. On a pad use LT → RB or L2 → R1. Follow your current bindings.
-- Each perfect guard grants one counter. It remembers the knight even when he rushes past. In phase one each counter fills a posture pip. At six he kneels for 1.6 s, pendant exposed. Recover stamina or drink. Normal attacks still bounce. At half health the posture bar disappears. If the sixth counter also triggers the oath, he kneels just once. Subsequent counters deal damage while his attacks continue.
+- Each perfect guard grants one counter. If the knight steps away after the block, your counter still finds him. In phase one each counter fills a posture pip. At six he kneels for 1.6 s, pendant exposed. Recover stamina or drink. Normal attacks still bounce. At half health the posture bar disappears. If the sixth counter also triggers the oath, he kneels just once. Subsequent counters deal damage while his attacks continue.
 - On defeat you can retry immediately. The first win grants 140 XP and 5 skill dust and saves at once. He kneels on his sword and releases it as he dissolves into light. The sword stays in the shallows. The victory scene follows after about 3 s.
 - Before retrying, the defeat screen shows how many perfect guards and counters you made and how much HP he had left.
 - After the scene, approach and interact (F / A / × by default) to draw **Oathblade**. It replaces the held weapon and saves automatically. Your old weapon stays in the collection. Light attacks rise then fall on the next cut. Heavy (Shift + attack / RT / R2) gathers light and fires two piercing waves, up then down. After a perfect guard, attack for Moonrise. The cut and traveling wave each hit once, for up to two hits up close or one at range. The smith can refine the blade. It cannot be crafted.
@@ -473,7 +473,7 @@ Old Crossing の渡し船の標識から南西にある、ろうそくを載せ�
 - 残り350 HP以下で100 HPを超えている間は、一度だけの **Eclipse** に注意。渡し場が暗くなり、長い構えの後、3連斬りに続いて大きな月の波が来ます。100 HPで面頬が砕け、目に赤い残光が走り、太鼓の音が重なります。反撃が決まった瞬間の短い静止でも、次の攻撃は中断されません。
 - この決闘では被弾や通常ガード後の保護は最大0.55秒です。失敗しても次の一撃はジャストガードできます。押し続けると攻撃ごとにスタミナを失い、体力も減る場合があります。反撃には指を離して次の一撃に合わせ直します。
 - 灯りが消えると水鏡が0.34秒先に動きます。方向を見て本体が当たる直前にガードします。初期設定は右クリックまたは V、その後1秒以内に左クリック。コントローラーは LT → RB または L2 → R1。変更後は実際の表示に従います。
-- ジャストガード1回につき反撃は1度です。突進で通り抜けられても対象を覚えています。前半は反撃ごとに体勢ゲージが1つ進み、6つで1.6秒膝をついて胸飾りを見せます。スタミナを戻すか薬を飲みましょう。通常攻撃は弾かれます。半分で体勢ゲージが消え、ちょうど6回目でも誓いの動作は1度だけ。以後は反撃で削っても攻撃が続きます。
+- ジャストガード1回につき反撃は1度です。ガード後に騎士が離れても、反撃は届きます。前半は反撃ごとに体勢ゲージが1つ進み、6つで1.6秒膝をついて胸飾りを見せます。スタミナを戻すか薬を飲みましょう。通常攻撃は弾かれます。半分で体勢ゲージが消え、ちょうど6回目でも誓いの動作は1度だけ。以後は反撃で削っても攻撃が続きます。
 - 敗北後はすぐに再挑戦できます。初勝利で経験値140とスキルダスト5を得て、その場で自動保存されます。騎士が剣を支えに膝をつき、手を放すと光の粒に変わります。剣は浅瀬に残ります。約3秒で勝利の絵に移ります。
 - 敗北画面では再挑戦の前にジャストガードと反撃の回数、騎士の残りHPを確認できます。
 - 絵が終わったら近づいて調べる（初期 F / A / ×）と **Oathblade** を抜けます。手持ちと入れ替わって自動保存され、元の武器はコレクションに残ります。弱攻撃は斬り上げから次の振り下ろしへ。強攻撃（Shift ＋ 攻撃 / RT / R2）は光を集め、上、下の順で貫通する月光波を2発放ちます。ジャストガードから攻撃すると Moonrise。近接斬りと飛ぶ波は各1回で、近くは最大2回、遠くは波の1回。鍛冶屋で強化でき、製作はできません。
@@ -789,7 +789,7 @@ Old Crossing 渡船路牌西南方的烛光纸船通往 The Last Ferry。接受�
 - 剩余血量不高于 350 且高于 100 时，留意只用一次的 **Eclipse**。渡口暗下来，等较长的起手结束，接连续三刀和一道宽月牙。剩 100 HP 时面甲崩裂，红眼拖出残光，鼓点加重。反击命中的短暂停顿不会打断他接下来的动作。
 - 这场决斗中，受击或普通格挡后的保护最多持续 0.55 秒。上一击没挡好，下一击仍能精准格挡。长按格挡会消耗体力，也可能掉血。想反击就要松手，再踩准下一刀的时机。
 - 灯灭后，水面倒影提前 0.34 秒出招。看清方向后，等本体即将命中再按格挡。默认用鼠标右键或 V，成功后在一秒内按左键。手柄默认用 LT → RB 或 L2 → R1。以游戏里当前绑定的提示为准。
-- 每次精准格挡只给一次反击机会，突进穿过旅人也会锁定原来的对手。一阶段每次反击积累一格架势，六次后骑士跪地 1.6 秒，露出挂坠。趁这段时间回体力或喝药，普通攻击仍会被弹开。半血时架势条消失，即使恰好是第六次反击，也只播放一次立誓动作。此后反击照常扣血，骑士会继续出招。
+- 每次精准格挡只给一次反击机会，即使骑士在格挡后撤步，反击也能追上他。一阶段每次反击积累一格架势，六次后骑士跪地 1.6 秒，露出挂坠。趁这段时间回体力或喝药，普通攻击仍会被弹开。半血时架势条消失，即使恰好是第六次反击，也只播放一次立誓动作。此后反击照常扣血，骑士会继续出招。
 - 失败可直接重试。首胜获得 140 XP 和 5 点技能粉尘，当场自动保存。骑士撑剑跪下，松手后化作光点。剑留在浅水里。约 3 秒后进入战后插画。
 - 重试前，战败画面会显示本次精准格挡次数、反击次数和骑士剩余血量。
 - 插画结束后，走近剑按互动键（默认 F / A / ×）拔出 **Oathblade**。它会替换手上的武器并自动保存。原来的武器保留在收藏里。轻攻为近身上挑，接着出刀会下劈。强攻（Shift + 攻击键 / RT / R2）使剑身聚光，先上挑、再下劈，连续放出两道贯穿敌人的月光剑波。精准格挡后按攻击使出 Moonrise，近身斩和随即放出的月光剑波各判定一次。近处两段都命中时造成两次伤害，远处只吃剑波。铁匠可以强化它，但不能打造。
