@@ -121,7 +121,7 @@ namespace Cinderport
         readonly List<Pulse> pulses = new List<Pulse>();
         // A timed guard earns one answer against this exact attacker. A spell
         // or arrow already in flight must not inherit the counter animation.
-        WayfarerEnemy parriedKnight;
+        WayfarerEnemy parriedKnight, parriedWatch;
         Component parriedFoe;
         bool practiceGuard;
         readonly HashSet<Component> struck = new HashSet<Component>();
@@ -193,7 +193,7 @@ namespace Cinderport
             heavyUntil = 0;
             counterUntil = counteringUntil = safeUntil = guardBrokenUntil = 0;
             BreakMoonChain();
-            parriedKnight = null;
+            parriedKnight = parriedWatch = null;
             parriedFoe = null;
             guardPressedAt = previousPressAt = -10;
             if (main) main.enabled = true;
@@ -354,6 +354,12 @@ namespace Cinderport
 
         // Clip a roll step against walls and other solid colliders, sliding along them.
         // Dynamic bodies (enemies) are left to the physics solver.
+        internal Vector2 WalkStep(Vector2 delta)
+        {
+            var world=HarborWorld.Current;
+            return world ? world.ApproachSeal(body,delta) : delta;
+        }
+
         Vector2 Sweep(Vector2 delta)
         {
             float distance = delta.magnitude;
@@ -496,8 +502,9 @@ namespace Cinderport
             moonGuard=CounterWeapon==HarborArmory.Oathblade;
             if (controller) controller.Charge(15);
             if (Stamina.Instance) Stamina.Instance.RefreshStamina(18);
-            parriedKnight = source && source.TryGetComponent<WayfarerEnemy>(out var attacker) &&
-                attacker.CounterOnly ? attacker : null;
+            var attacker=source ? source.GetComponent<WayfarerEnemy>() : null;
+            parriedKnight=attacker && attacker.CounterOnly ? attacker : null;
+            parriedWatch=attacker && attacker.IsBellmaw ? attacker : null;
             var world = HarborWorld.Current;
             practiceGuard = world && source && (world.Yard && source == world.Yard.transform || world.PracticePost == source);
             bool withParty = !practiceGuard && !HarborWorld.Solo && HarborGame.Instance && !HarborGame.Instance.InBeginning;
@@ -649,11 +656,15 @@ namespace Cinderport
             guarding = false;
             counters++;
             var knight = parriedKnight;
-            Vector2 toKnight = knight ? (Vector2)knight.transform.position - Centre : Vector2.zero;
-            CounterDirection = toKnight.sqrMagnitude>.001f ? toKnight.normalized :
+            var watch = parriedWatch;
+            var source = knight ? knight : watch;
+            Vector2 toward = source ? (Vector2)source.transform.position - Centre : Vector2.zero;
+            CounterDirection = toward.sqrMagnitude>.001f ? toward.normalized :
                 AimInput.AttackDirection(Centre, Mathf.Max(move.radius, move.reach), true, pad);
             if (controller) controller.FaceAttack(CounterDirection, CounterTime);
+            parriedWatch=null;
             Strike(move, CounterDirection, knight);
+            if(watch && watch.isActiveAndEnabled) watch.AnswerToll(Centre);
             return true;
         }
 

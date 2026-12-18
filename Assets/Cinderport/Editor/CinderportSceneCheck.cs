@@ -21,6 +21,17 @@ namespace Cinderport
             if (!Application.isBatchMode)
                 throw new InvalidOperationException("Run the scene check in a dedicated Unity batch process.");
             CheckStoryboard();
+            var motions=Resources.Load<FieldAttacks>("FieldAttacks");
+            if(!motions || motions.hop.Length!=15 || motions.grape.Length!=6 ||
+                motions.hop.Concat(motions.grape).Any(frame=>!frame))
+                throw new InvalidDataException("Missing L01 or L03 attack frames");
+            for(int i=0;i<7;i++)
+            {
+                var frames=EnemyReference.CheckFieldMoves(i);
+                if(frames.Length!=8 || frames.Distinct().Count()!=8 ||
+                    frames.Any(f=>!f || f.texture.width!=1774 || f.texture.height!=887))
+                    throw new InvalidDataException("Invalid combat sprites for field family "+i);
+            }
             foreach (HarborSong song in Enum.GetValues(typeof(HarborSong)))
             {
                 if (song < 0) continue;
@@ -453,6 +464,20 @@ namespace Cinderport
                         CheckArrival(map.sites[0],map.exit,1.7f);
                         Require(Vector2.Distance(map.sites[0].position,map.arrival.position)>3f,"knight starts too close");
                     }
+                    else if(i==ExplorationStage.Atoll)
+                    {
+                        CheckArrival(map.arrival,map.exit,1.92f);
+                        for(int k=0;k<map.sites.Length;k++)
+                        {
+                            var art=map.markers[k];
+                            Require(art.transform==map.sites[k],"watch post mismatch "+k);
+                            var solid=art.GetComponentInChildren<PolygonCollider2D>();
+                            Require(solid && !solid.isTrigger && solid.enabled && MatchesArt(art,solid),
+                                "atoll collision "+art.name);
+                        }
+                        foreach(var watch in map.approaches) CheckArrival(watch,map.exit,1.8f);
+                        Require(!Find<WayfarerEnemy>().Any(),"boss appears before the bell rings");
+                    }
                     else if(i>=ExplorationStage.HiddenStart)
                     {
                         CheckArrival(map.arrival,map.exit,1.7f);
@@ -470,7 +495,28 @@ namespace Cinderport
                         foreach(var site in map.sites) CheckArrival(site,map.exit,1.8f);
                         foreach(var guard in map.approaches) CheckArrival(guard,map.exit,1.8f);
                     }
-                    else if(i<ExplorationStage.FrontierStart) CheckArrival(map.arrival,map.exit,1.92f);
+                    else if(i<ExplorationStage.FrontierStart)
+                    {
+                        CheckArrival(map.arrival,map.exit,1.92f);
+                        if(i==5 || i==7)
+                        {
+                            var shell=map.sites[0].GetComponent<SpriteRenderer>();
+                            var solid=shell.GetComponentInChildren<PolygonCollider2D>();
+                            Require(shell.enabled && solid && solid.isActiveAndEnabled && !solid.isTrigger &&
+                                MatchesArt(shell,solid),"dormant guardian must be solid");
+                            Require(Mathf.Approximately(shell.bounds.size.y,i==5 ? WayfarerEnemy.CopperSize : WayfarerEnemy.MoonSize),
+                                "guardian changes size on challenge");
+                            // A correct outline can still pinch the player against a wall.
+                            // Test the actual footprint just outside each side of the PNG.
+                            foreach(var side in new[]{Vector2.up,Vector2.right,Vector2.down,Vector2.left})
+                            {
+                                var reach=(Vector2)solid.bounds.extents+bodySize*.5f+Vector2.one*.08f;
+                                var centre=(Vector2)solid.bounds.center+Vector2.Scale(side,reach);
+                                foreach(var hit in Physics2D.OverlapCapsuleAll(centre,bodySize,traveler.direction,0))
+                                    Require(hit.isTrigger,"no standing room "+side+" of "+shell.name+" beside "+hit.name);
+                            }
+                        }
+                    }
                     else
                     {
                         int zone=i-ExplorationStage.FrontierStart;

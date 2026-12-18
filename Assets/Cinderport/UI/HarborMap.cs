@@ -273,6 +273,8 @@ namespace Cinderport
         {
             if (!game || game.Progress == null || game.Progress.trackedChronicle!=0 || HarborTales.Current(game.Progress)!=null) return -1;
             int stage = game.Progress.stage;
+            if (game.Progress.OnWatch) return -1;
+            if (game.Progress.WatchOffer) return 0;
             if (game.Progress.NeedsPip) return 3;
             if (stage == HarborProgress.Commission || stage == HarborProgress.Collect) return 0;
             if (stage == HarborProgress.Complete) return 0;
@@ -482,7 +484,8 @@ namespace Cinderport
                 hasTarget = ResolveTownTarget(world, out targetPos, out townHudLabel, out isPinnedTarget, out targetCode);
 
                 if (shownCompassStage != stage || shownCompassPin != mapPinSpot ||
-                    shownCompassQuest != questSpot || shownCompassLandmark != mapPinLandmark)
+                    shownCompassQuest != questSpot || shownCompassLandmark != mapPinLandmark ||
+                    (targetCode==ShipyardCourse)!=(shownCompassTarget==ShipyardCourse))
                 {
                     shownCompassStage = stage;
                     shownCompassPin = mapPinSpot;
@@ -532,10 +535,12 @@ namespace Cinderport
 
                     if (compassLandmarkPin)
                     {
-                        bool showLm = mapPinLandmark >= 0 && mapPinLandmark < TownLandmarkCount();
+                        bool shipyard=targetCode==ShipyardCourse;
+                        bool showLm = shipyard || mapPinLandmark >= 0 && mapPinLandmark < TownLandmarkCount();
                         compassLandmarkPin.gameObject.SetActive(showLm);
                         if (showLm)
-                            compassLandmarkPin.rectTransform.anchoredPosition = WorldToChart(HarborWorld.ActivePost(mapPinLandmark), 0, MiniChartW, MiniChartH);
+                            compassLandmarkPin.rectTransform.anchoredPosition = WorldToChart(shipyard ? targetPos :
+                                HarborWorld.ActivePost(mapPinLandmark), 0, MiniChartW, MiniChartH);
                     }
                 }
             }
@@ -1162,6 +1167,12 @@ namespace Cinderport
                         {
                             status = "CHARTER"; statusCol = Gold;
                             detail = "Pip and Mum are home. Meet Mara for news from the inland roads.";
+                        }
+                        else if (progress.OnWatch || progress.WatchOffer)
+                        {
+                            status = progress.OnWatch ? "SAILING" : "WATCH";
+                            statusCol = Gold;
+                            detail = progress.WatchGoal;
                         }
                         else if (stage == HarborProgress.Inland)
                         {

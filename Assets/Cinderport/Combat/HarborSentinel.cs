@@ -7,7 +7,7 @@ namespace Cinderport
     public sealed partial class WayfarerEnemy
     {
         System.Action<int> defeated;
-        internal const float CopperSize = 3.6f;
+        public const float CopperSize = 3.6f, MoonSize = 2.75f;
         int guardian, cast, coast=-1;
         bool sanctuary, charge, seaActor;
         SpriteRenderer safeRing;
@@ -31,9 +31,10 @@ namespace Cinderport
 
         void CastPose(float dt)
         {
+            float progress=aiming ? Mathf.Clamp01(1-windup/duration) : 0;
+            GuardianFrame(progress);
             if(castArt==null) return;
             bool rush=trial>=0?dash:charge;
-            float progress=Mathf.Clamp01(1-windup/duration);
             float prepare=aiming?Mathf.Sin(progress*Mathf.PI):0;
             float kick=0;
             if(!aiming && recoil>0)
@@ -69,10 +70,10 @@ namespace Cinderport
         }
 
         internal bool ChapterBoss => trial >= 0 || (guardian < 2 && defeated != null);
-        internal int EncounterId => ferryArt ? HarborAftermath.Knight : coast >= 0 ? HarborAftermath.CoastOffset + coast :
+        internal int EncounterId => IsBellmaw ? HarborAftermath.Bellmaw : ferryArt ? HarborAftermath.Knight : coast >= 0 ? HarborAftermath.CoastOffset + coast :
             trial >= 0 ? HarborAftermath.TrialOffset + trial : HarborAftermath.SecretOffset + guardian;
-        internal string EncounterName => ferryArt ? HarborWorld.KnightTitle : coast>=0 ? HarborWorld.CoastBosses[coast] : trial >= 0 ? HarborDepths.Bosses[trial] : HarborWorld.Guardians[guardian];
-        internal int EncounterPhase => trial >= 0 ? TrialPhase : health * 2 <= maximum ? 2 : 1;
+        internal string EncounterName => IsBellmaw ? HarborWorld.WatchBoss : ferryArt ? HarborWorld.KnightTitle : coast>=0 ? HarborWorld.CoastBosses[coast] : trial >= 0 ? HarborDepths.Bosses[trial] : HarborWorld.Guardians[guardian];
+        internal int EncounterPhase => IsBellmaw || trial >= 0 ? TrialPhase : health * 2 <= maximum ? 2 : 1;
         internal int MaxHealth => maximum;
         internal bool OpenToCounter { get; private set; }
         internal BossGuard Guard { get; private set; }
@@ -80,6 +81,7 @@ namespace Cinderport
         {
             get
             {
+                if (IsBellmaw) return WatchCue;
                 if (ferryArt) return KnightCue;
                 if (!aiming) return null;
                 if (trial >= 0) return dash ? "Step out of the charge lane." : "Move clear of the marked ground.";
@@ -100,7 +102,7 @@ namespace Cinderport
             {
                 maximum=health=HarborGame.Instance.Progress.BossHealth(maximum);
                 body.sprite=HarborArt.Full(foe==0?"CopperHeart":"MoonEater");
-                float size = foe==0 ? CopperSize : 2.75f;
+                float size = foe==0 ? CopperSize : MoonSize;
                 body.transform.localScale=Vector3.one*size;
                 GetComponent<CircleCollider2D>().radius=size*.33f;
                 life.gameObject.SetActive(false); // The encounter bar stays visible even off camera.
@@ -181,6 +183,7 @@ namespace Cinderport
                     safeRing.transform.localScale=Vector3.one*radius*2;
                 }
                 if(major) BeginCast();
+                else PrepareFieldMove();
                 voice.PlayOneShot(BossArt.Synth("blip"),.35f);
             }
             windup-=dt;
@@ -193,6 +196,7 @@ namespace Cinderport
             if (charge) transform.position=Vector2.Lerp(origin,impact,1-windup/.25f);
             if(windup>0) return;
             if(major) ReleaseCast();
+            else fieldRecovery=RecoveryTime;
             aiming=warning.enabled=dial.enabled=safeRing.enabled=false;
             voice.PlayOneShot(BossArt.Synth(flowing?"splash":"thud"),.5f);
             BossArt.Burst(transform.parent,impact,hue,Color.white,20,1,4,.08f,.14f,.4f,0,radius*.65f);

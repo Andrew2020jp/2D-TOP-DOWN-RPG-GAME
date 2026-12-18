@@ -19,6 +19,8 @@ namespace Cinderport
         static Sprite Frame(string name, string pose=null) => AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/"+name+".png")
             .OfType<Sprite>().OrderBy(s=>s.name,StringComparer.Ordinal).First(s=>pose==null || s.name==pose);
 
+        public static Sprite[] CheckFieldMoves(int family) => HarborArt.FieldMoves(family);
+
         [MenuItem("Cinderport/Export Enemy Reference")]
         public static void Export()
         {
@@ -64,7 +66,7 @@ namespace Cinderport
                 HarborArt.Full("CopperHeart"),HarborArt.Full("MoonEater"),
                 WayfarerEnemy.TrialArt(0),WayfarerEnemy.TrialArt(1),WayfarerEnemy.TrialArt(2),
                 HarborArt.SeaActor(0,true),HarborArt.SeaActor(1,true),HarborArt.SeaActor(2,true),
-                Frame("HoodedKnight/hooded knight attack","hooded knight attack_6")
+                Frame("HoodedKnight/hooded knight attack","hooded knight attack_6"),HarborArt.Full("Bellmaw")
             };
             if(bosses.Length!=HarborAftermath.Count) throw new InvalidDataException("Add the missing boss sprites to EnemyReference.");
             for(int i=0;i<bosses.Length;i++)

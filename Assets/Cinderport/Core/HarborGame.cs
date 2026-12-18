@@ -101,7 +101,7 @@ namespace Cinderport
         internal bool AwaitingVictoryScene => aftermathRoutine != null ||
             (World && World.Boss && World.Boss.DeathSequencePlaying);
         internal bool InBeginning => World && World.Yard;
-        internal string Objective => InBeginning ? World.Yard.Goal : HarborPlaces.Goal(SceneName, Area, Progress, Bag);
+        internal string Objective => InBeginning ? World.Yard.Goal : World && World.AtAtoll ? World.CoastGoal : HarborPlaces.Goal(SceneName, Area, Progress, Bag);
         internal HarborScore Score { get; private set; }
         internal string SceneName => Area >= 0 ? HarborWorld.Names[Area] : HarborPlaces.Name(SceneManager.GetActiveScene().name);
         internal HarborSave LastSave { get; private set; }
@@ -737,7 +737,8 @@ namespace Cinderport
         // All routes share the same rollback while the departure scene is still alive.
         bool LoadDestination(string destination, string host = null)
         {
-            ui.Loading(retryEncounter==HarborAftermath.Knight ? ExplorationStage.Title(ExplorationStage.Knight) : destination);
+            ui.Loading(retryEncounter==HarborAftermath.Bellmaw ? HarborWorld.AtollName :
+                retryEncounter==HarborAftermath.Knight ? ExplorationStage.Title(ExplorationStage.Knight) : destination);
             string scene = host ?? destination;
             try
             {
@@ -886,7 +887,9 @@ namespace Cinderport
             if (npc == 0)
             {
                 int beforeStage = Progress.stage;
+                bool takeWatch=Progress.WatchOffer;
                 int bonus = Progress.TalkToCaptain();
+                if(takeWatch) { Save(); return Progress.WatchGoal; }
                 if (bonus == 0) return Objective;
                 bank.AddGold(bonus);
                 int xp = Growth.Earn(beforeStage == HarborProgress.Inland ? 100 : beforeStage == HarborProgress.Complete ? 25 : 40);

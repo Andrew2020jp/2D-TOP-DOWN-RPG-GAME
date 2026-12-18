@@ -334,6 +334,13 @@ namespace Cinderport
             var p = HarborGame.Instance.Progress;
             if (area == 0)
             {
+                if(AtAtoll && !RoomBoss)
+                {
+                    int site=p.bellmawFreed ? Boarding : !p.pilotMet ? PilotSite :
+                        p.PoolOpen ? North : p.WinchFree(West) ? East : p.WinchFree(East) ? West :
+                        player.position.x<RoomCentre(RoomIndex).x ? West : East;
+                    position=CoastTarget(site); label=AtollLabel(site); return true;
+                }
                 if(RoomBoss || AtSea || InDepth || InFrontier || (AtLastFerry && HarborGame.Instance.Interface.ShowingFarewell)) { position=default;label=null;return false; }
                 if(AtLastFerry && lastFerry && lastFerry.HasBlade)
                 {
@@ -352,10 +359,16 @@ namespace Cinderport
                 if(FriendTarget(out position,out label)) { position=PortPlan.Waypoint(TownPosition,position);return true; }
                 if(beat!=null && !FightingGuardian) return TaleTarget(beat,out position,out label);
                 if(ChronicleTarget(out position,out label)) {position=PortPlan.Waypoint(TownPosition,position);return true;}
+                if(p.OnWatch)
+                {
+                    position=PortPlan.Waypoint(TownPosition,EventSites[0]);
+                    label="Shipyard";
+                    return true;
+                }
                 int goal = p.NeedsPip ? 3 : p.NeedsLens ? Ferry : p.stage==1 ? 4 : p.stage==2 ? 5 :
                     p.stage==HarborProgress.Inland && !p.AllInlandCleared ? Ferry : 0;
                 position=PortPlan.Waypoint(TownPosition,Spots[goal]); label=goal==0 ? "Mara" : goal==3 ? "Pip" : goal==Ferry ? "Ferry" : goal==4 ? "West gate" : "East gate";
-                return p.stage!=HarborProgress.Legend;
+                return p.stage!=HarborProgress.Legend || p.WatchOffer;
             }
             if (area >= 3)
             {

@@ -54,7 +54,7 @@ namespace Cinderport
                 BossReadout(port.Title,port.Health,port.MaxHealth,port.Phase,counter ? null : LastStand.Cue(port,port.Hint));
             else if(room)
             {
-                string cue=room.CounterOnly ? room.AttackCue : room.OpenToCounter ? "[ "+HarborSettings.AttackHint+" ]   Strike now!" :
+                string cue=room.CounterOnly || room.IsBellmaw ? room.AttackCue : room.OpenToCounter ? "[ "+HarborSettings.AttackHint+" ]   Strike now!" :
                     room.AttackCue==null ? null : "[ "+HarborSettings.MoveHint+" ]   "+room.AttackCue;
                 BossReadout(room.EncounterName,room.TrialHealth,room.MaxHealth,room.EncounterPhase,
                     counter ? null : LastStand.Cue(room,cue));

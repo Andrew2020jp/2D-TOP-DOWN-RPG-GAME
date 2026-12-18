@@ -37,15 +37,18 @@ namespace Cinderport
             new EntranceTheme(0xffbf63,"The sandbank lifts its head.","thud"),
             new EntranceTheme(0x90ecff,"A cry splits the mist.","whoosh"),
             new EntranceTheme(0xa8aaff,"The stars beneath the pier take wing.","starlight"),
-            new EntranceTheme(0x7de5ff,"I promised I'd wait for her.\nOnly a perfect guard and counter can wound me.","handbell")
+            new EntranceTheme(0x7de5ff,"I promised I'd wait for her.\nOnly a perfect guard and counter can wound me.","handbell"),
+            new EntranceTheme(0x77f0e0,"A bell caught in the deep.\nCounter the golden stroke to loosen its chain.","bell peal")
         };
 
-        internal static string BossTitle(int id) => id==HarborAftermath.Knight ? HarborWorld.KnightTitle : id>=HarborAftermath.CoastOffset ? HarborWorld.CoastBosses[id-HarborAftermath.CoastOffset] :
+        internal static string BossTitle(int id) => id==HarborAftermath.Bellmaw ? HarborWorld.WatchBoss :
+            id==HarborAftermath.Knight ? HarborWorld.KnightTitle : id>=HarborAftermath.CoastOffset ? HarborWorld.CoastBosses[id-HarborAftermath.CoastOffset] :
             id>=HarborAftermath.TrialOffset ? HarborDepths.Bosses[id-HarborAftermath.TrialOffset] :
             id>=HarborAftermath.SecretOffset ? HarborWorld.Guardians[id-HarborAftermath.SecretOffset] :
             id==0 ? "Kiln Warden" : id==1 ? "Tide Oracle" : HarborMarket.InlandBosses[id-HarborAftermath.InlandOffset].title;
 
         int showId=-1, lastPhase, seenEntrances;
+        bool WakingGuardian => showId==HarborAftermath.SecretOffset || showId==HarborAftermath.SecretOffset+1;
         HarborProgress showOwner;
         float openedAt, duration;
         bool struck;
@@ -96,6 +99,7 @@ namespace Cinderport
             showId=id;
             lastPhase=1;
             Begin(Page.Entrance,null,0);
+            portrait=challenger=null;
             afterEntrance=finish;
             duration=retry ? 1.45f : 2.85f;
             openedAt=Time.unscaledTime;
@@ -118,7 +122,17 @@ namespace Cinderport
                 Panel(canvas,294,0,775,775,glow,BossArt.SoftDisc);
                 halo=Crest(canvas,id,294,0);
                 Panel(canvas,294,0,338,338,Hex(0x0a0f27,.54f),BossArt.Disc);
-                if(art)
+                if(WakingGuardian)
+                {
+                    // One illustrated reveal, with a separate mesh for sparks or the lunar occultation.
+                    bool copper=id==HarborAftermath.SecretOffset;
+                    Panel(canvas,0,0,1280,720,Color.white,
+                        HarborArt.Passage(copper?"AwakenCopper":"AwakenMoon")).preserveAspect=true;
+                    halo.transform.SetAsLastSibling();
+                    halo.awakening=true;
+                    ((RectTransform)halo.transform).anchoredPosition=copper ? new Vector2(264,88) : new Vector2(289,220);
+                }
+                else if(art)
                 {
                     portrait=Panel(canvas,294,0,334,310,Color.white,art);
                     portrait.preserveAspect=true;
@@ -137,15 +151,26 @@ namespace Cinderport
                 var title=Box(canvas,"Guardian name",-296,0,590,260);
                 lettering=title.gameObject.AddComponent<CanvasGroup>();
                 Label(title,HarborAftermath.All[id].place.ToUpperInvariant(),0,85,570,40,20,theme.tint,TextAnchor.MiddleCenter,true).characterSpacing=8;
-                var name=Label(title,BossTitle(id),0,18,608,92,56,Cream,TextAnchor.MiddleCenter,true);
+                int titleSize=WakingGuardian ? (id==HarborAftermath.SecretOffset ? 45 : 49) : 56;
+                var name=Label(title,BossTitle(id),0,18,608,92,titleSize,Cream,TextAnchor.MiddleCenter,true);
                 name.enableWordWrapping=false;
+                if(WakingGuardian)
+                {
+                    name.characterSpacing=1.2f;
+                    Label(title,"H I D D E N    G U A R D I A N",0,137,490,38,14,Gold,TextAnchor.MiddleCenter,true);
+                }
                 for(int side=-1;side<=1;side+=2)
                 {
                     Panel(title,side*124,-47,211,2,Hex(0xffce72,.7f));
                     Panel(title,side*240,-47,6,6,Gold).rectTransform.localRotation=Quaternion.Euler(0,0,45);
                 }
                 Panel(title,0,-47,13,13,Gold).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-                Label(title,theme.omen,0,-99,586,55,23,Cream);
+                string omen=theme.omen;
+                if(WakingGuardian && HarborSettings.ShowHints)
+                    omen+=id==HarborAftermath.SecretOffset
+                        ? "\nDodge sideways when the claws draw back."
+                        : "\nDodge the blast. Shelter in the green ring.";
+                Label(title,omen,0,-99,586,55,23,Cream);
                 skipHint=Label(canvas,"",470,-308,226,42,18,Cream,TextAnchor.MiddleRight);
                 if(sound) sound.PlayOneShot(BossArt.Synth("whoosh"),.23f);
                 AnimateEntrance(0);
@@ -184,9 +209,9 @@ namespace Cinderport
             float release=Mathf.SmoothStep(0,1,(t-2.44f)/.41f);
             stage.alpha=Mathf.SmoothStep(0,1,t/.24f)*(1-release);
             lettering.alpha=Mathf.SmoothStep(0,1,(t-.25f)/.43f);
-            lettering.transform.localPosition=new Vector3(-296-54*(1-open)-64*release,0);
+            lettering.transform.localPosition=new Vector3((WakingGuardian ? -335 : -296)-(WakingGuardian ? 22 : 54)*(1-open)-(WakingGuardian ? 24 : 64)*release,0);
             halo.Draw(t,open);
-            halo.transform.localScale=Vector3.one*(.76f+.24f*open+.12f*release);
+            if(!WakingGuardian) halo.transform.localScale=Vector3.one*(.76f+.24f*open+.12f*release);
             if(portrait)
             {
                 float land=Mathf.SmoothStep(0,1,(t-.13f)/.48f);
@@ -271,6 +296,7 @@ namespace Cinderport
             // Only the first story win reaches this path. Replays open ShowAftermath directly.
             var p=game.Progress;
             Shot[] followUp=!p.journey ? null :
+                id==HarborAftermath.Bellmaw ? HomeTide :
                 id==HarborAftermath.Kiln && p.NeedsLens ? SavedCoal :
                 id==HarborAftermath.Tide && p.stage==HarborProgress.Collect ? ClearGlass : null;
             ShowAftermath(id,finish,followUp);

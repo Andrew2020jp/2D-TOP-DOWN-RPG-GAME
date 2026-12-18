@@ -144,6 +144,9 @@ namespace Cinderport
         [MenuItem("Cinderport/Open Scene/Activities/Beacon Reef")]
         static void OpenBeaconReef() => Open("Beacon Reef");
 
+        [MenuItem("Cinderport/Open Scene/Activities/Last Watch Atoll")]
+        static void OpenLastWatchAtoll() => Open(ExplorationStage.Title(ExplorationStage.Atoll));
+
         [MenuItem("Cinderport/Open Scene/Activities/Amber Shoals")]
         static void OpenAmberShoals() => Open("Amber Shoals");
 

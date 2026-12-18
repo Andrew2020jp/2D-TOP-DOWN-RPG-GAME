@@ -77,6 +77,7 @@ namespace Cinderport
         {
             switch (destination)
             {
+                case HarborWorld.AtollName: return "LoadingAtoll";
                 case LanternWood: case IvyMaze: case LanternBridge:
                 case "Copperpine Ridge": case "Echo Pines": case "Where the Lantern Fell":
                     return "LoadingWood";
@@ -163,6 +164,8 @@ namespace Cinderport
                     return mask == 0 ? "Defeat the spirit guarding Seal I." : "Defeat the spirit guarding Seal II.";
                 return mask == 0 ? "Light the northern seal." : "Light the southern seal.";
             }
+            if(area==0 && (p.OnWatch || p.WatchOffer || p.bellmawFreed && p.stage==HarborProgress.Inland))
+                return p.WatchGoal;
             if (p.stage==HarborProgress.Inland)
             {
                 string tally="Roads "+p.InlandCount+" / 5   /   ";

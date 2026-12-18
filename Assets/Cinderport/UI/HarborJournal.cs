@@ -16,9 +16,11 @@ namespace Cinderport
             if (p.NeedsLens) return "1.3   The clockmaker's glass";
             if (p.stage==2) return "1.3   Through salt water";
             if (p.stage==3) return "1.4   A light for the Gull";
+            if (p.OnWatch) return p.watchAwake ? "1.8   The voice below" : p.atollLanded ? "1.7   Last Watch Atoll" : "1.6   The missing pilot";
+            if (p.bellmawFreed && p.stage==HarborProgress.Inland) return "1.9   On the home tide";
             if (p.stage==HarborProgress.Inland) return p.AllInlandCleared ? "1.5   The morning post" :
                 p.journey ? "1.5   Five letters" : "1.5   The inland charter";
-            if (p.stage>=HarborProgress.Legend) return p.journey ? "1.6   Two bells together" : "1.6   The old roads restored";
+            if (p.stage>=HarborProgress.Legend) return p.journey ? "1.9   Two bells together" : "1.6   The old roads restored";
             return p.journey ? "1.4   The long way home" : "1.4   The beacon relit";
         }
 
@@ -37,6 +39,9 @@ namespace Cinderport
                 "Fen wrapped the glass in an old tide table. Only the Oracle's water can wash away the salt inside it. The east gate leads to the seals of Saltwind Reach." :
                 "The western smoke is lifting. The Tide Oracle still drives waves against the pier. Take the east gate and follow the seals across Saltwind Reach.";
             if (p.stage==3) return "The water in the glass is perfectly still. Captain Mara is waiting at the harbor office. I can hear a little bell in my pocket.";
+            if(p.OnWatch) return WatchDiary(p);
+            if(p.bellmawFreed && p.stage==HarborProgress.Inland)
+                return "The tide has carried Nia's red sail safely through. I can still feel the bell in my ribs. Mara has my crest in Bell Square, and I owe Pip two rings.";
             if (p.stage==HarborProgress.Inland)
             {
                 string found = "So far I have recovered "+p.InlandCount+" of 5.";
@@ -431,7 +436,7 @@ namespace Cinderport
                 p.stage>=HarborProgress.Legend && post ? (p.ReplyCount==HarborProgress.InlandBossCount ?
                     "A full postbag. Pip wants to hear them all again." : "Deliver letters at your own pace. The ferry runs all day.") :
                 p.stage>=HarborProgress.Legend ? "Every relic is home. The old roads are restored." :
-                p.AllInlandCleared ? "All five roads open! Return to Captain Mara." :
+                p.OnWatch ? p.WatchGoal : p.AllInlandCleared ? "All five roads open! Return to Captain Mara." :
                 post ? "Light a road to read its letter. Delivering mail is optional." :
                 "Recover each relic, then return to Captain Mara.";
             Label(frame,note,-198,-246,450,40,18,p.AllInlandCleared?Gold:Mint,TextAnchor.MiddleLeft,true);
@@ -538,7 +543,7 @@ namespace Cinderport
             SceneButton(1,"1.3   Through salt water",p.stage>=HarborProgress.Collect,ClearGlass);
             SceneButton(1,"1.4   Homecoming",p.stage>=HarborProgress.Complete,BeaconRelit);
             SceneButton(1,"1.5   Five letters",p.stage>=HarborProgress.Inland,InlandCharter);
-            SceneButton(1,"1.6   Two bells together",p.stage>=HarborProgress.Legend,LanternNight());
+            SceneButton(1,"1.9   Two bells together",p.stage>=HarborProgress.Legend,LanternNight());
             for(int i=0;i<HarborMail.Routes.Length;i++)
             {
                 if(!p.Replied(i)) continue;
@@ -551,15 +556,18 @@ namespace Cinderport
             Bookmark(2,5,p.ReplyCount==HarborMail.Routes.Length ? "Every letter has an answer." :
                 "Collect a reply to see its story.");
             Panel(frame,0,-193,1112,2,Edge);
-            Label(frame,"Story scenes   "+(rows[0]+rows[1])+" / 12",0,-247,350,44,19,Gold,TextAnchor.MiddleCenter,true);
+            Label(frame,"Story scenes   "+(rows[0]+rows[1])+" / 12",431,257,263,42,18,Mint,TextAnchor.MiddleRight,true);
             int gallery=buttons.Count;
             ActionButton(frame,"Victory gallery   "+HarborAftermath.UnlockedCount(p)+" / "+HarborAftermath.Count,-377,-247,354,
                 ()=>VictoryGallery(()=>MemoryGallery(close,gallery)));
+            int extra=buttons.Count;
+            ActionButton(frame,"Voyage and side stories",0,-247,354,
+                ()=>SideMemories(()=>MemoryGallery(close,extra)));
             ActionButton(frame,"Back",377,-247,354,close,true);
             Select(selected);
         }
 
-        void VictoryGallery(Action close, int selected=0)
+        void VictoryGallery(Action close,int selected=0,int pageIndex=0)
         {
             Begin(Page.People,close);
             var p=game.Progress;
@@ -567,32 +575,43 @@ namespace Cinderport
             var frame=Frame(root,0,0,1260,656);
             Label(frame,"Chapter 1    /    Boss gallery",-191,272,592,54,32,Gold,TextAnchor.MiddleLeft,true);
             Label(frame,unlocked+" / "+HarborAftermath.Count+" defeated",340,272,280,44,21,Mint,TextAnchor.MiddleRight,true);
-            for(int i=0;i<HarborAftermath.Count;i++)
+            const int perPage=9;
+            int last=(HarborAftermath.Count-1)/perPage;
+            int first=pageIndex*perPage;
+            for(int i=first;i<Mathf.Min(first+perPage,HarborAftermath.Count);i++)
             {
+                int slot=i-first;
                 var entry=HarborAftermath.All[i];
                 bool won=HarborAftermath.Unlocked(p,i);
                 bool secret=i>=HarborAftermath.SecretOffset && i<HarborAftermath.TrialOffset;
-                float x=(i%4-1.5f)*303, y=177-(i/4)*118;
+                float x=(slot%3-1)*390, y=161-(slot/3)*155;
                 string name=BossTitle(i);
-                var card=Panel(frame,x,y,294,111,Ink).rectTransform;
+                var card=Panel(frame,x,y,375,145,Ink).rectTransform;
                 if(won)
                 {
-                    Panel(card,-87,20,110,62,Color.white,HarborArt.Full(entry.art)).preserveAspect=true;
-                    Label(card,name,53,33,180,36,16,Gold,TextAnchor.MiddleCenter,true);
-                    Label(card,entry.place,53,6,180,25,14,Cream);
+                    Panel(card,-101,25,145,82,Color.white,HarborArt.Full(entry.art)).preserveAspect=true;
+                    Label(card,name,76,40,202,36,18,Gold,TextAnchor.MiddleCenter,true);
+                    Label(card,entry.place,76,10,202,25,16,Cream);
                     int id=i, focusIndex=buttons.Count;
-                    ActionButton(card,"Replay   /   "+entry.title,0,-32,278,
-                        ()=>ShowAftermath(id,()=>VictoryGallery(close,focusIndex)),false,37).name="Aftermath "+i;
+                    ActionButton(card,"Replay   /   "+entry.title,0,-44,357,
+                        ()=>ShowAftermath(id,()=>VictoryGallery(close,focusIndex,pageIndex)),false,42).name="Aftermath "+i;
                 }
                 else
                 {
+                    bool concealed=i==HarborAftermath.Bellmaw && !p.watchAwake;
                     if(secret)
-                        Panel(card,0,17,72,63,Hex(0x414663),HarborArt.Full(i==7?"CopperHeart":"MoonEater")).preserveAspect=true;
-                    else Label(card,i==HarborAftermath.Knight ? "A candle on the water" : name,0,17,270,46,19,Cream,TextAnchor.MiddleCenter,true);
-                    Label(card,secret?"Hidden guardian":i==HarborAftermath.Knight ? "Old Crossing   /   West of the ferry" : entry.place,0,-28,280,36,16,Grey);
+                        Panel(card,0,20,81,73,Hex(0x414663),HarborArt.Full(i==7?"CopperHeart":"MoonEater")).preserveAspect=true;
+                    else Label(card,concealed ? "An unanswered call" : i==HarborAftermath.Knight ? "A candle on the water" : name,
+                        0,17,340,46,19,Cream,TextAnchor.MiddleCenter,true);
+                    string place=secret ? "Hidden guardian" : i==HarborAftermath.Knight ? "Old Crossing   /   West of the ferry" :
+                        concealed && !p.atollLanded ? "Beyond the fog" : entry.place;
+                    Label(card,place,0,-35,346,38,16,Grey);
                 }
             }
+            Label(frame,(pageIndex+1)+" / "+(last+1),-245,-269,104,44,20,Gold);
+            if(pageIndex>0) ActionButton(frame,"Previous page",-442,-269,234,()=>VictoryGallery(close,0,pageIndex-1),false,44);
             ActionButton(frame,"Back",0,-269,232,close,true,44);
+            if(pageIndex<last) ActionButton(frame,"Next page",442,-269,234,()=>VictoryGallery(close,0,pageIndex+1),false,44);
             Select(Mathf.Clamp(selected,0,buttons.Count-1));
         }
 

@@ -66,6 +66,12 @@ Free roam allows +5 immediately if you have the materials. The save format reser
 
 ### Reading a fight
 
+**Field enemies.** Watch the body before the strike. The seven field and shore families alternate two attacks, each with a distinct windup, release and recovery. The damage cue stays on the same beat. Slimes crouch before jumping, ghosts gather light before firing, grapes brace for impact and the two night creatures have their own movement cycles.
+
+**Hidden encounters.** In Prism Mine and Moonvault, walk up to the Copper Heart or Moon-Eater. Their resting bodies block walking and rolling. Press F / A / × at the edge to challenge them. The first entrance takes 2.85 seconds and a retry takes 1.45. Skip with Enter, A, × or a left click. Movement and enemy attack timers pause during the illustration. Look for the pincers lifting or the wings opening when play resumes.
+
+**Bellmaw.** Ring the bell at the north pool on Last Watch Atoll. She has 720 HP alone and gains 20% for each active companion. Phases change at two thirds and one third. Cross the wake to dodge a charge, move off the shadow before she surfaces and enter the mint ring for the undertow. Guard when the brass flashes gold in the last 0.19 seconds. Press attack within one second of a perfect guard. The answer breaks a pending echo, applies three points of guard pressure and deals a 32-point hit even at range. Ordinary strikes also work.
+
 The HUD shows the reserve weapon and animates swaps. An empty bottle and healing particles confirm a drink. Light attacks and rolls can queue about 0.18 s early, heavy attacks 0.20 s. Stamina requirements still apply.
 
 On most bosses, player hits fill the six guard marks. Land another hit as the boss recovers to use the opening. Companions leave it for you. Against the [Oathbound Knight](Chapter-One.md#knight-en), only deliberate counters deal damage. Six counters earn a breathing space in phase one. The red-eyed phase keeps attacking. Three consecutive Oathblade counters turn the third wave into **Full Moon**. A close target can take the blade and one wave, a distant target just the wave.
@@ -133,6 +139,12 @@ Heal は Eastwatch の Ada から、残りの8つは Stories の8つの修行で
 自由探索は材料があれば最初から+5まで強化できます。セーブ形式は将来の+10までの領域を確保しています。**Oathblade** は拾ってから強化できます。Bram の鍛造リストにはありません。
 
 ### 戦闘の合図
+
+**道中の敵**　攻撃の前に胴の動きを見ます。野外と海辺の7種は、構え、振り出し、戻りが異なる2種類の攻撃を交互に使います。ダメージが発生する拍は同じです。スライムは跳ぶ前に身を縮め、ゴーストは光を集めてから弾を放ち、ブドウは体当たりに備えて身構えます。夜の2種にも固有の移動動作があります。
+
+**隠し戦**　Prism Mine の Copper Heart と Moonvault の Moon-Eater は待機中も歩行やローリングで通り抜けられません。体の縁に近づいて F / A / × で挑戦します。登場は初回2.85秒、再挑戦1.45秒。Enter、A、×、左クリックで飛ばせます。絵が出ている間は移動と敵の攻撃時間が止まります。再開後、はさみを振り上げる動きや翼が開く瞬間に注目してください。
+
+**Bellmaw**　Last Watch Atoll の北の水場で鈴を鳴らします。単独時は720 HP、同行者1人につき20%増えます。残り3分の2と3分の1で段階が変わります。突進は航跡を横切ってかわし、浮上前に影から離れ、引き潮では薄緑の輪に入ります。最後の0.19秒で真鍮が金色に光ったらガード。ジャストガードから1秒以内に攻撃すると、続く反響を消し、ガード崩しに3点を加え、遠くても威力32の一撃が届きます。通常攻撃も有効です。
 
 HUD は控えの武器を表示し、切替時にアイコンが動きます。飲薬完了の合図は空瓶と回復の光です。弱攻撃と回避は約0.18秒、強攻撃は0.20秒先行入力できます。必要なスタミナは変わりません。
 
@@ -203,6 +215,12 @@ HUD は控えの武器を表示し、切替時にアイコンが動きます。�
 自由探索可直接强化到 +5，仍需备齐材料。存档预留至 +10，后续阶级尚未开放。**Oathblade** 需要亲自拾取，Bram 可以强化这把剑，无法锻造。
 
 ### 战斗反馈
+
+**野外小怪。** 先看身体怎么蓄力。野外和海岸七类小怪会交替使用两套动作，起手、出招和收势各有区别，伤害判定时机保持不变。史莱姆起跳前会压低身体，幽灵先聚光再发射，葡萄怪撞来之前会收紧身体。两种夜行怪也有各自的移动动作。
+
+**隐藏战。** 晶矿的铜心蟹和月库的噬月蛾在待机时有实体，走路、翻滚都会被挡住。靠近身体边缘，按 F / A / × 挑战。首次登场 2.85 秒，重试 1.45 秒。按 Enter、A、× 或鼠标左键可跳过。插画播放时移动和敌人攻击计时暂停。回到场上可以看到铜心蟹举钳、噬月蛾展翼。
+
+**Bellmaw。** 在 Last Watch Atoll 的北池摇铃开战。单人挑战为 720 HP，每位出战伙伴增加 20%。剩余三分之二和三分之一血时转阶段。冲锋时横穿尾流，浮出水面前离开阴影，退潮时进入薄荷绿圆环。最后 0.19 秒铜钟亮金光时格挡，精准格挡后一秒内按攻击键反击，可以打断接下来的回声，增加三点破防压力，隔着距离也能打出一次 32 点的攻击。普通攻击同样有效。
 
 - 战斗栏显示备用武器，换武器时图标短暂弹动。药水生效后显示空瓶和恢复粒子。
 - 轻攻和翻滚可提前约 0.18 秒输入，强攻可提前约 0.2 秒输入。体力仍需足够。

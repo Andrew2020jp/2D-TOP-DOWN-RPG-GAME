@@ -202,7 +202,8 @@ public class PlayerController : Singleton<PlayerController>
             return;
         }
         float scale = (defense ? defense.MoveScale : 1f) * Cinderport.HarborGame.SpeedMoveScale;
-        rb.MovePosition(rb.position + movement * (moveSpeed * scale * Time.fixedDeltaTime));
+        Vector2 step = movement * (moveSpeed * scale * Time.fixedDeltaTime);
+        rb.MovePosition(rb.position + (defense ? defense.WalkStep(step) : step));
     }
 
     private void AdjustPlayerFacingDirection()

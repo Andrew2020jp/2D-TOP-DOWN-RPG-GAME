@@ -579,7 +579,7 @@ namespace Cinderport
             (uint)revelFlags<65536 && (uint)revelTokens<=9999 && (uint)supperFlags<16 &&
             (!SupperSolved || (supperFlags&7)==7);
 
-        public bool Valid => ValidLesson && ValidHarborEvents && ValidFrontier && ValidCrossroads && ValidDepths && ValidInvitations && ValidExpeditions && RebirthValid && ValidCalendar && ValidCamp && (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
+        public bool Valid => ValidLesson && ValidWatch && ValidHarborEvents && ValidFrontier && ValidCrossroads && ValidDepths && ValidInvitations && ValidExpeditions && RebirthValid && ValidCalendar && ValidCamp && (uint)basicsStep <= 4 && skillDust >= 0 && ValidSkills && ValidTraining() && ValidPartyXp() && stage >= Commission && stage <= Legend &&
                              forgeRank >= 0 && forgeRank <= MaxRank &&
                              vitalityRelics >= 0 && vitalityRelics <= MaxVitalityRelics &&
                              staminaRelics >= 0 && staminaRelics <= MaxStaminaRelics &&
@@ -604,7 +604,8 @@ namespace Cinderport
             if (stage == Commission && !NeedsChart && !NeedsPip) { stage = Kiln; return 10; }
             if (stage == Collect) { stage = Complete; return 30; }
             if (stage == Complete) { int before=LetterReadyMask; stage = Inland; unreadLetters |= LetterReadyMask & ~before; return 15; }
-            if (stage == Inland && AllInlandCleared) { stage = Legend; return 60; }
+            if (WatchOffer) { watchCalled=true; return 0; }
+            if (stage == Inland && AllInlandCleared && (!journey || bellmawFreed)) { stage = Legend; return 60; }
             return 0;
         }
 
