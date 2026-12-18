@@ -319,9 +319,9 @@ Frame the shallow flagstones of the [arena](Assets/Cinderport/Art/Exploration/La
 
 ![Bellmaw · An unbroken voice](Documentation/Art/Bellmaw-Aftermath.png)
 
-**Soundings in the Deep.** Use B17 for the indigo head, turquoise markings and coral. The bell and chain have come away. The traveler lies flat on the stone lip of the pool and touches her nose. Leave both closed eyes and the contact point above the captions. Match the aqueduct to the approach from the sea.
+**Soundings in the Deep.** Use B17 for the indigo head, turquoise markings and coral. The bell and chain have come away. The traveler lies flat on the stone quay and touches her nose. Leave both closed eyes and the contact point above the captions. Match the aqueduct to the approach from the sea.
 
-**Playback.** Pair the seventeen text-free illustrations in [Documentation/Art](Documentation/Art/) and [StreamingAssets](Assets/StreamingAssets/Cinderport/). Use two gallery pages with nine and eight records. The first nine keep existing clear records, 10–12 are companion trials, 13–15 are sea discoveries and 16 stays with the Oathbound Knight. Keep 17 anonymous until the north pool reveals Bellmaw. Save the first win before playback. Replay from Stories → Bosses in the pause menu or Victory gallery in the journal. Replays grant no rewards.
+**Playback.** Pair the seventeen text-free illustrations in [Documentation/Art](Documentation/Art/) and [StreamingAssets](Assets/StreamingAssets/Cinderport/). Use two gallery pages with nine and eight records. The first nine keep existing clear records, 10–12 are companion trials, 13–15 are sea discoveries and 16 stays with the Oathbound Knight. Keep 17 anonymous until Bellmaw surfaces off the north quay. Save the first win before playback. Replay from Stories → Bosses in the pause menu or Victory gallery in the journal. Replays grant no rewards.
 
 <a id="play-en"></a>
 ### 04 · Readability in play
@@ -364,7 +364,7 @@ Frame the shallow flagstones of the [arena](Assets/Cinderport/Art/Exploration/La
 
 **Enemy workflow.** Before designing, redrawing or adding any enemy or boss, open the [enemy reference PNG](Documentation/Art/Enemy-Reference.png). Choose the closest card number and check face, proportions, silhouette, palette and pixel size. Supply that sheet and the selected original with the request. Specify which image sets clothing, materials and ambient light. For new or revised designs, update [EnemyReference.cs](Assets/Cinderport/World/EnemyReference.cs) without changing existing numbers. Use `Cinderport → Export Enemy Reference` in Unity to replace the same PNG. Check and commit it with the change.
 
-**Motion references.** For F01–04 and S01–03, pin the body in each of the eight [poses](Assets/Cinderport/Combat/FieldMotion.cs) before letting a wing or claw reach. Keep the size and outline of the resting body through the challenge. B08 uses CopperHeart, CopperRising and [AwakenCopper](Assets/StreamingAssets/Cinderport/AwakenCopper.png). Follow the clock hands to the raised pincers. B09 uses MoonEater, MoonUnfolding and [AwakenMoon](Assets/StreamingAssets/Cinderport/AwakenMoon.png). Open the wings against the eclipse. For B17 match [Bellmaw](Assets/StreamingAssets/Cinderport/Bellmaw.png), [the rise](Assets/StreamingAssets/Cinderport/BellmawRise.png) and [the call](Assets/StreamingAssets/Cinderport/BellmawCall.png) by the turquoise eye, brass bell and red coral. Reveal the whale only at the north pool.
+**Motion references.** For F01–04 and S01–03, pin the body in each of the eight [poses](Assets/Cinderport/Combat/FieldMotion.cs) before letting a wing or claw reach. Keep the size and outline of the resting body through the challenge. B08 uses CopperHeart, CopperRising and [AwakenCopper](Assets/StreamingAssets/Cinderport/AwakenCopper.png). Follow the clock hands to the raised pincers. B09 uses MoonEater, MoonUnfolding and [AwakenMoon](Assets/StreamingAssets/Cinderport/AwakenMoon.png). Open the wings against the eclipse. For B17 match [Bellmaw](Assets/StreamingAssets/Cinderport/Bellmaw.png), [the rise](Assets/StreamingAssets/Cinderport/BellmawRise.png) and [the call](Assets/StreamingAssets/Cinderport/BellmawCall.png) by the turquoise eye, brass bell and red coral. First show the whale off the north quay. Track her shadow beneath the waves, then frame the breach in white spray and catch the light on the bell as she sings. Keep all three poses at the same scale. Move the camera in for the close-up. Break the chain in three beats, one at each phase change and one at release. Keep the safe lane and the mint circle clear of foam. For Tail sweep, lift the tail before the slap and tilt the chain and bell with the body. For Twin tide, mirror the curling crests and let the whitecaps turn gold on each beat. A gold thread leads from a successful ranged counter to the bell. The final close-up follows the broken clasp as the whale dives.
 
 Attach the actual reference images at each handoff. Label the one that sets the face, the one for clothes and the one for light. Change one variable per pass. Put approvals back on this page so the next artist can tell a proposal from an approved design.
 
@@ -698,9 +698,9 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 ![Bellmaw · 鎖を離れた歌声](Documentation/Art/Bellmaw-Aftermath.png)
 
-**Soundings in the Deep**　藍色の頭、青緑の模様、珊瑚は B17 に合わせる。鐘と鎖はもう外れている。旅人は水際の石に腹ばいになり、クジラの鼻に触れる。二人の閉じた目と指先が触れる場所を字幕より上に置く。水道橋の形は航海中の景色に合わせる。
+**Soundings in the Deep**　藍色の頭、青緑の模様、珊瑚は B17 に合わせる。鐘と鎖はもう外れている。旅人は石造りの岸壁に腹ばいになり、クジラの鼻に触れる。二人の閉じた目と指先が触れる場所を字幕より上に置く。水道橋の形は航海中の景色に合わせる。
 
-**再生**　文字なしの17枚を [Documentation/Art](Documentation/Art/) と [StreamingAssets](Assets/StreamingAssets/Cinderport/) に対で置く。図鑑は1ページ目に9枠、2ページ目に8枠。最初の9枠は既存の撃破記録、10～12枠は仲間の試練、13～15枠は海の探索、16枠は失約の騎士のまま。17枠の名は北の水場で Bellmaw に会うまで伏せる。初勝利は記録を保存してから再生する。ポーズ中の Stories → Bosses または日誌の Victory gallery から再生できる。再生時に報酬は付かない。
+**再生**　文字なしの17枚を [Documentation/Art](Documentation/Art/) と [StreamingAssets](Assets/StreamingAssets/Cinderport/) に対で置く。図鑑は1ページ目に9枠、2ページ目に8枠。最初の9枠は既存の撃破記録、10～12枠は仲間の試練、13～15枠は海の探索、16枠は失約の騎士のまま。17枠の名は北の岸壁で Bellmaw に会うまで伏せる。初勝利は記録を保存してから再生する。ポーズ中の Stories → Bosses または日誌の Victory gallery から再生できる。再生時に報酬は付かない。
 
 <a id="play-ja"></a>
 ### 04　プレイ中の視認性
@@ -743,7 +743,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 **敵の制作手順**　敵やボスの設計、描き直し、追加の前に[敵一覧 PNG](Documentation/Art/Enemy-Reference.png)を開く。最も近いカード番号を選び、顔、頭身、輪郭、配色、画素の粗さを照合する。依頼には一覧と選んだ原画を添え、衣装、材質、環境光をどの絵に合わせるか明記。追加・変更時は既存番号を残して [EnemyReference.cs](Assets/Cinderport/World/EnemyReference.cs) を更新し、Unity の `Cinderport → Export Enemy Reference` で同じ PNG を上書きする。確認後、変更と一緒にコミットする。
 
-**動きの資料**　F01〜04 と S01〜03 は[8枚のポーズ](Assets/Cinderport/Combat/FieldMotion.cs)ごとに胴の基準点をそろえ、翼や爪を伸ばす。挑戦前後で待機姿勢の大きさと輪郭を保つ。B08 は CopperHeart、CopperRising、[AwakenCopper](Assets/StreamingAssets/Cinderport/AwakenCopper.png) を参照し、時計の針から振り上げたはさみへ視線を導く。B09 は MoonEater、MoonUnfolding、[AwakenMoon](Assets/StreamingAssets/Cinderport/AwakenMoon.png) を参照し、蝕を背に翼を開く。B17 は [Bellmaw](Assets/StreamingAssets/Cinderport/Bellmaw.png)、[浮上](Assets/StreamingAssets/Cinderport/BellmawRise.png)、[鳴き声](Assets/StreamingAssets/Cinderport/BellmawCall.png)で青緑の目、真鍮の鐘、赤い珊瑚をそろえる。クジラの姿は北の水場で初めて見せる。
+**動きの資料**　F01〜04 と S01〜03 は[8枚のポーズ](Assets/Cinderport/Combat/FieldMotion.cs)ごとに胴の基準点をそろえ、翼や爪を伸ばす。挑戦前後で待機姿勢の大きさと輪郭を保つ。B08 は CopperHeart、CopperRising、[AwakenCopper](Assets/StreamingAssets/Cinderport/AwakenCopper.png) を参照し、時計の針から振り上げたはさみへ視線を導く。B09 は MoonEater、MoonUnfolding、[AwakenMoon](Assets/StreamingAssets/Cinderport/AwakenMoon.png) を参照し、蝕を背に翼を開く。B17 は [Bellmaw](Assets/StreamingAssets/Cinderport/Bellmaw.png)、[浮上](Assets/StreamingAssets/Cinderport/BellmawRise.png)、[鳴き声](Assets/StreamingAssets/Cinderport/BellmawCall.png)で青緑の目、真鍮の鐘、赤い珊瑚をそろえる。クジラは北の岸壁の沖で初めて姿を見せる。波の下の影を追い、浮上を白いしぶきで縁取り、歌に合わせて鐘を光らせる。3つの姿は同じ縮尺に保ち、寄るときはカメラを動かす。鎖は段階が変わるたびに一度ずつ、解放時にもう一度、計3回に分けて切れる。安全な通り道と薄緑の円には泡を重ねない。Tail sweep は尾を上げてから打ち下ろし、鐘と鎖の角度を胴体に合わせる。Twin tide は左右対称に波を巻き上げ、鐘に合わせて白い波頭を金色に変える。遠距離反撃が決まると、金の光が手元から鐘まで走る。最後は外れた留め具に寄り、潜っていくクジラを見送る。
 
 引き継ぐたびに参照画像を添え、顔、衣装、光の担当を明記する。各回で変えるのは1項目に絞る。確定したことをこのページに書き戻し、次の人にも候補と決定稿を区別できるようにする。
 
@@ -1077,9 +1077,9 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 ![Bellmaw · 重获歌声](Documentation/Art/Bellmaw-Aftermath.png)
 
-**Soundings in the Deep**　靛蓝的头部、青色纹路和珊瑚参照 B17。铜钟与铁链已经卸下。旅人趴在池边的石台上，伸手轻触鲸的鼻尖。两者闭起的眼睛和手指接触的位置都在字幕上方。高架水渠沿用驶入环礁时的轮廓。
+**Soundings in the Deep**　靛蓝的头部、青色纹路和珊瑚参照 B17。铜钟与铁链已经卸下。旅人趴在北岸的石堤上，伸手轻触鲸的鼻尖。两者闭起的眼睛和手指接触的位置都在字幕上方。高架水渠沿用驶入环礁时的轮廓。
 
-**播放约定**　十七幅无字插画在 [Documentation/Art](Documentation/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴分两页，第一页九格，第二页八格。前九格沿用原通关记录，第十至十二格记录伙伴试炼，第十三至十五格记录海上探索，第十六格仍是失约骑士。第十七格在北池见到 Bellmaw 后才显示名字。首胜先保存战绩再播放 CG。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
+**播放约定**　十七幅无字插画在 [Documentation/Art](Documentation/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴分两页，第一页九格，第二页八格。前九格沿用原通关记录，第十至十二格记录伙伴试炼，第十三至十五格记录海上探索，第十六格仍是失约骑士。第十七格在北岸石堤见到 Bellmaw 后才显示名字。首胜先保存战绩再播放 CG。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
 
 <a id="play"></a>
 ### 04　游玩中的可读性
@@ -1122,7 +1122,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 **敌人制作约定**　每次设计、重画或新增怪物和 Boss，先打开[敌人总览 PNG](Documentation/Art/Enemy-Reference.png)。选出最接近的卡片编号，核对脸、头身比、轮廓、配色和像素粗细。出图时附上这张总览和所选角色的原图，说明服装、材质和环境光分别参考哪张。新增或更换造型后，更新 [EnemyReference.cs](Assets/Cinderport/World/EnemyReference.cs)，保留已有编号，在 Unity 里点 `Cinderport → Export Enemy Reference` 覆盖同一张 PNG，检查并随改动一起提交。
 
-**动作参考**　F01–04 和 S01–03 每组[八个动作](Assets/Cinderport/Combat/FieldMotion.cs)先按躯干对齐，再让翅膀、利爪向外伸展。挑战前后保持待机身体的尺寸和轮廓。B08 参照 CopperHeart、CopperRising 和 [AwakenCopper](Assets/StreamingAssets/Cinderport/AwakenCopper.png)，用钟表指针引导视线看向举起的双钳。B09 参照 MoonEater、MoonUnfolding 和 [AwakenMoon](Assets/StreamingAssets/Cinderport/AwakenMoon.png)，以月蚀衬出展开的双翼。B17 的[待机](Assets/StreamingAssets/Cinderport/Bellmaw.png)、[浮出水面](Assets/StreamingAssets/Cinderport/BellmawRise.png)、[鸣叫](Assets/StreamingAssets/Cinderport/BellmawCall.png)三种姿势要对齐青色眼睛、黄铜钟和红珊瑚。鲸的身影到北池才揭晓。
+**动作参考**　F01–04 和 S01–03 每组[八个动作](Assets/Cinderport/Combat/FieldMotion.cs)先按躯干对齐，再让翅膀、利爪向外伸展。挑战前后保持待机身体的尺寸和轮廓。B08 参照 CopperHeart、CopperRising 和 [AwakenCopper](Assets/StreamingAssets/Cinderport/AwakenCopper.png)，用钟表指针引导视线看向举起的双钳。B09 参照 MoonEater、MoonUnfolding 和 [AwakenMoon](Assets/StreamingAssets/Cinderport/AwakenMoon.png)，以月蚀衬出展开的双翼。B17 的[待机](Assets/StreamingAssets/Cinderport/Bellmaw.png)、[浮出水面](Assets/StreamingAssets/Cinderport/BellmawRise.png)、[鸣叫](Assets/StreamingAssets/Cinderport/BellmawCall.png)三种姿势要对齐青色眼睛、黄铜钟和红珊瑚。鲸到北岸石堤外的海面才现身。镜头先追着水下的鲸影移动，再用白色浪花衬出破水的身姿，鲸鸣时让钟身亮起。三种姿势保持同一比例，特写靠镜头推近。两次转阶段和最后解救时各断开一段铁链。浪花要让出安全通道和薄荷绿圆圈。甩尾斜浪先抬尾再下拍，钟和锁链随身体一起转动。双拍夹潮用左右对称的卷浪，白色浪尖随两声钟鸣依次转金。远程反击成功时，从主角手边引一道金光到钟身。收尾镜头推近断开的锁扣，目送鲸潜入海里。
 
 每次交接附上实际参考图，标明哪张管脸、哪张管服装、哪张管光线。每轮只改变一个变量。将已确认设定回填本页，避免下一位创作者把候选稿当成定稿。
 

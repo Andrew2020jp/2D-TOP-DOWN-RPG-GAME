@@ -371,6 +371,8 @@ namespace Cinderport
             // takes priority over the unspent counter from the last one.
             if(counter && HarborSettings.ShowHints && world && world.RoomBoss && world.RoomBoss.KnightUrgentCue)
                 counter=false;
+            if(counter && world && world.RoomBoss && world.RoomBoss.IsBellmaw && !world.RoomBoss.CanAnswerWatch)
+                counter=false;
             counterPrompt.transform.parent.gameObject.SetActive(counter);
             if(counter)
             {

@@ -379,7 +379,7 @@ namespace Cinderport
                 Mark(w.CoastTarget(0),"West winch",p.WinchFree(0)?Mint:Gold);
                 Mark(w.CoastTarget(1),"East bell",p.WinchFree(1)?Mint:Gold);
                 if(!p.bellmawFreed) Mark(w.CoastTarget(2),"Nia",p.pilotMet?Mint:Gold);
-                Mark(w.CoastTarget(3),p.watchAwake ? HarborWorld.WatchBoss : "North pool",
+                Mark(w.CoastTarget(3),p.watchAwake && !p.bellmawFreed ? HarborWorld.WatchBoss : "North quay",
                     p.bellmawFreed ? Mint : p.PoolOpen ? Gold : Grey);
                 if(p.pilotMet && !p.pennantRaised)
                 {

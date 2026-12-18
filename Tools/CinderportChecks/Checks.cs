@@ -98,6 +98,7 @@ class Checks
     {
         Beginning();
         FirstFieldCounter();
+        WatchShore();
         var events=new HarborProgress();
         Assert(events.Valid && !events.SupperDue);
         Assert(!events.BriarShortcut);
@@ -972,6 +973,62 @@ class Checks
         Assert(p.bossBuffs == (1 << HarborProgress.BossBuffCount) - 1);
         Assert(!new HarborProgress { bossBuffs = -1 }.Valid);
         Assert(!new HarborProgress { bossBuffs = 1 << HarborProgress.BossBuffCount }.Valid);
+    }
+
+    static void WatchShore()
+    {
+        Assert(WatchPattern.Offshore-WatchPattern.Waterline>3);
+        Assert(WatchPattern.Offshore-(WatchPattern.BellY-WatchPattern.HalfDepth)<HarborArmory.Catalog[HarborArmory.Bow].range);
+        for(int id=0;id<HarborArmory.WeaponCount;id++)
+            Assert(HarborArmory.RangedWeapon(id)==(id==HarborArmory.Bow || id==HarborArmory.Staff ||
+                id==HarborArmory.GoldGun || id==HarborArmory.FrostGrimoire ||
+                id==HarborArmory.Scattergun || id==HarborArmory.TideBoomerang));
+        // Test a half-unit lattice, including the side-switch and clamped
+        // corners. Both beats must allow a walk out without using a roll.
+        foreach(int phase in new[]{2,3})
+        foreach(bool left in new[]{true,false})
+        for(float u=-9.5f;u<=9.5f;u+=.5f)
+        for(float v=-2.5f;v<=2.5f;v+=.5f)
+        {
+            var wake=new WatchPattern(Toll.Crosswake,phase,u,v,left);
+            var tide=new WatchPattern(Toll.TwinTide,phase,u,v,left);
+            var echo=tide.ReturnTide();
+            Assert(wake.Hits(u,v) && tide.Hits(u,v) && !echo.Hits(u,v));
+            Assert(!tide.returning && echo.returning && echo.x==tide.x);
+            Assert(!tide.Hits(tide.x,v) && echo.Hits(tide.x,v) && echo.radius>tide.radius);
+            Assert(Math.Abs(u-tide.x)-tide.radius<2 && Math.Abs(tide.x)+tide.radius<=WatchPattern.HalfWidth);
+            Assert(!wake.Hits(9.55f,v) && !tide.Hits(u,2.55f) && !echo.Hits(tide.x,-2.55f));
+            float safe=u+(u>0 ? -3.4f : 3.4f);
+            Assert(!wake.Hits(safe,v) && !echo.Hits(tide.x-3,v) && !echo.Hits(tide.x+3,v));
+        }
+        foreach(int phase in new[]{1,2,3})
+        foreach(bool left in new[]{true,false})
+        foreach(float x in new[]{-9.5f,-8,-4.1f,-4,0,4,4.1f,8,9.5f})
+        foreach(float y in new[]{-2.5f,0,2.5f})
+        {
+            var peal=new WatchPattern(Toll.Peal,phase,x,y,left);
+            var wall=new WatchPattern(Toll.Breach,phase,x,y,left);
+            var jets=new WatchPattern(Toll.Sound,phase,x,y,left);
+            var eddy=new WatchPattern(Toll.Undertow,phase,x,y,left);
+            Assert(peal.Hits(x,y) && peal.Hits(-x,-y) && !peal.Hits(x,2.6f) && !peal.Hits(9.6f,y));
+            Assert(wall.Hits(x,y) && wall.radius>=1.8f && !wall.Hits(wall.x,y) && !wall.Hits(wall.x,-y));
+            Assert(eddy.Hits(x,y) && !eddy.Hits(eddy.x,0) && eddy.Hits(eddy.x,eddy.radius+.02f));
+            Assert(Math.Abs(wall.x)+wall.radius<=WatchPattern.HalfWidth+.001f &&
+                   Math.Abs(eddy.x)+eddy.radius<=WatchPattern.HalfWidth+.001f);
+            Assert(Math.Abs(x-wall.x)-wall.radius<1.5f &&
+                   Math.Sqrt((x-eddy.x)*(x-eddy.x)+y*y)-eddy.radius<3);
+            Assert(jets.Hits(x,y));
+            for(int i=0;i<WatchPattern.Spouts;i++)
+                Assert(jets.Hits(jets.SpoutX(i),i==0 ? jets.y : 0));
+            // Even from either corner there is a walkable exit from a locked spout.
+            bool escape=false;
+            for(int step=-14;step<=14;step++)
+            {
+                float along=x+step*.25f;
+                if(Math.Abs(along)<9.1f && !jets.Hits(along,y)) escape=true;
+            }
+            Assert(escape);
+        }
     }
 
     static void WatchRescue(HarborProgress p)

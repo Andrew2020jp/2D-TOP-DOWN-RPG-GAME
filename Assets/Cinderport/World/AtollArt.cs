@@ -10,8 +10,8 @@ namespace Cinderport
         static bool WatchLand(int x,int y)
         {
             int a=Mathf.Abs(x);
-            if(a>20 || y>12 || y< -13) return false;
-            if(y>=1 && a<=9 && a+Mathf.Abs(y-6)<=13) return true;
+            if(a>20 || y>WatchPattern.NorthRow || y< -13) return false;
+            if(y>=1 && a<=WatchPattern.HalfTiles) return true;
             if(a<=2 && y>=-5 && y<2 || a<=1 && y<=-9) return true;
             if(a<9 && y<=-3 && y>=-9 && a+Mathf.Abs(y+6)<=10) return true;
             if(a>9 && y>=-7 && y<=2 && Mathf.Abs(a-15)+Mathf.Abs(y+3)<=8) return true;
@@ -45,6 +45,15 @@ namespace Cinderport
                     float f=sea+.38f*tide+.17f*(1-Mathf.Abs(dx)/400);
                     col=f<.54f?0x14285d:f<.74f?0x1a4072:f<.9f?0x155989:0x1e7798;
                     if(tide>.69f && j%3!=0) col=0x308da8;
+                    if(y>WatchPattern.NorthRow && a<=11)
+                    {
+                        // Keep the silhouette of the whale against deep, quiet water.
+                        float depth=(dy-WatchPattern.Waterline*step)/step;
+                        col=depth<1.1f+sea ? 0x217e98 : depth<2.1f+sea ? 0x1b648b :
+                            f<.68f ? 0x152f61 : f<.89f ? 0x193f73 : 0x165480;
+                        if(tide>.66f && j%3!=0) col=depth<1.68f ? 0x65cfca : 0x297698;
+                        if(depth<1.6f && Mathf.Abs(depth-.78f-.36f*sea)<.09f && tide>.36f) col=0xafe8d7;
+                    }
                     if(line<17)
                     {
                         col=line<5?0x71d7c6:line<10?0x299ca8:0x217b99;
@@ -55,21 +64,26 @@ namespace Cinderport
                 }
                 else if(y>=1)
                 {
-                    // Broken bronze compass rose visible under a shallow film of water.
-                    float py=(dy-6.5f*step)*1.48f;
+                    // Salt-worn paving and an inlaid wind rose lead to the watch bell.
+                    float py=(dy-WatchPattern.BellY*step)*2.96f;
                     float r=Mathf.Sqrt(dx*dx+py*py);
                     float arg=Mathf.Atan2(py,dx);
                     float blade=Mathf.Abs(Mathf.Sin(4*arg));
-                    col=sea>.53f?0x497991:sea>.32f?0x426682:0x3a5d79;
+                    col=sea>.56f?0x9c8789:sea>.37f?0x90808a:0x817383;
                     int row=(j/11);
-                    if((i+row*13)%27==0 || j%11==0) col=0x344964;
-                    else if(j%11==10) tone+=13;
-                    if(r<110 && blade<.34f*(1-r/112)) col=Mathf.Sin(8*arg)<0?0x447393:0x729899;
-                    if(r<143 && (Mathf.Abs(r-119)<2 || Mathf.Abs(r-114)<1 || Mathf.Abs(r-37)<2 ||
-                        (r>105 && r<111 && Mathf.Abs(Mathf.Sin(24*arg))<.28f))) col=0xb89766;
-                    if(r<31) col=r<13 ? 0x7cd3c0:0x255574;
-                    if(tide>.71f && r<129) tone+=21;
-                    if(line<3) col=line==0?0x493751:0xd2a67c;
+                    int seam=(i+row*13)%27;
+                    if(seam==0 || j%11==0) col=0x61576b;
+                    else if(j%11==10 || seam==1) tone+=17;
+                    if(r<94 && blade<.34f*(1-r/95)) col=Mathf.Sin(8*arg)<0?0x6c647c:0xb39885;
+                    if(Mathf.Abs(r-100)<2 || Mathf.Abs(r-94)<1.6f || Mathf.Abs(r-30)<2 ||
+                        r>84 && r<91 && Mathf.Abs(Mathf.Sin(24*arg))<.28f) col=0xd2a671;
+                    if(r<26) col=r<12 ? 0x73bfaf:0x4f5472;
+                    if(Mathf.Abs(dx)>109 && Mathf.Abs(dy-WatchPattern.BellY*step)<2) col=0xb5957b;
+                    if(line<5)
+                    {
+                        col=line==0 || line==4 ? 0x4b425d : line==1 ? 0xf1c58d : 0xbe8468;
+                        if((line==1 || line==2) && (v==0 && a==9 || u==0 && (y==1 || y==5))) col=0x634961;
+                    }
                 }
                 else if(y<=-10 || a>=8 && a<=10)
                 {
@@ -125,7 +139,8 @@ namespace Cinderport
             name=AtollName;
             var map=gameObject.AddComponent<ExplorationStage>();
             map.id=ExplorationStage.Atoll;
-            map.walkArea=new Rect(-8,1.7f,16,9.7f);
+            map.walkArea=new Rect(-WatchPattern.HalfWidth,WatchPattern.BellY-WatchPattern.HalfDepth,
+                2*WatchPattern.HalfWidth,10.7f);
             Transform layer=transform;
             SpriteRenderer Put(string title,Sprite art,float x,float y,float scale,int sort=-12)=>
                 HarborArt.Place(layer,title,art,new Vector2(x,y),scale,sort);
@@ -136,7 +151,12 @@ namespace Cinderport
                 return r;
             }
             map.terrain=Put("Watch reef",WatchGround(),0,0,1,-50);
-            for(int y=-14;y<=13;y++)
+            // Walking and rolling stop exactly at the lip. Only shots and sight
+            // lines may cross this collider, never the other island walls.
+            map.offshore=gameObject.AddComponent<BoxCollider2D>();
+            map.offshore.size=new Vector2(43,8);
+            map.offshore.offset=Vector2.up*(WatchPattern.Waterline+map.offshore.size.y*.5f);
+            for(int y=-14;y<=WatchPattern.NorthRow;y++)
             {
                 int x=-21;
                 while(x<=21)
@@ -152,7 +172,7 @@ namespace Cinderport
                 PropAt("West winch",HarborArt.AtollProp(1),-15,-2.7f,3.32f),
                 PropAt("East bell",HarborArt.AtollProp(2),15,-2.7f,3.32f),
                 PropAt("Nia",HarborArt.Pilot,-1.6f,-7.22f,1.05f),
-                PropAt("Watch bell",HarborRebirthArt.DawnPedestal,0,3,.79f),
+                PropAt("Watch bell",HarborRebirthArt.DawnPedestal,0,WatchPattern.BellY,.79f),
                 PropAt("Return boat",HarborArt.Prop(2),0,-13.54f,1.66f),
                 PropAt("Signal mast",HarborArt.Prop(6),2.34f,-8.5f,1.93f),
                 PropAt("Crimson flag",HarborRebirthArt.SilkBanner,-18,.03f,.78f),

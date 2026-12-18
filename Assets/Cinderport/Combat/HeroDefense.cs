@@ -200,6 +200,12 @@ namespace Cinderport
             if (main) main.enabled = true;
             if (rollPivot) rollPivot.gameObject.SetActive(false);
             if (guardRing) guardRing.enabled = false;
+            ClearFeedback();
+        }
+
+        internal void ClearFeedback(bool cutaway=false)
+        {
+            if (cutaway && fxRoot) InlandFade.FinishEffects(fxRoot.transform);
             if (label) label.gameObject.SetActive(false);
             labelBorn = -10;
             foreach (var p in pulses) if (p.sr) p.sr.enabled = false;
@@ -686,7 +692,7 @@ namespace Cinderport
             if (controller) controller.FaceAttack(CounterDirection, CounterTime);
             parriedWatch=null;
             Strike(move, CounterDirection, knight);
-            if(watch && watch.isActiveAndEnabled) watch.AnswerToll(Centre);
+            if(watch && watch.isActiveAndEnabled && HarborArmory.RangedWeapon(committedWeapon)) watch.AnswerToll(Centre);
             return true;
         }
 
@@ -785,6 +791,8 @@ namespace Cinderport
                 if (!other || other.transform.IsChildOf(transform)) continue;
                 Component target = ArmoryStrike.Target(other);
                 if (target is HarborBoss guardian && guardian.IsDefeated) continue;
+                // Only the returning note or a traveling moon wave crosses the channel.
+                if (target is WayfarerEnemy whale && whale.IsBellmaw) continue;
                 if (!target) target = other.GetComponent<SalvageChest>();
                 if (!target && other.TryGetComponent<Destructible>(out var box) && box.IsChest) target = box;
                 if (!target || struck.Contains(target) || !ArmoryStrike.Visible(origin, other, target)) continue;

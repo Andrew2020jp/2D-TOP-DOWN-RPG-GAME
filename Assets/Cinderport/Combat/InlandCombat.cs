@@ -260,9 +260,11 @@ namespace Cinderport
         internal static Color A(Color c, float a) { c.a = a; return c; }
 
         // Solid level geometry only: no triggers, no actors, nothing the caller owns.
-        internal static bool IsWall(Collider2D c, Transform self)
+        internal static bool IsWall(Collider2D c, Transform self, bool airborne = false)
         {
             if (c == null || c.isTrigger) return false;
+            // Only the north sea blocks feet without blocking aim or projectiles.
+            if (airborne && c.TryGetComponent<ExplorationStage>(out var stage) && stage.offshore == c) return false;
             Transform t = c.transform;
             if (self != null && (t == self || t.IsChildOf(self))) return false;
             if (c.GetComponentInParent<PlayerController>() != null) return false;
@@ -279,7 +281,7 @@ namespace Cinderport
         // Furthest the caller can travel from `from` toward `to` with a circle of `radius`
         // without entering a wall. Colliders already overlapping the start are ignored so a
         // body that spawned against decoration can still walk out of it.
-        internal static Vector2 Sweep(Vector2 from, Vector2 to, float radius, Transform self)
+        internal static Vector2 Sweep(Vector2 from, Vector2 to, float radius, Transform self, bool airborne = false)
         {
             Vector2 delta = to - from;
             float dist = delta.magnitude;
@@ -290,21 +292,21 @@ namespace Cinderport
             for (int i = 0; i < n; i++)
             {
                 RaycastHit2D h = castHits[i];
-                if (h.distance <= 0.001f || !IsWall(h.collider, self)) continue;
+                if (h.distance <= 0.001f || !IsWall(h.collider, self, airborne)) continue;
                 if (h.distance < best) best = h.distance;
             }
             if (best >= dist) return to;
             return from + dir * Mathf.Max(0f, best - 0.04f);
         }
 
-        internal static float WallDistance(Vector2 from, Vector2 dir, float max, Transform self)
+        internal static float WallDistance(Vector2 from, Vector2 dir, float max, Transform self, bool airborne = false)
         {
             int n = Physics2D.RaycastNonAlloc(from, dir, castHits, max);
             float best = max;
             for (int i = 0; i < n; i++)
             {
                 RaycastHit2D h = castHits[i];
-                if (h.distance <= 0.001f || !IsWall(h.collider, self)) continue;
+                if (h.distance <= 0.001f || !IsWall(h.collider, self, airborne)) continue;
                 if (h.distance < best) best = h.distance;
             }
             return best;
@@ -315,7 +317,7 @@ namespace Cinderport
             Vector2 d = b - a;
             float len = d.magnitude;
             if (len < 0.01f) return true;
-            return WallDistance(a, d / len, len, self) >= len - 0.01f;
+            return WallDistance(a, d / len, len, self, airborne:true) >= len - 0.01f;
         }
 
         internal static bool Clear(Vector2 p, float radius, Transform self)
@@ -696,7 +698,21 @@ namespace Cinderport
         float life, age, alpha;
         Vector3 scaleA, scaleB;
 
-        bool companion;
+        bool companion, playOut;
+
+        // When a cutaway freezes combat, let the last sparks and ripples
+        // finish on the cutaway clock. Leave persistent emitters untouched.
+        internal static void FinishEffects(Transform root)
+        {
+            if(!root) return;
+            foreach(var fade in root.GetComponentsInChildren<InlandFade>()) fade.playOut=true;
+            foreach(var burst in root.GetComponentsInChildren<ParticleSystem>())
+            {
+                var settings=burst.main;
+                if(!settings.loop && settings.stopAction==ParticleSystemStopAction.Destroy)
+                    settings.useUnscaledTime=true;
+            }
+        }
 
         internal static void Companion(Transform root, Sprite sprite, Vector2 at, Vector3 start, Vector3 end,
             Color color, float alpha, float life, int order, Quaternion? rotation = null)
@@ -726,7 +742,7 @@ namespace Cinderport
 
         void Update()
         {
-            age += Time.deltaTime;
+            age += playOut ? Time.unscaledDeltaTime : Time.deltaTime;
             float k = Mathf.Clamp01(age / life);
             transform.localScale = Vector3.Lerp(scaleA, scaleB, 1f - (1f - k) * (1f - k));
             Color c = sr.color;

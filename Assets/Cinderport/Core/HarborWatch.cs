@@ -75,8 +75,8 @@ namespace Cinderport
             "Shipyard > Sounding Sea > Last Watch Atoll";
         public string AtollGoal => bellmawFreed ? "Board the boat at the south jetty." :
             !pilotMet ? "Find the pilot by the red sail." :
-            watchAwake ? "North pool   /   Answer Bellmaw's call." :
-            PoolOpen ? "Ring the bell at the north pool." :
+            watchAwake ? "North quay   /   Answer Bellmaw's call." :
+            PoolOpen ? "Ring the bell on the north quay." :
             WinchFree(0) ? "East tower   /   Answer the two bells." :
             WinchFree(1) ? "West tower   /   Clear the winch guard." :
             "Release the west and east winches.";

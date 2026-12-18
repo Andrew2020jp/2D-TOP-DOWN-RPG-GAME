@@ -6,7 +6,7 @@
 
 **Spoilers through Lantern Night.** A complete run has 31 main story stills, including ten for Nia's voyage. The morning post has two versions and the last boat has four. Together they bring the main story collection to 35. Five replies, 20 tales, six favors and the three-colour signal add 32 optional pictures. Up to 63 of the 67 can appear on a single run. Each link opens the full-size picture.
 
-**Journal → Memories.** The original 12 sequences and five replies remain in their columns. Open **Voyage and side stories** for V1–V10, the three flags (P1) and favors F1–F6. Use **Side stories** for T01–T20, in quest order. The last eight replay the line for the choice on that save. V3–V5 can unlock in any order. V9 first appears when you ring the north pool bell. The victory portrait is separate.
+**Journal → Memories.** The original 12 sequences and five replies remain in their columns. Open **Voyage and side stories** for V1–V10, the three flags (P1) and favors F1–F6. Use **Side stories** for T01–T20, in quest order. The last eight replay the line for the choice on that save. V3–V5 can unlock in any order. V9 first appears when you ring the bell on the north quay. The victory portrait is separate.
 
 **When the pictures appear.** Repair the boat and the compass, take Mara's West Kiln assignment and take Fen's spare lens to see those scenes. The first victories at West Kiln and Tide Shrine each lead from the guardian's portrait to a story still. **Skip** goes straight to the results. These stills unlock separately in Memories. The victory gallery keeps the original portraits. Choose **Take reply** to unlock a letter scene in any order, even after the festival. Replay it in Memories or with **View scene** on the letter. Replays never change progress or pay out rewards.
 
@@ -18,7 +18,7 @@
 
 **灯籠祭までのネタバレを含みます。** 一周で見る本編は Nia を捜す航海の10枚を含めて31枚です。朝の郵便は2通り、最後の紙舟は4通りあり、差分込みで本編35枚です。任意の返事5通、物語20編、依頼6件、三色の旗の32枚を合わせると全67枚で、一周で最大63枚を見ることができます。各リンクは原寸の画像を開きます。
 
-**Journal → Memories**　従来の12場面と返事5通は元の列にあります。**Voyage and side stories** には V1〜V10、三色の旗（P1）、依頼 F1〜F6 が並びます。**Side stories** からは T01〜T20 を依頼順に見られます。最後の8編はセーブに記録した選択に応じて台詞が変わります。V3〜V5 は順不同です。V9 は北の水場で鈴を鳴らして初めて開き、勝利の絵は別に記録されます。
+**Journal → Memories**　従来の12場面と返事5通は元の列にあります。**Voyage and side stories** には V1〜V10、三色の旗（P1）、依頼 F1〜F6 が並びます。**Side stories** からは T01〜T20 を依頼順に見られます。最後の8編はセーブに記録した選択に応じて台詞が変わります。V3〜V5 は順不同です。V9 は北の岸壁で鈴を鳴らして初めて開き、勝利の絵は別に記録されます。
 
 **表示の条件。** 渡し舟と羅針盤を直すたびに、挿絵が1枚ずつ開きます。Mara から西の窯の依頼を受けたときと、Fen から予備のレンズを受け取ったときにも新しい絵が加わります。西の窯と潮の神殿の初勝利時には守護者の絵に続いて本編の絵が1枚入ります。**Skip** を選ぶとすぐに結果画面へ進みます。本編の絵は回想で個別に開けます。勝利ギャラリーでは従来の守護者の絵を再生します。**Take reply** で返事を受け取る順番は自由で、祭りの後でも構いません。回想か手紙の **View scene** から再生できます。進行状況や報酬は変わりません。
 
@@ -30,7 +30,7 @@
 
 **含灯火节结局剧透。** 一轮主线共 31 张插画，其中 10 张描绘寻找 Nia 的航程。早班邮车有两种版本，最后的纸船有四种，连同分支共 35 张主线图。五封回信、20 条故事支线、六项委托和三色旗任务另有 32 张可选插画。全套共 67 张，单轮最多能看 63 张。点击表中链接可看原图。
 
-**Journal → Memories**　原有的 12 段回忆和五封回信保留在原栏位。点 **Voyage and side stories** 回看 V1–V10、三色旗（P1）和委托 F1–F6。点 **Side stories** 按任务顺序回看 T01–T20。最后八条会按存档里的选择播放对应台词。V3–V5 可以任意顺序解锁。到北池摇铃才首次出现 V9，首胜插画另行收录。
+**Journal → Memories**　原有的 12 段回忆和五封回信保留在原栏位。点 **Voyage and side stories** 回看 V1–V10、三色旗（P1）和委托 F1–F6。点 **Side stories** 按任务顺序回看 T01–T20。最后八条会按存档里的选择播放对应台词。V3–V5 可以任意顺序解锁。到北岸石堤摇铃才首次出现 V9，首胜插画另行收录。
 
 **触发条件。** 修好渡船、修好罗盘、接受 Mara 的西窑委托、拿到 Fen 的备用透镜时，会分别解锁对应场景。西窑和潮汐神殿首胜时，守护者原画后各接一张主线图。选 **Skip** 可直接进入结算。新增的主线图能在回忆页单独查看，胜利图鉴保留原来的守护者插画。选择 **Take reply** 收下回信，顺序不限，灯火节后也能补送。可从回忆页或信件里的 **View scene** 回看，进度和奖励保持不变。
 
@@ -72,7 +72,7 @@
 | [V6 · Atoll](../Assets/StreamingAssets/Cinderport/StoryAtoll.png) | Leap from the boat to the jetty. Nia's red sail is high on the sand. | 船から桟橋へ飛び移る。砂浜の奥に Nia の赤い帆。 | 从船上跃向栈桥。Nia 的红帆船搁浅在沙滩深处。 |
 | [V7 · Pilot](../Assets/StreamingAssets/Cinderport/StoryPilot.png) | Nia guides the traveler's hand to a heartbeat in the iron. | Nia は旅人の手を取り、鎖を伝う鼓動を感じさせる。 | Nia 拉着旅人的手贴近铁链，感受传来的心跳。 |
 | [V8 · Chains](../Assets/StreamingAssets/Cinderport/StoryChains.png) | The second brake slips and the chain runs free through the tower. | 二つ目の制動機が外れ、塔の中を鎖が走る。 | 松开第二个制动器，长链从塔里飞快滑过。 |
-| [V9 · Toll](../Assets/StreamingAssets/Cinderport/StoryToll.png) | At the north pool Pip's tiny bell calls a whale to the surface. | 北の水場で Pip の小さな鈴がクジラを水面へ呼ぶ。 | 北池里，Pip 的小铃唤起一头背负巨钟的鲸。 |
+| [V9 · Toll](../Assets/StreamingAssets/Cinderport/StoryToll.png) | From the north quay, Pip's tiny bell calls a whale up from the deep. | 北の岸壁で Pip の小さな鈴が鳴り、沖のクジラが海面に姿を見せる。 | 北岸铃声响起，一头背负巨钟的鲸从海中浮现。 |
 | [V10 · Return](../Assets/StreamingAssets/Cinderport/StoryReturn.png) | Nia waves from the red sail with both hands. Who is steering? | 赤い帆の下で Nia は両手を振る。舵は誰が取っている？ | 红帆下 Nia 挥起双手。谁在掌舵呢？ |
 | [18A · Cart](../Assets/StreamingAssets/Cinderport/StoryCart.png) | Fewer than five replies. The first cart brings flour, boots and pears. | 返事が5通未満。最初の荷車が小麦粉と長靴と梨を運ぶ。 | 回信不足五封。第一辆车运来了面粉、靴子和梨。 |
 | [18B · Boots](../Assets/StreamingAssets/Cinderport/StoryBoots.png) | Five replies. At the window a customer tries to fit boots into an envelope. | 返事が5通。窓口で客が長靴を封筒に押し込もうとする。 | 收齐五封回信。顾客在邮局窗口试着把靴子塞进信封。 |

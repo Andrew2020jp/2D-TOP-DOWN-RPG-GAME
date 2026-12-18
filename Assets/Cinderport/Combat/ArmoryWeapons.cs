@@ -22,12 +22,12 @@ namespace Cinderport
             return col.GetComponentInParent<SlimeKingAI>();
         }
 
-        internal static int Apply(Component target, int damage, HitKind kind, float thrust)
+        internal static int Apply(Component target, int damage, HitKind kind, float thrust, bool ranged = false)
         {
             if (!target || damage <= 0) return 0;
             var guard = BossGuard.For(target);
             bool finisher = guard != null && guard.Open && InlandCombat.CanAct;
-            int dealt = finisher ? guard.Finish(target, damage, thrust) : Resolve(target, damage, kind, thrust);
+            int dealt = finisher ? guard.Finish(target, damage, thrust, ranged) : Resolve(target, damage, kind, thrust, null, ranged);
             if (dealt > 0)
             {
                 if (!finisher) guard?.Connect(kind);
@@ -40,12 +40,12 @@ namespace Cinderport
         internal static int Resolve(Component target, int damage, HitKind kind, float thrust)
             => Resolve(target, damage, kind, thrust, null);
 
-        internal static int Resolve(Component target, int damage, HitKind kind, float thrust, Vector2? impactOrigin)
+        internal static int Resolve(Component target, int damage, HitKind kind, float thrust, Vector2? impactOrigin, bool ranged = false)
         {
             if (!target) return 0;
             switch (target)
             {
-                case WayfarerEnemy spirit: return spirit.ReceiveHit(damage, kind);
+                case WayfarerEnemy spirit: return spirit.ReceiveHit(damage, kind, ranged);
                 case HarborBoss boss: return boss.ReceiveHit(damage, kind);
                 case EnemyHealth health: return health.ReceiveHitFrom(damage, kind, thrust, impactOrigin);
                 case SlimeKingAI king:
@@ -530,7 +530,7 @@ namespace Cinderport
                 if (target)
                 {
                     if (struck != null && !struck.Add(target)) continue;
-                    if (ArmoryStrike.Apply(target, damage, kind, blade ? 0 : 2f) > 0 && counterWave)
+                    if (ArmoryStrike.Apply(target, damage, kind, blade ? 0 : 2f, ranged:true) > 0 && counterWave)
                     {
                         HarborGame.RewardFirstCounter();
                         HarborParty.CounterLanded(target, counterSerial);
@@ -539,7 +539,7 @@ namespace Cinderport
                     Destroy(gameObject);
                     return;
                 }
-                if (!InlandCombat.IsWall(c, caster)) continue;
+                if (!InlandCombat.IsWall(c, caster, airborne:true)) continue;
                 // Ignore a grazing overlap as a blade travels away from a wall.
                 if (hit.distance <= .001f && Vector2.Dot(from - c.ClosestPoint(from), dir) > 0) continue;
                 if (!blade || returning)

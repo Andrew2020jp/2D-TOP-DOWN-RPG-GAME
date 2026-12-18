@@ -24,6 +24,7 @@ namespace Cinderport
         public RectTransform scenery;
         public Sprite surface;
         public Rect walkArea;
+        public BoxCollider2D offshore;
         public Vector2 Point(int index) => sites[index].localPosition;
         public Vector2[] Positions() => Array.ConvertAll(sites,t=>(Vector2)t.localPosition);
         public bool HasLayout()
@@ -53,7 +54,8 @@ namespace Cinderport
                 return true;
             }
             if(id==Atoll)
-                return terrain && exit && sites.Length==9 && sites[4]==exit && markers!=null && halos!=null &&
+                return terrain && exit && offshore && offshore.enabled && !offshore.isTrigger &&
+                    offshore.gameObject==gameObject && sites.Length==9 && sites[4]==exit && markers!=null && halos!=null &&
                     lamps!=null && lamps.Length==6 && Array.TrueForAll(lamps,m=>m) &&
                     markers.Length==sites.Length && halos.Length==sites.Length && approaches!=null && approaches.Length==3 &&
                     Array.TrueForAll(markers,m=>m) && Array.TrueForAll(halos,m=>m) && Array.TrueForAll(approaches,m=>m) &&

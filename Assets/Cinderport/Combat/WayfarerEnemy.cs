@@ -92,8 +92,11 @@ namespace Cinderport
 
         float resistSlamUntil;
 
-        internal int ReceiveHit(int amount, HitKind kind)
+        internal int ReceiveHit(int amount, HitKind kind, bool ranged=false)
         {
+            // A finisher can change hit kind. Delivery, fixed by the attacking
+            // object at launch, still determines whether it can reach the sea.
+            if (IsBellmaw && (!ranged || Submerged)) return 0;
             if (!CounterOnly) return ApplyHit(amount,kind);
             if (health>0 && amount>0 && !HarborGame.Blocked) Deflect();
             return 0;
@@ -200,7 +203,7 @@ namespace Cinderport
             float dt=Time.deltaTime;
             blink-=dt;
             // Seal keepers accelerate at half health. Scouts keep their original timing.
-            bool enraged=!scout && health*2<=maximum;
+            bool enraged=!scout && !IsBellmaw && health*2<=maximum;
             body.color=blink>0 && HarborSettings.Flashes ? hue : enraged ? new Color(1,.52f,.43f) : Color.white;
             TryGetComponent(out EnemyStatus status);
             if (status && status.Stunned)

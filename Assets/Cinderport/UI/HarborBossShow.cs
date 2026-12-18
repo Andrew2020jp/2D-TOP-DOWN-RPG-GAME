@@ -38,7 +38,7 @@ namespace Cinderport
             new EntranceTheme(0x90ecff,"A cry splits the mist.","whoosh"),
             new EntranceTheme(0xa8aaff,"The stars beneath the pier take wing.","starlight"),
             new EntranceTheme(0x7de5ff,"I promised I'd wait for her.\nOnly a perfect guard and counter can wound me.","handbell"),
-            new EntranceTheme(0x77f0e0,"A bell caught in the deep.\nCounter the golden stroke to loosen its chain.","bell peal")
+            new EntranceTheme(0x77f0e0,"Shoot from the quay. Guard on gold, then fire back.","bell peal")
         };
 
         internal static string BossTitle(int id) => id==HarborAftermath.Bellmaw ? HarborWorld.WatchBoss :
@@ -108,6 +108,13 @@ namespace Cinderport
             try
             {
                 var theme=Themes[id];
+                if(id==HarborAftermath.Bellmaw && game.World && game.World.RoomBoss)
+                {
+                    duration=retry ? 1.35f : 3.38f;
+                    OpenWatchCurtain();
+                    AnimateEntrance(0);
+                    return;
+                }
                 var canvas=Fill(root,Hex(0x070c22,.75f)).rectTransform;
                 stage=canvas.gameObject.AddComponent<CanvasGroup>();
                 Panel(canvas,0,0,Mathf.Max(1280,root.rect.width),498,Hex(0x090e26,.81f));
@@ -184,6 +191,12 @@ namespace Cinderport
 
         void FinishEntrance()
         {
+            if(risingWhale)
+            {
+                risingWhale.WatchReveal(1);
+                if(game.World) game.World.WatchCloseup(0,0);
+                risingWhale=null;
+            }
             var finish=afterEntrance;
             afterEntrance=null;
             finish?.Invoke();
@@ -204,6 +217,11 @@ namespace Cinderport
 
         void AnimateEntrance(float age)
         {
+            if(risingWhale)
+            {
+                ShowWatchCurtain(age/duration);
+                return;
+            }
             float t=age*2.85f/duration;
             float open=Mathf.SmoothStep(0,1,t/.65f);
             float release=Mathf.SmoothStep(0,1,(t-2.44f)/.41f);

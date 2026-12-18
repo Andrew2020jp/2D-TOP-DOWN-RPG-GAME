@@ -95,7 +95,7 @@ namespace Cinderport
             if(!p.pilotMet) return "Inspect the chain";
             if(i==West) return "Release the west brake";
             if(i==East) return "Answer the east bell";
-            return !p.PoolOpen ? "Inspect the north pool" : p.watchAwake ? "Challenge "+WatchBoss : "Ring Pip's bell";
+            return !p.PoolOpen ? "Inspect the north quay" : p.watchAwake ? "Challenge "+WatchBoss : "Ring Pip's bell";
         }
 
         void UseAtoll(int i)
@@ -164,14 +164,30 @@ namespace Cinderport
             var bounds=interior.walkArea;
             bounds.position+=RoomCentre(CoastRoom);
             interior.markers[North].gameObject.SetActive(false);
-            g.Position(CoastTarget(North));
-            SetCamera(player.position);
             Nearby=-1;
             interior.halos[North].enabled=false;
             sentinel=new GameObject(WatchBoss).AddComponent<WayfarerEnemy>();
             sentinel.transform.SetParent(interior.transform,false);
             sentinel.BeginBellmaw(bounds,player,WatchVictory);
+            // Slot selection sweeps out from the hero. Close the bridge first
+            // so no follower is placed on the far side of the surge.
+            Physics2D.SyncTransforms();
+            g.Position(CoastTarget(North));
+            SetCamera(player.position);
+            g.LendWatchBow(sentinel);
             g.Interface.ShowEntrance(HarborAftermath.Bellmaw,HarborArt.Full("Bellmaw"),g.Interface.Play);
+        }
+
+        // Both cutaways pause gameplay. Rebuild the normal framing before
+        // interpolating, so skipping or retrying never leaves a zoom behind.
+        internal void WatchCloseup(float amount,float impact)
+        {
+            if(!view || !AtAtoll || !sentinel || !sentinel.IsBellmaw) return;
+            SetCamera(player.position);
+            Vector3 focus=sentinel.transform.position+new Vector3(0,.06f,-10);
+            if(HarborSettings.Shake) focus.y+=impact;
+            view.orthographicSize=Mathf.Lerp(view.orthographicSize,Mathf.Max(3.85f,5.2f/view.aspect),amount);
+            view.transform.position=Vector3.Lerp(view.transform.position,focus,amount);
         }
 
         void WatchVictory(int unused)

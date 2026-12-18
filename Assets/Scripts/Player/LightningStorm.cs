@@ -122,7 +122,7 @@ public class LightningStorm : MonoBehaviour
             LightningBolt.Create(transform.position, targetPosition);
 
             Cinderport.HarborParty.Assist(Cinderport.ArmoryStrike.Target(hit));
-            if (spirit != null) spirit.TakeDamage(tickDamage);
+            if (spirit != null) spirit.ReceiveHit(tickDamage, Cinderport.HitKind.Normal, ranged:true);
             else if (guardian != null)
             {
                 guardian.TakeDamage(tickDamage);

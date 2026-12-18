@@ -20,7 +20,7 @@ In pause, use WASD, arrows, the D-pad or the left stick. If you enter holding a 
 6. **The missing pilot.** Five roads open, but the buoy rings only once. Choose **Take the watch** with Mara in Bell Square. Cast off from the southwest Shipyard onto **The Sounding Sea**. Find Nia's compass in the sand on Saltglass Cay (northwest), pull three times in the jade zone at The Riven Gull (southeast) and light Noon, Dawn, Dusk on Beacon Reef (northeast). Any order works for the islands. Earlier discoveries count.
 7. **The northern passage.** Steer through gold rings I in the southwest and II in the northeast on the same crossing. Dodge the red wake and land on **Last Watch Atoll** to the north with F / A / ×. After returning to port, sail the passage again. Clues and work on the island carry over. The atoll has no fast travel link.
 8. **The two towers.** Find Nia beside the grounded red sail. Clear three sentries and release the west brake. Answer two gold pulses at the east bell. Start on either side. The blue quest **The Three Colours** lets you collect crimson, azure and amber pennants and hoist them on the southern mast for up to four skill dust once. It can wait until after the rescue.
-9. **An answer.** Ring Pip's bell at the north pool to meet Bellmaw. Free her from the chain, board the boat at the south jetty, return to Mara and choose **Join Pip**. Select **Ring with Pip** at the festival. Your five replies and paper-boat wish change the closing pictures. The Last Ferry and companion trials remain optional. A save that already earned the crest can take the voyage without losing the ending or receiving the 60 gold twice. Free roam keeps its existing route.
+9. **An answer.** Ring Pip's bell on the north quay. Bellmaw rises offshore. Stay on the stone quay and use ranged weapons or spells. Nia lends you a bow for the fight if you need one. Free Bellmaw from the chain, board the boat at the south jetty, return to Mara and choose **Join Pip**. Select **Ring with Pip** at the festival. Your five replies and paper-boat wish change the closing pictures. The Last Ferry and companion trials remain optional. A save that already earned the crest can take the voyage without losing the ending or receiving the 60 gold twice. Free roam keeps its existing route.
 
 **The path between maps**
 
@@ -336,7 +336,7 @@ This score uses original melodies, synthesized timbres and the instrument librar
 6. **帰らない水先案内人**　五つの道が開いても、浮標の鐘が一度しか鳴りません。Bell Square の Mara に **Take the watch** と答え、南西の Shipyard から **The Sounding Sea** へ出ます。北西の Saltglass Cay で砂に埋まった Nia の羅針盤を掘り、南東の The Riven Gull で翡翠色の範囲に合わせて3回綱を引き、北東の Beacon Reef で Noon、Dawn、Dusk の順に灯します。島を巡る順番は自由で、以前の発見も有効です。
 7. **北の航路**　一回の航海で南西の金の輪 I、北東の II の順に通ります。赤い航跡をかわし、北の **Last Watch Atoll** で F / A / × を押して上陸します。帰港後は再び船で二つの輪を通ります。手掛かりと島での進行は残ります。環礁への直接転移はありません。
 8. **二つの塔**　座礁した赤い帆のそばで Nia に会います。西では見張り3体を倒して制動機を外し、東では金色の合図に合わせて鐘に2回答えます。どちらから始めても構いません。青い依頼 **The Three Colours** では紅、青、琥珀の小旗を集め、南のマストに掲げると一度だけスキルダストが最大4個手に入ります。救助後でも引き受けられます。
-9. **返事**　北の水場で Pip の鈴を鳴らすと Bellmaw が現れます。鎖から解き放ち、南の桟橋から船で港へ戻って Mara に **Join Pip** と答えます。祭りでは **Ring with Pip** を選びます。返事5通と紙舟の願いで結末の絵が変わります。The Last Ferry と仲間の試練は任意です。紋章を得たセーブでも結末を保ったまま航海でき、60ゴールドの報酬は一度限りです。自由探索の進行は従来通りです。
+9. **返事**　北の岸壁で Pip の鈴を鳴らすと、沖に Bellmaw が現れます。石の岸壁から遠距離武器や魔法で戦いましょう。必要なら戦闘中だけ Nia が弓を貸してくれます。Bellmaw を鎖から解き放ち、南の桟橋から船で港へ戻って Mara に **Join Pip** と答えます。祭りでは **Ring with Pip** を選びます。返事5通と紙舟の願いで結末の絵が変わります。The Last Ferry と仲間の試練は任意です。紋章を得たセーブでも結末を保ったまま航海でき、60ゴールドの報酬は一度限りです。自由探索の進行は従来通りです。
 
 **マップをつなぐ道**
 
@@ -652,7 +652,7 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 6. **失踪的领航员。** 五条邮路都通了，浮标的钟却只响了一下。回钟楼广场找 Mara 选 **Take the watch**，从西南造船厂驶入 **The Sounding Sea**。在西北的 Saltglass Cay 挖出 Nia 的罗盘，在东南的 The Riven Gull 瞄准翠绿色区间拉绳三次，在东北的 Beacon Reef 按 Noon、Dawn、Dusk 点灯。三座岛顺序自由，以前找过的线索也算。
 7. **北方航道。** 在同一次航行里，先穿过西南的金环 I，再穿过东北的金环 II。避开红色尾流，在北方的 **Last Watch Atoll** 按 F / A / × 登岛。回港后要再开船穿环，已得线索和岛上进度都会保留。传送菜单不能直达环礁。
 8. **两座绞盘塔。** 在搁浅的红帆船边找到 Nia。西塔要打败三个守卫，松开制动器。东塔等金光亮起，回应两次钟声。两塔顺序自由。蓝色支线 **The Three Colours** 要集齐绯红、蔚蓝、琥珀三面信号旗，在南边的桅杆升旗，一次最多获得 4 份技能尘。救援结束后仍可补做。
-9. **回应。** 在北池摇响 Pip 的铃，才会见到 Bellmaw。帮她挣脱铁链，从南码头乘船回港，找 Mara 选 **Join Pip**，到灯火节时选 **Ring with Pip**。五封回信和纸船心愿会改变收尾插画。The Last Ferry 和伙伴试炼仍然可选。旧档已经拿到徽章的玩家可以补走航程，保留原结局，60 金币奖励只发一次。自由探索沿用原来的流程。
+9. **回应。** 在北岸石堤摇响 Pip 的铃，Bellmaw 会从海里跃起。留在石堤上，用远程武器或远程法术迎战。需要弓时，Nia 会借你一把，限这场战斗使用。帮她挣脱铁链，从南码头乘船回港，找 Mara 选 **Join Pip**，到灯火节时选 **Ring with Pip**。五封回信和纸船心愿会改变收尾插画。The Last Ferry 和伙伴试炼仍然可选。旧档已经拿到徽章的玩家可以补走航程，保留原结局，60 金币奖励只发一次。自由探索沿用原来的流程。
 
 **地图之间的路**
 

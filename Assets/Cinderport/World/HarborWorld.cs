@@ -268,10 +268,10 @@ namespace Cinderport
                 {
                     view.orthographicSize=Mathf.Max(5.8f,9.35f/aspect);
                     centre=InDepth && Maze!=null ? p : RoomCentre(RoomIndex);
-                    if(AtAtoll && RoomBoss)
+                    if(AtAtoll && sentinel && sentinel.IsBellmaw)
                     {
-                        // Leave room for the encounter bar and belt on both shores.
-                        view.orthographicSize=Mathf.Max(7.8f,11f/aspect);
+                        // Frame the entire quay and the offshore lane between the HUD bars.
+                        view.orthographicSize=Mathf.Max(8.25f,11f/aspect);
                         centre+=interior.walkArea.center;
                     }
                     else if(AtSea) centre+=new Vector2(Mathf.Clamp(p.x-centre.x,-12,12),Mathf.Clamp(p.y,-8,8));

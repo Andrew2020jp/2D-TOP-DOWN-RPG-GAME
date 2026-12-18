@@ -29,14 +29,18 @@ namespace Cinderport
         public HeroGrowth Growth { get; private set; } = new HeroGrowth();
         public SupplyPack Bag { get; private set; } = new SupplyPack();
         ArmoryData earnedArmory = new ArmoryData(), trialArmory;
-        public ArmoryData Armory => trialArmory ?? earnedArmory;
+        ArmoryData watchArmory;
+        WayfarerEnemy watchOwner;
+        int originalHand, originalSpare;
+        internal bool UsingWatchKit => watchArmory!=null;
+        public ArmoryData Armory => watchArmory ?? trialArmory ?? earnedArmory;
         static bool PreviewPreference => PlayerPrefs.GetInt("Cinderport.AllAccess",0)==1;
         internal bool PreviewLocked => !inMenu && Progress.LearningBasics;
         public bool AllAccess => inMenu || Progress.lesson == OpeningLesson.None ? PreviewPreference : trialArmory != null;
         internal bool OathbladeWaiting => Progress.knightFreed && !earnedArmory.IsUnlocked(HarborArmory.Oathblade);
         public bool CanUseSkill(int id) => Progress.InTraining ? id == HarborProgress.FireSkill : Progress.KnowsSkill(id,AllAccess);
         public bool CanWield(int id) => Progress.InTraining ? id == HarborArmory.Sword :
-            Armory.IsUnlocked(id) && (AllAccess || Progress.WeaponReady(id,Growth.Level));
+            Armory.IsUnlocked(id) && (AllAccess || UsingWatchKit && id==HarborArmory.Bow || Progress.WeaponReady(id,Growth.Level));
         public int AvailableWeapons
         {
             get
@@ -47,11 +51,47 @@ namespace Cinderport
             }
         }
 
+        // Nia lends a bow for the fight, even if the archery errand is still
+        // open. All changes to the two weapon slots stay on this temporary copy.
+        internal void LendWatchBow(WayfarerEnemy whale)
+        {
+            var inv=ActiveInventory.Instance;
+            if(!inv || !whale || !whale.IsBellmaw) return;
+            if(!UsingWatchKit)
+            {
+                originalHand=Mathf.Max(0,inv.SelectedSlot);
+                originalSpare=inv.PreviousSlot;
+            }
+            watchOwner=whale;
+            watchArmory=(trialArmory ?? earnedArmory).Copy();
+            watchArmory.unlocked|=1<<HarborArmory.Bow;
+            int hand=originalHand, spare=1-hand;
+            int bow=watchArmory.SlotOf(HarborArmory.Bow);
+            bool Ranged(int slot)=>CanWield(inv.IdAt(slot)) && HarborArmory.RangedWeapon(inv.IdAt(slot));
+            bool keep=Ranged(hand);
+            if(bow<0 && (!keep || !Ranged(spare)))
+            {
+                bow=Ranged(spare) ? hand : spare;
+                watchArmory.EquipToSlot(bow,HarborArmory.Bow);
+            }
+            inv.RestoreSlot(keep ? hand : bow);
+        }
+
+        internal void ReturnWatchBow(WayfarerEnemy whale)
+        {
+            if(!UsingWatchKit || watchOwner!=whale) return;
+            watchOwner=null;
+            watchArmory=null;
+            if(ActiveInventory.Instance && !busy) ActiveInventory.Instance.RestoreSlot(originalHand,originalSpare);
+        }
+
         int earnedSkills;
         // A story session starts with its earned loadout, even if the title
         // screen or Free roam last used the equipment preview.
         void ResetTrial(bool storyPreview = false)
         {
+            watchArmory=null;
+            watchOwner=null;
             earnedSkills = Progress.skillLoadout;
             bool preview = Progress.lesson == OpeningLesson.None ? PreviewPreference : storyPreview;
             trialArmory = preview ? earnedArmory.Copy() : null;
@@ -72,8 +112,15 @@ namespace Cinderport
                 PlayerPrefs.SetInt("Cinderport.AllAccess", enable ? 1 : 0);
                 PlayerPrefs.Save();
             }
+            var whale=watchOwner;
+            int hand=originalHand, spare=originalSpare;
             ResetTrial(!inMenu && enable);
-            if (!InMenu && ActiveInventory.Instance)
+            if(whale && whale.isActiveAndEnabled)
+            {
+                ActiveInventory.Instance.RestoreSlot(hand,spare);
+                LendWatchBow(whale);
+            }
+            else if (!InMenu && ActiveInventory.Instance)
                 ActiveInventory.Instance.RestoreSlot(ActiveInventory.Instance.SelectedSlot);
         }
         public float Mana { get; private set; }
@@ -1031,8 +1078,8 @@ namespace Cinderport
                 life = life.Life, maxLife = life.MaxLife, defense = life.DefenseMultiplier,
                 stamina = Stamina.Instance ? Stamina.Instance.MaxStamina : HeroGrowth.StartStamina + Growth.StaminaBonus,
                 attack = stats ? stats.attackBuffFlat : 0, cooldown = stats ? stats.cooldownReduction : 0,
-                slot = ActiveInventory.Instance ? Mathf.Max(0, ActiveInventory.Instance.SelectedSlot) : 0,
-                previousSlot = ActiveInventory.Instance ? ActiveInventory.Instance.PreviousSlot : -1
+                slot = UsingWatchKit ? originalHand : ActiveInventory.Instance ? Mathf.Max(0, ActiveInventory.Instance.SelectedSlot) : 0,
+                previousSlot = UsingWatchKit ? originalSpare : ActiveInventory.Instance ? ActiveInventory.Instance.PreviousSlot : -1
             };
             if (trialArmory != null) save.quest.skillLoadout = earnedSkills;
             if (FlagHolder.Instance)

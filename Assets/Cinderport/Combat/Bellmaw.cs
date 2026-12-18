@@ -2,37 +2,72 @@ using UnityEngine;
 
 namespace Cinderport
 {
-    // B17 lives only on the north pool of Last Watch Atoll. The gold beat is
-    // the same clock used by the damage test, including when a frame runs long.
+    // B17 stays beyond the quay. Each toll commits to its footprint at the
+    // first warning, even when Bellmaw changes position during a dive.
     public sealed partial class WayfarerEnemy : ICompanionWarning
     {
-        enum Toll { Peal, Breach, Sound, Undertow }
         static readonly Color BrassTone=new Color(1,.76f,.22f);
         static readonly Color Surf=new Color(.31f,.93f,.93f);
         static readonly Toll[][] Phrases={
             new[]{Toll.Peal,Toll.Breach,Toll.Sound},
-            new[]{Toll.Breach,Toll.Peal,Toll.Undertow,Toll.Sound},
-            new[]{Toll.Sound,Toll.Breach,Toll.Peal,Toll.Undertow,Toll.Breach}
+            new[]{Toll.Crosswake,Toll.Peal,Toll.Undertow,Toll.Sound,Toll.Breach},
+            new[]{Toll.TwinTide,Toll.Sound,Toll.Crosswake,Toll.Peal,Toll.Undertow,Toll.Breach}
         };
         internal bool IsBellmaw { get; private set; }
-        Rect pool;
+        internal bool Submerged { get; private set; }
+        Vector2 quay, surfacing;
+        WatchPattern tide;
+        WatchBreakers breakers;
+        CircleCollider2D watchTarget;
         Toll note;
         int phrase,verse,echoes;
-        float watchTime;
+        float watchTime, changingTide;
+        bool portSide;
         SpriteRenderer resonance, foam;
         GameObject tideGate;
         Sprite whaleRest, whaleRise, whaleCall;
-        string WatchCue => !aiming ? (OpenToCounter ? "The chain is slack. Strike now!" : null) :
+        internal bool CanAnswerWatch => HeroDefense.Instance &&
+            (HarborArmory.RangedWeapon(HeroDefense.Instance.CounterWeapon) ||
+             HeroDefense.Instance.CounterWeapon==HarborArmory.Oathblade);
+
+        string ShoreCue()
+        {
+            var active=ActiveWeapon.Instance;
+            var inv=ActiveInventory.Instance;
+            if(inv && (!CanAnswerWatch || active && active.CurrentActiveWeapon is GoldGun gun && !gun.CanAfford))
+            {
+                int other=inv.IdAt(1-inv.SelectedSlot);
+                if((HarborArmory.RangedWeapon(other) || other==HarborArmory.Oathblade) &&
+                    HarborGame.Instance.CanWield(other))
+                    return "[ "+HarborSettings.SwapHint+" ]   Switch to "+HarborArmory.Catalog[other].title;
+                return HarborSettings.UsingPad ? "Pause   /   Armory   /   Equip the bow" :
+                    "[ "+HarborSettings.KeyName(10)+" ]   Armory   /   Equip the bow";
+            }
+            if(HeroDefense.Instance && HeroDefense.Instance.CounterWeapon==HarborArmory.Oathblade)
+                return "[ "+HarborSettings.MoonHint+" ]   Send a moon wave";
+            if(Guard.Open) return "[ "+HarborSettings.AttackHint+" ]   Guard broken!   Shoot now";
+            if(OpenToCounter) return "The chain is slack. Shoot now!";
+            return HeroTargetLock.Target==this ? "[ "+HarborSettings.AttackHint+" ]   Shoot from shore" :
+                "[ "+HarborSettings.LockHint+" ]   Lock on   /   Shoot from shore";
+        }
+
+        string WatchCue => !aiming ? ShoreCue() :
+            note==Toll.TwinTide ? (tide.returning ? "Twin tide   /   2   /   Move out of the gap" :
+                "Twin tide   /   1   /   Enter the gap") :
+            note==Toll.Crosswake ? "Tail sweep   /   Follow the mint stripes" :
             note==Toll.Undertow ? "Undertow   /   Enter the mint circle" :
-            note==Toll.Breach ? "Breach   /   Dodge across the wake" :
-            note==Toll.Sound ? "A shadow below   /   Leave the pool mark" :
-            "[ "+HarborSettings.GuardHint+" ]   Guard on gold"+(echoes>0?"   /   Two notes":"");
+            note==Toll.Breach ? "Breakers   /   Find the open lane" :
+            note==Toll.Sound ? "Blowholes   /   Leave the red circles" :
+            "[ "+HarborSettings.GuardHint+" ]   Guard on gold"+(echoes>0?"   /   Two notes":"   /   or roll");
+
+        Vector2 OutAtSea(float offset)=>quay+new Vector2(Mathf.Clamp(offset,-5.75f,5.75f),
+            WatchPattern.Offshore-WatchPattern.BellY);
 
         internal void BeginBellmaw(Rect bounds,Transform target,System.Action<int> won)
         {
             IsBellmaw=true;
-            pool=bounds;
-            BeginGuardian(0,pool.center+Vector2.up*1.62f,target,won);
+            quay=new Vector2(bounds.center.x,bounds.yMin+WatchPattern.HalfDepth);
+            BeginGuardian(0,OutAtSea(0),target,won);
             maximum=health=HarborGame.Instance.Progress.BossHealth(HarborProgress.WatchHealth);
             SetLife();
             whaleRest=HarborArt.Full("Bellmaw");
@@ -40,16 +75,18 @@ namespace Cinderport
             whaleCall=HarborArt.Full("BellmawCall");
             body.sprite=whaleRest;
             restingScale=body.transform.localScale=Vector3.one*4.1f;
-            GetComponent<CircleCollider2D>().radius=1.34f;
+            watchTarget=GetComponent<CircleCollider2D>();
+            watchTarget.radius=1.34f;
             shade.transform.localPosition=Vector3.down*.97f;
             shade.transform.localScale=new Vector3(3.45f,.62f,1);
             hue=Surf;
             resonance=BossArt.NewSprite(transform,"Watch bell",BossArt.SoftDisc,BrassTone,-7);
             foam=BossArt.NewSprite(transform,"Wake",BossArt.FineRing,Surf,-9);
-            // A visible, solid surge seals the only causeway while the bell is ringing.
+            // Close only the south causeway. The other three edges are solid
+            // parts of the island before, during and after the encounter.
             tideGate=new GameObject("Surge");
             tideGate.transform.SetParent(transform.parent,false);
-            tideGate.transform.position=pool.center+Vector2.down*(pool.height*.5f+.87f);
+            tideGate.transform.position=quay-Vector2.up*WatchPattern.HalfDepth;
             tideGate.AddComponent<BoxCollider2D>().size=new Vector2(5.7f,.54f);
             for(int i=-3;i<=3;i++)
             {
@@ -57,98 +94,101 @@ namespace Cinderport
                 crest.transform.localPosition=Vector2.right*i*.78f;
                 crest.transform.localScale=Vector3.one*.92f;
             }
+            breakers=new WatchBreakers(tideGate.transform,quay);
+            RigWatch();
             HarborParty.Warnings.Add(this);
-            ready=1.05f;
+            ready=1.3f;
             verse=1;
         }
 
         void EndWatch()
         {
             HarborParty.Warnings.Remove(this);
+            breakers?.Dispose();
+            breakers=null;
             if(tideGate) { tideGate.SetActive(false); Destroy(tideGate); }
-            if(warning) warning.enabled=dial.enabled=safeRing.enabled=false;
+            if(dial) dial.enabled=false;
+            if(answerBeam) answerBeam.enabled=answerStar.enabled=false;
+            if(HarborGame.Instance) HarborGame.Instance.ReturnWatchBow(this);
         }
-
-        Vector2 InPool(Vector2 at)=>new Vector2(Mathf.Clamp(at.x,pool.xMin+.7f,pool.xMax-.7f),
-            Mathf.Clamp(at.y,pool.yMin+.5f,pool.yMax-.6f));
 
         void BeginToll(Vector2 target,bool answer)
         {
             origin=transform.position;
-            rushStopped=false;
             aiming=true;
             OpenToCounter=false;
             if(!answer)
             {
                 var line=Phrases[verse-1];
                 note=line[phrase++%line.Length];
-                echoes=verse>1 && note==Toll.Peal ? 1 : 0;
+                echoes=verse>1 && (note==Toll.Peal || note==Toll.TwinTide) ? 1 : 0;
+                if(note!=Toll.Peal && note!=Toll.Sound) portSide=!portSide;
             }
             float pace=1-.09f*(verse-1);
-            duration=windup=answer ? .87f : pace*(note==Toll.Undertow ? 1.64f : note==Toll.Breach ? 1.24f : 1.13f);
-            radius=note==Toll.Sound ? 2.03f : note==Toll.Undertow ? 3.16f : note==Toll.Peal ? 4.35f : .9f;
-            Vector2 dir=(target-origin).normalized;
-            impact=note==Toll.Breach ? InPool(target+dir*1.58f) : note==Toll.Sound ? InPool(target) : origin;
-            warning.enabled=dial.enabled=true;
-            warning.transform.rotation=Quaternion.identity;
-            warning.sprite=note==Toll.Breach?BossArt.Square:note==Toll.Undertow?BossArt.FineRing:BossArt.Disc;
-            warning.transform.localScale=Vector3.one*(radius*2);
-            safeRing.enabled=note==Toll.Undertow;
-            safeRing.transform.localScale=Vector3.one*radius*2;
-            if(note==Toll.Breach)
-            {
-                Vector2 lane=impact-origin;
-                warning.transform.localScale=new Vector3(lane.magnitude+radius*2,radius*2,1);
-                warning.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(lane.y,lane.x)*Mathf.Rad2Deg);
-            }
+            duration=windup=note switch {
+                Toll.TwinTide => answer ? 1.26f : 1.86f,
+                Toll.Crosswake => pace*1.77f,
+                Toll.Undertow => pace*1.78f,
+                Toll.Breach => pace*1.48f,
+                Toll.Sound => pace*1.52f,
+                _ => answer ? .94f : pace*1.32f
+            };
+            Vector2 foot=target-quay;
+            if(note==Toll.Crosswake && Mathf.Abs(origin.x-quay.x)>2.3f) portSide=origin.x>quay.x;
+            tide=answer && note==Toll.TwinTide ? tide.ReturnTide() :
+                new WatchPattern(note,verse,foot.x,foot.y,portSide);
+            breakers.Mark(tide);
+            surfacing=OutAtSea(foot.x+(origin.x>target.x ? -3.6f : 3.6f));
+            dial.enabled=true;
+            dial.sprite=BossArt.FineRing;
             body.flipX=target.x>origin.x;
-            voice.PlayOneShot(BossArt.Synth(note==Toll.Peal?"handbell":"splash"),.42f);
+            if(note==Toll.Crosswake)
+            {
+                body.flipX=tide.slope>0;
+                surfacing=OutAtSea(origin.x-quay.x+Mathf.Sign(tide.slope)*4.65f);
+            }
+            string cue=note==Toll.TwinTide ? (answer ? "handbell" : "bell peal") :
+                note==Toll.Crosswake ? "tail rush" : note==Toll.Peal ? "handbell" : "splash";
+            voice.PlayOneShot(BossArt.Synth(cue),.42f);
         }
 
         bool ICompanionWarning.Threatens(Vector2 point)=>IsBellmaw && aiming && WatchHit(point);
-
-        bool WatchHit(Vector2 point)
-        {
-            if(note==Toll.Breach)
-            {
-                Vector2 lane=impact-origin;
-                float t=Mathf.Clamp01(Vector2.Dot(point-origin,lane)/Mathf.Max(.001f,lane.sqrMagnitude));
-                return Vector2.Distance(point,origin+lane*t)<=radius;
-            }
-            float d=Vector2.Distance(point,impact);
-            return note==Toll.Undertow ? d>radius : d<=radius;
-        }
+        bool WatchHit(Vector2 point)=>tide.Hits(point.x-quay.x,point.y-quay.y);
 
         void WatchTick(float dt,Vector2 player)
         {
             watchTime+=dt;
-            float roll=Mathf.Sin(watchTime*3.4f);
-            foam.transform.localPosition=Vector2.down*.81f;
-            foam.transform.localScale=new Vector3(3.8f+.33f*roll,.97f-.16f*roll,1);
-            foam.color=InlandCombat.A(Surf,.48f-.13f*roll);
-            resonance.transform.localPosition=Vector2.up*.58f;
-            resonance.transform.localScale=Vector3.one*2.34f;
-            resonance.color=InlandCombat.A(BrassTone,.18f);
-            body.transform.localPosition=Vector2.up*(.13f*roll);
-            body.sprite=whaleRest;
+            FloatOnTide();
+            EchoFlight(dt);
+            breakers.Recede(dt);
             if(TrialPhase!=verse)
             {
                 verse=TrialPhase;
                 echoes=phrase=0;
-                CancelToll(.95f);
-                voice.PlayOneShot(BossArt.Synth("bell peal"),.55f);
-                BossArt.Burst(transform.parent,transform.position,Surf,BrassTone,18,1,4,.07f,.16f,.43f);
+                CancelToll(1.27f);
+                changingTide=1.18f;
+                RingOut(true);
             }
             if(!aiming)
             {
                 ready-=dt;
                 if(ready<=.27f) OpenToCounter=false;
-                if(!OpenToCounter)
+                if(changingTide>0)
                 {
-                    Vector2 at=transform.position;
-                    body.flipX=player.x>at.x;
-                    var goal=InPool(player+(at-player).normalized*2.6f);
-                    transform.position=BossBody.Advance(solidBody,Vector2.MoveTowards(at,goal,dt*(2.6f+verse*.4f)),out _);
+                    changingTide=Mathf.Max(0,changingTide-dt);
+                    TurnTide(1-changingTide/1.18f);
+                }
+                else
+                {
+                    var pos=(Vector2)transform.position;
+                    float lead=player.x-quay.x;
+                    // Lateral passes only. Ease back towards the bow's range
+                    // if the player has crossed to the far end of the quay.
+                    float drift=Mathf.Sin(watchTime*1.07f)*2.9f;
+                    var goal=OutAtSea(lead+drift);
+                    float speed=Mathf.Abs(player.x-pos.x)>5.5f ? 5.8f : 1.46f+verse*.4f;
+                    transform.position=Vector2.MoveTowards(pos,goal,dt*speed);
+                    if(Mathf.Abs(player.x-pos.x)>.36f) body.flipX=player.x>pos.x;
                 }
                 if(ready>0) return;
                 BeginToll(player,false);
@@ -158,91 +198,54 @@ namespace Cinderport
             float k=1-Mathf.Clamp01(windup/duration);
             bool gold=windup<=.19f;
             Color signal=gold ? BrassTone : new Color(1,.39f,.36f);
-            var centre=note==Toll.Breach ? .5f*(origin+impact) : impact;
-            warning.color=InlandCombat.A(signal,.17f+.19f*k);
-            dial.transform.localScale=Vector3.one*(radius*2*(note==Toll.Undertow ? 2-k : 1-k)+.1f);
-            dial.color=signal;
-            body.sprite=k>.67f ? whaleCall : whaleRise;
-            body.transform.localPosition+=Vector3.up*(.39f*Mathf.Sin(k*Mathf.PI));
-            resonance.color=InlandCombat.A(gold ? BrassTone : Surf,HarborSettings.Flashes ? .38f+.42f*k : .32f);
-            if(note==Toll.Breach || note==Toll.Sound)
-            {
-                float move=note==Toll.Breach ? Mathf.SmoothStep(0,1,(.32f-windup)/.32f) :
-                    Mathf.SmoothStep(0,1,(k-.26f)/.55f);
-                var point=Vector2.Lerp(origin,impact,move);
-                if(note==Toll.Breach) RushTo(point);
-                else
-                {
-                    if(k>=.26f && k<.81f)
-                    {
-                        solidBody.enabled=false;
-                        transform.position=point;
-                    }
-                    else Surface(point);
-                    body.color=InlandCombat.A(Color.white,1-.82f*Mathf.Sin(Mathf.PI*k));
-                    body.transform.localPosition-=Vector3.up*(1.23f*Mathf.Sin(Mathf.PI*k));
-                }
-            }
-            // Child cues stay on the locked world positions even as the whale dives.
-            warning.transform.position=centre;
-            dial.transform.position=safeRing.transform.position=impact;
+            breakers.Rise(k,gold,signal);
+            SingToll(k,gold,signal);
             if(windup>0) return;
             int harm=verse==1 ? 2 : 3;
-            voice.PlayOneShot(BossArt.Synth(note==Toll.Peal ? "bell peal" : "splash"),.53f);
-            BossArt.Burst(transform.parent,impact,Surf,Color.white,16,1,5,.055f,.12f,.46f,0,radius*.78f);
+            voice.PlayOneShot(BossArt.Synth(note==Toll.Peal ? "bell peal" : "breaker"),.53f);
+            if(note==Toll.TwinTide)
+                voice.PlayOneShot(BossArt.Synth(tide.returning ? "bell song" : "bell peal"),.41f);
+            breakers.Break();
+            RingOut(false);
             new HarborParty.Strike().Test(harm,WatchHit);
             if(WatchHit(player)) PlayerHealth.Instance.TakeDamage(harm,transform);
+            if(!isActiveAndEnabled || breakers==null) return;
             if(echoes>0)
             {
                 echoes--;
                 BeginToll(player,true);
             }
-            else CancelToll(Guard.Recovery(this,verse==1 ? 1.12f : verse==2 ? .82f : .59f));
+            else CancelToll(Guard.Recovery(this,verse==1 ? 1.12f : verse==2 ? .86f : .68f));
         }
 
-        void Surface(Vector2 point)
+        void Dive(bool submerged)
         {
-            if (solidBody.enabled) return;
-            transform.position=BossBody.Land(solidBody,point,origin,pool);
-            solidBody.enabled=true;
+            if(Submerged==submerged) return;
+            Submerged=submerged;
+            solidBody.enabled=watchTarget.enabled=!submerged;
         }
 
         void CancelToll(float rest)
         {
-            // A phase change may interrupt the dive before the splash.
-            Surface(transform.position);
-            warning.enabled=dial.enabled=safeRing.enabled=aiming=false;
+            Dive(false);
+            breakers.Hide();
+            dial.enabled=aiming=false;
             OpenToCounter=true;
             ready=rest;
         }
 
-        // Only a real counter to this particular whale earns the answering
-        // note. Allies, damage-over-time and a held shield cannot ring it.
+        // The returning note is a single ranged riposte. Its source is the
+        // perfect guard against this whale, never an ally or a held shield.
         internal void AnswerToll(Vector2 from)
         {
-            if(!IsBellmaw || health<=0 || HarborGame.Blocked) return;
-            var to=(Vector2)transform.position;
-            for(int i=0;i<6;i++)
-                BossArt.Burst(transform.parent,Vector2.Lerp(from,to,i*.2f),BrassTone,Surf,3,.5f,1,.05f,.1f,.34f);
+            if(!IsBellmaw || Submerged || health<=0 || HarborGame.Blocked ||
+                !ArmoryStrike.Visible(from,watchTarget,this)) return;
+            SendEcho(from);
             echoes=0;
             voice.PlayOneShot(BossArt.Synth("bell song"),.52f);
             Guard.AddPressure(3);
             CancelToll(Guard.Recovery(this,1.38f));
             ApplyHit(32,HitKind.Critical);
-        }
-
-        internal void SurfaceFree(float t)
-        {
-            body.sprite=t<.52f ? whaleCall : whaleRise;
-            float crest=Mathf.Sin(Mathf.Clamp01(t/1.84f)*Mathf.PI);
-            float dive=Mathf.SmoothStep(0,1,(t-.8f)/1.12f);
-            body.transform.localPosition=Vector2.up*(crest*1.1f-dive*1.52f);
-            body.color=InlandCombat.A(Color.Lerp(Color.white,Surf,dive),1-dive);
-            shade.color=InlandCombat.A(Color.black,(1-dive)*.36f);
-            resonance.color=InlandCombat.A(BrassTone,crest*(HarborSettings.Flashes ? .75f : .32f));
-            resonance.transform.localScale=Vector3.one*(3+2*crest);
-            foam.transform.localScale=new Vector3(3.3f+4*dive,1.05f+2*dive,1);
-            foam.color=InlandCombat.A(Surf,Mathf.Clamp01(2.1f-t)*.75f);
         }
     }
 }

@@ -9,6 +9,11 @@ namespace Cinderport
         public const int Spear = 5, Scattergun = 6, TwinDaggers = 7, KilnHammer = 8, TideBoomerang = 9, FrostGrimoire = 10, Oathblade = 11;
         public const int SlotCount = 2, LegacyCount = 5, WeaponCount = 12, MaxRefine = 10, ChapterOneMax = 5;
 
+        // Weapons that can fire the returning bell note. Oathblade's own
+        // traveling crescent is resolved separately when it reaches its target.
+        internal static bool RangedWeapon(int id) => id==Bow || id==Staff || id==GoldGun ||
+            id==Scattergun || id==TideBoomerang || id==FrostGrimoire;
+
         // All lanes and the close-range pulse share a single hit per enemy.
         // Spread is the angle between adjacent lanes. No lanes means a radial attack.
         internal readonly struct Counter

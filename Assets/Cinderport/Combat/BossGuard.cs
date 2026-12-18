@@ -48,10 +48,10 @@ namespace Cinderport
 
         // Use the normal damage dispatcher once. Boss hit limits, phase floors,
         // invulnerability and first-win rewards are still authoritative.
-        internal int Finish(Component target, int damage, float thrust)
+        internal int Finish(Component target, int damage, float thrust, bool ranged = false)
         {
             Vector2 at = target.transform.position;
-            int dealt = ArmoryStrike.Resolve(target, Mathf.Max(damage * 2, damage + 5), HitKind.Critical, thrust);
+            int dealt = ArmoryStrike.Resolve(target, Mathf.Max(damage * 2, damage + 5), HitKind.Critical, thrust, null, ranged);
             if (dealt > 0)
             {
                 Close();

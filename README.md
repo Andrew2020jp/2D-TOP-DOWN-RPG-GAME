@@ -16,7 +16,7 @@ In **The Beginning**, Linn teaches movement, a sword strike, a spark, a roll, a 
 
 Once both bells ring in The Beginning, you can practice against the blue slime on the right or head south to peaceful Lantern Wood. Tap guard on gold, then attack. Your first counter that damages an enemy earns 5 extra gold, even if you save it for later.
 
-Pip is waiting for two flashes from the Gull. Bring the crew home and reopen the five postal roads. Return to Mara in Bell Square and choose **Take the watch**. Cast off from the Shipyard, follow the pilot's three clues and steer through rings I and II. Only on **Last Watch Atoll** can you find Nia, free the winches and call the guardian of the north pool. Return to Pip for Lantern Night. The five replies and the flag hunt are optional. See the [route guide](Documentation/Chapter-One.md#en).
+Pip is waiting for two flashes from the Gull. Bring the crew home and reopen the five postal roads. Return to Mara in Bell Square and choose **Take the watch**. Cast off from the Shipyard, follow the pilot's three clues and steer through rings I and II. On **Last Watch Atoll**, find Nia, release both winches and ring the bell on the north quay. The guardian stays out at sea. Fight from shore with ranged attacks. Nia can lend you a bow. Return to Pip for Lantern Night. The five replies and the flag hunt are optional. See the [route guide](Documentation/Chapter-One.md#en).
 
 Walk through ordinary exits. At a waylight portal, use **F / A / ×** and pick a destination. In a story save, open **Journal → Memories** for unlocked scenes and replies. Choose **Voyage and side stories** for the voyage, 20 stories and six favors. A delivered letter also has a **View scene** button. The [storyboard](Documentation/Chapter-One-Storyboard.md) contains ending spoilers.
 
@@ -84,7 +84,7 @@ Use **Build And Run** for camera or light changes. Enter Crystal Keep from Lante
 
 The Beginning で二つの鐘が鳴ったら、右手の青いスライムで練習するか、南門から魔物のいないランタンの森へ進みます。輪が金色になったらガードを押し、続けて攻撃します。初めて反撃で敵にダメージを与えると、金貨5枚を追加で獲得できます。後の戦闘でも狙えます。
 
-Pip は Gull 号が二度光るのを待っています。船員たちを助け、五つの郵便路を開きましょう。Bell Square の Mara に話しかけて **Take the watch** を選び、Shipyard から出航します。水先人の手掛かりを三つ集め、輪を I、II の順に通ってください。**Last Watch Atoll** で Nia を見つけ、巻き上げ機を解除すると北の水場の守り手を呼べます。港に戻って Pip と灯籠祭を迎えましょう。返事5通と旗集めは任意です。詳しくは[進行ガイド](Documentation/Chapter-One.md#ja)へ。
+Pip は Gull 号が二度光るのを待っています。船員たちを助け、五つの郵便路を開きましょう。Bell Square の Mara に話しかけて **Take the watch** を選び、Shipyard から出航します。水先人の手掛かりを三つ集め、輪を I、II の順に通ってください。**Last Watch Atoll** で Nia を見つけ、巻き上げ機を2基とも解放して北の岸壁で鈴を鳴らします。守り手は沖にいるので、岸から遠距離攻撃で戦いましょう。弓は Nia から借りられます。港に戻って Pip と灯籠祭を迎えましょう。返事5通と旗集めは任意です。詳しくは[進行ガイド](Documentation/Chapter-One.md#ja)へ。
 
 通常の出口は歩いて通れます。灯りのある転移門では **F / A / ×** で行き先を選びます。ストーリーのセーブでは **Journal → Memories** で本編と受け取った返事の場面を再生できます。航海、20話の物語と6件の頼み事は **Voyage and side stories** にあります。返事をもらった手紙の **View scene** からも開けます。[本編の絵コンテ](Documentation/Chapter-One-Storyboard.md)には結末のネタバレがあります。
 
@@ -152,7 +152,7 @@ Unity では **Cinderport → Open Scene → Inland → The Last Ferry** から�
 
 The Beginning 的两声铃响后，可以找右侧的蓝史莱姆练手，也可以直接从南门进入没有怪物的提灯林。见金环点按格挡，再按攻击。首次反击对敌人造成伤害会额外获得 5 金币，留到以后再拿也可以。
 
-Pip 一直在等海鸥号闪两下灯。先救回船员，重开五条邮路，再到钟广场找 Mara 选 **Take the watch**。从船厂亲自开船，找齐领航员留下的三条线索，依次穿过 I、II 两道光圈。抵达 **Last Watch Atoll（守望环礁）** 后，找到 Nia，松开两座绞盘，再到北池唤醒守护者。回港后与 Pip 共度提灯节。五封回信和寻旗任务均可选做。详见[第一章路线](Documentation/Chapter-One.md#zh)。
+Pip 一直在等海鸥号闪两下灯。先救回船员，重开五条邮路，再到钟广场找 Mara 选 **Take the watch**。从船厂亲自开船，找齐领航员留下的三条线索，依次穿过 I、II 两道光圈。抵达 **Last Watch Atoll（守望环礁）** 后，找到 Nia，松开两座绞盘，去北岸石堤摇铃。守护者始终留在海里，站在岸上用远程攻击迎战。没带弓也可以向 Nia 借。回港后与 Pip 共度提灯节。五封回信和寻旗任务均可选做。详见[第一章路线](Documentation/Chapter-One.md#zh)。
 
 普通出口直接走过。有航灯的传送口按 **F / A / ×** 再选目的地。剧情存档可从 **Journal → Memories** 回看已解锁的主线和回信插画。选 **Voyage and side stories** 可回看航海、20 条故事和 6 项委托的插画。已收到回信的信件里也有 **View scene** 按钮。[主线分镜表](Documentation/Chapter-One-Storyboard.md)含结局剧透。
 

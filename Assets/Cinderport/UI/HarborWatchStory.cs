@@ -25,15 +25,15 @@ namespace Cinderport
         };
         static readonly Shot[] Pilot = {
             new Shot("StoryPilot","CHAPTER 1.7   /   THE PILOT'S HAND",
-                "Nia holds my palm to the chain. A heartbeat. 'Loose both winches. Then ring your bell at the north pool.'",Signal.OneBeat)
+                "Nia holds my palm to the chain. A heartbeat. 'Loose both winches. Ring your bell on the north quay.'",Signal.OneBeat)
         };
         static readonly Shot[] SlackWater = {
             new Shot("StoryChains","CHAPTER 1.7   /   SLACK WATER",
-                "The last brake slips. The chain races through the tower. Something out in the pool takes a breath.")
+                "The last brake slips. The chain races through the tower. Something out at sea takes a breath.")
         };
         static readonly Shot[] FirstToll = {
             new Shot("StoryToll","CHAPTER 1.8   /   THE VOICE BELOW",
-                "My little bell answers a great one. A whale rises with the watch bell on her back. The chain is cutting in.",Signal.Chime)
+                "My bell answers hers. A chain bites into her back. Nia hands me a bow. 'Aim for the chain from here!'",Signal.Chime)
         };
         static readonly Shot[] HomeTide = {
             new Shot("StoryReturn","CHAPTER 1.9   /   THE HOME TIDE",
@@ -54,8 +54,8 @@ namespace Cinderport
 
         static string WatchDiary(HarborProgress p)
         {
-            if(p.watchAwake) return "She was trying to ring for help. Hold your ground as the brass flashes, then counter to shake the chain loose. If we lose the tide, the north pool will still be there.";
-            if(p.PoolOpen) return "Both winches are free. The last links run north, under a circle of drowned stones. Nia says the bell in my pocket will be enough.";
+            if(p.watchAwake) return "She was ringing for help. Shoot from the north quay. Guard on gold, then fire back to silence the echo. Nia's bow is ours to borrow for the fight.";
+            if(p.PoolOpen) return "Both winches are free. The last links run north, beneath the quay. Nia brings a bow. I reach for Pip's little bell.";
             if(p.pilotMet) return "The two towers share a chain. Clear the western guards and release the brake. To the east, answer both bell strokes. The little flags are for passing boats. We can put them up later.";
             if(p.atollLanded) return "The pilot's skiff ran aground just inland from the south jetty. Find Nia beside the red sail.";
             if(p.WatchRoute) return "On the Sounding Sea, sail through both gold rings in order. The current turns north toward Last Watch Atoll. I hope Nia can hear Pip's bell.";

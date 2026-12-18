@@ -75,7 +75,7 @@ namespace Cinderport
                 if (guard!=null) pip.color=guard.Open ? (i < guard.Remaining*BossGuard.Capacity ? Mint : Edge)
                     : i < guard.Pressure ? Gold : Edge;
             }
-            if (guard!=null && guard.Open && !(room && room.CounterOnly) && HarborSettings.ShowHints && !counter)
+            if (guard!=null && guard.Open && !(room && (room.CounterOnly || room.IsBellmaw)) && HarborSettings.ShowHints && !counter)
             {
                 hint.transform.parent.gameObject.SetActive(true);
                 hint.text="[ "+HarborSettings.AttackHint+" ]   Guard broken!   Finish now";

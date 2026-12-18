@@ -71,6 +71,7 @@ public class Projectile : MonoBehaviour, Cinderport.ICompanionShot
 
         if (!isEnemyProjectile && other.GetComponent<Cinderport.WayfarerEnemy>())
         {
+            if (TryGetComponent<DamageSource>(out var source)) source.Hit(other);
             if (particleOnHitPrefabVFX) Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
             Destroy(gameObject);
             return;
@@ -79,6 +80,7 @@ public class Projectile : MonoBehaviour, Cinderport.ICompanionShot
         {
             if ((player && isEnemyProjectile) || ((enemyHealth || slimeKing || guardian) && !isEnemyProjectile)){
                 if (player) player.TakeDamage(1, transform);
+                else if (!isEnemyProjectile && TryGetComponent<DamageSource>(out var source)) source.Hit(other);
                 if (particleOnHitPrefabVFX) Instantiate(particleOnHitPrefabVFX, transform.position, transform.rotation);
                 Destroy(gameObject);
             } else if (!other.isTrigger && indestructible)

@@ -68,11 +68,18 @@ Free roam allows +5 immediately if you have the materials. The save format reser
 
 **Field enemies.** Watch the body before the strike. The seven field and shore families alternate two attacks, each with a distinct windup, release and recovery. The damage cue stays on the same beat. Slimes crouch before jumping, ghosts gather light before firing, grapes brace for impact and the two night creatures have their own movement cycles.
 
-**Fighting at close range.** All 17 bosses block walking and rolls at their grounded bodies. Circle around the shoulders or roll across a marked lane before the charge arrives. Wings, blades and tail tips can extend beyond the solid body. Watch the attack markers for damage. A vault, dive or mist step can briefly leave the ground clear. The knight must still be hurt with a counter after a perfect guard.
+**Fighting at close range.** The 16 bosses you can approach block walking and rolls while grounded. The edge of the quay keeps Bellmaw out of melee range. Circle around the shoulders or roll across a marked lane before the charge arrives. Wings, blades and tail tips can extend beyond the solid body. Watch the attack markers for damage. A vault, dive or mist step can briefly leave the ground clear. The knight must still be hurt with a counter after a perfect guard.
 
 **Hidden encounters.** In Prism Mine and Moonvault, walk up to the Copper Heart or Moon-Eater. Their resting bodies block walking and rolling. Press F / A / × at the edge to challenge them. The first entrance takes 2.85 seconds and a retry takes 1.45. Skip with Enter, A, × or a left click. Movement and enemy attack timers pause during the illustration. Look for the pincers lifting or the wings opening when play resumes.
 
-**Bellmaw.** Ring the bell at the north pool on Last Watch Atoll. She has 720 HP alone and gains 20% for each active companion. Phases change at two thirds and one third. Cross the wake to dodge a charge, move off the shadow before she surfaces and enter the mint ring for the undertow. Guard when the brass flashes gold in the last 0.19 seconds. Press attack within one second of a perfect guard. The answer breaks a pending echo, applies three points of guard pressure and deals a 32-point hit even at range. Ordinary strikes also work.
+**Bellmaw.** Ring Pip's bell on the north quay of Last Watch Atoll. Stay on the stone platform and shoot across the water. Lock on when she surfaces. Nia makes a bow available for this fight, and your original weapon slots return afterward. Ranged spells and the Oathblade's flying crescent can reach her. The blade itself cannot. Bellmaw starts with 720 HP solo and gains 20% per active companion. Links break away at two thirds and one third health, then the last chain falls free at victory.
+
+- **Peal** covers the whole quay. Roll through the impact or guard when the brass shines gold in the last 0.19 seconds. From phase two, expect a second note. Attack with a ranged weapon within one second of a perfect guard to silence a pending echo, land a 32-point hit and add three points of guard pressure when the meter can build.
+- **Breakers** leave a clear lane between two walls of foam. Step sideways into the mint strip.
+- **Blowholes** erupt in three red circles. Leave the circles and hold your shot while Bellmaw dives. An existing lock resumes when she surfaces.
+- **Undertow** floods everything outside the mint circle. Move inside before the wave breaks. The retreating foam deals no further damage.
+- **Tail sweep** starts in phase two. As Bellmaw turns and slaps her tail, step into a diagonal mint stripe. The stripes stay fixed while the wave moves.
+- **Twin tide** opens phase three. Enter the gap between the waves on the first bell, then leave it before the second bell floods the same strip. You can also perfect-guard the first wave and fire back with a ranged weapon to stop the second. If you switch to a melee weapon, follow the on-screen swap or Armory prompt to get your bow back.
 
 The HUD shows the reserve weapon and animates swaps. An empty bottle and healing particles confirm a drink. Light attacks and rolls can queue about 0.18 s early, heavy attacks 0.20 s. Stamina requirements still apply.
 
@@ -144,11 +151,18 @@ Heal は Eastwatch の Ada から、残りの8つは Stories の8つの修行で
 
 **道中の敵**　攻撃の前に胴の動きを見ます。野外と海辺の7種は、構え、振り出し、戻りが異なる2種類の攻撃を交互に使います。ダメージが発生する拍は同じです。スライムは跳ぶ前に身を縮め、ゴーストは光を集めてから弾を放ち、ブドウは体当たりに備えて身構えます。夜の2種にも固有の移動動作があります。
 
-**近距離での立ち回り**　ボス17体は接地中、歩いてもローリングしても胴体を通り抜けられません。肩の横を回り込むか、突進が届く前に予告線を横切って回避します。翼や剣、尾の先は体の当たり判定からはみ出すことがあります。攻撃範囲は地面の予告を見てください。跳躍、潜水、霧に消える技の間は足元が一時的に空きます。騎士には引き続きジャストガード後の反撃だけが効きます。
+**近距離での立ち回り**　近づけるボス16体は接地中、歩いてもローリングしても胴体を通り抜けられません。Bellmaw は岸壁の先にいて、近接攻撃が届きません。肩の横を回り込むか、突進が届く前に予告線を横切って回避します。翼や剣、尾の先は体の当たり判定からはみ出すことがあります。攻撃範囲は地面の予告を見てください。跳躍、潜水、霧に消える技の間は足元が一時的に空きます。騎士には引き続きジャストガード後の反撃だけが効きます。
 
 **隠し戦**　Prism Mine の Copper Heart と Moonvault の Moon-Eater は待機中も歩行やローリングで通り抜けられません。体の縁に近づいて F / A / × で挑戦します。登場は初回2.85秒、再挑戦1.45秒。Enter、A、×、左クリックで飛ばせます。絵が出ている間は移動と敵の攻撃時間が止まります。再開後、はさみを振り上げる動きや翼が開く瞬間に注目してください。
 
-**Bellmaw**　Last Watch Atoll の北の水場で鈴を鳴らします。単独時は720 HP、同行者1人につき20%増えます。残り3分の2と3分の1で段階が変わります。突進は航跡を横切ってかわし、浮上前に影から離れ、引き潮では薄緑の輪に入ります。最後の0.19秒で真鍮が金色に光ったらガード。ジャストガードから1秒以内に攻撃すると、続く反響を消し、ガード崩しに3点を加え、遠くても威力32の一撃が届きます。通常攻撃も有効です。
+**Bellmaw**　Last Watch Atoll の北の岸壁で Pip の鈴を鳴らします。石の足場から沖を狙い、浮上したらロックオンしましょう。戦闘中は Nia の弓を使えます。戦いが終わると武器の2枠は元に戻ります。遠距離魔法や失約の剣から飛ぶ月光の波は届きますが、刀身は届きません。単独時は720 HP、同行者1人につき20%増えます。残り3分の2と3分の1で鎖が一部ずつ切れ、勝利時に最後の鎖が外れます。
+
+- **Peal** は岸壁全体に響きます。衝撃に合わせて転がるか、最後の0.19秒で鐘が金色に光ったらガードしましょう。第2段階からは2音目が続きます。ジャストガードから1秒以内に遠距離武器で反撃すると、次の反響が消え、威力32の一撃が届きます。ガード崩しのゲージがたまる状態なら3点加わります。
+- **Breakers** は2つの波の壁の間に道が残ります。横に動いて薄緑の帯に入りましょう。
+- **Blowholes** は赤い円3か所から水柱が噴き上がります。円を離れ、潜水中は射撃を待ちましょう。潜る前のロックオンは浮上時に戻ります。
+- **Undertow** は薄緑の円の外をすべてのみ込みます。波が砕ける前に円に入りましょう。引いていく泡に追加ダメージはありません。
+- **Tail sweep** は第2段階から始まります。Bellmaw が身をひねって尾を打ち付ける間に、斜めの薄緑の帯に入ります。波が動いても帯の位置は変わりません。
+- **Twin tide** は第3段階の最初の技です。1音目は波の間に入り、2音目で同じ場所に波が来る前に外に出ます。最初の波をジャストガードして遠距離武器で撃ち返せば、次の波を止められます。近接武器に持ち替えたときは画面の案内に従い、武器切り替えか Armory で弓に戻せます。
 
 HUD は控えの武器を表示し、切替時にアイコンが動きます。飲薬完了の合図は空瓶と回復の光です。弱攻撃と回避は約0.18秒、強攻撃は0.20秒先行入力できます。必要なスタミナは変わりません。
 
@@ -222,11 +236,18 @@ HUD は控えの武器を表示し、切替時にアイコンが動きます。�
 
 **野外小怪。** 先看身体怎么蓄力。野外和海岸七类小怪会交替使用两套动作，起手、出招和收势各有区别，伤害判定时机保持不变。史莱姆起跳前会压低身体，幽灵先聚光再发射，葡萄怪撞来之前会收紧身体。两种夜行怪也有各自的移动动作。
 
-**近身走位。** 17 位 Boss 在地面上时，走路和翻滚都会被躯干挡住。可以沿肩侧绕行，也可以趁冲锋还没到，横向翻滚离开预警线。翅尖、剑尖和尾梢可以伸出实体范围，判断招式伤害时看地面预警。腾空、下潜或化雾时，原来的位置会短暂让开。失约骑士仍然只能靠精准格挡后的反击来伤害。
+**近身走位。** 能近身交战的 16 位 Boss 落地时，躯干会挡住走路和翻滚。Bellmaw 在石堤外的海里，近战打不到她。可以沿肩侧绕行，也可以趁冲锋还没到，横向翻滚离开预警线。翅尖、剑尖和尾梢可以伸出实体范围，判断招式伤害时看地面预警。腾空、下潜或化雾时，原来的位置会短暂让开。失约骑士仍然只能靠精准格挡后的反击来伤害。
 
 **隐藏战。** 晶矿的铜心蟹和月库的噬月蛾在待机时有实体，走路、翻滚都会被挡住。靠近身体边缘，按 F / A / × 挑战。首次登场 2.85 秒，重试 1.45 秒。按 Enter、A、× 或鼠标左键可跳过。插画播放时移动和敌人攻击计时暂停。回到场上可以看到铜心蟹举钳、噬月蛾展翼。
 
-**Bellmaw。** 在 Last Watch Atoll 的北池摇铃开战。单人挑战为 720 HP，每位出战伙伴增加 20%。剩余三分之二和三分之一血时转阶段。冲锋时横穿尾流，浮出水面前离开阴影，退潮时进入薄荷绿圆环。最后 0.19 秒铜钟亮金光时格挡，精准格挡后一秒内按攻击键反击，可以打断接下来的回声，增加三点破防压力，隔着距离也能打出一次 32 点的攻击。普通攻击同样有效。
+**Bellmaw。** 到 Last Watch Atoll 的北岸石堤摇响 Pip 的铃。站在石堤上隔海射击，等她浮出海面就能锁定。战斗中可以用 Nia 借给你的弓，结束后两个武器栏会恢复原样。远程法术和失约骑士的月光剑波能命中，剑身本身够不到她。单人挑战为 720 HP，每位出战伙伴增加 20%。剩余三分之二和三分之一血时各挣断一段铁链，胜利时最后一段才会脱落。
+
+- **Peal（钟鸣）** 覆盖整座石堤。冲击到来时翻滚，或在最后 0.19 秒铜钟亮金光时格挡。第二阶段起会连响两声。精准格挡后一秒内用远程武器反击，可以打断尚未响起的回声，打出一次 32 点攻击。破防槽能累积时还会增加三点压力。
+- **Breakers（浪墙）** 在两道浪之间留出一条通道。横移到薄荷绿的条带里。
+- **Blowholes（喷潮）** 在三个红圈内喷出水柱。离开红圈，等她浮上来再射。潜水前的锁定会在她浮出水面时恢复。
+- **Undertow（回流）** 淹没薄荷绿圆圈外的整片石堤。浪打下来前走进圈内，退去的浪花不会造成二次伤害。
+- **Tail sweep（甩尾斜浪）** 从第二阶段开始。Bellmaw 转身拍尾时，走进斜向的薄荷绿条带。浪会移动，条带位置固定。
+- **Twin tide（双拍夹潮）** 是第三阶段的起手招。第一声钟响时进两道浪之间的缝，第二声响起前离开，刚才的安全区会被淹没。也可以精准格挡第一拍，用远程武器反击来打断第二拍。误切近战时，按画面提示切换武器或打开 Armory 换回弓。
 
 - 战斗栏显示备用武器，换武器时图标短暂弹动。药水生效后显示空瓶和恢复粒子。
 - 轻攻和翻滚可提前约 0.18 秒输入，强攻可提前约 0.2 秒输入。体力仍需足够。

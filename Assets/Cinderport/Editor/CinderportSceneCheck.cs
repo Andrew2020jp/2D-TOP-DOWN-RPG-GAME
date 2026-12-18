@@ -505,6 +505,13 @@ namespace Cinderport
                     else if(i==ExplorationStage.Atoll)
                     {
                         CheckArrival(map.arrival,map.exit,1.92f);
+                        var sea=map.offshore;
+                        Require(map.Point(3)==new Vector2(0,WatchPattern.BellY) &&
+                            Mathf.Approximately(sea.offset.y-sea.size.y*.5f,WatchPattern.Waterline) &&
+                            sea.size.x*.5f-Mathf.Abs(sea.offset.x)>=WatchPattern.HalfWidth &&
+                            sea.offset.y+sea.size.y*.5f>WatchPattern.Offshore+2,"broken watch quay");
+                        Require(!map.GetComponents<BoxCollider2D>().Any(c=>c!=sea &&
+                            c.offset.y+c.size.y*.5f>WatchPattern.Waterline),"extra wall across the watch sea");
                         for(int k=0;k<map.sites.Length;k++)
                         {
                             var art=map.markers[k];
