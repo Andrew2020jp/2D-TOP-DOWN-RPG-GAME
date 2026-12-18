@@ -50,6 +50,7 @@ namespace Cinderport
 
         public void Mark(WatchPattern next)
         {
+            splitAt=-2;
             pattern=next;
             charge=0;
             gold=false;

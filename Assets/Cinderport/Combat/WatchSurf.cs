@@ -11,15 +11,86 @@ namespace Cinderport
         {
             bool rising=floor.enabled && pattern.note!=Toll.Sound;
             bool breaking=impact<.68f && spent.note!=Toll.Sound;
-            if(!rising && !breaking) { sea.Layer.enabled=false; return; }
+            bool splitting=time>=splitAt && time-splitAt<.92f;
+            if(!rising && !breaking && !splitting) { sea.Layer.enabled=false; return; }
             sea.Clear();
             if(breaking)
             {
                 if(impact<.24f) Swell(spent,wetCells,1,impact,false,time);
                 SprayAlongLip();
             }
+            if(splitting) PartCrest(time-splitAt,time);
             if(rising) Swell(pattern,hitCells,charge,0,gold,time);
             sea.Show(HarborSettings.Flashes ? 1 : .78f);
+        }
+
+        // This is the cancelled second crest, drawn entirely beyond the lip.
+        // Keep the first hit's drainage mask and clock intact. The bell may
+        // move again before its echo reaches the original lane.
+        float splitAt=-2;
+        Vector2 splitBell;
+        internal bool Splitting => splitAt>=0;
+
+        public void Split(float time,Vector2 bell)
+        {
+            splitAt=time;
+            splitBell=(bell-centre)*Scale+new Vector2(Margin+Width*.5f,-Height*.5f);
+        }
+
+        void PartCrest(float age,float time)
+        {
+            float centreX=Margin+Width*.5f+pattern.x*Scale;
+            float travel=Ease(0,.21f,age);
+            float burst=Mathf.Clamp01((age-.18f)/.74f);
+            // Even an immediate answer catches the beginnings of the curl.
+            // Start at its actual height if the hero fired late.
+            float swell=Mathf.Lerp(charge,Mathf.Max(.63f,charge),travel);
+            if(age<.32f) Swell(pattern,hitCells,swell,Mathf.Max(0,age-.2f)*2,false,time);
+            var hit=new Vector2(centreX,12);
+            if(age<.35f)
+            {
+                Vector2 ray=hit-splitBell;
+                Vector2 p=splitBell+ray*travel;
+                float radius=ray.magnitude*travel;
+                float fade=1-Ease(.2f,.35f,age);
+                sea.Ripple(splitBell.x,splitBell.y,radius,radius,age*11,Fade(Honey,fade*.9f));
+                sea.Ripple(splitBell.x,splitBell.y,radius*.93f,radius*.93f,age*8,Fade(Sun,fade));
+                for(int j=0;j<18;j++)
+                {
+                    float f=j/18f;
+                    Vector2 at=p-ray*(.46f*f*travel);
+                    sea.Disc(at.x,at.y,3.3f-2.4f*f,Fade(Honey,fade*(1-f)));
+                    sea.Disc(at.x,at.y,2-1.8f*f,Fade(Sun,fade*(1-f)));
+                }
+            }
+            if(burst<=0) return;
+            float speed=burst*(2-burst);
+            float lift=Ease(0,.15f,burst)*(1-Ease(.17f,.82f,burst));
+            for(int side=-1;side<=1;side+=2)
+            {
+                int seed=side<0 ? 43 : 72;
+                float distance=side*(.24f+5.1f*speed);
+                Roller(pattern.x+distance,side,1.81f*lift,.7f+.3f*burst,
+                    burst*.26f,false,time,seed);
+                // The upturned lips carry the base of the spray apart. Open
+                // a wedge of dark water along the line struck by the bell.
+                float root=centreX+side*21*speed;
+                sea.Splash(root,5,side*69,41,burst,seed,15);
+                // Warm fragments lead the two fans outwards and turn white
+                // as they fall back into the sea.
+                for(int i=0;i<24;i++)
+                {
+                    int id=seed+19*i;
+                    float t=(burst-.105f*Seed(id))/(.54f+.34f*Seed(id+2));
+                    if(t<=0 || t>=1) continue;
+                    float x=centreX+side*t*(53+57*Seed(id+1));
+                    float y=3+4*t*(1-t)*(12+32*Seed(id+3));
+                    float r=1.66f-.96f*t;
+                    if(t<.54f) sea.Disc(x-side*2,y-1,r+.63f,Honey);
+                    sea.Disc(x,y,r,t<.54f ? Sun : Foam);
+                }
+            }
+            sea.Ripple(centreX,6,4+speed*92,2+speed*12,age*7,Fade(Sun,1-burst));
         }
 
         // Freeze the shape of the breaking front at contact. The spray and

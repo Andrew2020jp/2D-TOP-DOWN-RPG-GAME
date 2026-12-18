@@ -58,6 +58,31 @@ namespace Cinderport
                 plunge.y>=Tail(0).y || plunge.x>=0 || plunge.z<=0 || lift.y<=0 || lift.z>=0 ||
                 Tail(WatchMotion.TailSettle-.001f).sqrMagnitude>.0001f || Tail(WatchMotion.TailSettle)!=Vector3.zero)
                 throw new InvalidDataException("B17 tail sweep must dip, rebound and settle after contact");
+
+            static bool Shows(float seconds,WatchMotion.Pose pose) =>
+                WatchMotion.Sample(WatchMotion.Clip.Farewell,seconds/WatchMotion.FarewellTime).sprite==
+                    WatchMotion.Get(pose).sprite;
+            if(!Shows(.3f,WatchMotion.Pose.Front) || !Shows(WatchMotion.Unhook-.01f,WatchMotion.Pose.Lift) ||
+                !Shows(WatchMotion.Unhook+.01f,WatchMotion.Pose.Free) || !Shows(.94f,WatchMotion.Pose.Look) ||
+                !Shows(1.28f,WatchMotion.Pose.Bow) || !Shows(1.54f,WatchMotion.Pose.Bow) ||
+                !Shows(1.86f,WatchMotion.Pose.Descend))
+                throw new InvalidDataException("B17 must turn, shed the bell, look back, close her eye and dive");
+            foreach(int side in new[]{-1,1})
+            {
+                float previousTime=0,previousDistance=float.MaxValue;
+                for(int j=0;j<4;j++)
+                {
+                    var link=new WayfarerEnemy.FallingLink(Vector2.up,side,9-j,j);
+                    var start=link.Position(link.delay);
+                    var end=link.Position(link.Landing);
+                    if(start!=link.from || end!=link.to || !Mathf.Approximately(end.y,-1) || end.x*side<=start.x*side ||
+                        end.x*side>=previousDistance || link.Landing<=previousTime ||
+                        link.Position(link.delay+link.flight*.2f).y<=start.y)
+                        throw new InvalidDataException("B17 chain links must fly out and land separately");
+                    previousTime=link.Landing;
+                    previousDistance=end.x*side;
+                }
+            }
         }
 
         [MenuItem("Cinderport/Export Enemy Reference")]
@@ -119,7 +144,8 @@ namespace Cinderport
             {
                 page.Card("B17  MOTION","Bell Peal",HarborWorld.AtollName,WatchMotion.Get(WatchMotion.Pose.Sing).sprite);
                 page.Card("B17  MOTION","Tail Sweep",HarborWorld.AtollName,WatchMotion.Get(WatchMotion.Pose.Flukes).sprite);
-                page.Card("B17  MOTION","Unbound",HarborWorld.AtollName,WatchMotion.Get(WatchMotion.Pose.Bow).sprite);
+                page.Card("B17  MOTION","Farewell",HarborWorld.AtollName,WatchMotion.Get(WatchMotion.Pose.Look).sprite,
+                    follow:WatchMotion.Get(WatchMotion.Pose.Bow).sprite);
             }
             page.Text("BASE SPRITES   /   SHARED ART IS MARKED BY ID   /   DISPLAY SIZES NORMALIZED",Margin,page.Height-52,3,Gold);
             page.Save(Path.Combine(Application.dataPath,"../Documentation/Art/Enemy-Reference.png"));
@@ -146,7 +172,7 @@ namespace Cinderport
                 accent=color;
             }
 
-            public void Card(string code,string name,string place,Sprite sprite,Color? tint=null)
+            public void Card(string code,string name,string place,Sprite sprite,Color? tint=null,Sprite follow=null)
             {
                 if(!sprite) throw new InvalidDataException("Missing enemy sprite: "+name);
                 int w=step-16, mid=x+w/2;
@@ -155,7 +181,12 @@ namespace Cinderport
                 Box(x,y,56,4,accent);
                 Box(x+2,y+266,w-4,92,Ink(0x10192b));
                 Text(code,x+19,y+18,3,accent);
-                Draw(sprite,mid,y+151,w-48,208,tint??Color.white);
+                if(follow)
+                {
+                    Draw(sprite,mid-w/4+10,y+151,w/2-36,208,tint??Color.white);
+                    Draw(follow,mid+w/4-10,y+151,w/2-36,208,tint??Color.white);
+                }
+                else Draw(sprite,mid,y+151,w-48,208,tint??Color.white);
                 int size=Math.Min(4,(w-20)/(name.Length*6));
                 Text(name,mid-(name.Length*6-1)*size/2,y+282,size,Paper);
                 Text(place,mid-(place.Length*6-1)*3/2,y+324,3,accent);

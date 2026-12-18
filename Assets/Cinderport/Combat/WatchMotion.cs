@@ -15,6 +15,11 @@ namespace Cinderport
     internal static class WatchMotion
     {
         internal const float Scale=4.1f;
+        internal const float FarewellTime=2.1f, Unhook=.26f*FarewellTime;
+        // Combat is paused during the close-up. A fixed-rate recording must
+        // advance the water and poses together, independent of encoding time.
+        internal static float CutawayStep => Time.captureDeltaTime>0 ? Time.captureDeltaTime :
+            Mathf.Min(Time.unscaledDeltaTime,.08f);
         internal enum Pose
         {
             Rest, Rise, Call,
@@ -124,7 +129,8 @@ namespace Cinderport
             new[]{(0,P.Wince),(15,P.Spent),(76,P.Wince),(87,P.Paddle)},
             new[]{(0,P.Brace),(16,P.Buck),(32,P.Lift),(45,P.Leap),(60,P.Cry),(74,P.Open),(86,P.Paddle),(95,P.Rest)},
             new[]{(0,P.Curl),(14,P.Brace),(24,P.Rise),(36,P.Roll),(50,P.Cry),(64,P.Call),(79,P.Open),(91,P.Rest)},
-            new[]{(0,P.Spent),(9,P.Rise),(17,P.Lift),(26,P.Free),(39,P.Look),(51,P.Bow),(66,P.Look),(73,P.Depart),(83,P.Descend)}
+            new[]{(0,P.Spent),(6,P.Paddle),(10,P.Front),(17,P.Lift),(26,P.Free),(33,P.Depart),
+                (39,P.Look),(55,P.Bow),(81,P.Descend)}
         };
 
         internal static Frame Sample(Clip clip,float t)

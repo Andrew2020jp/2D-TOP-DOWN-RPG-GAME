@@ -7,38 +7,15 @@ namespace Cinderport
     // advance on the UI clock. Poses never change the hit target.
     public sealed partial class WayfarerEnemy
     {
-        readonly struct Link
-        {
-            readonly SpriteRenderer rim,metal;
-            public Link(Transform root)
-            {
-                rim=BossArt.NewSprite(root,"Iron",BossArt.Ring,new Color(.13f,.12f,.21f),-8);
-                metal=BossArt.NewSprite(root,"Chain highlight",BossArt.Ring,Color.white,-7);
-            }
-            public void Place(Vector2 at,float angle,float thickness,float light,float glint)
-            {
-                rim.enabled=metal.enabled=light>.001f;
-                if(!rim.enabled) return;
-                rim.transform.localPosition=at;
-                metal.transform.localPosition=at+Vector2.up*.025f;
-                rim.transform.localScale=new Vector3(.49f,thickness+.065f,1);
-                metal.transform.localScale=new Vector3(.435f,thickness,1);
-                rim.transform.localRotation=metal.transform.localRotation=Quaternion.Euler(0,0,angle);
-                rim.color=InlandCombat.A(rim.color,light);
-                metal.color=InlandCombat.A(Color.Lerp(new Color(.68f,.62f,.69f),BrassTone,glint),light);
-            }
-        }
-
         WatchMotion.Frame watchFrame;
         bool faceRight;
         float heading=-1, wince, repel, strokeTime;
         SpriteRenderer looseBell;
-        Link[] watchChain;
         SpriteRenderer[] glints, ripples;
         WatchWater wake, bowWave;
         float lastSwimX,trail,tailSide,tailX,tailHitTime=-1;
         int wakeFrame=-1;
-        SpriteRenderer chime,answerBeam,answerStar,brokenClasp;
+        SpriteRenderer chime,answerBeam,answerStar;
         Vector2 answerFrom,answerTo;
         float answerAge=1;
         float splashTime=1, surgeSize;
@@ -46,8 +23,7 @@ namespace Cinderport
 
         void RigWatch()
         {
-            watchChain=new Link[10];
-            for(int i=0;i<watchChain.Length;i++) watchChain[i]=new Link(transform);
+            RigChain();
             wake=WatchWater.Create(transform,"Whale wake",304,124,-12);
             // The whale's waterline sits 22 logical pixels above this layer's base.
             wake.transform.localPosition=Vector2.up*(40f/WatchWater.Scale-1);
@@ -64,12 +40,11 @@ namespace Cinderport
             chime=BossArt.NewSprite(transform,"Clapper",CompanionFlourish.Art(1,1),BrassTone,-3);
             answerBeam=BossArt.NewSprite(transform,"Answering note",BossArt.Square,BrassTone,4);
             answerStar=BossArt.NewSprite(transform,"Returning light",CompanionFlourish.Art(1,1),BrassTone,5);
-            brokenClasp=BossArt.NewSprite(transform,"Broken clasp",CompanionFlourish.Art(1,1),BrassTone,-3);
             looseBell=BossArt.NewSprite(transform,"Freed bell",WatchMotion.Bell,Color.white,-4);
             looseBell.transform.localScale=Vector3.one*WatchMotion.Scale;
-            looseBell.enabled=chime.enabled=answerBeam.enabled=answerStar.enabled=brokenClasp.enabled=false;
+            looseBell.enabled=chime.enabled=answerBeam.enabled=answerStar.enabled=false;
             CastSpray(1,1);
-            ChainPose(10,10,0,1);
+            ChainPose(10,1);
         }
 
         // The counter has already landed. A single gold line draws the eye
@@ -103,40 +78,9 @@ namespace Cinderport
             answerStar.color=InlandCombat.A(new Color(1,.96f,.71f),alpha);
         }
 
-        // Each phase tears away the far end. The final three links come off
-        // only after victory, as the bell sounds for the last time.
-        static int LinkCount(int phase)=>phase<=1 ? 10 : phase==2 ? 6 : 3;
-        void ChainPose(int before,int after,float release,float light)
-        {
-            int side=body.flipX ? -1 : 1;
-            Vector2 socket=WatchPoint(watchFrame.link);
-            // The trailing length disappears behind the back during a turn.
-            float exposed=Mathf.SmoothStep(0,1,Mathf.Abs(heading)*1.6f);
-            float spark=Mathf.Sin(Mathf.PI*Mathf.Min(1,release*1.9f));
-            brokenClasp.enabled=before>after && spark>.01f;
-            for(int i=0;i<watchChain.Length;i++)
-            {
-                bool loose=i>=after;
-                float t=loose ? Mathf.Clamp01(release*1.35f-.08f*(i-after)) : 0;
-                float bend=i/9f;
-                var at=socket+new Vector2(side*(.13f+.314f*i)*exposed,-.04f-.112f*i);
-                at.y+=bend*(.12f*Mathf.Sin(i*.8f+watchTime*3)-socket.y);
-                at+=new Vector2(side*t*(1+i*.23f),t*((6+i%3)-9*t));
-                if(i==after && brokenClasp.enabled)
-                {
-                    brokenClasp.transform.localPosition=at;
-                    brokenClasp.transform.localScale=Vector3.one*(.47f+spark*.88f);
-                    brokenClasp.transform.localRotation=Quaternion.Euler(0,0,side*t*197);
-                    brokenClasp.color=InlandCombat.A(BrassTone,spark*(HarborSettings.Flashes ? 1 : .55f));
-                }
-                float angle=side*(-19+8*Mathf.Sin(i*.81f)+t*(i%2==0 ? 378 : -296));
-                float glint=loose ? 1 : aiming ? Mathf.Clamp01(1-windup*1.6f) : .08f;
-                watchChain[i].Place(at,angle,i%2==0 ? .23f : .12f,i>=before ? 0 : light*exposed*(1-t*t),glint);
-            }
-        }
-
         void Swim(float dt)
         {
+            if(verse==3) storm.Draw(watchTime,WatchPullback);
             float x=transform.position.x;
             float motion=(x-lastSwimX)/Mathf.Max(dt,.001f);
             lastSwimX=x;
@@ -176,8 +120,13 @@ namespace Cinderport
                 }
                 if(age<1)
                 {
-                    wake.Splash(x+side*15,y,side*force*78,52*force,age,side*71,20);
-                    wake.Splash(x+side*25,y-1,side*force*89,24*force,age-.073f,side*83,16);
+                    // Leave dark water behind the stretched links and the
+                    // separating crests so their silhouettes remain distinct.
+                    bool linkSide=changingTide>0 && side==(body.flipX ? -1 : 1);
+                    float lift=linkSide ? .39f : 1;
+                    if(repel>0 && breakers!=null && breakers.Splitting) lift*=.46f;
+                    wake.Splash(x+side*15,y,side*force*78,52*force*lift,age,side*71,20);
+                    wake.Splash(x+side*25,y-1,side*force*89,24*force*lift,age-.073f,side*83,16);
                 }
             }
             if(bellDrop>0 && bellDrop<1)
@@ -194,7 +143,8 @@ namespace Cinderport
             if(sinceHit>=0 && sinceHit<.765f)
             {
                 float strike=152+(tailX-transform.position.x)*WatchWater.Scale;
-                wake.Splash(strike,y,tailSide*83,67,sinceHit/.64f,19,19);
+                float lift=changingTide>0 ? Mathf.Lerp(67,17,Mathf.SmoothStep(0,1,sinceHit/.17f)) : 67;
+                wake.Splash(strike,y,tailSide*83,lift,sinceHit/.64f,19,19);
                 float swell=(sinceHit-.095f)/.67f;
                 if(swell>0)
                 {
@@ -219,6 +169,7 @@ namespace Cinderport
                     for(int j=0;j<3+glint*9;j++) wake.Dot(u+j,v,ink);
                 }
             }
+            ChainSplashes(time,y);
             wake.Show(HarborSettings.Flashes ? 1 : .65f);
         }
 
@@ -295,8 +246,9 @@ namespace Cinderport
 
         void RingOut(bool phase)
         {
+            if(verse==3) storm.Surge(watchTime,transform.position.x);
             splashTime=0;
-            surgeSize=phase ? 1.25f : note==Toll.Sound ? .73f : note==Toll.TwinTide ? 1.1f : 1;
+            surgeSize=phase ? .81f : note==Toll.Sound ? .73f : note==Toll.TwinTide ? 1.1f : 1;
             if(!phase && note==Toll.Crosswake)
             {
                 surgeSize=.64f;
@@ -406,7 +358,7 @@ namespace Cinderport
                 StrokePose(Stroke.Swim,strokeTime,.13f*roll,3*Mathf.Sin(strokeTime*2*Mathf.PI));
             }
             LightBell(light);
-            ChainPose(LinkCount(verse),LinkCount(verse),0,1);
+            ChainPose(LinkCount(verse),1);
         }
 
         Stroke TollMove()=>note switch {
@@ -462,7 +414,7 @@ namespace Cinderport
                 float kick=gold || Submerged ? 0 : Mathf.Sin(wince*Mathf.PI/FlinchLength);
                 StrokePose(TollMove(),k,y+.057f*kick,pitch-3*kick,.076f*kick);
             }
-            ChainPose(LinkCount(verse),LinkCount(verse),0,body.color.a);
+            ChainPose(LinkCount(verse),body.color.a);
             LightBell((gold ? 1 : .22f+.62f*k)*body.color.a);
             dial.transform.localPosition=resonance.transform.localPosition;
             dial.transform.localScale=Vector3.one*(4.9f-4.1f*k);
@@ -477,7 +429,7 @@ namespace Cinderport
             StrokePose(verse==2 ? Stroke.FirstChain : Stroke.LastChain,t,
                 .49f*lift,(verse==2 ? -8 : 11)*Mathf.Sin(Mathf.PI*2*t));
             LightBell(lift);
-            ChainPose(LinkCount(verse-1),LinkCount(verse),t,1);
+            BreakChain(LinkCount(verse-1),LinkCount(verse),t*ChainBreakTime);
         }
 
         internal void WatchReveal(float t)
@@ -492,7 +444,7 @@ namespace Cinderport
             float pass=1-Mathf.SmoothStep(0,1,t/.24f);
             StrokePose(Stroke.Entrance,t,-1.16f+1.99f*lift-.83f*land+.76f*pass,-6*call,4.6f*pass);
             body.color=Color.Lerp(new Color(.02f,.18f,.38f,.66f),Color.white,fade);
-            ChainPose(10,10,0,fade);
+            ChainPose(10,fade);
             LightBell(call);
             float age=Mathf.Clamp01((t-.16f)/.52f);
             Wake(t*3,-pass*6,.67f+.33f*fade,age,1.06f,4.6f*pass);
@@ -510,13 +462,22 @@ namespace Cinderport
 
         internal void SurfaceFree(float t)
         {
-            const float release=.26f*2.1f;
+            const float release=WatchMotion.Unhook;
+            float k=t/WatchMotion.FarewellTime;
+            // Cross the head-on drawing before showing the shoreward flank.
+            // The player's position, rather than the last attack, sets her gaze.
+            if(k>=.13f && hero) body.flipX=hero.position.x>transform.position.x;
             heading=body.flipX ? 1 : -1;
-            float peak=Mathf.Sin(Mathf.Clamp01(t/1.84f)*Mathf.PI);
-            float dive=Mathf.SmoothStep(0,1,(t-.92f)/1.05f);
-            StrokePose(Stroke.Farewell,t/2.1f,peak*.94f-dive*1.52f,7*dive,-.74f*dive,t);
-            body.color=InlandCombat.A(Color.Lerp(Color.white,Surf,dive),1-dive);
+            float rise=Mathf.SmoothStep(0,1,t/.61f);
+            float look=Mathf.SmoothStep(0,1,(t-.64f)/.36f);
+            float bow=Mathf.SmoothStep(0,1,(t-1.11f)/.31f);
+            float dive=Mathf.SmoothStep(0,1,(t-1.44f)/.58f);
+            float lift=.88f*rise-.43f*look-.19f*bow-1.77f*dive;
+            StrokePose(Stroke.Farewell,k,lift,5*look+3*bow+9*dive,
+                -.34f*look-.19f*bow-.71f*dive,t);
+            body.color=InlandCombat.A(Color.Lerp(Color.white,new Color(.13f,.54f,.78f),dive),1-dive);
             shade.color=InlandCombat.A(Color.black,(1-dive)*.36f);
+            storm.Draw(watchTime+t,WatchPullback*(1-Mathf.SmoothStep(0,1,(t-release)/1.02f)));
 
             // The brass separates at the first unburdened drawing. Fly it
             // from the old clapper socket to the sea, behind the near fin.
@@ -525,18 +486,20 @@ namespace Cinderport
             if(looseBell.enabled)
             {
                 Vector2 start=WatchMotion.Get(WatchMotion.Pose.Lift).bell;
-                start.y+=.94f*Mathf.Sin(release*Mathf.PI/1.84f);
-                float y=Mathf.Lerp(start.y,-1.24f,fall)+4*fall*(1-fall)*1.61f;
+                start.y+=.88f*Mathf.SmoothStep(0,1,release/.61f);
+                float y=Mathf.Lerp(start.y,-1,fall)+4*fall*(1-fall)*1.32f;
                 looseBell.transform.localPosition=new Vector2(heading*(-start.x-2.65f*fall),y);
                 looseBell.flipX=body.flipX;
                 looseBell.transform.localRotation=Quaternion.Euler(0,0,heading*fall*157);
                 looseBell.color=InlandCombat.A(Color.white,Mathf.Clamp01((1-fall)*6));
             }
-            LightBell(peak*(1-fall));
-            ChainPose(t<release ? LinkCount(verse) : 0,0,Mathf.Clamp01(t/release),1-dive);
-            float age=Mathf.Clamp01((t-.68f)/1.37f);
-            Wake(watchTime+t,0,Mathf.Clamp01(2.1f-t),age,1.18f,0,(t-release-.76f)/.71f);
-            CastSpray(age,1.18f);
+            LightBell(rise*(1-fall));
+            BreakChain(LinkCount(verse),0,t);
+            // Keep the eye and the dipping nose clear until she dives.
+            float age=Mathf.Clamp01((t-1.47f)/.61f);
+            Wake(watchTime+t,0,Mathf.Clamp01((WatchMotion.FarewellTime-t)/.45f),
+                age,.76f,0,(t-release-.84f)/.54f);
+            CastSpray(age,.76f);
         }
     }
 }

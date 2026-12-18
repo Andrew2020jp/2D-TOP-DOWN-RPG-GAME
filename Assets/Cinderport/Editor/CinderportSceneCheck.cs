@@ -513,6 +513,11 @@ namespace Cinderport
                             sea.offset.y+sea.size.y*.5f>WatchPattern.Offshore+2,"broken watch quay");
                         Require(!map.GetComponents<BoxCollider2D>().Any(c=>c!=sea &&
                             c.offset.y+c.size.y*.5f>WatchPattern.Waterline),"extra wall across the watch sea");
+                        var arches=map.transform.Find("Local landmarks");
+                        Require(arches && arches.Cast<Transform>().Count(t=>t.name=="Drowned arcade" &&
+                            t.GetComponent<SpriteRenderer>())==6,"missing supports for the atoll spray");
+                        var current=Resources.Load<Shader>("HarborCurrent");
+                        Require(current && current.FindPropertyIndex("_WatchStorm")>=0,"missing atoll storm tint");
                         var reef=map.terrain.bounds;
                         var centre=(Vector2)map.transform.position+map.walkArea.center;
                         foreach(float aspect in new[]{4f/3,16f/9,21f/9,8f/3})
@@ -523,6 +528,20 @@ namespace Cinderport
                             Require(start*aspect>WatchPattern.HalfWidth && start<end &&
                                 reef.Contains(centre-edge) && reef.Contains(centre+edge),
                                 "watch camera leaves the atoll at aspect "+aspect);
+                            foreach(float side in new[]{-1f,1f})
+                            foreach(float across in new[]{-1f,0f,1f})
+                            foreach(float depth in new[]{-1f,1f})
+                            {
+                                var whale=(Vector2)map.transform.position+new Vector2(side*5.75f,WatchPattern.Offshore);
+                                var hero=(Vector2)map.sites[3].position+
+                                    new Vector2(across*WatchPattern.HalfWidth,depth*WatchPattern.HalfDepth);
+                                var shot=HarborWorld.FarewellFocus(whale,hero,reef,aspect,out float zoom);
+                                var half=new Vector2(zoom*aspect,zoom);
+                                Require(reef.Contains(shot-half) && reef.Contains(shot+half) &&
+                                    Mathf.Abs(hero.x-shot.x)+1<half.x && hero.y-shot.y+half.y>1 &&
+                                    Mathf.Abs(whale.x-shot.x)+5.8f<half.x && whale.y-shot.y+3.3f<half.y,
+                                    "watch farewell crops the hero, the chain or the bell at aspect "+aspect);
+                            }
                         }
                         for(int k=0;k<map.sites.Length;k++)
                         {

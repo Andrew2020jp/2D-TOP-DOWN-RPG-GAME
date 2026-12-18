@@ -32,10 +32,10 @@ namespace Cinderport
             return Materials[id]=material;
         }
 
-        internal static void Over(SpriteRenderer ground, Surface surface)
+        internal static SpriteRenderer Over(SpriteRenderer ground, Surface surface)
         {
             var material=For(surface);
-            if(!ground || !material) return;
+            if(!ground || !material) return null;
             var child=new GameObject("Current "+surface);
             child.transform.SetParent(ground.transform,false);
             var layer=child.AddComponent<SpriteRenderer>();
@@ -43,6 +43,7 @@ namespace Cinderport
             layer.sharedMaterial=material;
             layer.sortingLayerID=ground.sortingLayerID;
             layer.sortingOrder=ground.sortingOrder+1;
+            return layer;
         }
 
         internal static void IslandRoom(SpriteRenderer ground, bool moon)

@@ -132,8 +132,13 @@ namespace Cinderport
             var keyboard=Keyboard.current;
             bool escape=(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
             if(page==Page.Farewell) { TickFarewell(pad,keyboard,escape); return; }
-            if(page==Page.Release) { TickDive(escape || Input.GetKeyDown(KeyCode.Return) ||
-                pad!=null && pad.buttonSouth.wasPressedThisFrame); return; }
+            if(page==Page.Release)
+            {
+                TickDive(escape || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) ||
+                    (keyboard!=null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)) ||
+                    (pad!=null && pad.buttonSouth.wasPressedThisFrame));
+                return;
+            }
             if(page==Page.Tower) { TickEastBell(escape,pad); return; }
             if(page==Page.Entrance) { TickEntrance(pad,keyboard,escape); return; }
             if(page==Page.Defeat) DefeatHints();

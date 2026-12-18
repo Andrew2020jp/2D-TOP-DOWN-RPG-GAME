@@ -5,6 +5,7 @@ Shader "Cinderport/Surface Current"
         [PerRendererData] _MainTex ("Surface", 2D) = "white" {}
         _Flow ("Drift, pixel density, surface", Vector) = (3,0,16,0)
         _ActivityTime ("Activity clock", Float) = 0
+        [PerRendererData] _WatchStorm ("Atoll storm", Range(0,1)) = 0
     }
     SubShader
     {
@@ -23,7 +24,7 @@ Shader "Cinderport/Surface Current"
 
             sampler2D _MainTex;
             float4 _Flow;
-            float _ActivityTime;
+            float _ActivityTime, _WatchStorm;
             struct Varyings { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 pixel : TEXCOORD1; float2 local : TEXCOORD2; };
 
             Varyings vert(float4 pos : POSITION, float2 uv : TEXCOORD0)
@@ -117,6 +118,15 @@ Shader "Cinderport/Surface Current"
                     float shine = saturate(light+dark*.27+.04*abs(h));
                     float opacity = shine+blend*(1-shine);
                     tint = lerp(bed,tint,shine/max(.001,opacity));
+                    // During the last toll the deep water darkens first. Keep
+                    // the white shore reflection, paving and warnings legible.
+                    float storm = _WatchStorm*smoothstep(-18,48,depth);
+                    float trough = storm*(1-.83*glint)*(1-foam);
+                    float coverage = .68*trough;
+                    float3 indigo = lerp(float3(.003,.009,.065),float3(.018,.067,.235),.5+.5*roll);
+                    float over = coverage+opacity*(1-coverage);
+                    tint = lerp(tint,indigo,coverage/max(.001,over));
+                    opacity = over;
                     #ifdef UNITY_COLORSPACE_GAMMA
                         tint = LinearToGammaSpace(tint);
                     #endif

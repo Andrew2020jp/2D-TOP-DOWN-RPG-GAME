@@ -18,6 +18,7 @@ namespace Cinderport
         Vector2 quay, surfacing;
         WatchPattern tide;
         WatchBreakers breakers;
+        WatchStorm storm;
         CircleCollider2D watchTarget;
         Toll note;
         int phrase,verse,echoes;
@@ -66,7 +67,7 @@ namespace Cinderport
         Vector2 OutAtSea(float offset)=>quay+new Vector2(Mathf.Clamp(offset,-5.75f,5.75f),
             WatchPattern.Offshore-WatchPattern.BellY);
 
-        internal void BeginBellmaw(Rect bounds,Transform target,System.Action<int> won)
+        internal void BeginBellmaw(Rect bounds,Transform target,System.Action<int> won,SpriteRenderer water=null)
         {
             IsBellmaw=true;
             quay=new Vector2(bounds.center.x,bounds.yMin+WatchPattern.HalfDepth);
@@ -95,6 +96,8 @@ namespace Cinderport
                 crest.transform.localScale=Vector3.one*.92f;
             }
             breakers=new WatchBreakers(tideGate.transform,quay);
+            storm=gameObject.AddComponent<WatchStorm>();
+            storm.Rig(water,quay);
             RigWatch();
             HarborParty.Warnings.Add(this);
             ready=1.3f;
@@ -239,6 +242,8 @@ namespace Cinderport
             if(!IsBellmaw || Submerged || health<=0 || HarborGame.Blocked ||
                 !ArmoryStrike.Visible(from,watchTarget,this)) return;
             SendEcho(from);
+            // Only the first beat can leave a second crest to interrupt.
+            if(aiming && tide.returning) breakers.Split(watchTime,answerTo);
             echoes=0;
             voice.PlayOneShot(BossArt.Synth("bell song"),.52f);
             Guard.AddPressure(3);

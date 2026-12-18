@@ -71,12 +71,16 @@ namespace Cinderport
         }
 
         WayfarerEnemy risingWhale;
+        Sprite watchVictoryArt;
 
         // Stay on the actual map for the breach. The first toll already has
         // a story illustration, so no portrait covers the moving whale here.
         void OpenWatchCurtain()
         {
             risingWhale=game.World.RoomBoss;
+            // Decode the full-size picture with the other encounter art.
+            // Loading it on the lethal hit can skip the first turn on a slow disk.
+            watchVictoryArt=HarborArt.Full(HarborAftermath.All[HarborAftermath.Bellmaw].art);
             float width=Mathf.Max(1280,root.rect.width), bottom=-Mathf.Max(720,root.rect.height)*.5f;
             var mask=Fill(root,Color.clear).rectTransform;
             stage=mask.gameObject.AddComponent<CanvasGroup>();
@@ -118,6 +122,11 @@ namespace Cinderport
             Begin(Page.Release,finish,0);
             divingWhale=actor;
             diveTime=0;
+            // Use the very same framing as the first illustration. The last
+            // spray dissolves into it while the camera returns to the quay.
+            stage=Fill(root,Color.clear).gameObject.AddComponent<CanvasGroup>();
+            Backdrop(stage.transform,watchVictoryArt);
+            stage.alpha=0;
             if(sound) sound.PlayOneShot(BossArt.Synth("bell song"),.46f);
         }
 
@@ -131,12 +140,14 @@ namespace Cinderport
                 InlandFade.FinishEffects(InlandCombat.FxRoot);
                 if(divingWhale) InlandFade.FinishEffects(divingWhale.transform.parent);
             }
-            diveTime+=Time.unscaledDeltaTime;
-            if(!skip && divingWhale && diveTime<2.1f)
+            diveTime+=WatchMotion.CutawayStep;
+            if(!skip && divingWhale && diveTime<WatchMotion.FarewellTime)
             {
-                float zoom=Mathf.SmoothStep(0,1,diveTime/.51f)*(1-Mathf.SmoothStep(0,1,(diveTime-1.28f)/.82f));
-                game.World.WatchCloseup(zoom*.87f,0);
+                float zoom=Mathf.SmoothStep(0,1,diveTime/.51f)*(1-Mathf.SmoothStep(0,1,
+                    (diveTime-1.49f)/(WatchMotion.FarewellTime-1.49f)));
+                game.World.WatchCloseup(zoom,0,farewell:true);
                 divingWhale.SurfaceFree(diveTime);
+                stage.alpha=Mathf.SmoothStep(0,1,1-(WatchMotion.FarewellTime-diveTime)/.28f);
                 return;
             }
             if(divingWhale)

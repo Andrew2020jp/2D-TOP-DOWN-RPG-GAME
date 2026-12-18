@@ -6,6 +6,7 @@ namespace Cinderport
     {
         public const string AtollName="Last Watch Atoll";
         internal const string WatchBoss="Bellmaw";
+        SpriteRenderer atollCurrent;
         const int West=0, East=1, PilotSite=2, North=3, Boarding=4, Mast=5, Flag=6;
         static readonly string[] FlagNames={"Crimson","Azure","Amber"};
 
@@ -19,7 +20,7 @@ namespace Cinderport
                 map.transform.position=RoomCentre(CoastRoom);
                 map.arrival.gameObject.SetActive(false);
                 map.gameObject.SetActive(true);
-                HarborCurrent.Over(map.terrain,HarborCurrent.Surface.Atoll);
+                atollCurrent=HarborCurrent.Over(map.terrain,HarborCurrent.Surface.Atoll);
                 bool first=p.LandAtoll();
                 for(int i=0;i<map.approaches.Length;i++)
                 {
@@ -168,7 +169,7 @@ namespace Cinderport
             interior.halos[North].enabled=false;
             sentinel=new GameObject(WatchBoss).AddComponent<WayfarerEnemy>();
             sentinel.transform.SetParent(interior.transform,false);
-            sentinel.BeginBellmaw(bounds,player,WatchVictory);
+            sentinel.BeginBellmaw(bounds,player,WatchVictory,atollCurrent);
             // Slot selection sweeps out from the hero. Close the bridge first
             // so no follower is placed on the far side of the surge.
             Physics2D.SyncTransforms();
@@ -189,20 +190,40 @@ namespace Cinderport
             return Mathf.Lerp(normal,Mathf.Clamp(room,normal,normal+1.15f),pullback);
         }
 
+        // Leave space behind the whale for the falling brass and last links.
+        // At opposite ends of the quay a narrow view can reach the reef's top.
+        public static Vector2 FarewellFocus(Vector2 whale,Vector2 traveller,Bounds reef,float aspect,out float size)
+        {
+            float left=Mathf.Min(whale.x-6,traveller.x-1.1f);
+            float right=Mathf.Max(whale.x+6,traveller.x+1.1f);
+            float top=whale.y+3.32f,bottom=traveller.y-1.02f;
+            size=Mathf.Max(4.38f,Mathf.Max(top-bottom,(right-left)/aspect)*.5f);
+            float x=Mathf.Clamp(Mathf.Lerp(whale.x,traveller.x,.26f),right-size*aspect,left+size*aspect);
+            float y=Mathf.Min((top+bottom)*.5f,reef.max.y-size-.2f);
+            return new Vector2(x,y);
+        }
+
         // Both cutaways pause gameplay. Rebuild the normal framing before
         // interpolating, so skipping or retrying never leaves a zoom behind.
-        internal void WatchCloseup(float amount,float impact)
+        internal void WatchCloseup(float amount,float impact,bool farewell=false)
         {
             if(!view || !AtAtoll || !sentinel || !sentinel.IsBellmaw) return;
             // The entrance and release freeze gameplay. Advance only this
             // patch of sea with the camera, keeping the offset when play resumes.
             var water=HarborCurrent.For(HarborCurrent.Surface.Atoll);
             if(water && Time.timeScale==0)
-                water.SetFloat("_ActivityTime",water.GetFloat("_ActivityTime")+Mathf.Min(Time.unscaledDeltaTime,.08f));
+                water.SetFloat("_ActivityTime",water.GetFloat("_ActivityTime")+WatchMotion.CutawayStep);
             SetCamera(player.position);
             Vector3 focus=sentinel.transform.position+new Vector3(0,.06f,-10);
+            float size=Mathf.Max(3.85f,5.2f/view.aspect);
+            if(farewell)
+            {
+                Vector2 centre=FarewellFocus(sentinel.transform.position,player.position,
+                    interior.terrain.bounds,view.aspect,out size);
+                focus=new Vector3(centre.x,centre.y,-10);
+            }
             if(HarborSettings.Shake) focus.y+=impact;
-            view.orthographicSize=Mathf.Lerp(view.orthographicSize,Mathf.Max(3.85f,5.2f/view.aspect),amount);
+            view.orthographicSize=Mathf.Lerp(view.orthographicSize,size,amount);
             view.transform.position=Vector3.Lerp(view.transform.position,focus,amount);
         }
 

@@ -394,6 +394,7 @@ namespace Cinderport
         {
             if ((uint)id >= HarborAftermath.Count) { finish?.Invoke(); return; }
             var entry = HarborAftermath.All[id];
+            bool fromSea=page==Page.Release && id==HarborAftermath.Bellmaw;
             Begin(Page.Story, finish);
             Backdrop(entry.art);
             BeginSignal(Signal.None);
@@ -413,7 +414,9 @@ namespace Cinderport
             if(followUp!=null) StorySkipButton(finish);
             Select(0);
             shotBegan = Time.unscaledTime;
-            curtain = Fill(root, Hex(0x081328));
+            // Bellmaw's release already revealed this picture over the water.
+            // Opening it from Memories still uses the regular fade.
+            curtain = fromSea ? null : Fill(root, Hex(0x081328));
         }
 
         internal void ShowCompanionCG(int id, Action finish)

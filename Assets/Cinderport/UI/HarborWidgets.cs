@@ -264,11 +264,13 @@ namespace Cinderport
 
         void Backdrop(string art="Harbor") => Backdrop(HarborArt.Full(art));
 
-        void Backdrop(Sprite art)
+        void Backdrop(Sprite art) => Backdrop(root,art);
+
+        static void Backdrop(Transform parent,Sprite art)
         {
             // Expand scales the canvas to the smaller screen axis. Keep the complete shot.
-            Fill(root,Hex(0x080e1f),true);
-            Panel(root,0,0,1280,720,Color.white,art).preserveAspect=true;
+            Fill(parent,Hex(0x080e1f),true);
+            Panel(parent,0,0,1280,720,Color.white,art).preserveAspect=true;
         }
 
         // Bitmap lettering keeps the title legible without relying on an installed font.
