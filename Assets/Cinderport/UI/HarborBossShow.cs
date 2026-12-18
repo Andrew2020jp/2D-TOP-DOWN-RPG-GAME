@@ -310,7 +310,7 @@ namespace Cinderport
 
         internal void VictoryScene(int id,Action finish)
         {
-            game.Score.Celebrate();
+            if(id!=HarborAftermath.Bellmaw) game.Score.Celebrate();
             // Only the first story win reaches this path. Replays open ShowAftermath directly.
             var p=game.Progress;
             Shot[] followUp=!p.journey ? null :

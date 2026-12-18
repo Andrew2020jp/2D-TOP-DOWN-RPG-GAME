@@ -119,6 +119,7 @@ namespace Cinderport
 
         internal void WatchDive(WayfarerEnemy actor,Action finish)
         {
+            game.Score.ReleaseBellmaw();
             Begin(Page.Release,finish,0);
             divingWhale=actor;
             diveTime=0;

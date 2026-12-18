@@ -47,6 +47,7 @@ namespace Cinderport
             cueStarted = false;
         }
         internal void FollowScene() => SelectCue(Auto);
+        internal void ReleaseBellmaw() => SelectCue(FreeSong);
         internal void Celebrate() => SelectCue(Victory);
         internal void PlayShanty() => SelectCue(Shanty);
 
@@ -68,6 +69,11 @@ namespace Cinderport
             // Combat has ended, but keep its score until the victory card is ready.
             if (game.AwaitingVictoryScene && target >= 0) return target;
             int encounter = game.ActiveEncounter;
+            if (encounter == HarborAftermath.Bellmaw && game.World && game.World.RoomBoss)
+            {
+                int phase=game.World.RoomBoss.TrialPhase;
+                return phase==3 ? StormTide : phase==2 ? ChainTide : Soundings;
+            }
             if ((uint)encounter < HarborAftermath.Count) return HarborAftermath.All[encounter].battle;
             if (selected != Auto) return selected;
             if (location != Lamplight) return location;
@@ -87,7 +93,7 @@ namespace Cinderport
                 else if (track[0]==target || track[1]==target) playing=target;
                 else if (!fetching) StartCoroutine(Fetch(target));
             }
-            float step=Time.unscaledDeltaTime/(playing==Victory ? .36f : FadeSeconds);
+            float step=Time.unscaledDeltaTime/(playing==FreeSong ? .23f : playing==Victory ? .36f : FadeSeconds);
             // Leave space for the mist chime and the ship's bell without silencing either map.
             bool mist = location == Lamplight && g.World && g.World.MistAtPier;
             float gain = mist ? .46f : g.Interface && g.Interface.OnGhostShip ? .8f : 1f;
@@ -98,7 +104,15 @@ namespace Cinderport
                 var deck=decks[i];
                 bool on=track[i]>=0 && track[i]==playing;
                 if(on && playing==Vigil) vigil=deck;
-                if (on && deck.loop && !deck.isPlaying) deck.Play();
+                if (on && deck.loop && !deck.isPlaying)
+                {
+                    // All three arrangements share a 64-second grid. Read the outgoing
+                    // playhead after loading, including when a cached deck is reused.
+                    var other=decks[1-i];
+                    if (IsTide(playing) && IsTide(track[1-i]) && other.isPlaying)
+                        deck.timeSamples=(int)((long)other.timeSamples*deck.clip.samples/other.clip.samples)%deck.clip.samples;
+                    deck.Play();
+                }
                 if (on && !deck.loop && selected==playing)
                 {
                     // Start just once, including when the clip was already cached. Time the
@@ -125,6 +139,8 @@ namespace Cinderport
             }
             field=next;
         }
+
+        static bool IsTide(HarborSong song) => song==Soundings || song==ChainTide || song==StormTide;
 
         void MixVigil(AudioSource deck,HarborGame game)
         {

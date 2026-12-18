@@ -17,7 +17,8 @@ namespace Cinderport
         Foundry, Anneal, ReedBeds, Ridgeline, Curtains, Unison, Spillway,
         Bedroll, Headway, Supper, RollCall, NoReply, BlueRoots, Sparklers,
         Sanddollar, Ravel, Signal, Sunfleck, Ballast, Starboard, Ford,
-        FarVoices, Shiplist, StarAnvil, Germinate, Oathlight, FirstStep, NorthPool
+        FarVoices, Shiplist, StarAnvil, Germinate, Oathlight, FirstStep, NorthPool,
+        ChainTide, StormTide, FreeSong
     }
 
     public static class HarborMusic
@@ -165,6 +166,9 @@ namespace Cinderport
                 HarborSong.Airmail => "Airmail in a Gale",
                 HarborSong.Starwake => "Starlit Wake",
                 HarborSong.Vigil => "The Last Vigil",
+                HarborSong.ChainTide => "The Chain Strains",
+                HarborSong.StormTide => "The Sea Answers",
+                HarborSong.FreeSong => "An Unbroken Voice",
                 HarborSong.Soundings => "Soundings in the Deep",
                 _ => "Forest score"
             };
@@ -178,6 +182,6 @@ namespace Cinderport
             _ => HarborSong.Hearth
         };
 
-        public static bool Loops(this HarborSong song) => song != HarborSong.Victory && song != HarborSong.Shanty;
+        public static bool Loops(this HarborSong song) => song != HarborSong.FreeSong && song != HarborSong.Victory && song != HarborSong.Shanty;
     }
 }

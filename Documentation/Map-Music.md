@@ -7,7 +7,7 @@
 
 The main menu and all 64 playable scenes have distinct themes. Try **The Beginning → Lantern Wood → Eastwatch**. Guitar gives way to flute, then pan flute and violin. A second route starts at **The Sounding Sea**. Sail to **Last Watch Atoll** and listen for the horn and oboe before calling Bellmaw. The table follows Build Settings. Each title links to a complete loop. The last three columns name two prominent sounds in each of the 56 new arrangements. Nine returning pieces keep their original titles.
 
-The score follows the active scene even when the port stays loaded. Normal transitions crossfade over about 0.9 seconds. In Cinderport the storm brings *Waiting in the Rain* and the rescued ship brings *All Home*. The fog chime and the ghost ship's bell lower the music briefly. Each [boss](Chapter-One.md#music-en) takes over at the start of battle. The victory cue *Raise the Beacon* plays once before the local theme returns. Leaving a scene ends its special cue, including *The Sailing Song*. Gallery replays keep the current music.
+The score follows the active scene even when the port stays loaded. Normal transitions crossfade over about 0.9 seconds. In Cinderport the storm brings *Waiting in the Rain* and the rescued ship brings *All Home*. The fog chime and the ghost ship's bell lower the music briefly. Each [boss](Chapter-One.md#music-en) takes over at the start of battle. The victory cue (*An Unbroken Voice* for Bellmaw, *Raise the Beacon* for other bosses) plays once before the local theme returns. Leaving a scene ends its special cue, including *The Sailing Song*. Gallery replays keep the current music.
 
 To add a map, register its exact scene name, a distinct looping song and its title in `HarborMusic`. Match the Ogg filename to the song identifier, including case. Run `Cinderport.CinderportSceneCheck.Run` to detect missing or shared themes and duplicate recordings. Check a round trip in play, including a fast return before the fade finishes.
 
@@ -16,7 +16,7 @@ To add a map, register its exact scene name, a distinct looping song and its tit
 
 メインメニューとプレイ可能な64シーンには、それぞれ専用の曲があります。**The Beginning → Lantern Wood → Eastwatch** と進むと、ギターからフルートへ、続いてパンフルートとヴァイオリンへと音色が変わります。**The Sounding Sea** から **Last Watch Atoll** へ船で渡ると、Bellmaw を呼ぶ前にホルンとオーボエが聞こえます。表はビルド設定の順です。曲名のリンクから1周分の音源を開けます。末尾の3列には新曲56曲の主な音色を2つずつ記載し、従来の9曲は元の曲名を残しました。
 
-港が読み込まれたままでも、曲は現在のシーンに合わせて約0.9秒で切り替わります。Cinderport では嵐の後に『Waiting in the Rain』、船の救出後に『All Home』が流れます。霧の合図や幽霊船の鐘が聞こえる間は、曲の音量が下がります。戦闘開始時に[ボスごとの曲](Chapter-One.md#music-ja)へ移り、勝利曲『Raise the Beacon』が1回流れると現地の曲に戻ります。『The Sailing Song』などの特別な曲は移動先には持ち越しません。図鑑で絵を見返しても曲は変わりません。
+港が読み込まれたままでも、曲は現在のシーンに合わせて約0.9秒で切り替わります。Cinderport では嵐の後に『Waiting in the Rain』、船の救出後に『All Home』が流れます。霧の合図や幽霊船の鐘が聞こえる間は、曲の音量が下がります。戦闘開始時に[ボスごとの曲](Chapter-One.md#music-ja)へ移り、勝利曲（Bellmaw は『An Unbroken Voice』、ほかは『Raise the Beacon』）が1回流れると現地の曲に戻ります。『The Sailing Song』などの特別な曲は移動先には持ち越しません。図鑑で絵を見返しても曲は変わりません。
 
 マップを追加するときは、正確なシーン名、専用のループ曲と曲名を `HarborMusic` に登録します。Ogg のファイル名は大文字と小文字まで曲の識別子に合わせます。`Cinderport.CinderportSceneCheck.Run` で曲の登録漏れ、使い回し、同一音源の重複を調べます。実際に往復して、切り替えの途中に引き返した場合も確かめてください。
 
@@ -25,7 +25,7 @@ To add a map, register its exact scene name, a distinct looping song and its tit
 
 主菜单和 64 张可游玩地图各有一首专属曲。沿着 **The Beginning → Lantern Wood → Eastwatch** 走，先听到吉他，接着是长笛，再换成排箫和小提琴。另一条试听路线从 **The Sounding Sea** 开船去 **Last Watch Atoll**，召唤鲸王之前能听到圆号与双簧管。下表按构建设置排序，点击曲名可打开完整的一轮音乐。末三列列出 56 首新曲各自的两种主要音色，沿用的 9 首保留原曲名。
 
-即使港城仍在后台，配乐也会跟随当前所在场景，通常用约 0.9 秒交叉淡入淡出。港城遇上风暴时改播《Waiting in the Rain》，救回船后改播《All Home》。雾中提示音和幽灵船钟声响起时，音乐会暂时放轻。开战时切到对应的 [Boss 战曲](Chapter-One.md#music-zh)，胜利曲《Raise the Beacon》播放一次后恢复当地配乐。《The Sailing Song》等特殊曲目不会带到下一张地图。图鉴回看保留当前音乐。
+即使港城仍在后台，配乐也会跟随当前所在场景，通常用约 0.9 秒交叉淡入淡出。港城遇上风暴时改播《Waiting in the Rain》，救回船后改播《All Home》。雾中提示音和幽灵船钟声响起时，音乐会暂时放轻。开战时切到对应的 [Boss 战曲](Chapter-One.md#music-zh)，胜利曲（鲸王为《An Unbroken Voice》，其他 Boss 为《Raise the Beacon》）播放一次后恢复当地配乐。《The Sailing Song》等特殊曲目不会带到下一张地图。图鉴回看保留当前音乐。
 
 增加地图时，在 `HarborMusic` 登记准确的场景名、专用循环曲和曲名。Ogg 文件名需与曲目标识符的大小写一致。运行 `Cinderport.CinderportSceneCheck.Run` 检查漏配、共用曲目和重复音频。实机往返一次，再试试音乐还没淡出就折返。
 

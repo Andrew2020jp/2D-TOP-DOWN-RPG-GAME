@@ -1669,7 +1669,7 @@ class Checks
         {
             if (song < 0) continue;
             Assert(song.Title() != HarborSong.Native.Title() && titles.Add(song.Title()));
-            Assert(song.Loops() == (song != HarborSong.Shanty && song != HarborSong.Victory));
+            Assert(song.Loops() == (song != HarborSong.FreeSong && song != HarborSong.Shanty && song != HarborSong.Victory));
         }
         for (int speaker=0; speaker<HarborCompanions.Count; speaker++)
             Assert(songs.Add(HarborMusic.Companion(speaker)) && HarborMusic.Companion(speaker).Loops());

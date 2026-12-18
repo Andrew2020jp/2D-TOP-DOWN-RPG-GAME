@@ -281,7 +281,7 @@ Outdoors in Cinderport, open Harbor events at the South Pier ferry or read the c
 - Each of the [64 maps and the main menu](Map-Music.md#en) has its own theme. Listen for the music box in Star House, the dulcimer in Prism Mine and the oboe on Last Watch Atoll. Moonvault keeps *The Moon Below*. The Lost Archive plays *Beneath the Erasures*.
 - During a lantern search the music changes from the camp to Lantern Ford and again at Echo Pines. Kael’s footsteps sound like planks, Luna’s like stone and Aria’s like fallen leaves. During a search, R1 / RB stuns a ghost. R2 / RT extends both the stun and recovery.
 - Each wooded area has three lights. Once you find the traveler, follow the gold glow south through two south exits to the tent. Switch between keyboard, mouse and controller at any time. The prompts below update automatically.
-- Victory plays *Raise the Beacon* once. Battle music continues from the boss's fall to the illustration so the area theme never briefly cuts in. Gallery replays keep the current track.
+- Except for Bellmaw, victory plays *Raise the Beacon* once. Battle music continues from the boss's fall to the illustration so the area theme never briefly cuts in. Gallery replays keep the current track.
 - Downed companions stay where they fell. Stand nearby and hold interact for 1.6 seconds to revive them, or leave combat and wait somewhere safe for recovery.
 - Rain, night and a full moon trigger different companion lines. Listen for local observations at Old Crossing, Clock House and Lantern Wood. Each special line plays once per session.
 
@@ -309,7 +309,7 @@ The order follows the gallery. Each encounter has a dedicated loop. The three tr
 | The Letter Gull | Airmail in a Gale | Agile woodwind passages alternating with strings |
 | Astral Ray | Starlit Wake | Electronic dance music under a starry sky at sea |
 | Oathbound Knight | The Last Vigil | Low strings and drums in 6/8, offbeat bell answers and a synchronized two-bar drum pattern for the last 100 HP |
-| Bellmaw | Soundings in the Deep | Brass bells, low strings, horn and hand drum in 6/8 |
+| Bellmaw | Soundings in the Deep → The Chain Strains → The Sea Answers | The 64-second 6/8 loop keeps its place across phases. Brass bells and low strings give way to hand drums, then horns and full strings. The whale call and soft keys of *An Unbroken Voice* lead back to the atoll. |
 
 Tracks are in [Music](../Assets/StreamingAssets/Cinderport/Music). Match new filenames exactly, including case, to the names in [HarborSong](../Assets/Cinderport/Core/HarborMusic.cs). Register each new boss's battle track and aftermath illustration together in its [HarborAftermath](../Assets/Cinderport/Core/HarborAftermath.cs) entry.
 
@@ -597,7 +597,7 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 - [64マップとメインメニュー](Map-Music.md#ja)にそれぞれ専用の曲があります。Star House ではオルゴール、Prism Mine ではダルシマー、Last Watch Atoll ではオーボエに耳を傾けてください。Moonvault では『The Moon Below』、The Lost Archive では『Beneath the Erasures』が流れます。
 - 灯り探しでは、野営地から Lantern Ford、Echo Pines へ進むたびに曲が変わります。Kael の足音は板、Luna は石、Aria は落ち葉の音です。灯り探しでは R1 / RB で幽霊を気絶させます。R2 / RT では気絶時間と技の後の隙が長くなります。
 - 各森林エリアには灯りが三つあります。旅人と合流したら金色の光に従い、南の出口を二つ通ってテントへ戻ります。途中でキーボード・マウスとコントローラーを切り替えると下の案内も変わります。
-- 勝利演出では『Raise the Beacon』が1回流れます。ボスが倒れてから挿絵が出るまでは戦闘曲を保ち、途中で探索曲が割り込むのを防ぎます。図鑑の回想では再生中の曲が続きます。
+- Bellmaw 以外の勝利演出では『Raise the Beacon』が1回流れます。ボスが倒れてから挿絵が出るまでは戦闘曲を保ち、途中で探索曲が割り込むのを防ぎます。図鑑の回想では再生中の曲が続きます。
 - 倒れた仲間はその場に残ります。近くで決定ボタンを1.6秒間押し続けて救助するか、戦闘から離れて安全な場所で回復を待ちましょう。
 - 雨、夜、満月で仲間の台詞が変わります。Old Crossing、Clock House、Lantern Wood では土地の細かな違いに気づく言葉も聞けます。同じ特別な台詞は起動ごとに1回だけです。
 
@@ -625,7 +625,7 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 | The Letter Gull | Airmail in a Gale | 木管の速いパッセージと弦の掛け合い |
 | Astral Ray | Starlit Wake | 海の星空を彩るエレクトロニック・ダンスミュージック |
 | Oathbound Knight | The Last Vigil | 8分の6拍子の低弦と太鼓に、ずらして応える鐘。残り100 HPで曲に同期した2小節の太鼓が重なる |
-| Bellmaw | Soundings in the Deep | 8分の6拍子で奏でる真鍮の鐘、低弦、ホルンと手太鼓 |
+| Bellmaw | Soundings in the Deep → The Chain Strains → The Sea Answers | 8分の6拍子の64秒ループは段階が変わっても同じ位置から続く。真鍮の鐘と低弦に手太鼓、次いでホルンと弦楽合奏が加わる。別れの曲『An Unbroken Voice』の鯨の声と静かな鍵盤から環礁の曲に戻る。 |
 
 曲は [Music](../Assets/StreamingAssets/Cinderport/Music) にあります。追加する曲のファイル名は大文字と小文字も含めて [HarborSong](../Assets/Cinderport/Core/HarborMusic.cs) に合わせます。ボスを追加するときは、戦闘曲と戦後の挿絵を [HarborAftermath](../Assets/Cinderport/Core/HarborAftermath.cs) の同じ項目に登録します。
 
@@ -913,7 +913,7 @@ Kael 守住两波登船的敌人，Luna 从左到右记住星图，Aria 靠近�
 - [64 张地图和主菜单](Map-Music.md#zh)各有专属曲。星屋能听到八音盒，晶矿有扬琴，终望环礁有双簧管。月库保留《The Moon Below》，失落档案室改播《Beneath the Erasures》。
 - 寻灯时，从营地走到 Lantern Ford，再到 Echo Pines，每次进图都会换曲。Kael、Luna、Aria 的脚步分别保留木板、石地、落叶音色。寻灯时按 R1 / RB 击晕幽灵，R2 / RT 会延长眩晕和收招时间。
 - 寻灯时，每处林地有三盏灯。接到旅人后跟着金色光晕往南走，经过两处南路回到帐篷。手柄和键鼠可以中途切换，底部提示会同步更新。
-- 胜利演出播放一次《Raise the Beacon》。Boss 倒下到插画出现之间保留战斗曲，避免短暂切回地图曲。图鉴回看沿用当前配乐。
+- 除鲸王外，胜利演出播放一次《Raise the Beacon》。Boss 倒下到插画出现之间保留战斗曲，避免短暂切回地图曲。图鉴回看沿用当前配乐。
 - 伙伴倒地后留在原地。靠近后按住交互键 1.6 秒救援，或脱战并在安全处等候恢复。
 - 雨天、夜晚和满月会触发不同的伙伴对白。在 Old Crossing、Clock House 和 Lantern Wood 留意同行者对当地细节的反应。同一条特殊对白在一次游戏会话中只出现一次。
 
@@ -941,7 +941,7 @@ Kael 守住两波登船的敌人，Luna 从左到右记住星图，Aria 靠近�
 | The Letter Gull | Airmail in a Gale | 木管快奏与弦乐交替 |
 | Astral Ray | Starlit Wake | 海上星空下的电子舞曲 |
 | Oathbound Knight | The Last Vigil | 六八拍低弦和鼓点，钟声错开应答，剩余 100 HP 时加入与原曲同步的两小节鼓点 |
-| Bellmaw | Soundings in the Deep | 六八拍，黄铜钟、低弦、圆号和手鼓 |
+| Bellmaw | Soundings in the Deep → The Chain Strains → The Sea Answers | 六八拍，64 秒循环。转阶段时保持播放位置，铜钟与低弦之上先加入手鼓，再加入圆号与弦乐合奏。告别曲《An Unbroken Voice》以鲸鸣和轻柔琴声收尾，随后恢复环礁配乐。 |
 
 音频文件位于 [Music](../Assets/StreamingAssets/Cinderport/Music)。新增歌曲时，文件名须与 [HarborSong](../Assets/Cinderport/Core/HarborMusic.cs) 中的名称大小写一致。新增 Boss 时在 [HarborAftermath](../Assets/Cinderport/Core/HarborAftermath.cs) 同一项中登记战斗曲和战后插画。
 
