@@ -62,6 +62,8 @@ Select a root and press **F** to frame it. The [scene index](#scenes) lists 33 e
 
 ### Audio and lighting checks
 
+[Map music](Documentation/Map-Music.md#en) lists one theme for each of the 64 playable maps and the main menu. Try The Beginning → Lantern Wood → Eastwatch, then return to Lantern Wood during the fade. The last map you enter should keep playing.
+
 The [17 battle tracks](Documentation/Chapter-One.md#music-en) follow gallery order. Enter from exploration. Listen through a loop, defeat the boss and check for one victory cue followed by map music. Replaying an illustration keeps the current track.
 
 Use **Build And Run** for camera or light changes. Enter Crystal Keep from Lantern Bridge, then reload a pre-fight save and re-enter with companions. Confirm that animation continues through the first attack, pause stays closed and `Player.log` contains neither `Light2D.GetTopMostLitLayer` nor `Arena camera lost`. In this URP 14 project, a runtime `AddComponent<Light2D>()` may lack sorting layers in a player build. Use a scene light or a prefab with **Target Sorting Layers** assigned. The HUD can keep drawing even when the arena renderer stops.
@@ -127,6 +129,8 @@ Unity では **Cinderport → Open Scene → Inland → The Last Ferry** から�
 - **試練の編集**　[試練シーン](#trials)は4階層を横に並べています。`Arrival`、`Patrols` 内のスプライト、`Guardian`、アイコンと光輪を含む親を移動します。階層間隔は編集用です。直接 Play は `.sceneTest` を使い、前提条件を省略して1階または選択したボス部屋から開始します。港がカメラ、照明、HUD、主人公を提供し、追加読込した試練がアクティブになります。プレイ中は現在の階だけが有効です。通路、壁、地図を同時に更新します。
 
 ### 音楽と照明の確認
+
+[マップの音楽](Documentation/Map-Music.md#ja)に、プレイ可能な64マップとメインメニューの専用曲をまとめました。The Beginning → Lantern Wood → Eastwatch と進み、曲が切り替わる途中に Lantern Wood へ引き返して、最後に入った場所の曲が続くか確かめます。
 
 [戦闘曲17曲](Documentation/Chapter-One.md#music-ja)は図鑑順です。探索から戦闘へ入り、1周以上聴いてから撃破し、勝利曲が1回だけ流れてマップ曲に戻ることを確認します。イラストの再生中は現在の曲を保ちます。
 
@@ -201,6 +205,8 @@ Pip 一直在等海鸥号闪两下灯。先救回船员，重开五条邮路，�
 直接 Play 会用独立的 `.sceneTest` 存档，从第一层或选中的守关战开始。港城提供共用的相机、灯光、HUD 和角色。选中的试炼叠加载入并成为当前场景，运行时只启用所在楼层。改变迷宫结构时，同步修改道路、墙体碰撞和地图。
 
 ### 配乐与灯光回归检查
+
+[地图配乐表](Documentation/Map-Music.md#zh) 收录 64 张可游玩地图和主菜单各自的主题曲。试着从 The Beginning 走到提灯林，再去东望，趁音乐还在切换时折返。最后应该只听到提灯林的曲子。
 
 17 位 Boss 的战斗曲按图鉴顺序登记在 [第一章曲目表](Documentation/Chapter-One.md#music-zh)。测试时从探索区进入战斗，让战斗曲至少循环一次。击败 Boss 后，战斗曲应直接过渡到一次胜利演奏，随后恢复地图音乐。打开图鉴回看插画时保留当前配乐。
 

@@ -278,8 +278,8 @@ Outdoors in Cinderport, open Harbor events at the South Pier ferry or read the c
 
 ### Chapter One music and companions
 
-- The crystal mine, drifting isles and Moon Vault have exploration music. The Moon Vault and Lost Archive share *The Moon Below*.
-- Kael, Luna and Aria use *Oars at Dawn*, *Where Stars Fell* and *Silverleaf* respectively for solo trials and lantern searches. Their footsteps sound like planks, stone and fallen leaves. During a search, R1 / RB stuns a ghost. R2 / RT extends both the stun and recovery.
+- Each of the [64 maps and the main menu](Map-Music.md#en) has its own theme. Listen for the music box in Star House, the dulcimer in Prism Mine and the oboe on Last Watch Atoll. Moonvault keeps *The Moon Below*. The Lost Archive plays *Beneath the Erasures*.
+- During a lantern search the music changes from the camp to Lantern Ford and again at Echo Pines. Kael’s footsteps sound like planks, Luna’s like stone and Aria’s like fallen leaves. During a search, R1 / RB stuns a ghost. R2 / RT extends both the stun and recovery.
 - Each wooded area has three lights. Once you find the traveler, follow the gold glow south through two south exits to the tent. Switch between keyboard, mouse and controller at any time. The prompts below update automatically.
 - Victory plays *Raise the Beacon* once. Battle music continues from the boss's fall to the illustration so the area theme never briefly cuts in. Gallery replays keep the current track.
 - Downed companions stay where they fell. Stand nearby and hold interact for 1.6 seconds to revive them, or leave combat and wait somewhere safe for recovery.
@@ -594,8 +594,8 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 
 ### 第1章の音楽と仲間
 
-- 水晶鉱山、漂流島、月の宝庫には探索曲があります。月の宝庫と失われた資料室では『The Moon Below』が流れます。
-- Kael、Luna、Aria の単独試練と灯り探しでは、順に『Oars at Dawn』『Where Stars Fell』『Silverleaf』が流れ、板、石、落ち葉の足音がします。灯り探しでは R1 / RB で幽霊を気絶させます。R2 / RT では気絶時間と技の後の隙が長くなります。
+- [64マップとメインメニュー](Map-Music.md#ja)にそれぞれ専用の曲があります。Star House ではオルゴール、Prism Mine ではダルシマー、Last Watch Atoll ではオーボエに耳を傾けてください。Moonvault では『The Moon Below』、The Lost Archive では『Beneath the Erasures』が流れます。
+- 灯り探しでは、野営地から Lantern Ford、Echo Pines へ進むたびに曲が変わります。Kael の足音は板、Luna は石、Aria は落ち葉の音です。灯り探しでは R1 / RB で幽霊を気絶させます。R2 / RT では気絶時間と技の後の隙が長くなります。
 - 各森林エリアには灯りが三つあります。旅人と合流したら金色の光に従い、南の出口を二つ通ってテントへ戻ります。途中でキーボード・マウスとコントローラーを切り替えると下の案内も変わります。
 - 勝利演出では『Raise the Beacon』が1回流れます。ボスが倒れてから挿絵が出るまでは戦闘曲を保ち、途中で探索曲が割り込むのを防ぎます。図鑑の回想では再生中の曲が続きます。
 - 倒れた仲間はその場に残ります。近くで決定ボタンを1.6秒間押し続けて救助するか、戦闘から離れて安全な場所で回復を待ちましょう。
@@ -910,8 +910,8 @@ Kael 守住两波登船的敌人，Luna 从左到右记住星图，Aria 靠近�
 
 ### 第一章配乐与伙伴
 
-- 晶矿、漂流岛和月库各有探索配乐。月库和失落档案室使用《The Moon Below》。
-- Kael、Luna、Aria 的单人试炼和伙伴寻灯分别使用《Oars at Dawn》《Where Stars Fell》《Silverleaf》，脚步分别用木板、石地、落叶音色。寻灯时按 R1 / RB 击晕幽灵，R2 / RT 会延长眩晕和收招时间。
+- [64 张地图和主菜单](Map-Music.md#zh)各有专属曲。星屋能听到八音盒，晶矿有扬琴，终望环礁有双簧管。月库保留《The Moon Below》，失落档案室改播《Beneath the Erasures》。
+- 寻灯时，从营地走到 Lantern Ford，再到 Echo Pines，每次进图都会换曲。Kael、Luna、Aria 的脚步分别保留木板、石地、落叶音色。寻灯时按 R1 / RB 击晕幽灵，R2 / RT 会延长眩晕和收招时间。
 - 寻灯时，每处林地有三盏灯。接到旅人后跟着金色光晕往南走，经过两处南路回到帐篷。手柄和键鼠可以中途切换，底部提示会同步更新。
 - 胜利演出播放一次《Raise the Beacon》。Boss 倒下到插画出现之间保留战斗曲，避免短暂切回地图曲。图鉴回看沿用当前配乐。
 - 伙伴倒地后留在原地。靠近后按住交互键 1.6 秒救援，或脱战并在安全处等候恢复。

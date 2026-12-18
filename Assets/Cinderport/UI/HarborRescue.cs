@@ -71,7 +71,6 @@ namespace Cinderport
             public readonly float[] stunned=new float[3], delay=new float[3];
         }
         RescueRun rescue;
-        internal int SearchLead => page==Page.Rescue && rescue!=null ? rescue.lead : -1;
 
         void Rescue(Action close,bool companion)
         {

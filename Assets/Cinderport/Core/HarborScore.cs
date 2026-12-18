@@ -5,11 +5,11 @@ using System.IO;
 using static Cinderport.HarborSong;
 using UnityEngine;
 using UnityEngine.Networking;
+using UnityEngine.SceneManagement;
 
 namespace Cinderport
 {
-    // Two decks keep transitions continuous. The scene music from the original
-    // game is a third source, faded back up whenever the player returns inland.
+    // Crossfade two local tracks. The original scene source is a fallback for a missing file.
     internal sealed class HarborScore : MonoBehaviour
     {
         const float FadeSeconds = .9f;
@@ -17,9 +17,10 @@ namespace Cinderport
         readonly HarborSong[] track = { Auto, Auto };
         readonly float[] level = new float[2];
         readonly HashSet<HarborSong> unavailable = new HashSet<HarborSong>();
-        HarborSong selected = Auto, target = Auto, playing = Native;
+        HarborSong selected = Auto, target = Auto, playing = Auto, location = Auto;
+        Scene activeScene, cueScene;
         bool fetching, cueStarted;
-        float field = 1;
+        float field, ambience = 1;
         MusicManager manager;
         AudioSource drums;
         float drumLevel;
@@ -42,6 +43,7 @@ namespace Cinderport
         void SelectCue(HarborSong id)
         {
             selected = id;
+            if (id != Auto) cueScene = SceneManager.GetActiveScene();
             cueStarted = false;
         }
         internal void FollowScene() => SelectCue(Auto);
@@ -50,39 +52,27 @@ namespace Cinderport
 
         HarborSong Choose(HarborGame game)
         {
+            // The port stays loaded on a voyage. Follow the visible scene, including
+            // the boat, its landings, interiors, secret rooms and return journeys.
+            var scene = SceneManager.GetActiveScene();
+            if (scene != activeScene || location == Auto)
+            {
+                activeScene = scene;
+                // The archived player hosts port maps in the original forest scene.
+                string name = game.Area >= 0 && game.World.gameObject.scene == scene
+                    ? game.SceneName : HarborPlaces.Name(scene.name);
+                location = HarborMusic.ForScene(name);
+                if (selected != Auto && scene != cueScene) FollowScene();
+            }
             if (game.InMenu) return Beacon;
-            if (game.InBeginning) return Lamplight;
-            // Combat has ended, but keep the same score until the victory card is ready.
+            // Combat has ended, but keep its score until the victory card is ready.
             if (game.AwaitingVictoryScene && target >= 0) return target;
-            var world=game.World;
             int encounter = game.ActiveEncounter;
             if ((uint)encounter < HarborAftermath.Count) return HarborAftermath.All[encounter].battle;
-            if (game.Interface && game.Interface.SearchLead>=0) return HarborMusic.Companion(game.Interface.SearchLead);
-            if (selected == Victory) return Victory;
-            if (world && world.Inside)
-            {
-                if (world.InDepth) return HarborMusic.Companion(world.SoloId);
-                if (world.AtSea) return Saltglass;
-                if (world.InFrontier) return Rainwatch;
-                switch (world.RoomIndex)
-                {
-                    case 4: case 7: return Moonvault;
-                    case 5: case 8: return Cinder;
-                    case 6: case 9: return Saltglass;
-                    default: return Hearth;
-                }
-            }
             if (selected != Auto) return selected;
-            switch (game.Area)
-            {
-                case 0:
-                    if (game.Progress.stage >= HarborProgress.Complete) return Homecoming;
-                    return game.Progress.sawStorm ? Rainwatch : Lamplight;
-                case 1: case 2: return Homecoming;
-                case 3: return Cinder;
-                case 4: return Saltglass;
-                default: return Native;
-            }
+            if (location != Lamplight) return location;
+            if (game.Progress.stage >= HarborProgress.Complete) return Homecoming;
+            return game.Progress.sawStorm ? Rainwatch : Lamplight;
         }
 
         void Update()
@@ -97,13 +87,16 @@ namespace Cinderport
                 else if (track[0]==target || track[1]==target) playing=target;
                 else if (!fetching) StartCoroutine(Fetch(target));
             }
-            bool quiet=g.World && g.World.MistAtPier || g.Interface && g.Interface.OnGhostShip;
             float step=Time.unscaledDeltaTime/(playing==Victory ? .36f : FadeSeconds);
+            // Leave space for the mist chime and the ship's bell without silencing either map.
+            bool mist = location == Lamplight && g.World && g.World.MistAtPier;
+            float gain = mist ? .46f : g.Interface && g.Interface.OnGhostShip ? .8f : 1f;
+            ambience = Mathf.MoveTowards(ambience, gain, step);
             AudioSource vigil=null;
             for(int i=0;i<2;i++)
             {
                 var deck=decks[i];
-                bool on=!quiet && track[i]>=0 && track[i]==playing;
+                bool on=track[i]>=0 && track[i]==playing;
                 if(on && playing==Vigil) vigil=deck;
                 if (on && deck.loop && !deck.isPlaying) deck.Play();
                 if (on && !deck.loop && selected==playing)
@@ -120,11 +113,11 @@ namespace Cinderport
                         FollowScene();
                 }
                 level[i]=Mathf.MoveTowards(level[i],on?1:0,step);
-                deck.volume=HarborSettings.Music*.48f*Mathf.Sqrt(level[i]);
+                deck.volume=HarborSettings.Music*.48f*ambience*Mathf.Sqrt(level[i]);
                 if (level[i]<=0 && !on && deck.isPlaying) deck.Stop();
             }
             if(vigil || drums) MixVigil(vigil,g);
-            float next=Mathf.MoveTowards(field, !quiet && playing==Native ? 1 : 0,step);
+            float next=Mathf.MoveTowards(field, playing==Native ? 1 : 0,step);
             if (MusicManager.Instance && (next!=field || manager!=MusicManager.Instance))
             {
                 manager=MusicManager.Instance;

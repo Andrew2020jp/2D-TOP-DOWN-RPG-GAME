@@ -1597,6 +1597,12 @@ class Checks
         var artNames = new System.Collections.Generic.HashSet<string>();
         var titles = new System.Collections.Generic.HashSet<string>();
         var songs = new System.Collections.Generic.HashSet<HarborSong>();
+        Assert(HarborMusic.ForScene(null)==HarborSong.Native && HarborMusic.ForScene("Unknown")==HarborSong.Native);
+        Assert(HarborMusic.ForScene("The Beginning")==HarborSong.FirstStep && HarborMusic.ForScene("Lantern Wood")==HarborSong.Leafpost);
+        Assert(HarborMusic.ForScene("Cinderport")==HarborSong.Lamplight && HarborMusic.ForScene("The Sounding Sea")==HarborSong.Headway);
+        Assert(HarborMusic.ForScene("Last Watch Atoll")==HarborSong.NorthPool);
+        Assert(HarborMusic.ForScene("The Lost Archive")!=HarborMusic.ForScene("Moonvault"));
+        Assert(HarborMusic.ForScene("Trail Camp")!=HarborMusic.ForScene("The Brass Mug"));
         var drums=HarborMusic.VigilDrums(57515,22050);
         Assert(drums.Length==57515 && Array.TrueForAll(drums,s=>Math.Abs(s)<1));
         Assert(Array.TrueForAll(new[]{0,3,6,9},beat=>
@@ -1613,6 +1619,8 @@ class Checks
         for (int i = 0; i < HarborAftermath.Count; i++)
         {
             var e = HarborAftermath.All[i];
+            var local = HarborMusic.ForScene(e.place);
+            Assert(local>=0 && local.Loops() && local!=e.battle && titles.Contains(local.Title()));
             Assert(e.id == i && !string.IsNullOrEmpty(e.art) && artNames.Add(e.art));
             Assert(e.battle >= 0 && e.battle.Loops() && songs.Add(e.battle) && titles.Contains(e.battle.Title()));
             for (int speaker=0; speaker<3; speaker++)

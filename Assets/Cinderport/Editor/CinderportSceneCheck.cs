@@ -32,6 +32,8 @@ namespace Cinderport
                     frames.Any(f=>!f || f.texture.width!=1774 || f.texture.height!=887))
                     throw new InvalidDataException("Invalid combat sprites for field family "+i);
             }
+            var tracks = new HashSet<string>();
+            using var hash = System.Security.Cryptography.SHA256.Create();
             foreach (HarborSong song in Enum.GetValues(typeof(HarborSong)))
             {
                 if (song < 0) continue;
@@ -40,12 +42,24 @@ namespace Cinderport
                 using var reader = new BinaryReader(stream);
                 if (stream.Length < 4 || new string(reader.ReadChars(4)) != "OggS")
                     throw new InvalidDataException("Invalid soundtrack file " + file);
+                stream.Position = 0;
+                if (!tracks.Add(Convert.ToBase64String(hash.ComputeHash(stream))))
+                    throw new InvalidDataException("Duplicate recording " + file);
             }
             int count = 0;
             var roster = new HashSet<int>();
             var entries = EditorBuildSettings.scenes.Where(entry => entry.enabled).ToArray();
             var levels = new HashSet<string>(entries.Select(entry => Path.GetFileNameWithoutExtension(entry.path)));
             if (levels.Count != entries.Length) throw new InvalidOperationException("Duplicate scene name");
+            var music = new HashSet<HarborSong>(HarborAftermath.All.Select(entry => entry.battle));
+            foreach (string level in levels)
+            {
+                var song = HarborMusic.ForScene(level);
+                if (song < 0 || !song.Loops() || !music.Add(song))
+                    throw new InvalidOperationException("Missing or shared map music for " + level);
+            }
+            if (levels.Count != HarborMusic.LocationCount)
+                throw new InvalidOperationException("Map music catalog is out of sync with Build Settings");
             if (!levels.Contains(HarborPlaces.Beginning)) throw new InvalidOperationException("Missing opening lesson");
             for(int id=0;id<3;id++)
                 foreach(bool arena in new[]{false,true})
