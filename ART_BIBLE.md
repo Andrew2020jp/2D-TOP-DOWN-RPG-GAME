@@ -154,7 +154,9 @@ Related destinations share art according to the [destination lookup](Assets/Cind
 
 Give ponds short slow ripples, rivers downstream streaks and the sea long horizontal reflections. Fountain jets fall into fine ripples. Lava rolls slowly in gold and orange. Keep decks, bank stones and arena floors motionless so landing warnings stay clear.
 
-**Last Watch Atoll · B17.** Long highlights follow the swell offshore. Where the water meets the north quay, a short reflection runs back out. Draw the [breakers](Assets/Cinderport/Combat/WatchSurf.cs) at 16 pixels per unit. The lip overtakes the base, folds and falls in separate streams. The water runs up the stones quickly, then recedes more slowly beneath the next warning. Keep the foam inside the flooded area. Follow Bellmaw’s dive with bubbles that rise where she passed. Let the [spray](Assets/Cinderport/Combat/WatchWater.cs) fall in arcs and leave broken ripples.
+**Last Watch Atoll · B17.** Long highlights follow the swell offshore. Where the water meets the north quay, a short reflection runs back out. Draw the [breakers](Assets/Cinderport/Combat/WatchSurf.cs) at 16 pixels per unit. The lip overtakes the base, folds and falls in separate streams. Break the crest in patches. Spray and foam should reach each stretch of stone together. As the water drains, leave broken curls of foam in the channels beneath the next warning. Keep them inside the flooded area. Follow Bellmaw’s dive with bubbles that rise where she passed. Let the [spray](Assets/Cinderport/Combat/WatchWater.cs) fall in arcs and leave broken ripples.
+
+**Tail sweep and framing.** Keep the first splash at the point where the flukes strike. Let the [shoulders](Assets/Cinderport/Combat/WatchMotion.cs) carry forward and dip behind a narrow rim of foam, then lift and settle. Keep this motion through a counter or a broken chain. As the second chain breaks, ease the camera back and hold it still before the first Twin tide warning.
 
 Legacy `Water` and `Water Tiles_*` tiles inherit the source atlas contour. On new backgrounds choose the flow in [HarborCurrent](Assets/Cinderport/World/HarborCurrent.cs) and inspect the [water mask](Assets/Resources/HarborCurrent.shader). After replacement, lock the camera and compare banks, bridges and alignment before and after pause.
 
@@ -535,7 +537,9 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 池は短く緩やかな波紋、川は下流へ動く光、海は横長の反射光。噴水の水柱は落下させ、水盤に細波を立てる。溶岩は金と橙でゆっくりうねらせる。着地予告を読みやすくするため橋面、岸の石、戦闘の床は動かさない。
 
-**Last Watch Atoll・B17**　沖のうねりに沿って横長の光が揺れ、北の岸壁では短い反射光が沖へ戻る。[砕け波](Assets/Cinderport/Combat/WatchSurf.cs)は1ユニット16ピクセルで描く。波頭が根元を追い越して巻き込み、いく筋にも分かれて落ちる。石畳を駆け上がった水は、次の予告の下をゆっくり引いていく。泡は浸水した範囲に収める。Bellmaw が潜った後は泳いだ跡に気泡を浮かべる。[しぶき](Assets/Cinderport/Combat/WatchWater.cs)は弧を描いて落ち、途切れた波紋を残す。
+**Last Watch Atoll・B17**　沖のうねりに沿って横長の光が揺れ、北の岸壁では短い反射光が沖へ戻る。[砕け波](Assets/Cinderport/Combat/WatchSurf.cs)は1ユニット16ピクセルで描く。波頭が根元を追い越して巻き込み、いく筋にも分かれて落ちる。場所ごとに波が砕ける時刻をずらし、しぶきと白い泡が同時に石畳に届くようにする。引き波には、沖に向かってほどける泡の筋を残す。泡は浸水した範囲に収め、次の予告より下に描く。Bellmaw が潜った後は泳いだ跡に気泡を浮かべる。[しぶき](Assets/Cinderport/Combat/WatchWater.cs)は弧を描いて落ち、途切れた波紋を残す。
+
+**尾びれの一撃と構図**　最初のしぶきは尾びれが水面を打った位置に残す。[肩](Assets/Cinderport/Combat/WatchMotion.cs)は勢いで前に出て薄い泡の向こうに沈み、少し浮き上がってから落ち着く。反撃を受けても鎖が切れても、この動きを続ける。2本目の鎖が切れるときにゆっくりカメラを引き、Twin tide の最初の予告が出る前に止める。
 
 旧マップの `Water` と `Water Tiles_*` はアトラスの輪郭を自動取得する。新しい背景は [HarborCurrent](Assets/Cinderport/World/HarborCurrent.cs) で流速を選び、[水面マスク](Assets/Resources/HarborCurrent.shader)を確認する。背景差し替え後はカメラを固定し、岸辺、橋面、一時停止の前後で動きと地形の位置を照合する。
 
@@ -916,7 +920,9 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 池塘用缓慢的短波纹，河道让亮纹沿下游移动，海面保留横向的长反光。喷泉的水柱向下落，水池只泛细波。熔岩用金橙色缓慢翻涌。桥面、岸石和战斗地板保持静止，避免干扰落点预警。
 
-**守望环礁 · B17**　远海的长反光随涌浪起伏，北岸石堤前有短短的回波。[卷浪](Assets/Cinderport/Combat/WatchSurf.cs)按每单位 16 像素绘制。浪头越过浪脚，向内翻卷，分成几股落下。海水快速冲上石堤，在下一次预警的下层缓缓退去。泡沫只留在被淹过的范围内。Bellmaw 潜水时，气泡从她游过的地方浮出。[水花](Assets/Cinderport/Combat/WatchWater.cs)沿弧线落下，留下断续的涟漪。
+**守望环礁 · B17**　远海的长反光随涌浪起伏，北岸石堤前有短短的回波。[卷浪](Assets/Cinderport/Combat/WatchSurf.cs)按每单位 16 像素绘制。浪头越过浪脚，向内翻卷，分成几股落下。各处浪头先后破碎，同一段石堤上的飞沫和白浪同时出现。退水时，几缕泡沫顺着水道向海里卷回。泡沫只留在被淹过的范围内，绘制在下一次预警下方。Bellmaw 潜水时，气泡从她游过的地方浮出。[水花](Assets/Cinderport/Combat/WatchWater.cs)沿弧线落下，留下断续的涟漪。
+
+**甩尾与取景**　第一股水花留在尾鳍拍水的位置。[肩背](Assets/Cinderport/Combat/WatchMotion.cs)顺势前移，下沉到一层薄薄的白沫后方，再微微浮起、回稳。受到反击或锁链断开时，身体仍要完成这段回落。第二条锁链断开时缓慢拉远镜头，在双拍夹潮的第一次预警前停稳。
 
 旧图的 `Water` 和 `Water Tiles_*` 水砖自动取用原图集轮廓。新底图按 [HarborCurrent](Assets/Cinderport/World/HarborCurrent.cs) 选择流速和[水面遮罩](Assets/Resources/HarborCurrent.shader)。换底图后固定镜头检查岸边、桥面和暂停前后，确认动态层与地形对齐。
 

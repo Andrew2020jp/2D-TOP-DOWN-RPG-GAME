@@ -17,7 +17,7 @@ namespace Cinderport
         readonly Transform root;
         readonly bool[] hitCells=new bool[Width*Height], wetCells=new bool[Width*Height];
         WatchPattern pattern,spent;
-        float charge,impact=2;
+        float charge,impact,contact=-2;
         int frame=-1;
         bool gold;
 
@@ -100,11 +100,11 @@ namespace Cinderport
             }
         }
 
-        public void Break()
+        public void Break(float time)
         {
             // A second note can start in this same update. The falling crest
             // and the new warning must each retain their own mask.
-            impact=0;
+            contact=time;
             frame=-1;
             spent=pattern;
             System.Array.Copy(hitCells,wetCells,hitCells.Length);
@@ -114,18 +114,20 @@ namespace Cinderport
                     Vector3.one*(pattern.radius*2),Mint,.82f,.32f,-14);
         }
 
-        public void Animate(float time,float dt)
+        public void Animate(float time)
         {
             // This runs after the attack tick, so the water follows the first
             // frame of gold, a hit or a cancellation even at high frame rates.
-            int tick=Mathf.FloorToInt(time*30+.001f);
+            // Start the water's 30 Hz clock at the strike. Sampling the tick
+            // boundary keeps the backwash identical across render rates.
+            int tick=Mathf.FloorToInt((time-contact)*30+.001f);
             if(tick!=frame)
             {
                 frame=tick;
-                DrawSea(time);
-                DrawQuay(time);
+                impact=tick/30f;
+                DrawSea(contact+impact);
+                DrawQuay(contact+impact);
             }
-            impact+=dt;
         }
     }
 }

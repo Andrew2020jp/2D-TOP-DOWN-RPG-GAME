@@ -134,5 +134,20 @@ namespace Cinderport
             while(i>0 && keys[i].at>t*100) i--;
             return Get(keys[i].pose);
         }
+
+        // The flukes hit first. The shoulders keep travelling until the
+        // displaced water lifts them, then settle with a much smaller overshoot.
+        // Sample in seconds so a hit reaction can change the pose mid-stroke.
+        internal const float TailSettle=.66f;
+        internal static void TailRecoil(float age,ref float y,ref float pitch,ref float dx)
+        {
+            if(age<0 || age>=TailSettle) return;
+            float plunge=Mathf.SmoothStep(0,1,age/.19f);
+            float lift=Mathf.SmoothStep(0,1,(age-.19f)/.25f);
+            float settle=Mathf.SmoothStep(0,1,(age-.44f)/(TailSettle-.44f));
+            y+=-.13f*(1-plunge)-.76f*(plunge-lift)+.16f*(lift-settle);
+            pitch+=-6*(1-plunge)+8*(plunge-lift)-2*(lift-settle);
+            dx-=.32f*(Mathf.SmoothStep(0,1,age/.24f)-Mathf.SmoothStep(0,1,(age-.24f)/(TailSettle-.24f)));
+        }
     }
 }

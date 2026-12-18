@@ -178,6 +178,17 @@ namespace Cinderport
             g.Interface.ShowEntrance(HarborAftermath.Bellmaw,HarborArt.Full("Bellmaw"),g.Interface.Play);
         }
 
+        public static float WatchViewSize(Vector2 centre,Bounds reef,float aspect,float pullback)
+        {
+            float normal=Mathf.Max(8.25f,11f/aspect);
+            if(pullback<=0) return normal;
+            // Keep a margin for camera shake on all four sides of the atoll.
+            float across=reef.extents.x-Mathf.Abs(centre.x-reef.center.x);
+            float along=reef.extents.y-Mathf.Abs(centre.y-reef.center.y);
+            float room=Mathf.Min(along,across/aspect)-.2f;
+            return Mathf.Lerp(normal,Mathf.Clamp(room,normal,normal+1.15f),pullback);
+        }
+
         // Both cutaways pause gameplay. Rebuild the normal framing before
         // interpolating, so skipping or retrying never leaves a zoom behind.
         internal void WatchCloseup(float amount,float impact)

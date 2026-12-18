@@ -46,6 +46,18 @@ namespace Cinderport
                 if(!bounds.Contains(frame.link/WatchMotion.Scale) || !bounds.Contains(frame.bell/WatchMotion.Scale))
                     throw new InvalidDataException("B17 bell or chain outside the sprite at "+pose);
             }
+            static Vector3 Tail(float age)
+            {
+                float x=0,y=0,pitch=0;
+                WatchMotion.TailRecoil(age,ref y,ref pitch,ref x);
+                return new Vector3(x,y,pitch);
+            }
+            var plunge=Tail(.19f);
+            var lift=Tail(.44f);
+            if(WatchMotion.Sample(WatchMotion.Clip.Sweep,1).sprite!=WatchMotion.Sample(WatchMotion.Clip.FollowThrough,0).sprite ||
+                plunge.y>=Tail(0).y || plunge.x>=0 || plunge.z<=0 || lift.y<=0 || lift.z>=0 ||
+                Tail(WatchMotion.TailSettle-.001f).sqrMagnitude>.0001f || Tail(WatchMotion.TailSettle)!=Vector3.zero)
+                throw new InvalidDataException("B17 tail sweep must dip, rebound and settle after contact");
         }
 
         [MenuItem("Cinderport/Export Enemy Reference")]

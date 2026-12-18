@@ -221,7 +221,7 @@ namespace Cinderport
                 WatchTick(dt,hero.position);
                 if(breakers!=null)
                 {
-                    breakers.Animate(watchTime,dt);
+                    breakers.Animate(watchTime);
                     Swim(dt);
                 }
                 return;

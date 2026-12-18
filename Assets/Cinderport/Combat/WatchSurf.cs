@@ -13,38 +13,47 @@ namespace Cinderport
             bool breaking=impact<.68f && spent.note!=Toll.Sound;
             if(!rising && !breaking) { sea.Layer.enabled=false; return; }
             sea.Clear();
-            if(rising) Swell(pattern,hitCells,charge,0,gold,time);
             if(breaking)
             {
                 if(impact<.24f) Swell(spent,wetCells,1,impact,false,time);
-                SprayAlongLip(time);
+                SprayAlongLip();
             }
+            if(rising) Swell(pattern,hitCells,charge,0,gold,time);
             sea.Show(HarborSettings.Flashes ? 1 : .78f);
         }
 
-        void SprayAlongLip(float time)
+        // Freeze the shape of the breaking front at contact. The spray and
+        // the run-up on the stones share each section's arrival time.
+        float Arrival(int x)
         {
-            float shift=time*2;
+            float along=x/(float)Width;
+            float sweep=spent.slope>0 ? along : spent.slope<0 ? 1-along : 0;
+            return .082f*sweep+.045f*Noise(x*.029f-contact*.71f)+.014f*Noise(x*.086f+contact);
+        }
+
+        void SprayAlongLip()
+        {
             for(int x=0;x<Width;x++)
             {
                 if(!wetCells[(Height-1)*Width+x]) continue;
-                float drift=Noise(.041f*x+shift), tuft=Noise(.147f*x-shift);
-                float t=(impact-.067f*drift)/(.35f+.23f*tuft);
+                float drift=Noise(.042f*x+contact), tuft=Noise(.147f*x-contact);
+                float t=(impact-Arrival(x))/(.24f+.17f*drift+.067f*tuft);
                 if(t<0 || t>1) continue;
                 float arc=4*t*(1-t);
-                float h=arc*(4+drift*13+tuft*6+Seed(x)*3);
+                float h=arc*(2+drift*drift*24+tuft*7+Seed(x)*3);
+                float lean=(Noise(.024f*x-contact)-.57f)*.72f;
                 int u=Margin+x;
                 for(int y=0;y<h;y++)
                 {
-                    float spray=Field(x*.29f,y*.38f+shift);
-                    if(spray<.54f*t) continue;
+                    float spray=Field(x*.29f,(y-h)*.38f+contact);
+                    if(spray<.7f*t) continue;
                     float edge=h-y+spray*3;
-                    sea.Dot(u,y,Fade(edge<3 || spray>.76f ? Foam :
+                    sea.Dot(u+(int)(y*lean),y,Fade(edge<3 || spray>.76f ? Foam :
                         edge<6 ? Ice : spray<.36f ? Blue : Aqua,Mathf.Min(1,3*(1-t))));
                 }
                 float f=t*(.97f+Seed(x+11)*.38f);
                 if(f<1 && Seed(x-29)>.47f)
-                    sea.Disc(u+f*(drift-.48f)*24,4*f*(1-f)*(h+Seed(x+35)*17),
+                    sea.Disc(u+f*(lean*37+Seed(x+8)*10-5),4*f*(1-f)*(9+drift*15+Seed(x+35)*15),
                         .76f+.72f*Seed(x+26),Foam);
             }
         }
@@ -70,15 +79,16 @@ namespace Cinderport
                 float longRoll=Noise((x-path)*.032f);
                 float chop=Noise((x+path)*.143f+17);
                 float froth=Noise(x*.37f-path*.19f);
-                float h=height*(.54f+.54f*longRoll+.19f*chop)*taper;
+                float gust=Noise((x+path*.52f)*.057f+9);
+                float h=height*(.29f+.74f*longRoll+.23f*chop+.27f*gust)*taper;
                 if(wave.note==Toll.TwinTide)
                     h*=.1f+.9f*Ease(wave.radius,wave.radius+4.25f,
                         Mathf.Abs((x+.5f)/Scale-WatchPattern.HalfWidth-wave.x));
                 if(h<1) continue;
                 float toe=front*(.71f+.49f*longRoll)+2*chop;
-                float spill=Ease(.67f,.96f,k+fall+.16f*(chop-.5f));
+                float spill=Ease(.54f,.94f,k+fall+.31f*(gust-.5f)+.16f*(chop-.5f));
                 float cap=toe+h+mass*(froth*3-1);
-                float run=spill*h*(.13f+.3f*Noise(x*.21f-path*.18f));
+                float run=spill*h*(.08f+.64f*gust*gust+.29f*Noise(x*.21f-path*.18f));
                 float kick=(chop*.67f+froth*.33f)*Mathf.Min(5,h*.25f);
                 int drift=(int)(time*26+run);
                 int u=x+Margin;
@@ -92,7 +102,7 @@ namespace Cinderport
                     // at the foot stretches into broken horizontal lines.
                     int air=Current(x*2+(int)(6*vein),y*3+drift);
                     int backwash=Current(x-drift,y*5+(int)(4*chop));
-                    float plunge=d-run*.54f;
+                    float plunge=d-run*.79f;
                     float depth=y-toe;
                     Color32 ink=v<0 ? Fade(Shadow,.16f*(3+depth)) :
                         d<1+froth*2 ? (lit ? Sun : Foam) :
@@ -106,10 +116,10 @@ namespace Cinderport
                         v+.23f*vein+air*.00064f>.59f ? Blue : Deep;
                     sea.Dot(u,y,ink);
                 }
-                if(froth>.69f)
+                if(froth+.28f*gust>.79f)
                 {
-                    float f=Mathf.Repeat(time*2.1f+Seed(x),1);
-                    sea.Disc(u-5*f,cap+mass*f*(24-26*f),.85f+chop*.62f,lit ? Sun : Foam);
+                    float f=Mathf.Repeat(time*(1.62f+.81f*Seed(x+7))+Seed(x),1);
+                    sea.Disc(u-(4+10*gust)*f,cap+mass*f*(1-f)*(11+33*gust),.85f+chop*.62f,lit ? Sun : Foam);
                 }
                 if(chop>.45f) sea.Dot(u,(int)toe,Ice);
             }
@@ -152,10 +162,11 @@ namespace Cinderport
             if(h<3) return;
             float x=Margin+Width*.5f+at*Scale;
             float flow=time*1.65f+seed;
-            float pour=Ease(.59f,1.07f,k+fall+(dir>0 ? .043f : -.041f));
+            float gust=Noise(time*1.13f+seed)-.5f;
+            float pour=Ease(.59f,1.07f,k+fall+(dir>0 ? .066f : -.054f)+.08f*gust);
             float length=.54f+.46f*Ease(.11f,.80f,k);
-            float tip=.65f-.48f*pour;
-            float lean=.56f+.19f*pour;
+            float tip=.65f-.48f*pour+.19f*gust;
+            float lean=.56f+.19f*pour+.24f*gust;
             float scale=Mathf.Min(1,h/30);
             System.Array.Clear(painted,0,painted.Length);
             const int steps=184;
@@ -182,7 +193,8 @@ namespace Cinderport
                 float tuft=Noise(u*29-flow*1.4f);
                 float streak=Noise(u*13-flow);
                 float fringe=Ease(.18f,.7f,u);
-                back.y+=fringe*(tuft-.4f)*.085f;
+                back.y+=fringe*((tuft-.4f)*.10f+(streak-.5f)*.12f);
+                back.x+=fringe*(streak-.5f)*.12f;
                 float flowU=u*18-flow*2;
                 Vector2 span=face-back;
                 int depth=Mathf.CeilToInt(Mathf.Max(Mathf.Abs(span.x),Mathf.Abs(span.y))*h*1.18f);
@@ -257,7 +269,7 @@ namespace Cinderport
             // Put wash from the last note underneath the incoming warning.
             // It is cosmetic. Only the gold beat resolves damage.
             bool drawing=floor.enabled && (pattern.note==Toll.Sound || pattern.note==Toll.Undertow);
-            bool ebb=impact<.81f && spent.note!=Toll.Sound;
+            bool ebb=impact<WashTime && spent.note!=Toll.Sound;
             if(ebb || drawing)
             {
                 flood.Clear();
@@ -357,44 +369,88 @@ namespace Cinderport
 
         static int Current(int x,int y)=>turbulence[(x&(Tile-1))+(y&(Tile-1))*Tile];
 
-        // A fast run-up, a short pause as the foam spreads, then a slower
-        // backwash. Carry bubbles with the current as it reverses direction.
+        // Water runs up the stones in lobes. The shallows drain first and
+        // the deeper channels carry long streaks of foam back out to sea.
+        const float WashTime=.94f;
         void Wash(float time)
         {
-            float pulse=Ease(-.032f,.24f,impact)-Ease(.29f,.81f,impact);
-            float strength=1-Ease(.32f,.81f,impact);
-            int drift=(int)(pulse*56+impact*12);
-            int slide=(int)(pulse*26*spent.slope+time*4);
+            float strength=1-Ease(.44f,WashTime,impact);
             bool undertow=spent.note==Toll.Undertow;
             for(int x=0;x<Width;x++)
             {
-                float bend=Noise(x*.046f+time);
-                float scallop=Noise(x*.135f-time*.92f);
-                int reach=(int)(pulse*(Height+12)+bend*14+scallop*7-9);
+                float age=impact-Arrival(x);
+                if(age<0) continue;
+                float channel=Noise(x*.035f+contact*.8f);
+                float bend=Noise(x*.061f-time*1.4f);
+                float scallop=Noise(x*.135f+time);
+                float rush=Ease(0,.226f-.024f*channel,age);
+                float ebb=Ease(.23f+.079f*channel,.59f+.19f*channel,age);
+                float pulse=rush-ebb;
+                int reach=(int)(pulse*(Height+8+channel*10)+bend*13+scallop*6-14);
+                int drift=(int)(rush*58-ebb*48);
+                int slide=(int)(pulse*26*spent.slope+time*4+ebb*(channel-.5f)*16);
                 int u=x-slide, off=(int)(8*bend+5*scallop);
+                int fringe=(int)(ebb*(1-ebb)*96);
                 if(undertow) u+=(int)((x-Width*.5f-spent.x*Scale)*pulse*.19f);
-                for(int j=0;j<Height;j++)
+                int end=Mathf.Min(Height,reach+11+fringe);
+                for(int j=0;j<end;j++)
                 {
                     int index=(Height-1-j)*Width+x;
                     if(!wetCells[index]) continue;
                     int v=j-drift;
                     int roll=Current(u,v+off);
                     int froth=Current(u+roll/18,v*2+roll/37+off);
-                    int d=reach-j+froth/31;
-                    if(d< -2) continue;
+                    // The trailing strands move more slowly than the main
+                    // sheet. Gaps open in the foam around the exposed stone.
+                    int pool=Current(u*2+roll/24,(j+Height-drift/2)/2+off);
+                    int d=reach-j+froth/31+fringe*(pool-132)/148;
+                    if(d< -9 || d<0 && pool<116) continue;
                     int lacing=Current(u*3+froth/19,j*4-3*drift+off);
                     int eddy=Current(u*2+froth/26,v+roll/23);
-                    bool bubbles=lacing>208 || Mathf.Abs(froth-136)<12 && eddy>115;
-                    bool crest=Mathf.Abs(roll-146)<20 && froth>134;
-                    Color32 ink=d<0 && !bubbles ? default :
-                        d<2 || d<10 && (froth>143 || bubbles) ? Foam :
-                        d<6 || bubbles || crest ? Ice :
+                    bool bubbles=lacing>211 || Mathf.Abs(froth-136)<11 && eddy>115;
+                    bool crest=Mathf.Abs(roll-146)<14 && froth>126;
+                    if(d<0 && !bubbles && !crest) continue;
+                    Color32 ink=d<2 || d<9 && (froth>144 || bubbles) ? Foam :
+                        d<5 || bubbles || crest ? Ice :
                         lacing>178 || froth>179 || roll>190 ? Aqua :
                         roll>158 || eddy>168 ? Teal : froth>72 ? Blue : Deep;
-                    flood.Pixels[index]=Fade(ink,strength*(d<10 ? .95f : ink.r>130 ? .74f : .58f));
+                    flood.Pixels[index]=Fade(ink,strength*(d<9 ? .96f : ink.r>130 ? .78f : .54f));
                 }
             }
+            if(impact>.3f) FoamTrails(strength);
             if(undertow) Whirlpool(spent.x,spent.radius,time,strength*.94f,wetCells);
+        }
+
+        // A few disconnected curls lag behind the retreating edge. They
+        // stretch towards the sea as they drain and never cross a dry tile.
+        void FoamTrails(float strength)
+        {
+            for(int i=0;i<36;i++)
+            {
+                int id=i+Mathf.FloorToInt(contact*37);
+                int x=(int)((i+Seed(id))*Width/36);
+                float t=(impact-Arrival(x)-.3f-.11f*Seed(id+52))/.46f;
+                if(t<=0 || t>=1) continue;
+                float side=Seed(id+82)>.5f ? 1 : -1;
+                float width=side*(5+10*Seed(id+66));
+                float length=5+(14+12*Seed(id+14))*t;
+                float light=strength*4*t*(1-t);
+                float u=x+width*t-spent.slope*t*17;
+                float v=Height*(.08f+.17f*Seed(id+34)+.77f*t*t);
+                for(int j=1;j<39;j++)
+                {
+                    float s=j/39f;
+                    float froth=Noise(j*.23f+id*19-t*3);
+                    if(froth<.25f) continue;
+                    var p=Curve(new Vector2(0,1),new Vector2(-.24f,-.83f),
+                        new Vector2(1.65f,-.75f),new Vector2(.8f,.15f),s);
+                    int px=Mathf.RoundToInt(u+width*p.x+froth*2);
+                    int py=Mathf.RoundToInt(v+length*p.y);
+                    if((uint)px>=Width || (uint)py>=Height || !wetCells[py*Width+px]) continue;
+                    var ink=Fade(froth>.6f ? Foam : Ice,light*4*s*(1-s));
+                    if(ink.a>flood.Pixels[py*Width+px].a) flood.Dot(px,py,ink);
+                }
+            }
         }
     }
 }

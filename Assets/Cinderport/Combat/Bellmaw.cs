@@ -22,6 +22,10 @@ namespace Cinderport
         Toll note;
         int phrase,verse,echoes;
         float watchTime, changingTide;
+        const float ChainBreakTime=1.18f;
+        // The camera finishes moving before the first Twin tide warning.
+        // Use the combat clock so a pause or camera restore keeps the framing.
+        internal float WatchPullback => verse==3 ? Mathf.SmoothStep(0,1,1-changingTide/ChainBreakTime) : 0;
         bool portSide;
         SpriteRenderer resonance;
         GameObject tideGate;
@@ -159,7 +163,7 @@ namespace Cinderport
                 verse=TrialPhase;
                 echoes=phrase=0;
                 CancelToll(1.27f);
-                changingTide=1.18f;
+                changingTide=ChainBreakTime;
                 RingOut(true);
             }
             if(!aiming)
@@ -169,7 +173,7 @@ namespace Cinderport
                 if(changingTide>0)
                 {
                     changingTide=Mathf.Max(0,changingTide-dt);
-                    TurnTide(1-changingTide/1.18f);
+                    TurnTide(1-changingTide/ChainBreakTime);
                 }
                 else
                 {
@@ -199,7 +203,7 @@ namespace Cinderport
             voice.PlayOneShot(BossArt.Synth(note==Toll.Peal ? "bell peal" : "breaker"),.53f);
             if(note==Toll.TwinTide)
                 voice.PlayOneShot(BossArt.Synth(tide.returning ? "bell song" : "bell peal"),.41f);
-            breakers.Break();
+            breakers.Break(watchTime);
             RingOut(false);
             new HarborParty.Strike().Test(harm,WatchHit);
             if(WatchHit(player)) PlayerHealth.Instance.TakeDamage(harm,transform);

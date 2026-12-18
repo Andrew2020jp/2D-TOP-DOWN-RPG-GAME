@@ -78,8 +78,8 @@ Free roam allows +5 immediately if you have the materials. The save format reser
 - **Breakers** leave a clear lane between two walls of foam. Step sideways into the mint strip.
 - **Blowholes** erupt in three red circles. Leave the circles and hold your shot while Bellmaw dives. An existing lock resumes when she surfaces.
 - **Undertow** floods everything outside the mint circle. Move inside before the wave breaks. The retreating foam deals no further damage.
-- **Tail sweep** starts in phase two. As Bellmaw turns and slaps her tail, step into a diagonal mint stripe. The stripes stay fixed while the wave moves.
-- **Twin tide** opens phase three. Enter the gap between the waves on the first bell, then leave it before the second bell floods the same strip. You can also perfect-guard the first wave and fire back with a ranged weapon to stop the second. If you switch to a melee weapon, follow the on-screen swap or Armory prompt to get your bow back.
+- **Tail sweep** starts in phase two. As Bellmaw turns and slaps her tail, step into a diagonal mint stripe. The stripes stay fixed while the wave moves. Bellmaw dips and rises after the hit. The receding foam deals no extra damage.
+- **Twin tide** opens phase three. The camera pulls back as the second chain breaks. Watch for the next cue below the boss health bar. Enter the gap between the waves on the first bell, then leave it before the second bell floods the same strip. You can also perfect-guard the first wave and fire back with a ranged weapon to stop the second. If you switch to a melee weapon, follow the on-screen swap or Armory prompt to get your bow back.
 
 The HUD shows the reserve weapon and animates swaps. An empty bottle and healing particles confirm a drink. Light attacks and rolls can queue about 0.18 s early, heavy attacks 0.20 s. Stamina requirements still apply.
 
@@ -161,8 +161,8 @@ Heal は Eastwatch の Ada から、残りの8つは Stories の8つの修行で
 - **Breakers** は2つの波の壁の間に道が残ります。横に動いて薄緑の帯に入りましょう。
 - **Blowholes** は赤い円3か所から水柱が噴き上がります。円を離れ、潜水中は射撃を待ちましょう。潜る前のロックオンは浮上時に戻ります。
 - **Undertow** は薄緑の円の外をすべてのみ込みます。波が砕ける前に円に入りましょう。引いていく泡に追加ダメージはありません。
-- **Tail sweep** は第2段階から始まります。Bellmaw が身をひねって尾を打ち付ける間に、斜めの薄緑の帯に入ります。波が動いても帯の位置は変わりません。
-- **Twin tide** は第3段階の最初の技です。1音目は波の間に入り、2音目で同じ場所に波が来る前に外に出ます。最初の波をジャストガードして遠距離武器で撃ち返せば、次の波を止められます。近接武器に持ち替えたときは画面の案内に従い、武器切り替えか Armory で弓に戻せます。
+- **Tail sweep** は第2段階から始まります。Bellmaw が身をひねって尾を打ち付ける間に、斜めの薄緑の帯に入ります。波が動いても帯の位置は変わりません。攻撃の後、Bellmaw は一度沈んで浮かび上がります。引き波の泡に触れても追加ダメージはありません。
+- **Twin tide** は第3段階の最初の技です。2本目の鎖が切れるとカメラが引きます。ボスの体力ゲージの下に出る合図を見ましょう。1音目は波の間に入り、2音目で同じ場所に波が来る前に外に出ます。最初の波をジャストガードして遠距離武器で撃ち返せば、次の波を止められます。近接武器に持ち替えたときは画面の案内に従い、武器切り替えか Armory で弓に戻せます。
 
 HUD は控えの武器を表示し、切替時にアイコンが動きます。飲薬完了の合図は空瓶と回復の光です。弱攻撃と回避は約0.18秒、強攻撃は0.20秒先行入力できます。必要なスタミナは変わりません。
 
@@ -246,8 +246,8 @@ HUD は控えの武器を表示し、切替時にアイコンが動きます。�
 - **Breakers（浪墙）** 在两道浪之间留出一条通道。横移到薄荷绿的条带里。
 - **Blowholes（喷潮）** 在三个红圈内喷出水柱。离开红圈，等她浮上来再射。潜水前的锁定会在她浮出水面时恢复。
 - **Undertow（回流）** 淹没薄荷绿圆圈外的整片石堤。浪打下来前走进圈内，退去的浪花不会造成二次伤害。
-- **Tail sweep（甩尾斜浪）** 从第二阶段开始。Bellmaw 转身拍尾时，走进斜向的薄荷绿条带。浪会移动，条带位置固定。
-- **Twin tide（双拍夹潮）** 是第三阶段的起手招。第一声钟响时进两道浪之间的缝，第二声响起前离开，刚才的安全区会被淹没。也可以精准格挡第一拍，用远程武器反击来打断第二拍。误切近战时，按画面提示切换武器或打开 Armory 换回弓。
+- **Tail sweep（甩尾斜浪）** 从第二阶段开始。Bellmaw 转身拍尾时，走进斜向的薄荷绿条带。浪会移动，条带位置固定。拍水后鲸身会下沉再浮起，退去的白沫不会造成额外伤害。
+- **Twin tide（双拍夹潮）** 是第三阶段的起手招。第二条锁链断开时镜头会拉远，留意 Boss 血条下方的提示。第一声钟响时进两道浪之间的缝，第二声响起前离开，刚才的安全区会被淹没。也可以精准格挡第一拍，用远程武器反击来打断第二拍。误切近战时，按画面提示切换武器或打开 Armory 换回弓。
 
 - 战斗栏显示备用武器，换武器时图标短暂弹动。药水生效后显示空瓶和恢复粒子。
 - 轻攻和翻滚可提前约 0.18 秒输入，强攻可提前约 0.2 秒输入。体力仍需足够。

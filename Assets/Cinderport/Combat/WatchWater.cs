@@ -114,6 +114,41 @@ namespace Cinderport
             }
         }
 
+        // Roll from the point of contact towards the shoulders. As the whale
+        // rises, the crest spreads out and leaves gaps in the foam.
+        internal void BowWave(float age,float side,float shoulderY)
+        {
+            if(age<=0 || age>=WatchMotion.TailSettle) { Layer.enabled=false; return; }
+            Clear();
+            // A stagger can put the head lower than a normal tail sweep.
+            // Part the water around the snout and keep the eye visible.
+            transform.localPosition=Vector2.down*(1.43f+Mathf.Max(0,-shoulderY-.72f));
+            float t=age/WatchMotion.TailSettle;
+            float push=Mathf.SmoothStep(0,1,age/.23f);
+            float centre=width*.5f+side*(19-25*push);
+            float span=12+42*Mathf.Sqrt(t);
+            float force=Mathf.SmoothStep(0,1,age/.16f)*(1-Mathf.SmoothStep(0,1,(t-.35f)/.65f));
+            for(int x=0;x<width;x++)
+            {
+                float u=(x-centre)/span;
+                if(Mathf.Abs(u)>1) continue;
+                float chop=Noise(Mathf.Abs(x-centre)*.21f-t*6);
+                float snout=Mathf.Clamp01((width*.5f-x)*side/17);
+                float crest=8+4*u*u+chop*3+force*(3+2*Noise(x*.09f+t)-6*snout)+2*Field(x*.5f,t*6);
+                float depth=(1-u*u)*(4+force*10);
+                for(int y=(int)crest;y>crest-depth;y--)
+                {
+                    float d=(crest-y)/depth;
+                    float foam=Field(x*.32f-t*side*4,y*.7f+t*4);
+                    if(foam<t*.48f) continue;
+                    var ink=d<.12f || foam>.83f ? Foam : d<.32f ? Ice : foam>.53f ? Aqua : Blue;
+                    Dot(x,y,Fade(ink,1-d));
+                }
+                if(chop>.63f && Seed(x)>.45f) Dot(x,(int)crest+2,Foam);
+            }
+            Show(force*(HarborSettings.Flashes ? .93f : .67f));
+        }
+
         // A sheet first leaves the water in connected fingers. The trailing
         // liquid falls short while the faster tips separate into spray.
         internal void Splash(float x,float y,float span,float lift,float age,int seed,int jets)

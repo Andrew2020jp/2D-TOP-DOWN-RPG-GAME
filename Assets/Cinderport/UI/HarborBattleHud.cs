@@ -42,6 +42,21 @@ namespace Cinderport
             for(int i=0;i<guardPips.Length;i++)
                 guardPips[i]=Panel(plate,(i-2.5f)*77,-30,73,4,Edge);
             hint=HudText(0,BossCueY,505,36,17,Cream);
+            var room=game.World ? game.World.RoomBoss : null;
+            if(room && room.IsBellmaw)
+            {
+                // The whale swims in the upper half of the screen. Keep
+                // both cues in one row below the meter, even on tall displays.
+                PinToTop(plate,54);
+                PinToTop((RectTransform)hint.transform.parent,118);
+                PinToTop((RectTransform)counterPrompt.transform.parent,118);
+            }
+        }
+
+        static void PinToTop(RectTransform plate,float inset)
+        {
+            plate.anchorMin=plate.anchorMax=new Vector2(.5f,1);
+            plate.anchoredPosition=Vector2.down*inset;
         }
 
         void UpdateBossHud(HarborWorld world, bool counter)

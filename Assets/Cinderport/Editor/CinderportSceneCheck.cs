@@ -513,6 +513,17 @@ namespace Cinderport
                             sea.offset.y+sea.size.y*.5f>WatchPattern.Offshore+2,"broken watch quay");
                         Require(!map.GetComponents<BoxCollider2D>().Any(c=>c!=sea &&
                             c.offset.y+c.size.y*.5f>WatchPattern.Waterline),"extra wall across the watch sea");
+                        var reef=map.terrain.bounds;
+                        var centre=(Vector2)map.transform.position+map.walkArea.center;
+                        foreach(float aspect in new[]{4f/3,16f/9,21f/9,8f/3})
+                        {
+                            float start=HarborWorld.WatchViewSize(centre,reef,aspect,0);
+                            float end=HarborWorld.WatchViewSize(centre,reef,aspect,1);
+                            var edge=new Vector2(end*aspect+.1f,end+.1f);
+                            Require(start*aspect>WatchPattern.HalfWidth && start<end &&
+                                reef.Contains(centre-edge) && reef.Contains(centre+edge),
+                                "watch camera leaves the atoll at aspect "+aspect);
+                        }
                         for(int k=0;k<map.sites.Length;k++)
                         {
                             var art=map.markers[k];

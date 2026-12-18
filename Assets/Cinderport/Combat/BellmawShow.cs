@@ -35,8 +35,8 @@ namespace Cinderport
         SpriteRenderer looseBell;
         Link[] watchChain;
         SpriteRenderer[] glints, ripples;
-        WatchWater wake;
-        float lastSwimX,trail,tailSpray;
+        WatchWater wake, bowWave;
+        float lastSwimX,trail,tailSide,tailX,tailHitTime=-1;
         int wakeFrame=-1;
         SpriteRenderer chime,answerBeam,answerStar,brokenClasp;
         Vector2 answerFrom,answerTo;
@@ -51,6 +51,9 @@ namespace Cinderport
             wake=WatchWater.Create(transform,"Whale wake",304,124,-12);
             // The whale's waterline sits 22 logical pixels above this layer's base.
             wake.transform.localPosition=Vector2.up*(40f/WatchWater.Scale-1);
+            // A narrow strip in front of the belly puts the plunge below the
+            // surface without obscuring the eye, the bell or the timing ring.
+            bowWave=WatchWater.Create(transform,"Bow wave",120,24,-4);
             lastSwimX=transform.position.x;
             glints=new SpriteRenderer[28];
             for(int i=0;i<glints.Length;i++)
@@ -184,8 +187,22 @@ namespace Cinderport
                 wake.Splash(hit,y,24,21,bellDrop,917,7);
                 wake.Ripple(hit,y,4+bellDrop*26,2+bellDrop*6,bellDrop,WatchWater.Fade(WatchWater.Foam,1-bellDrop));
             }
-            if(tailSpray!=0 && age<1)
-                wake.Splash(x+tailSpray*24,y+6,tailSpray*88,78,age*1.18f,19,21);
+            // The splash stays where the flukes struck, even as Bellmaw
+            // swims on or breaks a chain. A lower wave follows the shoulders.
+            float sinceHit=time-tailHitTime;
+            bowWave.BowWave(sinceHit,tailSide,body.transform.localPosition.y);
+            if(sinceHit>=0 && sinceHit<.765f)
+            {
+                float strike=152+(tailX-transform.position.x)*WatchWater.Scale;
+                wake.Splash(strike,y,tailSide*83,67,sinceHit/.64f,19,19);
+                float swell=(sinceHit-.095f)/.67f;
+                if(swell>0)
+                {
+                    wake.Splash(strike-tailSide*21,y,-tailSide*53,19,swell,137,11);
+                    wake.Ripple(strike,y,6+swell*68,2+swell*12,time*2,
+                        WatchWater.Fade(WatchWater.Foam,Mathf.Sin(swell*Mathf.PI)));
+                }
+            }
             if(aiming && breakers!=null && note==Toll.Sound)
                 DiveTrail(1-windup/duration,y);
             // The moving bell catches on short lengths of the surface.
@@ -279,14 +296,15 @@ namespace Cinderport
         void RingOut(bool phase)
         {
             splashTime=0;
-            tailSpray=0;
             surgeSize=phase ? 1.25f : note==Toll.Sound ? .73f : note==Toll.TwinTide ? 1.1f : 1;
             if(!phase && note==Toll.Crosswake)
             {
-                float trailing=-Mathf.Sign(tide.slope);
+                surgeSize=.64f;
                 // At contact the Slap drawing has its flukes at the waterline.
                 Vector2 tail=(Vector2)transform.position+WatchPoint(new Vector2(1.51f,-1.28f));
-                tailSpray=trailing;
+                tailHitTime=watchTime;
+                tailX=tail.x;
+                tailSide=-Mathf.Sign(tide.slope);
                 BossArt.Burst(transform.parent,tail,Surf,Color.white,24,2,5,.04f,.13f,.46f,.65f);
             }
             if(phase)
@@ -307,10 +325,11 @@ namespace Cinderport
             return body.transform.localPosition+body.transform.localRotation*(Vector3)offset;
         }
 
-        void StrokePose(Stroke move,float k,float y,float pitch,float dx=0)
+        void StrokePose(Stroke move,float k,float y,float pitch,float dx=0,float releaseTime=0)
         {
             watchFrame=WatchMotion.Sample(move,k);
             body.sprite=watchFrame.sprite;
+            WatchMotion.TailRecoil(watchTime+releaseTime-tailHitTime,ref y,ref pitch,ref dx);
             int side=body.flipX ? -1 : 1;
             body.transform.localPosition=new Vector2(side*dx,y);
             body.transform.localRotation=Quaternion.Euler(0,0,side*pitch);
@@ -367,11 +386,16 @@ namespace Cinderport
                 float kick=Mathf.Sin(Mathf.PI*t);
                 StrokePose(Stroke.Flinch,t,.13f*kick,-4*kick,.13f*kick);
             }
-            else if(splashTime<1)
+            else if(watchTime-tailHitTime<WatchMotion.TailSettle)
+            {
+                float t=Mathf.SmoothStep(0,1,(watchTime-tailHitTime)/WatchMotion.TailSettle);
+                StrokePose(Stroke.FollowThrough,t,.13f*roll*t,0);
+            }
+            else if(splashTime<1 && note!=Toll.Crosswake)
             {
                 float settle=1-splashTime;
                 float pitch=Mathf.Sin(splashTime*2*Mathf.PI)*settle;
-                bool slap=note==Toll.Crosswake || note==Toll.Breach;
+                bool slap=note==Toll.Breach;
                 bool front=note==Toll.Undertow || note==Toll.TwinTide || (note==Toll.Peal && verse==1);
                 var recovery=slap ? Stroke.FollowThrough : front ? Stroke.Exhale : Stroke.Settle;
                 StrokePose(recovery,splashTime,.13f*roll-.34f*pitch,slap ? -6*settle : 6*pitch);
@@ -490,7 +514,7 @@ namespace Cinderport
             heading=body.flipX ? 1 : -1;
             float peak=Mathf.Sin(Mathf.Clamp01(t/1.84f)*Mathf.PI);
             float dive=Mathf.SmoothStep(0,1,(t-.92f)/1.05f);
-            StrokePose(Stroke.Farewell,t/2.1f,peak*.94f-dive*1.52f,7*dive,-.74f*dive);
+            StrokePose(Stroke.Farewell,t/2.1f,peak*.94f-dive*1.52f,7*dive,-.74f*dive,t);
             body.color=InlandCombat.A(Color.Lerp(Color.white,Surf,dive),1-dive);
             shade.color=InlandCombat.A(Color.black,(1-dive)*.36f);
 
@@ -511,7 +535,6 @@ namespace Cinderport
             LightBell(peak*(1-fall));
             ChainPose(t<release ? LinkCount(verse) : 0,0,Mathf.Clamp01(t/release),1-dive);
             float age=Mathf.Clamp01((t-.68f)/1.37f);
-            tailSpray=0;
             Wake(watchTime+t,0,Mathf.Clamp01(2.1f-t),age,1.18f,0,(t-release-.76f)/.71f);
             CastSpray(age,1.18f);
         }

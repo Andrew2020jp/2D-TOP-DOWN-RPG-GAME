@@ -271,8 +271,8 @@ namespace Cinderport
                     if(AtAtoll && sentinel && sentinel.IsBellmaw)
                     {
                         // Frame the entire quay and the offshore lane between the HUD bars.
-                        view.orthographicSize=Mathf.Max(8.25f,11f/aspect);
                         centre+=interior.walkArea.center;
+                        view.orthographicSize=WatchViewSize(centre,interior.terrain.bounds,aspect,sentinel.WatchPullback);
                     }
                     else if(AtSea) centre+=new Vector2(Mathf.Clamp(p.x-centre.x,-12,12),Mathf.Clamp(p.y,-8,8));
                     if(InsideHidden) centre=HiddenCentre;
