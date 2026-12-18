@@ -116,6 +116,7 @@ namespace Cinderport
             CombatJuice.HitEnemy(transform.position, amount, kind);
             SetLife();
             blink=.092f;
+            if(IsBellmaw && health>0) FlinchOnHit();
             BossArt.Burst(transform.parent,transform.position,hue,Color.white,health>0?4:14,
                 .8f,2.9f,.045f,.1f,.45f);
             if (health==0)
@@ -215,7 +216,16 @@ namespace Cinderport
                 }
                 return;
             }
-            if (IsBellmaw) { WatchTick(dt,hero.position); return; }
+            if (IsBellmaw)
+            {
+                WatchTick(dt,hero.position);
+                if(breakers!=null)
+                {
+                    breakers.Animate(watchTime,dt);
+                    Swim(dt);
+                }
+                return;
+            }
             if (ferryArt)
             {
                 KnightTick(dt,transform.position,hero.position,status ? status.MoveScale : 1);

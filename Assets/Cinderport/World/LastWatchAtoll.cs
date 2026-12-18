@@ -19,7 +19,7 @@ namespace Cinderport
                 map.transform.position=RoomCentre(CoastRoom);
                 map.arrival.gameObject.SetActive(false);
                 map.gameObject.SetActive(true);
-                HarborCurrent.Over(map.terrain,HarborCurrent.Surface.River);
+                HarborCurrent.Over(map.terrain,HarborCurrent.Surface.Atoll);
                 bool first=p.LandAtoll();
                 for(int i=0;i<map.approaches.Length;i++)
                 {
@@ -183,6 +183,11 @@ namespace Cinderport
         internal void WatchCloseup(float amount,float impact)
         {
             if(!view || !AtAtoll || !sentinel || !sentinel.IsBellmaw) return;
+            // The entrance and release freeze gameplay. Advance only this
+            // patch of sea with the camera, keeping the offset when play resumes.
+            var water=HarborCurrent.For(HarborCurrent.Surface.Atoll);
+            if(water && Time.timeScale==0)
+                water.SetFloat("_ActivityTime",water.GetFloat("_ActivityTime")+Mathf.Min(Time.unscaledDeltaTime,.08f));
             SetCamera(player.position);
             Vector3 focus=sentinel.transform.position+new Vector3(0,.06f,-10);
             if(HarborSettings.Shake) focus.y+=impact;

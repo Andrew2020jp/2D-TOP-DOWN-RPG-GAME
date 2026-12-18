@@ -1,9 +1,10 @@
 using UnityEngine;
+using Stroke = Cinderport.WatchMotion.Clip;
 
 namespace Cinderport
 {
-    // World-space choreography for B17. The three authored poses all retain
-    // the same scale. The entrance and farewell advance on the UI clock.
+    // B17's attacks follow the combat clock. Only the entrance and farewell
+    // advance on the UI clock. Poses never change the hit target.
     public sealed partial class WayfarerEnemy
     {
         readonly struct Link
@@ -28,8 +29,15 @@ namespace Cinderport
             }
         }
 
+        WatchMotion.Frame watchFrame;
+        bool faceRight;
+        float heading=-1, wince, repel, strokeTime;
+        SpriteRenderer looseBell;
         Link[] watchChain;
-        SpriteRenderer[] fountain, glints, ripples;
+        SpriteRenderer[] glints, ripples;
+        WatchWater wake;
+        float lastSwimX,trail,tailSpray;
+        int wakeFrame=-1;
         SpriteRenderer chime,answerBeam,answerStar,brokenClasp;
         Vector2 answerFrom,answerTo;
         float answerAge=1;
@@ -40,9 +48,10 @@ namespace Cinderport
         {
             watchChain=new Link[10];
             for(int i=0;i<watchChain.Length;i++) watchChain[i]=new Link(transform);
-            fountain=new SpriteRenderer[4];
-            for(int i=0;i<fountain.Length;i++)
-                fountain[i]=BossArt.NewSprite(transform,"Whale spray",WatchBreakers.Plume,Color.white,-12);
+            wake=WatchWater.Create(transform,"Whale wake",304,124,-12);
+            // The whale's waterline sits 22 logical pixels above this layer's base.
+            wake.transform.localPosition=Vector2.up*(40f/WatchWater.Scale-1);
+            lastSwimX=transform.position.x;
             glints=new SpriteRenderer[28];
             for(int i=0;i<glints.Length;i++)
                 glints[i]=BossArt.NewSprite(transform,"Spindrift",i%5==0 ? CompanionFlourish.Art(1,1) : BossArt.Square,Surf,-4);
@@ -53,7 +62,9 @@ namespace Cinderport
             answerBeam=BossArt.NewSprite(transform,"Answering note",BossArt.Square,BrassTone,4);
             answerStar=BossArt.NewSprite(transform,"Returning light",CompanionFlourish.Art(1,1),BrassTone,5);
             brokenClasp=BossArt.NewSprite(transform,"Broken clasp",CompanionFlourish.Art(1,1),BrassTone,-3);
-            chime.enabled=answerBeam.enabled=answerStar.enabled=brokenClasp.enabled=false;
+            looseBell=BossArt.NewSprite(transform,"Freed bell",WatchMotion.Bell,Color.white,-4);
+            looseBell.transform.localScale=Vector3.one*WatchMotion.Scale;
+            looseBell.enabled=chime.enabled=answerBeam.enabled=answerStar.enabled=brokenClasp.enabled=false;
             CastSpray(1,1);
             ChainPose(10,10,0,1);
         }
@@ -62,6 +73,8 @@ namespace Cinderport
         // from the guard to the bell and then collapses towards the impact.
         void SendEcho(Vector2 from)
         {
+            repel=.72f;
+            wince=0;
             answerFrom=from;
             answerTo=resonance.transform.position;
             answerAge=0;
@@ -93,11 +106,9 @@ namespace Cinderport
         void ChainPose(int before,int after,float release,float light)
         {
             int side=body.flipX ? -1 : 1;
-            // The last painted iron link is in a different place in each PNG.
-            Vector2 socket=body.sprite==whaleCall ? new Vector2(1.55f,.32f) :
-                body.sprite==whaleRise ? new Vector2(1.08f,-.02f) : new Vector2(1.33f,-.16f);
-            socket.x*=side;
-            socket=(Vector2)(body.transform.localRotation*(Vector3)socket+body.transform.localPosition);
+            Vector2 socket=WatchPoint(watchFrame.link);
+            // The trailing length disappears behind the back during a turn.
+            float exposed=Mathf.SmoothStep(0,1,Mathf.Abs(heading)*1.6f);
             float spark=Mathf.Sin(Mathf.PI*Mathf.Min(1,release*1.9f));
             brokenClasp.enabled=before>after && spark>.01f;
             for(int i=0;i<watchChain.Length;i++)
@@ -105,7 +116,7 @@ namespace Cinderport
                 bool loose=i>=after;
                 float t=loose ? Mathf.Clamp01(release*1.35f-.08f*(i-after)) : 0;
                 float bend=i/9f;
-                var at=socket+new Vector2(side*(.13f+.314f*i),-.04f-.112f*i);
+                var at=socket+new Vector2(side*(.13f+.314f*i)*exposed,-.04f-.112f*i);
                 at.y+=bend*(.12f*Mathf.Sin(i*.8f+watchTime*3)-socket.y);
                 at+=new Vector2(side*t*(1+i*.23f),t*((6+i%3)-9*t));
                 if(i==after && brokenClasp.enabled)
@@ -117,29 +128,116 @@ namespace Cinderport
                 }
                 float angle=side*(-19+8*Mathf.Sin(i*.81f)+t*(i%2==0 ? 378 : -296));
                 float glint=loose ? 1 : aiming ? Mathf.Clamp01(1-windup*1.6f) : .08f;
-                watchChain[i].Place(at,angle,i%2==0 ? .23f : .12f,i>=before ? 0 : light*(1-t*t),glint);
+                watchChain[i].Place(at,angle,i%2==0 ? .23f : .12f,i>=before ? 0 : light*exposed*(1-t*t),glint);
+            }
+        }
+
+        void Swim(float dt)
+        {
+            float x=transform.position.x;
+            float motion=(x-lastSwimX)/Mathf.Max(dt,.001f);
+            lastSwimX=x;
+            trail=Mathf.Lerp(trail,Mathf.Clamp(motion,-10,10),dt*6);
+            int tick=Mathf.FloorToInt(watchTime*30+.001f);
+            if(wakeFrame==tick) return;
+            wakeFrame=tick;
+            Wake(watchTime,trail,1,splashTime,surgeSize);
+        }
+
+        // A bow wave parts at the whale's shoulders. Its trailing foam leans
+        // away from the direction of travel and settles after the whale stops.
+        void Wake(float time,float speed,float light,float age,float force,float offset=0,float bellDrop=0)
+        {
+            wake.Clear();
+            float x=152+offset*WatchWater.Scale;
+            float y=22+Mathf.Sin(time*3.4f)*1.4f;
+            for(int i=0;i<5;i++)
+            {
+                float t=Mathf.Repeat(time*.71f+i*.2f,1);
+                float alpha=(1-t)*light;
+                float radius=19+t*(35+Mathf.Abs(speed)*2);
+                wake.Ripple(x-speed*t*5,y,radius,4+t*9,time*2+i*7,
+                    WatchWater.Fade(i%3==0 ? WatchWater.Ice : WatchWater.Teal,alpha));
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                for(int i=0;i<60;i++)
+                {
+                    int id=side*91+i;
+                    float t=Mathf.Repeat(time*(.53f+.57f*WatchWater.Seed(id))+WatchWater.Seed(id+73),1);
+                    float turn=t*(1-t)*4;
+                    float dx=x+side*(14+t*(18+27*WatchWater.Seed(id+19)))-speed*t*t*4;
+                    float dy=y+7*turn*(WatchWater.Seed(id+6)-.57f)+Mathf.Sin(dx*.19f-time*5)*1.45f;
+                    wake.Disc(dx,dy,.84f+.96f*(1-t),
+                        WatchWater.Fade(i%4==0 ? WatchWater.Foam : WatchWater.Aqua,light*(1-t)));
+                }
+                if(age<1)
+                {
+                    wake.Splash(x+side*15,y,side*force*78,52*force,age,side*71,20);
+                    wake.Splash(x+side*25,y-1,side*force*89,24*force,age-.073f,side*83,16);
+                }
+            }
+            if(bellDrop>0 && bellDrop<1)
+            {
+                float hit=x-heading*2.65f*WatchWater.Scale;
+                wake.Splash(hit,y,-24,21,bellDrop,441,7);
+                wake.Splash(hit,y,24,21,bellDrop,917,7);
+                wake.Ripple(hit,y,4+bellDrop*26,2+bellDrop*6,bellDrop,WatchWater.Fade(WatchWater.Foam,1-bellDrop));
+            }
+            if(tailSpray!=0 && age<1)
+                wake.Splash(x+tailSpray*24,y+6,tailSpray*88,78,age*1.18f,19,21);
+            if(aiming && breakers!=null && note==Toll.Sound)
+                DiveTrail(1-windup/duration,y);
+            // The moving bell catches on short lengths of the surface.
+            if(chime.enabled)
+            {
+                float cx=x+resonance.transform.localPosition.x*WatchWater.Scale;
+                for(int i=0;i<16;i++)
+                {
+                    float glint=WatchWater.Noise(time*5+i*1.85f);
+                    int u=(int)(cx+(glint-.5f)*21);
+                    int v=(int)y-4-i;
+                    var ink=WatchWater.Fade(i%4==0 ? WatchWater.Sun : WatchWater.Honey,
+                        (1-i/16f)*glint*light);
+                    for(int j=0;j<3+glint*9;j++) wake.Dot(u+j,v,ink);
+                }
+            }
+            wake.Show(HarborSettings.Flashes ? 1 : .65f);
+        }
+
+        void DiveTrail(float progress,float y)
+        {
+            // When the head breaks the surface the first spray falls back
+            // just as the vents on the quay answer.
+            if(progress>.65f)
+                for(int side=-1;side<=1;side+=2)
+                    wake.Splash(152+side*19,y,side*47,26,(progress-.65f)/.35f,471+side*113,9);
+            // Reconstruct the point where each bubble left the submerged
+            // whale. The trail floats in place as she glides away from it.
+            for(int i=0;i<78;i++)
+            {
+                float launch=WatchWater.Seed(i);
+                float t=(progress-.14f-.56f*launch)/.35f;
+                if(t<=0 || t>=1) continue;
+                float from=Mathf.SmoothStep(origin.x,surfacing.x,(.56f*launch-.05f)/.55f);
+                float x=152+(from-transform.position.x)*WatchWater.Scale;
+                x+=(WatchWater.Seed(i+87)-.5f)*38+3*Mathf.Sin(i+4*t);
+                float v=y-7+16*WatchWater.Seed(i+163)+t*(5+11*WatchWater.Seed(i+41));
+                float alpha=Mathf.Sin(Mathf.PI*t);
+                if(t<.69f)
+                {
+                    float size=.92f+t*(1.12f+2*WatchWater.Seed(i+22));
+                    wake.Disc(x,v,size,WatchWater.Fade(WatchWater.Ice,alpha*.86f));
+                    wake.Disc(x,v,size-.8f,WatchWater.Fade(WatchWater.Blue,alpha*.83f));
+                    wake.Dot(Mathf.RoundToInt(x),Mathf.RoundToInt(v+size*.53f),WatchWater.Fade(WatchWater.Foam,alpha));
+                }
+                else wake.Ripple(x,v,2+(t-.69f)*21,1.3f,i,WatchWater.Fade(WatchWater.Ice,alpha));
             }
         }
 
         void CastSpray(float t,float force)
         {
-            float height=Mathf.Sin(Mathf.PI*t);
             float bright=HarborSettings.Flashes ? 1 : .62f;
-            for(int i=0;i<fountain.Length;i++)
-            {
-                var fan=fountain[i];
-                fan.enabled=t<1 && t>0;
-                if(!fan.enabled) continue;
-                int side=i%2==0 ? -1 : 1, tier=i/2;
-                float h=(tier==0 ? 3.08f : 1.71f)*force*height*(side>0 ? 1 : .88f);
-                float w=(tier==0 ? 2.38f : 2.76f)*force;
-                fan.flipX=side<0;
-                fan.transform.localScale=new Vector3(w,h,1);
-                fan.transform.localPosition=new Vector2(side*(1.26f+t*force*(1.65f+tier*1.54f)),
-                    -1.13f+h*.5f+tier*.09f);
-                fan.color=InlandCombat.A(tier==0 ? Color.white : new Color(.69f,.98f,1),
-                    Mathf.Min(1,height*3)*(.52f+.48f*bright));
-            }
             for(int i=0;i<glints.Length;i++)
             {
                 var star=glints[i];
@@ -167,15 +265,12 @@ namespace Cinderport
 
         void LightBell(float light)
         {
-            bool call=body.sprite==whaleCall;
-            var mouth=body.sprite==whaleRest ? new Vector2(-.19f,.08f) :
-                call ? new Vector2(-.27f,.29f) : new Vector2(-.13f,.34f);
-            if(body.flipX) mouth.x=-mouth.x;
-            resonance.transform.localPosition=body.transform.localPosition+body.transform.localRotation*(Vector3)mouth;
+            resonance.transform.localPosition=looseBell.enabled ? looseBell.transform.localPosition :
+                (Vector3)WatchPoint(watchFrame.bell);
             resonance.transform.localScale=Vector3.one*(2.45f+2.08f*light);
             float alpha=HarborSettings.Flashes ? 1 : .51f;
             resonance.color=InlandCombat.A(BrassTone,light*alpha);
-            chime.enabled=light>.36f && call;
+            chime.enabled=light>.57f;
             chime.transform.localPosition=resonance.transform.localPosition;
             chime.transform.localScale=Vector3.one*(.32f+.57f*light);
             chime.color=InlandCombat.A(new Color(1,1,.76f),alpha*light);
@@ -184,15 +279,14 @@ namespace Cinderport
         void RingOut(bool phase)
         {
             splashTime=0;
+            tailSpray=0;
             surgeSize=phase ? 1.25f : note==Toll.Sound ? .73f : note==Toll.TwinTide ? 1.1f : 1;
             if(!phase && note==Toll.Crosswake)
             {
                 float trailing=-Mathf.Sign(tide.slope);
-                Vector2 tail=transform.position+body.transform.localPosition+
-                    body.transform.localRotation*new Vector3(trailing*1.26f,1.02f);
-                InlandFade.Create(transform.parent,WatchBreakers.Plume,tail,
-                    new Vector3(1.3f,1.2f,1),new Vector3(4.75f,3.85f,1),Color.white,.94f,.46f,-6,
-                    trailing<0,Quaternion.Euler(0,0,-trailing*27));
+                // At contact the Slap drawing has its flukes at the waterline.
+                Vector2 tail=(Vector2)transform.position+WatchPoint(new Vector2(1.51f,-1.28f));
+                tailSpray=trailing;
                 BossArt.Burst(transform.parent,tail,Surf,Color.white,24,2,5,.04f,.13f,.46f,.65f);
             }
             if(phase)
@@ -207,57 +301,142 @@ namespace Cinderport
                     HarborSettings.Flashes ? .7f : .36f,phase ? .88f : .47f,-10);
         }
 
-        void FloatOnTide()
+        Vector2 WatchPoint(Vector2 offset)
         {
-            float roll=Mathf.Sin(watchTime*3.4f);
-            foam.transform.localPosition=Vector2.down*.94f;
-            foam.transform.localScale=new Vector3(3.8f+.33f*roll,.97f-.16f*roll,1);
-            foam.color=InlandCombat.A(Surf,.52f-.13f*roll);
-            body.transform.localRotation=Quaternion.identity;
-            body.transform.localPosition=Vector2.up*(.13f*roll);
-            body.sprite=whaleRest;
-            LightBell(.18f);
-            ChainPose(LinkCount(verse),LinkCount(verse),0,1);
+            if(body.flipX) offset.x=-offset.x;
+            return body.transform.localPosition+body.transform.localRotation*(Vector3)offset;
+        }
+
+        void StrokePose(Stroke move,float k,float y,float pitch,float dx=0)
+        {
+            watchFrame=WatchMotion.Sample(move,k);
+            body.sprite=watchFrame.sprite;
+            int side=body.flipX ? -1 : 1;
+            body.transform.localPosition=new Vector2(side*dx,y);
+            body.transform.localRotation=Quaternion.Euler(0,0,side*pitch);
+        }
+
+        bool BankToFace(float dt)
+        {
+            // Cross a head-on frame before showing the other flank. Reversing
+            // mid-turn simply retraces the same frames, even at low frame rates.
+            heading=Mathf.MoveTowards(heading,faceRight ? 1 : -1,dt*5.8f);
+            body.flipX=heading>0;
+            if(Mathf.Abs(heading)>=1) return false;
+            float t=1-Mathf.Abs(heading);
+            StrokePose(Stroke.Turn,t*.5f,-.18f*t,5*Mathf.Sin(Mathf.PI*t));
+            return true;
+        }
+
+        const float FlinchLength=.23f;
+        void FlinchOnHit()
+        {
+            if(repel<=0 && wince<=0 && changingTide<=0) wince=FlinchLength;
+        }
+
+        void AdvanceWatch(float dt)
+        {
+            EchoFlight(dt);
+            wince=Mathf.Max(0,wince-dt);
+            repel=Mathf.Max(0,repel-dt);
             if(splashTime<1)
             {
-                splashTime=Mathf.Min(1,splashTime+Time.deltaTime*1.32f);
+                splashTime=Mathf.Min(1,splashTime+dt*1.32f);
                 CastSpray(splashTime,surgeSize);
             }
         }
 
-        void SingToll(float k,bool gold,Color signal)
+        void FloatOnTide(float dt)
+        {
+            float roll=Mathf.Sin(watchTime*3.4f);
+            float light=.18f;
+            if(repel>0)
+            {
+                float t=1-repel/.72f;
+                float kick=Mathf.Sin(Mathf.Clamp01(t*1.9f)*Mathf.PI);
+                StrokePose(Stroke.Counter,t,kick*.32f-.15f*t,-11*kick,.31f*kick);
+                light+=.8f*(1-t);
+            }
+            else if(Guard.Open)
+            {
+                StrokePose(Stroke.Broken,1-Guard.Remaining,-.25f+.05f*roll,3+2*roll);
+            }
+            else if(wince>0)
+            {
+                float t=1-wince/FlinchLength;
+                float kick=Mathf.Sin(Mathf.PI*t);
+                StrokePose(Stroke.Flinch,t,.13f*kick,-4*kick,.13f*kick);
+            }
+            else if(splashTime<1)
+            {
+                float settle=1-splashTime;
+                float pitch=Mathf.Sin(splashTime*2*Mathf.PI)*settle;
+                bool slap=note==Toll.Crosswake || note==Toll.Breach;
+                bool front=note==Toll.Undertow || note==Toll.TwinTide || (note==Toll.Peal && verse==1);
+                var recovery=slap ? Stroke.FollowThrough : front ? Stroke.Exhale : Stroke.Settle;
+                StrokePose(recovery,splashTime,.13f*roll-.34f*pitch,slap ? -6*settle : 6*pitch);
+            }
+            else if(!BankToFace(dt))
+            {
+                strokeTime=Mathf.Repeat(strokeTime+dt*(.64f+.07f*Mathf.Abs(trail)),1);
+                StrokePose(Stroke.Swim,strokeTime,.13f*roll,3*Mathf.Sin(strokeTime*2*Mathf.PI));
+            }
+            LightBell(light);
+            ChainPose(LinkCount(verse),LinkCount(verse),0,1);
+        }
+
+        Stroke TollMove()=>note switch {
+            Toll.Peal => verse>1 && echoes==0 ? Stroke.Echo : Stroke.Peal,
+            Toll.Breach => Stroke.Breakers,
+            Toll.Sound => Stroke.Dive,
+            Toll.Undertow => Stroke.Undertow,
+            Toll.Crosswake => Stroke.Sweep,
+            _ => tide.returning ? Stroke.TwinOut : Stroke.TwinIn
+        };
+
+        void SingToll(float k,bool gold,Color signal,float dt)
         {
             float lift=Mathf.Sin(k*Mathf.PI);
-            body.sprite=k>.67f ? whaleCall : whaleRise;
-            body.transform.localPosition+=Vector3.up*(.41f*lift);
-            if(note==Toll.Crosswake)
+            float y=.41f*lift, pitch=0;
+            // Movement, diving and gold timing use the original combat clock
+            // even if the whale is still turning when the warning starts.
+            switch(note)
             {
-                // The tail rises as the nose dips, then slaps the surface.
-                float sign=Mathf.Sign(tide.slope);
-                float sweep=Mathf.SmoothStep(0,1,(k-.23f)/.69f);
-                float slap=Mathf.SmoothStep(0,1,(k-.77f)/.23f);
-                transform.position=Vector2.Lerp(origin,surfacing,sweep);
-                body.sprite=k<.23f ? whaleRest : k<.78f ? whaleRise : whaleCall;
-                body.transform.localRotation=Quaternion.Euler(0,0,sign*(-22*lift+31*slap));
-                body.transform.localPosition=Vector2.up*(.48f*lift-.32f*slap);
-                foam.transform.localPosition=new Vector2(-sign*lift*.68f,-.97f);
-                foam.transform.localScale=new Vector3(3.8f+lift*2.5f,1.12f,1);
+                case Toll.Crosswake:
+                    float sweep=Mathf.SmoothStep(0,1,(k-.23f)/.69f);
+                    float slap=Mathf.SmoothStep(0,1,(k-.77f)/.23f);
+                    transform.position=Vector2.Lerp(origin,surfacing,sweep);
+                    pitch=9*lift-6*slap;
+                    y=.46f*lift-.13f*slap;
+                    break;
+                case Toll.TwinTide:
+                    y=lift*(tide.returning ? .32f : .56f);
+                    pitch=tide.returning ? -8*lift : 3*lift;
+                    break;
+                case Toll.Sound:
+                    float move=Mathf.SmoothStep(0,1,(k-.19f)/.55f);
+                    transform.position=Vector2.Lerp(origin,surfacing,move);
+                    Dive(k>=.19f && k<.74f);
+                    float under=Mathf.SmoothStep(0,1,(k-.08f)/.22f)*(1-Mathf.SmoothStep(0,1,(k-.63f)/.22f));
+                    float surface=Mathf.Sin(Mathf.Clamp01((k-.74f)/.26f)*Mathf.PI);
+                    y=.35f*surface-1.1f*under;
+                    pitch=8*under-6*surface;
+                    body.color=InlandCombat.A(new Color(.74f,.95f,1),1-.89f*under);
+                    break;
+                case Toll.Breach:
+                    y=.66f*Mathf.Sin(Mathf.PI*Mathf.Clamp01((k-.34f)/.66f))-.18f*lift;
+                    pitch=-7*lift;
+                    break;
+                case Toll.Undertow:
+                    y=-.31f*lift+.14f*Mathf.Sin(k*4*Mathf.PI);
+                    break;
             }
-            else if(note==Toll.TwinTide)
+            // Arrow hits can rock the whale, but cannot replace a committed
+            // attack drawing, obscure the guard cue or postpone a strike.
+            if(!BankToFace(dt))
             {
-                body.sprite=k>.47f ? whaleCall : whaleRise;
-                body.transform.localPosition=Vector2.up*(lift*(tide.returning ? .32f : .62f));
-                foam.transform.localScale=new Vector3(4.2f+lift*2,1.6f-lift*.53f,1);
-            }
-            else if(note==Toll.Sound)
-            {
-                float move=Mathf.SmoothStep(0,1,(k-.19f)/.55f);
-                transform.position=Vector2.Lerp(origin,surfacing,move);
-                Dive(k>=.19f && k<.74f);
-                float under=Mathf.SmoothStep(0,1,lift*1.3f);
-                body.transform.localPosition=Vector2.down*(1.1f*under);
-                body.color=InlandCombat.A(new Color(.74f,.95f,1),1-.89f*under);
-                foam.transform.localScale=new Vector3(4.4f+lift,1.1f+lift,1);
+                float kick=gold || Submerged ? 0 : Mathf.Sin(wince*Mathf.PI/FlinchLength);
+                StrokePose(TollMove(),k,y+.057f*kick,pitch-3*kick,.076f*kick);
             }
             ChainPose(LinkCount(verse),LinkCount(verse),0,body.color.a);
             LightBell((gold ? 1 : .22f+.62f*k)*body.color.a);
@@ -269,9 +448,11 @@ namespace Cinderport
 
         void TurnTide(float t)
         {
-            body.sprite=t<.26f || t>.8f ? whaleRise : whaleCall;
-            body.transform.localPosition=Vector2.up*(.49f*Mathf.Sin(Mathf.PI*t));
-            LightBell(Mathf.Sin(Mathf.PI*t));
+            heading=body.flipX ? 1 : -1;
+            float lift=Mathf.Sin(Mathf.PI*t);
+            StrokePose(verse==2 ? Stroke.FirstChain : Stroke.LastChain,t,
+                .49f*lift,(verse==2 ? -8 : 11)*Mathf.Sin(Mathf.PI*2*t));
+            LightBell(lift);
             ChainPose(LinkCount(verse-1),LinkCount(verse),t,1);
         }
 
@@ -284,16 +465,14 @@ namespace Cinderport
             shade.transform.localPosition=Vector2.down*(.32f+.65f*lift);
             shade.transform.localScale=new Vector3(3.45f+(1-lift)*3.8f,.62f+1.45f*(1-lift),1);
             shade.color=InlandCombat.A(new Color(.025f,.04f,.18f),.52f-.12f*lift);
-            foam.transform.localPosition=Vector2.down*.95f;
-            foam.transform.localScale=new Vector3(3.4f+5.3f*lift-4.9f*land,1+.74f*lift-.75f*land,1);
-            foam.color=InlandCombat.A(Surf,.6f);
-            body.sprite=t<.18f ? whaleRest : t<.34f ? whaleRise : t<.72f ? whaleCall : whaleRest;
             float pass=1-Mathf.SmoothStep(0,1,t/.24f);
-            body.transform.localPosition=new Vector2(4.6f*pass,-1.16f+1.99f*lift-.83f*land+.76f*pass);
+            StrokePose(Stroke.Entrance,t,-1.16f+1.99f*lift-.83f*land+.76f*pass,-6*call,4.6f*pass);
             body.color=Color.Lerp(new Color(.02f,.18f,.38f,.66f),Color.white,fade);
             ChainPose(10,10,0,fade);
             LightBell(call);
-            CastSpray(Mathf.Clamp01((t-.16f)/.52f),1.06f);
+            float age=Mathf.Clamp01((t-.16f)/.52f);
+            Wake(t*3,-pass*6,.67f+.33f*fade,age,1.06f,4.6f*pass);
+            CastSpray(age,1.06f);
             if(t>=1) return;
             if(revealBeat==0 && t>=.1f)
             {
@@ -307,18 +486,34 @@ namespace Cinderport
 
         internal void SurfaceFree(float t)
         {
-            body.transform.localRotation=Quaternion.identity;
-            body.sprite=t<.52f ? whaleCall : whaleRise;
+            const float release=.26f*2.1f;
+            heading=body.flipX ? 1 : -1;
             float peak=Mathf.Sin(Mathf.Clamp01(t/1.84f)*Mathf.PI);
-            float dive=Mathf.SmoothStep(0,1,(t-.8f)/1.12f);
-            body.transform.localPosition=Vector2.up*(peak*1.1f-dive*1.52f);
+            float dive=Mathf.SmoothStep(0,1,(t-.92f)/1.05f);
+            StrokePose(Stroke.Farewell,t/2.1f,peak*.94f-dive*1.52f,7*dive,-.74f*dive);
             body.color=InlandCombat.A(Color.Lerp(Color.white,Surf,dive),1-dive);
             shade.color=InlandCombat.A(Color.black,(1-dive)*.36f);
-            LightBell(peak);
-            ChainPose(LinkCount(verse),0,Mathf.Clamp01(t/.91f),1-dive);
-            CastSpray(Mathf.Clamp01((t-.68f)/1.37f),1.18f);
-            foam.transform.localScale=new Vector3(3.3f+4*dive,1.05f+2*dive,1);
-            foam.color=InlandCombat.A(Surf,Mathf.Clamp01(2.1f-t)*.75f);
+
+            // The brass separates at the first unburdened drawing. Fly it
+            // from the old clapper socket to the sea, behind the near fin.
+            float fall=Mathf.Clamp01((t-release)/.84f);
+            looseBell.enabled=t>=release && fall<1;
+            if(looseBell.enabled)
+            {
+                Vector2 start=WatchMotion.Get(WatchMotion.Pose.Lift).bell;
+                start.y+=.94f*Mathf.Sin(release*Mathf.PI/1.84f);
+                float y=Mathf.Lerp(start.y,-1.24f,fall)+4*fall*(1-fall)*1.61f;
+                looseBell.transform.localPosition=new Vector2(heading*(-start.x-2.65f*fall),y);
+                looseBell.flipX=body.flipX;
+                looseBell.transform.localRotation=Quaternion.Euler(0,0,heading*fall*157);
+                looseBell.color=InlandCombat.A(Color.white,Mathf.Clamp01((1-fall)*6));
+            }
+            LightBell(peak*(1-fall));
+            ChainPose(t<release ? LinkCount(verse) : 0,0,Mathf.Clamp01(t/release),1-dive);
+            float age=Mathf.Clamp01((t-.68f)/1.37f);
+            tailSpray=0;
+            Wake(watchTime+t,0,Mathf.Clamp01(2.1f-t),age,1.18f,0,(t-release-.76f)/.71f);
+            CastSpray(age,1.18f);
         }
     }
 }

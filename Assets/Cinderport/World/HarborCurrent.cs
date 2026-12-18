@@ -8,14 +8,15 @@ namespace Cinderport
     // lights, physics objects or texture uploads during play.
     internal sealed class HarborCurrent : MonoBehaviour
     {
-        internal enum Surface { Pond, Strait, Port, River, Canal, Pier, Shrine, Reach, Kiln, Causeway, Ocean, Fountain, Quay, Island, Vault }
+        internal enum Surface { Pond, Strait, Port, River, Canal, Pier, Shrine, Reach, Kiln, Causeway, Ocean, Fountain, Quay, Island, Vault, Atoll }
         // Drift in logical pixels per second, pixels per unit (zero for UI), shader mask.
         static readonly Vector4[] Flow = {
             new Vector4(1.8f,-.65f,16,0), new Vector4(3,-5,16,0),
             new Vector4(4,1.6f,16,1), new Vector4(1.6f,-9,12,2), new Vector4(2,-2.5f,12,2),
             new Vector4(2,-.6f,0,3), new Vector4(5,1.4f,22,4), new Vector4(6,1.5f,20,5),
             new Vector4(2.4f,-1,22,6), new Vector4(1,-4,20,7), new Vector4(5,-2,0,8),
-            new Vector4(1,0,44,9), new Vector4(3,1,0,10), new Vector4(-5,2,21,11), new Vector4(2,1,21,12)
+            new Vector4(1,0,44,9), new Vector4(3,1,0,10), new Vector4(-5,2,21,11), new Vector4(2,1,21,12),
+            new Vector4(2.2f,-5.5f,16,13)
         };
         static readonly Material[] Materials = new Material[Flow.Length];
         Mesh tiles;

@@ -23,9 +23,8 @@ namespace Cinderport
         int phrase,verse,echoes;
         float watchTime, changingTide;
         bool portSide;
-        SpriteRenderer resonance, foam;
+        SpriteRenderer resonance;
         GameObject tideGate;
-        Sprite whaleRest, whaleRise, whaleCall;
         internal bool CanAnswerWatch => HeroDefense.Instance &&
             (HarborArmory.RangedWeapon(HeroDefense.Instance.CounterWeapon) ||
              HeroDefense.Instance.CounterWeapon==HarborArmory.Oathblade);
@@ -70,18 +69,15 @@ namespace Cinderport
             BeginGuardian(0,OutAtSea(0),target,won);
             maximum=health=HarborGame.Instance.Progress.BossHealth(HarborProgress.WatchHealth);
             SetLife();
-            whaleRest=HarborArt.Full("Bellmaw");
-            whaleRise=HarborArt.Full("BellmawRise");
-            whaleCall=HarborArt.Full("BellmawCall");
-            body.sprite=whaleRest;
-            restingScale=body.transform.localScale=Vector3.one*4.1f;
+            watchFrame=WatchMotion.Get(WatchMotion.Pose.Rest);
+            body.sprite=watchFrame.sprite;
+            restingScale=body.transform.localScale=Vector3.one*WatchMotion.Scale;
             watchTarget=GetComponent<CircleCollider2D>();
             watchTarget.radius=1.34f;
             shade.transform.localPosition=Vector3.down*.97f;
             shade.transform.localScale=new Vector3(3.45f,.62f,1);
             hue=Surf;
             resonance=BossArt.NewSprite(transform,"Watch bell",BossArt.SoftDisc,BrassTone,-7);
-            foam=BossArt.NewSprite(transform,"Wake",BossArt.FineRing,Surf,-9);
             // Close only the south causeway. The other three edges are solid
             // parts of the island before, during and after the encounter.
             tideGate=new GameObject("Surge");
@@ -104,7 +100,6 @@ namespace Cinderport
         void EndWatch()
         {
             HarborParty.Warnings.Remove(this);
-            breakers?.Dispose();
             breakers=null;
             if(tideGate) { tideGate.SetActive(false); Destroy(tideGate); }
             if(dial) dial.enabled=false;
@@ -141,10 +136,10 @@ namespace Cinderport
             surfacing=OutAtSea(foot.x+(origin.x>target.x ? -3.6f : 3.6f));
             dial.enabled=true;
             dial.sprite=BossArt.FineRing;
-            body.flipX=target.x>origin.x;
+            faceRight=target.x>origin.x;
             if(note==Toll.Crosswake)
             {
-                body.flipX=tide.slope>0;
+                faceRight=tide.slope>0;
                 surfacing=OutAtSea(origin.x-quay.x+Mathf.Sign(tide.slope)*4.65f);
             }
             string cue=note==Toll.TwinTide ? (answer ? "handbell" : "bell peal") :
@@ -158,9 +153,7 @@ namespace Cinderport
         void WatchTick(float dt,Vector2 player)
         {
             watchTime+=dt;
-            FloatOnTide();
-            EchoFlight(dt);
-            breakers.Recede(dt);
+            AdvanceWatch(dt);
             if(TrialPhase!=verse)
             {
                 verse=TrialPhase;
@@ -188,7 +181,8 @@ namespace Cinderport
                     var goal=OutAtSea(lead+drift);
                     float speed=Mathf.Abs(player.x-pos.x)>5.5f ? 5.8f : 1.46f+verse*.4f;
                     transform.position=Vector2.MoveTowards(pos,goal,dt*speed);
-                    if(Mathf.Abs(player.x-pos.x)>.36f) body.flipX=player.x>pos.x;
+                    if(Mathf.Abs(player.x-pos.x)>.36f) faceRight=player.x>pos.x;
+                    if(ready>0) FloatOnTide(dt);
                 }
                 if(ready>0) return;
                 BeginToll(player,false);
@@ -199,7 +193,7 @@ namespace Cinderport
             bool gold=windup<=.19f;
             Color signal=gold ? BrassTone : new Color(1,.39f,.36f);
             breakers.Rise(k,gold,signal);
-            SingToll(k,gold,signal);
+            SingToll(k,gold,signal,dt);
             if(windup>0) return;
             int harm=verse==1 ? 2 : 3;
             voice.PlayOneShot(BossArt.Synth(note==Toll.Peal ? "bell peal" : "breaker"),.53f);

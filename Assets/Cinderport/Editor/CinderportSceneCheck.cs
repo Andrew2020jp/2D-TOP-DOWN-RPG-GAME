@@ -22,6 +22,7 @@ namespace Cinderport
                 throw new InvalidOperationException("Run the scene check in a dedicated Unity batch process.");
             CheckStoryboard();
             CheckEncounterBodies();
+            EnemyReference.CheckWatchMoves();
             var motions=Resources.Load<FieldAttacks>("FieldAttacks");
             if(!motions || motions.hop.Length!=15 || motions.grape.Length!=6 ||
                 motions.hop.Concat(motions.grape).Any(frame=>!frame))
