@@ -19,6 +19,72 @@ namespace Cinderport
         static Sprite Frame(string name, string pose=null) => AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/"+name+".png")
             .OfType<Sprite>().OrderBy(s=>s.name,StringComparer.Ordinal).First(s=>pose==null || s.name==pose);
 
+        public static Sprite[] CheckFieldMoves(int family) => HarborArt.FieldMoves(family);
+
+        public static void CheckWatchMoves()
+        {
+            var poses=(WatchMotion.Pose[])Enum.GetValues(typeof(WatchMotion.Pose));
+            var clips=WatchMotion.Keys;
+            var sprites=poses.Select(p=>WatchMotion.Get(p).sprite).Append(WatchMotion.Bell).ToArray();
+            if(clips.Length!=Enum.GetValues(typeof(WatchMotion.Clip)).Length ||
+                clips.SelectMany(track=>track).Select(key=>key.pose).Distinct().Count()!=poses.Length ||
+                sprites.Distinct().Count()!=poses.Length+1 ||
+                sprites.Skip(3).Any(s=>!s || s.texture.width!=1536 || s.texture.height!=1024))
+                throw new InvalidDataException("Missing B17 motion art or unused pose");
+            foreach(var track in clips)
+            {
+                if(track.Length<2 || track[0].at!=0 || track[track.Length-1].at>100)
+                    throw new InvalidDataException("Incomplete B17 animation");
+                for(int i=1;i<track.Length;i++)
+                    if(track[i].at<=track[i-1].at)
+                        throw new InvalidDataException("Unordered B17 key poses");
+            }
+            foreach(var pose in poses.Where(p=>p<WatchMotion.Pose.Free))
+            {
+                var frame=WatchMotion.Get(pose);
+                var bounds=frame.sprite.bounds;
+                if(!bounds.Contains(frame.link/WatchMotion.Scale) || !bounds.Contains(frame.bell/WatchMotion.Scale))
+                    throw new InvalidDataException("B17 bell or chain outside the sprite at "+pose);
+            }
+            static Vector3 Tail(float age)
+            {
+                float x=0,y=0,pitch=0;
+                WatchMotion.TailRecoil(age,ref y,ref pitch,ref x);
+                return new Vector3(x,y,pitch);
+            }
+            var plunge=Tail(.19f);
+            var lift=Tail(.44f);
+            if(WatchMotion.Sample(WatchMotion.Clip.Sweep,1).sprite!=WatchMotion.Sample(WatchMotion.Clip.FollowThrough,0).sprite ||
+                plunge.y>=Tail(0).y || plunge.x>=0 || plunge.z<=0 || lift.y<=0 || lift.z>=0 ||
+                Tail(WatchMotion.TailSettle-.001f).sqrMagnitude>.0001f || Tail(WatchMotion.TailSettle)!=Vector3.zero)
+                throw new InvalidDataException("B17 tail sweep must dip, rebound and settle after contact");
+
+            static bool Shows(float seconds,WatchMotion.Pose pose) =>
+                WatchMotion.Sample(WatchMotion.Clip.Farewell,seconds/WatchMotion.FarewellTime).sprite==
+                    WatchMotion.Get(pose).sprite;
+            if(!Shows(.3f,WatchMotion.Pose.Front) || !Shows(WatchMotion.Unhook-.01f,WatchMotion.Pose.Lift) ||
+                !Shows(WatchMotion.Unhook+.01f,WatchMotion.Pose.Free) || !Shows(.94f,WatchMotion.Pose.Look) ||
+                !Shows(1.28f,WatchMotion.Pose.Bow) || !Shows(1.54f,WatchMotion.Pose.Bow) ||
+                !Shows(1.86f,WatchMotion.Pose.Descend))
+                throw new InvalidDataException("B17 must turn, shed the bell, look back, close her eye and dive");
+            foreach(int side in new[]{-1,1})
+            {
+                float previousTime=0,previousDistance=float.MaxValue;
+                for(int j=0;j<4;j++)
+                {
+                    var link=new WayfarerEnemy.FallingLink(Vector2.up,side,9-j,j);
+                    var start=link.Position(link.delay);
+                    var end=link.Position(link.Landing);
+                    if(start!=link.from || end!=link.to || !Mathf.Approximately(end.y,-1) || end.x*side<=start.x*side ||
+                        end.x*side>=previousDistance || link.Landing<=previousTime ||
+                        link.Position(link.delay+link.flight*.2f).y<=start.y)
+                        throw new InvalidDataException("B17 chain links must fly out and land separately");
+                    previousTime=link.Landing;
+                    previousDistance=end.x*side;
+                }
+            }
+        }
+
         [MenuItem("Cinderport/Export Enemy Reference")]
         public static void Export()
         {
@@ -64,7 +130,7 @@ namespace Cinderport
                 HarborArt.Full("CopperHeart"),HarborArt.Full("MoonEater"),
                 WayfarerEnemy.TrialArt(0),WayfarerEnemy.TrialArt(1),WayfarerEnemy.TrialArt(2),
                 HarborArt.SeaActor(0,true),HarborArt.SeaActor(1,true),HarborArt.SeaActor(2,true),
-                Frame("HoodedKnight/hooded knight attack","hooded knight attack_6")
+                Frame("HoodedKnight/hooded knight attack","hooded knight attack_6"),HarborArt.Full("Bellmaw")
             };
             if(bosses.Length!=HarborAftermath.Count) throw new InvalidDataException("Add the missing boss sprites to EnemyReference.");
             for(int i=0;i<bosses.Length;i++)
@@ -72,6 +138,14 @@ namespace Cinderport
                 if(i%columns==0) page.Row(4+i/columns,columns,Gold);
                 page.Card("B"+(i+1).ToString("00")+"  BOSS",HarborUI.BossTitle(i),
                     HarborAftermath.All[i].place+(i==2?" / L01":i==3?" / L02":i==5?" / L03":i==HarborAftermath.Knight?" / L05":""),bosses[i]);
+            }
+            // Use the spare slots on the B17 row without assigning new boss IDs.
+            if(bosses.Length%columns==1)
+            {
+                page.Card("B17  MOTION","Bell Peal",HarborWorld.AtollName,WatchMotion.Get(WatchMotion.Pose.Sing).sprite);
+                page.Card("B17  MOTION","Tail Sweep",HarborWorld.AtollName,WatchMotion.Get(WatchMotion.Pose.Flukes).sprite);
+                page.Card("B17  MOTION","Farewell",HarborWorld.AtollName,WatchMotion.Get(WatchMotion.Pose.Look).sprite,
+                    follow:WatchMotion.Get(WatchMotion.Pose.Bow).sprite);
             }
             page.Text("BASE SPRITES   /   SHARED ART IS MARKED BY ID   /   DISPLAY SIZES NORMALIZED",Margin,page.Height-52,3,Gold);
             page.Save(Path.Combine(Application.dataPath,"../Documentation/Art/Enemy-Reference.png"));
@@ -98,7 +172,7 @@ namespace Cinderport
                 accent=color;
             }
 
-            public void Card(string code,string name,string place,Sprite sprite,Color? tint=null)
+            public void Card(string code,string name,string place,Sprite sprite,Color? tint=null,Sprite follow=null)
             {
                 if(!sprite) throw new InvalidDataException("Missing enemy sprite: "+name);
                 int w=step-16, mid=x+w/2;
@@ -107,7 +181,12 @@ namespace Cinderport
                 Box(x,y,56,4,accent);
                 Box(x+2,y+266,w-4,92,Ink(0x10192b));
                 Text(code,x+19,y+18,3,accent);
-                Draw(sprite,mid,y+151,w-48,208,tint??Color.white);
+                if(follow)
+                {
+                    Draw(sprite,mid-w/4+10,y+151,w/2-36,208,tint??Color.white);
+                    Draw(follow,mid+w/4-10,y+151,w/2-36,208,tint??Color.white);
+                }
+                else Draw(sprite,mid,y+151,w-48,208,tint??Color.white);
                 int size=Math.Min(4,(w-20)/(name.Length*6));
                 Text(name,mid-(name.Length*6-1)*size/2,y+282,size,Paper);
                 Text(place,mid-(place.Length*6-1)*3/2,y+324,3,accent);

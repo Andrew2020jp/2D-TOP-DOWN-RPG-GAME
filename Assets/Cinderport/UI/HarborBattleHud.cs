@@ -42,6 +42,21 @@ namespace Cinderport
             for(int i=0;i<guardPips.Length;i++)
                 guardPips[i]=Panel(plate,(i-2.5f)*77,-30,73,4,Edge);
             hint=HudText(0,BossCueY,505,36,17,Cream);
+            var room=game.World ? game.World.RoomBoss : null;
+            if(room && room.IsBellmaw)
+            {
+                // The whale swims in the upper half of the screen. Keep
+                // both cues in one row below the meter, even on tall displays.
+                PinToTop(plate,54);
+                PinToTop((RectTransform)hint.transform.parent,118);
+                PinToTop((RectTransform)counterPrompt.transform.parent,118);
+            }
+        }
+
+        static void PinToTop(RectTransform plate,float inset)
+        {
+            plate.anchorMin=plate.anchorMax=new Vector2(.5f,1);
+            plate.anchoredPosition=Vector2.down*inset;
         }
 
         void UpdateBossHud(HarborWorld world, bool counter)
@@ -54,7 +69,7 @@ namespace Cinderport
                 BossReadout(port.Title,port.Health,port.MaxHealth,port.Phase,counter ? null : LastStand.Cue(port,port.Hint));
             else if(room)
             {
-                string cue=room.CounterOnly ? room.AttackCue : room.OpenToCounter ? "[ "+HarborSettings.AttackHint+" ]   Strike now!" :
+                string cue=room.CounterOnly || room.IsBellmaw ? room.AttackCue : room.OpenToCounter ? "[ "+HarborSettings.AttackHint+" ]   Strike now!" :
                     room.AttackCue==null ? null : "[ "+HarborSettings.MoveHint+" ]   "+room.AttackCue;
                 BossReadout(room.EncounterName,room.TrialHealth,room.MaxHealth,room.EncounterPhase,
                     counter ? null : LastStand.Cue(room,cue));
@@ -75,7 +90,7 @@ namespace Cinderport
                 if (guard!=null) pip.color=guard.Open ? (i < guard.Remaining*BossGuard.Capacity ? Mint : Edge)
                     : i < guard.Pressure ? Gold : Edge;
             }
-            if (guard!=null && guard.Open && !(room && room.CounterOnly) && HarborSettings.ShowHints && !counter)
+            if (guard!=null && guard.Open && !(room && (room.CounterOnly || room.IsBellmaw)) && HarborSettings.ShowHints && !counter)
             {
                 hint.transform.parent.gameObject.SetActive(true);
                 hint.text="[ "+HarborSettings.AttackHint+" ]   Guard broken!   Finish now";

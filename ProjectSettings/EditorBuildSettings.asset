@@ -197,4 +197,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/The Beginning.unity
     guid: a1010cea8b70603a7be97521c6294dd8
+  - enabled: 1
+    path: Assets/Scenes/Last Watch Atoll.unity
+    guid: d97d43c09e7a2ab14a74f8b33a61412b
   m_configObjects: {}

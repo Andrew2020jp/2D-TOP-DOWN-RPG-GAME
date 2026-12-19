@@ -188,9 +188,10 @@ namespace Cinderport
             return ResolveTownTarget(world,out goal,out label,out _,out _);
         }
 
+        const int ShipyardCourse=701;
+
         bool ResolveTownTarget(HarborWorld world, out Vector2 targetPos, out string hudLabel, out bool isPin, out int targetCode)
         {
-            int questSpot = TownQuestSpot();
             if(customPin.HasValue)
             {
                 targetPos=customPin.Value;
@@ -216,14 +217,19 @@ namespace Cinderport
                 targetCode = 400 + mapPinLandmark;
                 return true;
             }
+            isPin = false;
+            return ResolveTownQuest(world,out targetPos,out hudLabel,out targetCode);
+        }
+
+        bool ResolveTownQuest(HarborWorld world,out Vector2 targetPos,out string hudLabel,out int targetCode)
+        {
             if(world.FriendTarget(out targetPos,out hudLabel))
             {
-                isPin=false; targetCode=3000+game.Progress.trackedFriend;
+                targetCode=3000+game.Progress.trackedFriend;
                 return true;
             }
             if(world.ChronicleTarget(out targetPos,out hudLabel))
             {
-                isPin=false;
                 targetCode=2000+game.Progress.trackedChronicle*20+game.Progress.ChapterStep(game.Progress.trackedChronicle-1);
                 return true;
             }
@@ -232,21 +238,26 @@ namespace Cinderport
             {
                 targetPos=world.TaleDestination(lead);
                 hudLabel=lead.room<0 ? lead.label : HarborWorld.RoomNames[lead.room==HarborWorld.ArchiveRoom?1:lead.room];
-                isPin=false;
                 targetCode=1000+game.Progress.trackedTale*10+game.Progress.TaleStep(game.Progress.trackedTale-1);
                 return true;
             }
+            if(game.Progress.OnWatch)
+            {
+                targetPos=HarborWorld.EventSites[0];
+                hudLabel="Shipyard";
+                targetCode=ShipyardCourse;
+                return true;
+            }
+            int questSpot=TownQuestSpot();
             if (questSpot >= 0 && questSpot < 7)
             {
                 targetPos = SpotPos(world, 0, questSpot);
                 hudLabel = TownShortNames[questSpot];
-                isPin = false;
                 targetCode = questSpot;
                 return true;
             }
             targetPos = PlayerWorldPos(world);
             hudLabel = "Explore";
-            isPin = false;
             targetCode = 999;
             return false;
         }
@@ -445,16 +456,13 @@ namespace Cinderport
             if (townExternalPinIcon) townExternalPinIcon.gameObject.SetActive(false);
 
             Vector2 heroPos = PlayerWorldPos(world);
-            int questSpot = TownQuestSpot();
 
             // Quest ring stays visible on both Key Spots and Landmarks tabs.
             if (mapQuestRing)
             {
-                var lead=HarborTales.Current(game.Progress);
-                bool chronicle=world.FriendTarget(out var destination,out _) || world.ChronicleTarget(out destination,out _);
-                bool showQ = chronicle || lead!=null || questSpot >= 0 && questSpot < 7;
+                bool showQ=ResolveTownQuest(world,out var destination,out _,out _);
                 mapQuestRing.gameObject.SetActive(showQ);
-                if (showQ) mapQuestRing.anchoredPosition = WorldToChart(chronicle?destination:lead!=null ? world.TaleDestination(lead) : SpotPos(world, 0, questSpot), 0, FullChartW, FullChartH);
+                if (showQ) mapQuestRing.anchoredPosition = WorldToChart(destination,0,FullChartW,FullChartH);
             }
 
             // Pin ring and optional cross-tab pin icon.

@@ -257,7 +257,8 @@ namespace Cinderport
             var panel = Frame(root, 0, 0, 1160, 648);
             Label(panel, smith ? "Bram's smithy" : "Armory", -365, 266, 352, 54, 36, Gold, TextAnchor.MiddleLeft, true);
             string totals = smith ? GoldNow + " G     " + game.Spare(0) + " wood     " + game.Spare(1) +
-                " herbs     " + game.Spare(2) + " ore" : game.AvailableWeapons + " / " + HarborArmory.WeaponCount + " collected";
+                " herbs     " + game.Spare(2) + " ore" : game.UsingWatchKit ? "Weapons for this fight only" :
+                game.AvailableWeapons + " / " + HarborArmory.WeaponCount + " collected";
             armoryControls = Label(panel,"",-12,268,348,38,17,Cream,TextAnchor.MiddleCenter,true);
             Label(panel, totals, 348, 268, 386, 38, 21, Mint, TextAnchor.MiddleRight, true);
             Panel(panel, 0, 226, 1082, 2, Edge);

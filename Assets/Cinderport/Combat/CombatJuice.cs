@@ -197,6 +197,16 @@ namespace Cinderport
             instance.speaker = null;
         }
 
+        // A story cutaway stops scaled time. Retire any floating labels so
+        // their screen-space positions do not stay pinned over a camera move.
+        internal static void ClearReadouts()
+        {
+            if (!instance) return;
+            ClearRemarks();
+            foreach (var popup in instance.pool)
+                if (popup != null && popup.text) popup.text.gameObject.SetActive(false);
+        }
+
         Popup NewLabel(string name, Vector2 size)
         {
             var popup = new Popup();

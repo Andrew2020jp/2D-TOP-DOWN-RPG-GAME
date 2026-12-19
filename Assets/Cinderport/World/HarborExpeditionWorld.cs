@@ -20,7 +20,22 @@ namespace Cinderport
         const int Threshold=600, Cache=610, Encounter=620, Counter=630, Evidence=640, Letter=641;
         static Vector2 LastLetter => RoomCentre(7)+new Vector2(0,-2);
         readonly SpriteRenderer[] caches=new SpriteRenderer[HarborProgress.CacheCount];
-        readonly SpriteRenderer[] guardianSeals=new SpriteRenderer[2];
+        PolygonCollider2D sleepingGuardian;
+
+        // The very tips of the crown and crescent are narrower than a physics
+        // step. Stop a head-on approach at the visible edge. Leave tangential
+        // input to the normal solver so the player can walk around either flank.
+        internal Vector2 ApproachSeal(Collider2D hero,Vector2 step)
+        {
+            if(!sleepingGuardian || !sleepingGuardian.isActiveAndEnabled || !hero || step==Vector2.zero)
+                return step;
+            Bounds bounds=sleepingGuardian.bounds;
+            Vector2 centre=hero.bounds.center;
+            if(bounds.SqrDistance(centre)>1 || Vector2.Dot(step.normalized,((Vector2)bounds.center-centre).normalized)<.83f)
+                return step;
+            var gap=hero.Distance(sleepingGuardian);
+            return gap.isValid ? Vector2.ClampMagnitude(step,Mathf.Max(0,gap.distance-.01f)) : step;
+        }
         BoxCollider2D evidenceFeet,minerFeet;
         SpriteRenderer evidence, miner, finalPage, moonStair;
         bool moonLit;
@@ -86,7 +101,17 @@ namespace Cinderport
                 if(RoomIndex==5 || RoomIndex==7)
                 {
                     int foe=RoomIndex==5 ? 0 : 1;
-                    if(!p.Fallen(foe)) Check(Encounter+foe,interior.sites[0].position);
+                    if(!p.Fallen(foe))
+                    {
+                        // A large shell can be wider than the interaction radius. Measure the
+                        // exposed edge and give nearby letters and chests priority at their feet.
+                        var shell=sleepingGuardian;
+                        if(shell)
+                        {
+                            float edge=Vector2.Distance(here,shell.ClosestPoint(here));
+                            if(edge<1.07f && edge+.5f<distance) { distance=edge+.5f; choice=Encounter+foe; }
+                        }
+                    }
                 }
                 if(RoomIndex==8 || RoomIndex==9)
                     Check(Counter+RoomIndex-8,(Vector2)interior.sites[0].position+Vector2.down*.65f);
@@ -189,21 +214,21 @@ namespace Cinderport
         void Challenge(int foe)
         {
             var g=HarborGame.Instance;
-            if(g.Progress.Fallen(foe)) return;
+            if(g.Progress.Fallen(foe) || FightingGuardian) return;
             if(g.Progress.BeginGuest(foe)) g.RefreshCompanions();
             var obj=new GameObject(Guardians[foe]);
             obj.transform.SetParent(transform,false);
             sentinel=obj.AddComponent<WayfarerEnemy>();
-            if(foe<2) guardianSeals[foe].enabled=false;
-            sentinel.BeginGuardian(foe,foe<2 ? (Vector2)interior.sites[0].position-Vector2.up : RoomCentre(RoomIndex),player,DefeatGuardian);
+            if(foe<2) interior.sites[0].gameObject.SetActive(false);
+            // A story fight shares the mine with the sleeping Copper Heart. Spawn
+            // it at its own evidence marker rather than inside the dormant shell.
+            var point=foe<2 ? (Vector2)interior.sites[0].position : shownBeat.point;
+            sentinel.BeginGuardian(foe,point,player,DefeatGuardian);
+            if(foe<2) sentinel.WakeAtSeal();
             Nearby=-1;
-            string hint=Guardians[foe]+"   /   Dodge the rings."+(foe<2 ? " Exit sealed until victory." : "");
             if(foe<2) g.Interface.ShowEntrance(HarborAftermath.SecretOffset+foe,
-                HarborArt.Full(foe==0?"CopperHeart":"MoonEater"),()=>{
-                    g.Interface.Play();
-                    g.Interface.Notify(hint);
-                });
-            else g.Interface.Notify(hint);
+                HarborArt.Full(foe==0?"CopperHeart":"MoonEater"),g.Interface.Play);
+            else g.Interface.Notify(Guardians[foe]+"   /   Dodge the rings.");
         }
 
         void DefeatGuardian(int foe)

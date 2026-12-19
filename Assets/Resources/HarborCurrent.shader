@@ -5,6 +5,7 @@ Shader "Cinderport/Surface Current"
         [PerRendererData] _MainTex ("Surface", 2D) = "white" {}
         _Flow ("Drift, pixel density, surface", Vector) = (3,0,16,0)
         _ActivityTime ("Activity clock", Float) = 0
+        [PerRendererData] _WatchStorm ("Atoll storm", Range(0,1)) = 0
     }
     SubShader
     {
@@ -23,7 +24,7 @@ Shader "Cinderport/Surface Current"
 
             sampler2D _MainTex;
             float4 _Flow;
-            float _ActivityTime;
+            float _ActivityTime, _WatchStorm;
             struct Varyings { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 pixel : TEXCOORD1; float2 local : TEXCOORD2; };
 
             Varyings vert(float4 pos : POSITION, float2 uv : TEXCOORD0)
@@ -74,6 +75,8 @@ Shader "Cinderport/Surface Current"
                     mask *= step(0,max(edge.y-.34,edge.x-.395)) * step(.2,c.g-c.r) * step(.23,c.b-c.r);
                 else if (mode == 12) // Moonvault water at the bottom of the stairs
                     mask *= step(i.uv.y,.15) * step(edge.x,.32) * step(.28,c.b-c.r);
+                else if (mode == 13) // All pixels north of the quay are water.
+                    mask *= max(step(88,(i.uv.y-.5)*496),step(.07,c.g-c.r)*step(.18,c.b-c.r));
                 clip(mask-.015);
 
                 float t = _Flow.z > 0 ? _Time.y : _ActivityTime;
@@ -84,6 +87,51 @@ Shader "Cinderport/Surface Current"
                 bool jet = mode == 9 && i.local.y>.48 && i.local.y<.77;
                 if (jet) v=float2(0,-40);
                 float2 q = p-v*t;
+                if (mode == 13) // Last Watch Atoll
+                {
+                    // Long swells arrive from offshore. The short cross chop and
+                    // the reflected current run at different speeds in the troughs.
+                    float2 s = floor((i.uv-.5)*float2(784,496));
+                    t += _ActivityTime;
+                    float2 wave = s-v*t;
+                    float roll = sin(wave.y*.24+wave.x*.038+1.68*sin(s.x*.046+t*.87));
+                    float chop = sin(wave.y*.86+wave.x*.075+1.1*sin(s.x*.17-t*1.45));
+                    float reflux = cos(s.y*1.63-t*2.16+s.x*.106+roll*2.1+sin(t-s.x*.14));
+                    float h = roll*.45+chop*.35+reflux*.2;
+                    float glint = smoothstep(.47,.91,h);
+                    float dark = smoothstep(.27,.82,-h);
+                    float depth = s.y-88; // north lip at 5.5 units, 16 pixels/unit
+                    float shore = step(0,depth)*(1-smoothstep(149,169,abs(s.x)));
+                    float lap = 5.6+roll*2.5+sin(s.x*.09+1.25*t)*1.4+3.3*sin(t*2.23+s.x*.039);
+                    float foam = (1-smoothstep(0,2.8,abs(depth-lap+chop)))*shore
+                        *smoothstep(-.62,.34,reflux+roll*.46);
+                    float light = glint*.33+foam*.73;
+                    float3 tint = lerp(float3(.006,.027,.114),float3(.16,.74,.83),step(0,h));
+                    tint = lerp(tint,float3(.77,1,.93),saturate(foam+glint*glint));
+                    // Wrap the shallows around the two corners of the 19-unit
+                    // pier. The baked colour change would otherwise end squarely.
+                    float2 corner = float2(abs(s.x)-152,depth);
+                    float r = length(corner);
+                    float blend = smoothstep(-7,23,corner.x)*(1-smoothstep(34,76,r));
+                    float shallows = 1-smoothstep(5,52,r+roll*6+chop*2);
+                    float3 bed = lerp(float3(.009,.048,.16),float3(.016,.24,.327),shallows);
+                    float shine = saturate(light+dark*.27+.04*abs(h));
+                    float opacity = shine+blend*(1-shine);
+                    tint = lerp(bed,tint,shine/max(.001,opacity));
+                    // During the last toll the deep water darkens first. Keep
+                    // the white shore reflection, paving and warnings legible.
+                    float storm = _WatchStorm*smoothstep(-18,48,depth);
+                    float trough = storm*(1-.83*glint)*(1-foam);
+                    float coverage = .68*trough;
+                    float3 indigo = lerp(float3(.003,.009,.065),float3(.018,.067,.235),.5+.5*roll);
+                    float over = coverage+opacity*(1-coverage);
+                    tint = lerp(tint,indigo,coverage/max(.001,over));
+                    opacity = over;
+                    #ifdef UNITY_COLORSPACE_GAMMA
+                        tint = LinearToGammaSpace(tint);
+                    #endif
+                    return float4(tint,mask*opacity);
+                }
                 // Shear the two travelling wave fronts so the bands meet and split.
                 float a = sin(q.x*.32 + q.y*.76 + 1.45*sin(q.x*.14-q.y*.17+t*.36));
                 float b = sin(q.y*1.52 - q.x*.18 + 1.25*sin(q.x*.29+q.y*.13-t*.63));

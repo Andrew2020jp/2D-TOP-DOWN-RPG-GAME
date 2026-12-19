@@ -99,19 +99,20 @@ namespace Cinderport
                 "Five replies in my pocket. At the post window, a man is trying to fit a pair of boots into an envelope." :
                 "The first cart brings flour, boots and a sack of pears. There's a queue at the post window again.";
             return new[] {
-                new Shot(allReplies?"StoryBoots":"StoryCart","CHAPTER 1.6   /   THE MORNING POST",post),
-                new Shot("StoryPromise","CHAPTER 1.6   /   A PROMISE",
+                new Shot(allReplies?"StoryBoots":"StoryCart","CHAPTER 1.9   /   THE MORNING POST",post),
+                new Shot("StoryPromise","CHAPTER 1.9   /   A PROMISE",
                     "I remember the bell on the letter Linn gave me. Now Pip puts his hand over mine. 'Twice, together. Ready?'",Signal.Bell),
-                new Shot("StoryFestival","CHAPTER 1.6   /   LANTERN NIGHT",
+                new Shot("StoryFestival","CHAPTER 1.9   /   LANTERN NIGHT",
                     "We ring twice. The Gull answers. So does a bell on the road to the woods. Seven shadows stretch across the quay. An eighth points north.",Signal.Answer),
                 new Shot(WishArt[wish],wish>0 ? "A PAPER BOAT   /   "+HarborPeople.Wishes[wish].ToUpperInvariant() :
-                    "CHAPTER 1.6   /   THE MORNING FERRY",wish>0 ? HarborPeople.WishAnswer(wish) :
+                    "CHAPTER 1.9   /   THE MORNING FERRY",wish>0 ? HarborPeople.WishAnswer(wish) :
                     "Pip saved me a seat. Under it is a paper boat with a tiny red heart on the sail. I know what it means. Come back.",Signal.Farewell)
             };
         }
 
 #if UNITY_EDITOR
-        // Include both deliveries and all four boats when validating the story gallery.
+        // Resolve the same shot lists used by the galleries. Include the alternatives
+        // that a single save cannot hold together, including all four paper boats.
         public static System.Collections.Generic.IEnumerable<string> ChapterIllustrations()
         {
             foreach(var sequence in new[]{Morning,FerryPatch,Dispatch,FixedCompass,Opening,KilnOrders,
@@ -120,6 +121,14 @@ namespace Cinderport
             for(int i=0;i<HarborMail.Routes.Length;i++) yield return ReplyPicture(i)[0].art;
             yield return Finale(true,0)[0].art;
             for(int i=1;i<HarborPeople.Wishes.Length;i++) yield return Finale(false,i)[3].art;
+            var p=new HarborProgress();
+            foreach(var memory in VoyagePages(p)) yield return memory.shot.art;
+            for(int i=0;i<HarborProgress.TaleCount;i++) yield return TalePicture(i,p)[0].art;
+            foreach(var job in Favors()) yield return ErrandPicture(job)[0].art;
+            foreach(var entry in HarborAftermath.All) yield return entry.art;
+            yield return "AwakenCopper";
+            yield return "AwakenMoon";
+            yield return HarborPlaces.LoadingArt(HarborWorld.AtollName);
         }
 #endif
 
@@ -385,6 +394,7 @@ namespace Cinderport
         {
             if ((uint)id >= HarborAftermath.Count) { finish?.Invoke(); return; }
             var entry = HarborAftermath.All[id];
+            bool fromSea=page==Page.Release && id==HarborAftermath.Bellmaw;
             Begin(Page.Story, finish);
             Backdrop(entry.art);
             BeginSignal(Signal.None);
@@ -404,7 +414,9 @@ namespace Cinderport
             if(followUp!=null) StorySkipButton(finish);
             Select(0);
             shotBegan = Time.unscaledTime;
-            curtain = Fill(root, Hex(0x081328));
+            // Bellmaw's release already revealed this picture over the water.
+            // Opening it from Memories still uses the regular fade.
+            curtain = fromSea ? null : Fill(root, Hex(0x081328));
         }
 
         internal void ShowCompanionCG(int id, Action finish)
@@ -453,7 +465,16 @@ namespace Cinderport
                 if(p.stage==HarborProgress.Inland && !p.AllInlandCleared) return new[] {
                     "That's "+p.InlandCount+" of 5 roads lit. Your journal shows who is waiting for the mail.",
                     "Rest with Sera and arm up at Bram's forge. The ferry now sails straight to Old Crossing." };
+                if(p.WatchOffer) return new[] {
+                    "When our light went out, a pilot in a red skiff led the Gull through the reef. Her name's Nia.",
+                    "The watch buoy rang once. Nia's still out there. Will you take my boat from the Shipyard?",
+                    "Check Saltglass Cay, the wreck of the Riven Gull and Beacon Reef. They'll give you a bearing." };
+                if(p.OnWatch) return new[] {
+                    p.WatchClues<3 ? "Bring the compass, the log and the reef lights together. Your journal keeps track." :
+                        "The watch buoys mark a way through. Steer through the gold rings, then land to the north.",
+                    "My boat's at the Shipyard in the southwest. Look for Nia's red sail." };
                 if(p.stage==HarborProgress.Inland) return new[] {
+                    "Nia's tied up at the next berth. She says a very large friend saw her through the reef.",
                     "The first cart rolled in while you were away. Boots, flour, a crate of pears. I'd missed that noise.",
                     "Here's your crest. Now, someone by the water insists you owe him two rings of a very small bell." };
                 if(p.stage==HarborProgress.Legend) return new[] {
@@ -476,6 +497,11 @@ namespace Cinderport
                 if(p.stage==HarborProgress.Inland && !p.AllInlandCleared) return new[] {
                     "I used to think a letter was done when you sent it. Now I know why Mum waits on the quay.",
                     "The ferry on the South Pier goes straight to Old Crossing now. The Spider Den is just past it." };
+                if(p.OnWatch) return new[] {
+                    "Nia stayed out in the storm to show Mum the way. Who's going to show her?",
+                    "I'll keep the lighthouse on. You take my bell." };
+                if(p.bellmawFreed && p.stage==HarborProgress.Inland) return new[] {
+                    "I saw a red sail! Hurry, Mara's waiting for you in Bell Square!" };
                 if(p.stage==HarborProgress.Inland) return new[] {
                     "All five lamps! Tell Mara in Bell Square. I'll bring the boats!" };
                 if(p.stage==HarborProgress.Legend) return new[] {
@@ -569,6 +595,7 @@ namespace Cinderport
             bool orders=p.journey && p.stage==HarborProgress.Commission;
             bool lens=p.NeedsLens, beacon=p.stage==HarborProgress.Collect;
             bool charter=talkId==0 && p.stage==HarborProgress.Complete;
+            bool watch=talkId==0 && p.WatchOffer;
             bool closing=talkId==0 && p.journey && p.stage==HarborProgress.Inland && p.AllInlandCleared;
             // Bram's tempers and charms are chosen inside his shop instead of on close.
             if (talkId==1) { OpenShop(HarborMarket.ShopSmithy,Play); return; }
@@ -596,8 +623,13 @@ namespace Cinderport
                     (game.Growth.Maxed ? "" : " and 15 XP")+"?","Give supplies",()=>{
                     bool learning=job.citizen==4 && !p.KnowsSkill(0);
                     message=game.Deliver(job);
-                    if(learning && p.KnowsSkill(0)) { LearnedSkill(0); return; }
-                    Resume();
+                    void AfterErrand()
+                    {
+                        if(learning && p.KnowsSkill(0)) LearnedSkill(0);
+                        else Resume();
+                    }
+                    if(job.Done(p)) Show(ErrandPicture(job),AfterErrand);
+                    else Resume();
                 },Resume);
                 return;
             }
@@ -613,6 +645,7 @@ namespace Cinderport
             else if (beacon && p.stage==HarborProgress.Complete)
                 Show(p.journey ? BeaconRelit : FreeRoamHome,()=>{ if (p.journey) OfferPost(message,Resume); else Resume(); });
             else if (charter && p.stage==HarborProgress.Inland) Show(InlandCharter,Resume);
+            else if (watch && p.watchCalled) Show(WatchCall,Resume);
             else if (closing && p.stage==HarborProgress.Legend) Show(LanternNight(),Resume);
             else if (HarborPeople.MarketFolk(visitor))
                 OpenShop(HarborMarket.ShopOutfitter,Play,0,message==game.Objective ? null : message);

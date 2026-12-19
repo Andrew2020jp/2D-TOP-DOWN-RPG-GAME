@@ -23,6 +23,7 @@ namespace Cinderport
                 p.FoundLowglass?"Copper Orchard   /   Return beneath the roots.":"Copper Orchard   /   Look for blue crystal west of the mine.",
                 "Bell Square   /   Catch sparks and send a wish to sea."};
             if(p.CoastalSecrets>0) notes[0]="Shipyard   /   Coastal secrets found   "+p.CoastalSecrets+" / 4     Bosses   "+p.SeaVictories+" / 3";
+            if(p.OnWatch) notes[0]=p.WatchClues<3 ? "Rescue the pilot   /   "+p.WatchClues+" of 3 clues" : "Rescue the pilot   /   Sail north to Last Watch Atoll";
             if(p.ShipClues>0) notes[1]=p.SupperSolved?"South Pier   /   The crew is home.":"South Pier   /   Clues found   "+p.ShipClues+" / 3";
             if(p.journey && p.stage<HarborProgress.Shrine) notes[2]="Tidewatch   /   The watch awaits news from West Kiln.";
             if((p.rescueFlags&1)!=0) notes[2]="Tidewatch   /   All three residents are safe.";
@@ -56,7 +57,12 @@ namespace Cinderport
         {
             game.World.OpenStage(ExplorationStage.EventStart+id,map=>{
                 void Leave() { game.World.EndActivity(); close(); }
-                StartEvent(id,Leave);
+                if(id==0 && game.Progress.CastOff())
+                {
+                    game.Save();
+                    Show(FirstSailing(game.Progress),()=>Ocean(Leave));
+                }
+                else StartEvent(id,Leave);
             });
         }
         void StartEvent(int id,Action close)

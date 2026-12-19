@@ -79,7 +79,13 @@ namespace Cinderport
                 if(step>0) ActionButton(row,"Notes",240,0,88,()=>TaleNotes(id,step-1),false,44);
                 if(p.CanTrack(id))
                     ActionButton(row,active?"Stop "+step+"/"+tale.beats.Length:"Track "+step+"/"+tale.beats.Length,366,0,144,()=>ToggleTale(id),active);
-                else Label(row,done?"Complete":"Sealed",366,0,144,40,18,done?Mint:Grey);
+                else if(done)
+                {
+                    int index=buttons.Count;
+                    ActionButton(row,"Replay",366,0,144,
+                        ()=>Show(TalePicture(id,p),()=>Tales(arc,index),"Back to stories"),false,44);
+                }
+                else Label(row,"Sealed",366,0,144,40,18,Grey);
             }
             ActionButton(f,"Back",-369,-240,172,leaveTales);
             ActionButton(f,"Gear",-182,-240,176,()=>ShowKeepsakes(()=>Tales(arc)));
@@ -197,9 +203,17 @@ namespace Cinderport
                 p.unreadLetters |= mail;
                 game.Save();
                 string letter=mail!=0 ? "New letter    /    Companions" : null;
-                if(learning) { LearnedSkill(skill,letter); return; }
-                Play();
-                Notify(last ? "+20 gold   +3 skill dust    /    "+(letter ?? "Stories   "+p.TalesFinished+" of "+HarborProgress.TaleCount) : BeatHint(HarborTales.Current(p)));
+                if(!last)
+                {
+                    Play();
+                    Notify(BeatHint(HarborTales.Current(p)));
+                    return;
+                }
+                Show(TalePicture(id,p),()=>{
+                    if(learning) { LearnedSkill(skill,letter); return; }
+                    Play();
+                    Notify("+20 gold   +3 skill dust    /    "+(letter ?? "Stories   "+p.TalesFinished+" of "+HarborProgress.TaleCount));
+                });
             }
             if(beat.answer==null)
             {

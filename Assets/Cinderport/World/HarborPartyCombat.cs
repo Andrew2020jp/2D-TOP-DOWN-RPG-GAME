@@ -233,7 +233,7 @@ namespace Cinderport
             Vector2 from = CastOrigin(actor.id, spot);
             // Luna's star can graze a corner even if the centre ray clears it.
             return actor.id == HarborCompanions.Luna
-                ? InlandCombat.Sweep(from, point, CompanionStarBolt.HitRadius, actor.root) == point
+                ? InlandCombat.Sweep(from, point, CompanionStarBolt.HitRadius, actor.root, airborne:true) == point
                 : InlandCombat.LineOfSight(from, point, actor.root);
         }
 

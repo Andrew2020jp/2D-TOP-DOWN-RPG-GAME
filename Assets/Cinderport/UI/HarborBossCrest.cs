@@ -8,6 +8,7 @@ namespace Cinderport
     internal sealed class HarborBossCrest : Graphic
     {
         internal int boss;
+        internal bool awakening;
         internal float gap;
         float time, reveal;
         Color ink, gold;
@@ -61,13 +62,83 @@ namespace Cinderport
             }
         }
 
+        // The dial and eclipse line up with the corresponding 16:9 key art.
+        void Awakening()
+        {
+            bool copper=boss==HarborAftermath.SecretOffset;
+            // Shade the full title area, even where a claw or wing catches light.
+            Vector2 title=-(Vector2)rectTransform.anchoredPosition;
+            Color shade=new Color(.027f,.035f,.116f,.76f);
+            for(int i=0;i<16;i++)
+            {
+                float top=360-i*45, bottom=top-45;
+                float alpha=Mathf.SmoothStep(1,0,(Mathf.Abs(top-20)-102)/244);
+                float next=Mathf.SmoothStep(1,0,(Mathf.Abs(bottom-20)-102)/244);
+                for(int j=0;j<2;j++)
+                {
+                    float x0=j==0 ? -640 : -108, x1=j==0 ? -108 : 112;
+                    int n=mesh.currentVertCount;
+                    mesh.AddVert(title+new Vector2(x0,bottom),Fade(shade,next),Vector2.zero);
+                    mesh.AddVert(title+new Vector2(x0,top),Fade(shade,alpha),Vector2.zero);
+                    mesh.AddVert(title+new Vector2(x1,top),Fade(shade,j==0 ? alpha : 0),Vector2.zero);
+                    mesh.AddVert(title+new Vector2(x1,bottom),Fade(shade,j==0 ? next : 0),Vector2.zero);
+                    mesh.AddTriangle(n,n+1,n+2);
+                    mesh.AddTriangle(n,n+2,n+3);
+                }
+            }
+            float t=time;
+            float power=HarborSettings.Flashes ? 1 : .46f;
+            float beat=Mathf.Max(0,t-.57f);
+            if(copper)
+            {
+                float angle=1.57f+Mathf.Max(0,1-t*1.75f)*5;
+                Stroke(Vector2.zero,Polar(angle,96),3,Fade(Color.cyan,Mathf.Clamp01(1-beat*2)));
+                for(int i=0;i<12;i++)
+                {
+                    float a=Mathf.PI*i/6;
+                    Jewel(Polar(a,143),a,7,3,Fade(gold,power*reveal));
+                }
+                if(beat<=0) return;
+                for(int i=0;i<70;i++)
+                {
+                    float u=beat-.008f*(i%15);
+                    if(u<0 || u>.94f) continue;
+                    Vector2 p=new Vector2(85,-294);
+                    Vector2 v=Polar(.22f+Mathf.Repeat(i*2.16f,2.9f),185+i%7*63);
+                    Vector2 Pos(float s)=>p+s*v+Vector2.down*(452*s*s);
+                    Stroke(Pos(u),Pos(u+.025f),2+i%3,Fade(i%3>0?gold:ink,power*(1-u)));
+                }
+            }
+            else
+            {
+                for(int i=0;i<18;i++)
+                {
+                    float a=i*Mathf.PI/9+t*.45f;
+                    Arc(Vector2.zero,100+5*Mathf.Sin(t*3+i),a,.24f*reveal,Fade(ink,.74f*power));
+                    Jewel(Polar(a,110),a,3+reveal*(13+8*Mathf.Sin(4*t+i)),2,Fade(gold,power));
+                }
+                for(int i=0;i<74;i++)
+                {
+                    float u=Mathf.Repeat(.4f*t+i*.619f,1);
+                    Vector2 at=Polar(i*2.39f+u*1.6f,98+375*u)+Vector2.down*(u*204);
+                    float size=(3+i%7)*Mathf.Sin(u*Mathf.PI);
+                    Color c=Fade(i%2==0?ink:Color.white,power*reveal);
+                    Jewel(at,0,size,.9f,c);
+                    Jewel(at,1.57f,size*1.65f,1.7f,c);
+                }
+            }
+            if(beat>0 && beat<.78f)
+                Arc(Vector2.zero,(copper?135:98)+beat*365,0,Mathf.PI*2,Fade(ink,power*(1-beat/.78f)),3);
+        }
+
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
             mesh=vh;
             ink=color;
             gold=new Color(1,.81f,.45f);
-            if(gap>0) Flourish();
+            if(awakening) Awakening();
+            else if(gap>0) Flourish();
             else
             {
                 const float turn=2*Mathf.PI;
@@ -206,6 +277,21 @@ namespace Cinderport
                     {
                         Vector2 p=new Vector2(Mathf.Repeat(i*79-t*125,500)-250,260-Mathf.Repeat(i*59+t*400,520));
                         Stroke(p,p+new Vector2(8,26),2,Fade(ink,.6f));
+                    }
+                    break;
+                case HarborAftermath.Bellmaw: // Chain links split over two wave crests.
+                    for(int s=-1;s<=1;s+=2)
+                    {
+                        for(int k=0;k<7;k++)
+                        {
+                            float angle=turn*(.25f+s*(.023f+k*.048f));
+                            Jewel(Polar(angle,213),angle+(k%2)*1.57f,23,7,k%2==0 ? gold : ink);
+                        }
+                        for(int k=0;k<12;k++)
+                        {
+                            Vector2 Breaker(int j)=>new Vector2(s*(j*14),-172+Mathf.Sin(j*.6f+t*3)*15);
+                            Stroke(Breaker(k),Breaker(k+1),4,ink);
+                        }
                     }
                     break;
                 case HarborAftermath.Knight: // Broken crown over ripples.

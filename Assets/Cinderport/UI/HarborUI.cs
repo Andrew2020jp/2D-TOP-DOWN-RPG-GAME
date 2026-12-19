@@ -9,7 +9,7 @@ namespace Cinderport
 {
     public sealed partial class HarborUI : MonoBehaviour
     {
-        enum Page { None, Main, Play, Pause, Quests, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Pack, Waylight, Shop, Campsite, Ocean, Rescue, Revels, LanternShip, Entrance, Defeat, Farewell }
+        enum Page { None, Main, Play, Pause, Quests, Equipment, Skills, Settings, Dialog, Journal, Level, Confirm, Victory, Loading, Map, Story, Sailing, People, Pack, Waylight, Shop, Campsite, Ocean, Rescue, Revels, LanternShip, Entrance, Defeat, Farewell, Tower, Release }
         Page page;
         internal bool IsPlaying => page == Page.Play;
         internal bool ShowingFarewell => page == Page.Farewell;
@@ -29,6 +29,7 @@ namespace Cinderport
             farewellActor=null;
             farewellVeil=null;
             eventPause=null;
+            clueCard=null;
             afterEntrance=null;
             portrait=null;
             stage=lettering=flourish=null;
@@ -131,6 +132,14 @@ namespace Cinderport
             var keyboard=Keyboard.current;
             bool escape=(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape) || (pad!=null && pad.startButton.wasPressedThisFrame);
             if(page==Page.Farewell) { TickFarewell(pad,keyboard,escape); return; }
+            if(page==Page.Release)
+            {
+                TickDive(escape || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) ||
+                    (keyboard!=null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)) ||
+                    (pad!=null && pad.buttonSouth.wasPressedThisFrame));
+                return;
+            }
+            if(page==Page.Tower) { TickEastBell(escape,pad); return; }
             if(page==Page.Entrance) { TickEntrance(pad,keyboard,escape); return; }
             if(page==Page.Defeat) DefeatHints();
             if(page==Page.Skills) RefreshBookHints();
@@ -367,6 +376,8 @@ namespace Cinderport
             // takes priority over the unspent counter from the last one.
             if(counter && HarborSettings.ShowHints && world && world.RoomBoss && world.RoomBoss.KnightUrgentCue)
                 counter=false;
+            if(counter && world && world.RoomBoss && world.RoomBoss.IsBellmaw && !world.RoomBoss.CanAnswerWatch)
+                counter=false;
             counterPrompt.transform.parent.gameObject.SetActive(counter);
             if(counter)
             {
@@ -497,6 +508,8 @@ namespace Cinderport
                     talkId==0 && p.stage==0 && !p.NeedsPip?"Accept charter":
                     talkId==0 && p.stage==3?"Light the beacon":
                     talkId==0 && p.stage==4?(p.journey?"Take the mail":"Take inland charter"):
+                    talkId==0 && p.WatchOffer?"Take the watch":
+                    talkId==0 && p.OnWatch?"Understood":
                     talkId==0 && p.stage==5 && p.AllInlandCleared?(p.journey?"Join Pip":"Claim champion crest"):
                     talkId==1?"Forge & shop":
                     talkId==2?"Apothecary & rest":"Goodbye";

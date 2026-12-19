@@ -36,7 +36,7 @@ namespace Cinderport
             {
                 case "LoadingHarbor": Harbor(); break;
                 case "LoadingWood": Wood(); break;
-                case "LoadingCoast": Coast(); break;
+                case "LoadingCoast": case "LoadingAtoll": Coast(); break;
                 case "LoadingGrove": Grove(); break;
                 case "LoadingBriar": Briar(); break;
                 case "LoadingRuins": Ruins(); break;

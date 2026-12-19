@@ -11,13 +11,15 @@ namespace Cinderport
         const int CoastRoom=17, CoastAction=1040;
         internal bool AtSea => RoomIndex==CoastRoom && Inside;
         internal Sprite CoastMap => interior.terrain.sprite;
-        internal int Coast => interior.id-ExplorationStage.CoastStart;
-        internal string CoastGoal => RoomBoss ? CoastBosses[Coast] :
+        internal bool AtAtoll => AtSea && interior && interior.id==ExplorationStage.Atoll;
+        internal int Coast => AtAtoll ? 3 : interior.id-ExplorationStage.CoastStart;
+        internal string CoastName => AtAtoll ? AtollName : CoastNames[Coast];
+        internal string CoastGoal => AtAtoll ? (RoomBoss ? WatchBoss : HarborGame.Instance.Progress.AtollGoal) : RoomBoss ? CoastBosses[Coast] :
             HarborGame.Instance.Progress.CoastWon(Coast) ? "South jetty    /    Board your boat" :
             Cleared==3 ? "North    /    Call "+CoastBosses[Coast] : CoastTasks[Coast]+"    "+Cleared+" / 3";
         int Cleared => HarborGame.Instance.Progress.CoastCount(Coast);
         readonly WayfarerEnemy[] shoreWatch=new WayfarerEnemy[6];
-        internal static bool IsCoastAction(int id) => (uint)(id-CoastAction)<5;
+        internal static bool IsCoastAction(int id) => (uint)(id-CoastAction)<9;
         internal void EnterCoast(int zone,bool retry=false)
         {
             OpenStage(ExplorationStage.CoastStart+zone,map=>{
@@ -72,6 +74,7 @@ namespace Cinderport
         {
             best=1.8f;
             nearest=-1;
+            if(AtAtoll) { CheckAtoll(ref best, ref nearest); return; }
             for(int i=0;i<=4;i++)
             {
                 if(i!=4 && (RoomBoss || (i==3?HarborGame.Instance.Progress.CoastWon(Coast):
@@ -83,6 +86,7 @@ namespace Cinderport
         internal string CoastLabel(int id)
         {
             int i=id-CoastAction;
+            if(AtAtoll) return AtollLabel(i);
             return i==4?"Return to the boat":i==3?"Call "+CoastBosses[Coast]:CoastTasks[Coast];
         }
         internal void CoastInteract(int id)
@@ -93,6 +97,7 @@ namespace Cinderport
             var p=g.Progress;
             if(i==4){BoardAgain();return;}
             if(RoomBoss) return;
+            if(AtAtoll) { UseAtoll(i); return; }
             if(i<3)
             {
                 if(shoreWatch[2*i] || shoreWatch[2*i+1])

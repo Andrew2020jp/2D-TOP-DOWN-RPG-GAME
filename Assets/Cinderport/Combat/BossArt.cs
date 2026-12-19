@@ -306,6 +306,7 @@ namespace Cinderport
                 "boom" => 0.6f,
                 "sizzle" => 0.5f,
                 "splash" => 0.55f,
+                "whale song" => 1.78f, "breaker" => .86f, "tail rush" => 1.37f,
                 "rain bed" => 2.4f, "pulse" => .45f, "breath" => .64f,
                 "thud" => 0.16f,
                 _ => 0.2f
@@ -420,6 +421,36 @@ namespace Cinderport
                         float crackle = rng.NextDouble() < 0.02 ? 1f : 0.25f;
                         lp += (noise - lp) * 0.6f;
                         s = (noise - lp) * crackle * (1f - u) * 0.5f;
+                        break;
+                    }
+                    case "whale song":
+                    {
+                        // Rising fifth with a breathy, falling overtone.
+                        float pitch=98+49*Mathf.Sin(u*Mathf.PI)+2.4f*Mathf.Sin(t*17);
+                        phase+=2*Mathf.PI*pitch/rate;
+                        lp+=.08f*(noise-lp);
+                        s=(.53f*Mathf.Sin(phase)+.21f*Mathf.Sin(phase*2.006f)+
+                            .12f*Mathf.Sin(phase*3.01f)+.15f*lp)*Mathf.Sin(Mathf.PI*u);
+                        break;
+                    }
+                    case "tail rush":
+                    {
+                        // The air and the undertone climb together as the tail
+                        // draws back. Leave room for the breaking wave on impact.
+                        lp+=Mathf.Lerp(.025f,.32f,u*u)*(noise-lp);
+                        lp2+=.024f*(lp-lp2);
+                        phase+=2*Mathf.PI*(70+94*u*u)/rate;
+                        float lift=Mathf.SmoothStep(0,1,u)*Mathf.Min(1,(1-u)*9);
+                        s=lift*(.68f*lp+1.13f*lp2+.29f*Mathf.Sin(phase)+.12f*Mathf.Sin(phase*1.505f));
+                        break;
+                    }
+                    case "breaker":
+                    {
+                        lp+=.15f*(noise-lp);
+                        lp2+=.019f*(lp-lp2);
+                        float foam=Mathf.Min(1,14*u)*(1-u);
+                        phase+=2*Mathf.PI*(85-38*u)/rate;
+                        s=foam*(.83f*lp+1.1f*lp2+.25f*Mathf.Sin(phase)*Mathf.Exp(-5*u));
                         break;
                     }
                     case "splash":

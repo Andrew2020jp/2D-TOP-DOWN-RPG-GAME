@@ -7,7 +7,7 @@ namespace Cinderport
     // Polishes a legacy field enemy (Blue Slime, Ghost, ...) without replacing its body:
     // a ground shadow, a crisp health bar, scene-tier toughness and glow, and one readable,
     // telegraphed special move that respects roll, guard, perfect parry and counter.
-    public sealed class InlandEnemy : MonoBehaviour, IEnemyHooks
+    public sealed partial class InlandEnemy : MonoBehaviour, IEnemyHooks
     {
         const float AggroRange = 6f;
         const float BarRange = 5.5f;
@@ -95,6 +95,7 @@ namespace Cinderport
                 try { AttackRangeField.SetValue(ai, 0f); } catch (System.Exception) { /* keep legacy */ }
             }
 
+            BindMotion();
             MeasureBody();
             BuildDecor();
             if (body != null && tier > 0) body.color = RestColor;
@@ -327,6 +328,7 @@ namespace Cinderport
                         target = InlandCombat.Sweep(origin, want, Mathf.Min(bodyRadius, 0.4f), transform);
                         strike.Move(target);
                     }
+                    Brace(t / (HopWindup - .26f),target);
                     if (body != null && body.transform != transform)
                         body.transform.localScale = new Vector3(baseScale.x * 1.1f, baseScale.y * 0.88f, baseScale.z);
                 }
@@ -348,6 +350,7 @@ namespace Cinderport
                 {
                     hop += Time.deltaTime;
                     float k = Mathf.Clamp01(hop / 0.26f);
+                    HopFrame(k);
                     Vector2 ground = Vector2.Lerp(from, landing, k);
                     Place(ground);
                 }
@@ -356,6 +359,7 @@ namespace Cinderport
             Place(landing);
             InlandCombat.Shake();
             yield return Wait(0.4f);
+            ReleaseMotion();
             Freeze(false);
             busy = false;
             special = null;
@@ -411,6 +415,7 @@ namespace Cinderport
                     dial.color = InlandCombat.A(k > 0.85f ? Color.white : c, 0.3f + 0.6f * k);
                     if (aim != null && InlandCombat.TryGetPlayerPoint(out Vector2 p))
                     {
+                        Brace(k,p);
                         Vector2 d = p - muzzle;
                         aim.SetLine(muzzle, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, Mathf.Min(d.magnitude + 1.5f, 7f));
                     }
@@ -425,11 +430,13 @@ namespace Cinderport
                 Vector2 dir = (target - muzzle).normalized;
                 if (dir.sqrMagnitude < 0.01f) dir = Vector2.right;
                 float speed = 5.2f + 0.4f * tier;
+                if(family==FieldBody.Ghost) pose=3;
                 InlandBolt.Fire(hazards, knock, transform, muzzle, dir * speed, 0.16f, SpecialPower, c, 3.2f);
                 BossArt.Burst(hazards, muzzle, c, Color.white, 8, 0.8f, 2.4f, 0.04f, 0.09f, 0.25f);
                 Play("whoosh", 0.3f, 1.4f);
             }
             yield return Wait(0.3f);
+            ReleaseMotion();
             Freeze(false);
             busy = false;
             special = null;
@@ -448,6 +455,7 @@ namespace Cinderport
         {
             if (hopScale.HasValue && body && body.transform != transform) body.transform.localScale = hopScale.Value;
             hopScale = null;
+            ReleaseMotion();
             if (special != null) StopCoroutine(special);
             special = null;
             InlandCombat.ClearChildren(hazards);
@@ -480,6 +488,7 @@ namespace Cinderport
             else if (barBack.gameObject.activeSelf) SetBar(false);
             if (body != null)
             {
+                DrawMotion();
                 if (blink > 0f && HarborSettings.Flashes)
                 {
                     body.color = Color.Lerp(Color.white, hue, 0.6f);
@@ -536,6 +545,7 @@ namespace Cinderport
         {
             if (dead) return;
             dead = true;
+            ReleaseMotion();
             if (special != null) StopCoroutine(special);
             special = null;
             StopAllCoroutines();
@@ -549,6 +559,7 @@ namespace Cinderport
         {
             if (!begun) return;
             if (Opening) Opening.Cancel();
+            ReleaseMotion();
             if (special != null) StopCoroutine(special);
             special = null;
             if (busy)

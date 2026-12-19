@@ -18,6 +18,11 @@ namespace Cinderport
                 return;
             }
             if(HarborAftermath.Unlocked(game.Progress,encounter)) return;
+            if(encounter==HarborAftermath.Bellmaw)
+            {
+                if(game.Progress.CanFaceWatch) EnterAtoll(retry:true);
+                return;
+            }
             if(encounter>=HarborAftermath.CoastOffset)
                 EnterCoast(encounter-HarborAftermath.CoastOffset,retry:true);
             else if(encounter>=HarborAftermath.TrialOffset)
@@ -43,8 +48,9 @@ namespace Cinderport
                 if(id==5 || id==7)
                 {
                     int foe=id==5?0:1;
-                    guardianSeals[foe]=map.sites[0].GetComponent<SpriteRenderer>();
-                    guardianSeals[foe].enabled=!game.Progress.Fallen(foe);
+                    sleepingGuardian=map.sites[0].GetComponentInChildren<PolygonCollider2D>(true);
+                    // Switch the shell and its PNG collider together, including on a revisit.
+                    map.sites[0].gameObject.SetActive(!game.Progress.Fallen(foe));
                 }
                 if (retry) game.Position(map.arrival.position);
                 else if (fromArchive) game.StepInside(HiddenShelf+Vector2.down*1.7f,Vector2.down);
@@ -63,7 +69,8 @@ namespace Cinderport
         }
 
 #if UNITY_EDITOR
-        public static Vector2 RoomArrival(int id) => new Vector2(id==7 ? 1.25f : 0,id==ArchiveRoom ? -2.35f : -2.04f);
+        public static Vector2 RoomArrival(int id) => new Vector2(id==5 ? -2.78f : id==7 ? 1.9f : 0,
+            id==5 || id==7 ? -3.33f : id==ArchiveRoom ? -2.35f : -2.04f);
 
         public ExplorationStage AuthorRoom(int id)
         {
@@ -118,8 +125,11 @@ namespace Cinderport
             }
             if(id==5 || id==7)
             {
-                var seal=id==5 ? Place(Guardians[0],HarborArt.Full("CopperHeart"),Vector2.up,WayfarerEnemy.CopperSize)
-                               : Place(Guardians[1],HarborArt.Trail(2),Vector2.up,1.46f);
+                // Keep the rear walk clear between the crown and the north wall.
+                var centre=Vector2.down*.36f;
+                var seal=id==5 ? Place(Guardians[0],HarborArt.Full("CopperHeart"),centre,WayfarerEnemy.CopperSize)
+                               : Place(Guardians[1],HarborArt.Full("MoonEater"),centre,WayfarerEnemy.MoonSize);
+                Solidify(seal);
                 map.sites=new[]{seal.transform};
             }
             if(id==6)

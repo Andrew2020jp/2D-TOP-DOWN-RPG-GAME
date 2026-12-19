@@ -20,7 +20,7 @@ namespace Cinderport
                 case TheBeginning yard:
                     return yard.isActiveAndEnabled && yard.Targetable;
                 case WayfarerEnemy spirit:
-                    return spirit.isActiveAndEnabled;
+                    return spirit.isActiveAndEnabled && !spirit.Submerged;
                 case HarborBoss boss:
                     return boss.isActiveAndEnabled && !boss.IsDefeated;
                 case EnemyHealth health:
@@ -72,6 +72,7 @@ namespace Cinderport
                 if (!col || !col.enabled) continue;
                 var target = ArmoryStrike.Target(col);
                 if (target == defer) continue;
+                if (id == HarborCompanions.Kael && target is WayfarerEnemy whale && whale.IsBellmaw) continue;
                 // Manual aim, formation and protection still track a reserved foe.
                 if (id < 0 ? !IsValidHostile(target) : !CanAttack(target)) continue;
                 if (!melee && Seen.Contains(target)) continue;
@@ -156,7 +157,7 @@ namespace Cinderport
                 if (!col || !col.enabled) continue;
                 var target = ArmoryStrike.Target(col);
                 if (CanAttack(target) && ArmoryStrike.Visible(at, col, target) && Seen.Add(target))
-                    ArmoryStrike.Resolve(target, dmg, frost ? HitKind.Frost : HitKind.Slam, force, at);
+                    ArmoryStrike.Resolve(target, dmg, frost ? HitKind.Frost : HitKind.Slam, force, at, ranged:frost);
             }
             Seen.Clear();
         }
@@ -286,7 +287,7 @@ namespace Cinderport
                 if (move == CompanionMove.BellEcho)
                 {
                     CompanionCast.Echo(InlandCombat.FxRoot, bellPos, contact, rank);
-                    if (CanAttack(enemy)) ArmoryStrike.Resolve(enemy, dmg, HitKind.Normal, 0);
+                    if (CanAttack(enemy)) ArmoryStrike.Resolve(enemy, dmg, HitKind.Normal, 0, null, ranged:true);
                     return;
                 }
                 float radius = CompanionTactics.Radius(HarborCompanions.Aria, relic);
@@ -405,18 +406,18 @@ namespace Cinderport
                 var target = ArmoryStrike.Target(col);
                 if (target && HarborCompanionCombat.IsValidHostile(target))
                 {
-                    if (PlayerCast) ArmoryStrike.Apply(target, damage, HitKind.Spark, 4f);
+                    if (PlayerCast) ArmoryStrike.Apply(target, damage, HitKind.Spark, 4f, ranged:true);
                     else
                     {
                         if (!HarborCompanionCombat.CanAttack(target)) continue;
                         // Use the bolt's incoming heading, independent of sprite pivot or hero position.
-                        ArmoryStrike.Resolve(target, damage, HitKind.Spark, 4f, (Vector2)target.transform.position - dir);
+                        ArmoryStrike.Resolve(target, damage, HitKind.Spark, 4f, (Vector2)target.transform.position - dir, ranged:true);
                     }
                     Burst(next);
                     Destroy(gameObject);
                     return;
                 }
-                if (InlandCombat.IsWall(col, null))
+                if (InlandCombat.IsWall(col, null, airborne:true))
                 {
                     Burst(next);
                     Destroy(gameObject);

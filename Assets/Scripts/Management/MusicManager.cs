@@ -31,8 +31,9 @@ public class MusicManager : MonoBehaviour
             // Configure
             audioSource.loop = true;
             audioSource.playOnAwake = false;
-            ApplyVolume();
-
+            // The map score owns the mix from the first frame. Keep the scene clip
+            // available for its fallback without playing a second tune on arrival.
+            Mix(Cinderport.HarborGame.Instance && Cinderport.HarborGame.Instance.Score ? 0f : 1f);
             PlayMusic();
         }
         else

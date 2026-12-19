@@ -60,13 +60,16 @@ namespace Cinderport
             Fill(root,Hex(0x0a182e),true);
             seaBoard=Box(root,"The Sounding Sea",0,0,1280,720);
             seaLanding=-1;
+            watchIslandArt=null;
+            watchLights=game.Progress.atollLanded ? 2 : 0;
             SeaStops=Activity.Positions();
             SeaMooring=Activity.arrival.localPosition;
             seaBoat=SeaMooring;
             StartApproach(returnZone < 0 ? Vector2.right : Vector2.zero);
             if(returnZone>=0)
             {
-                if(SeaDistance(returnPoint,SeaStops[returnZone])<156) seaBoat=returnPoint;
+                if(returnZone==WatchDock) seaBoat=WatchIsland+Vector2.down*81;
+                else if(SeaDistance(returnPoint,SeaStops[returnZone])<156) seaBoat=returnPoint;
                 else seaBoat=SeaStops[returnZone]+Vector2.right*(returnZone==0?135:-135);
                 returnZone=-1;
             }
@@ -122,7 +125,8 @@ namespace Cinderport
             boostMeter=Panel(oars.transform,0,0,210,4,Mint);
             boostMeter.rectTransform.pivot=new Vector2(0,.5f);
             boostMeter.rectTransform.anchoredPosition=Vector2.left*105;
-            SeaNotice("Search the two islands and the wreck. Watch for a red wake in deep water.",4);
+            SeaNotice(game.Progress.OnWatch ? SailGoal() :
+                "Search the two islands and the wreck. Watch for a red wake in deep water.",4);
             DrawOcean(Vector2.zero);
         }
 
@@ -162,6 +166,7 @@ namespace Cinderport
                 if(i<shoreTags.Length) shoreTags[i].color=Mint;
                 game.Save();
             }
+            if(first && i<3 && p.watchSailed) ReadBearing(i);
             PlayChime();
             SeaNotice(story+(p.skillDust>dust ? "    +"+(p.skillDust-dust)+" skill dust" : ""),5);
         }
@@ -197,6 +202,7 @@ namespace Cinderport
                     if(p.y<Activity.walkArea.yMin || p.y>Activity.walkArea.yMax) return;
                 }
             }
+            if(game.Progress.WatchRoute && watchLights==2 && SeaDistance(p,WatchIsland)<84) return;
             seaBoat=p;
         }
 
@@ -207,7 +213,8 @@ namespace Cinderport
             seaRecovery-=dt;
             if(seaCharge<=0)
             {
-                if(seaRecovery>0 || Mathf.Abs(seaBoat.x)>210 || seaPearl.gameObject.activeSelf) return;
+                if(seaRecovery>0 || Mathf.Abs(seaBoat.x)>210 || seaPearl.gameObject.activeSelf ||
+                    game.Progress.WatchRoute && seaBoat.y>93) return;
                 seaSide=seaBoat.x>0?-1:1;
                 seaLane=seaBoat.y;
                 seaCharge=3.6f;
@@ -299,13 +306,24 @@ namespace Cinderport
             seaPawn.rectTransform.anchoredPosition=seaBoat+Vector2.up*Mathf.Sin(seaClock*4)*3;
             boostMeter.color=seaBoost>1 ? Gold : Mint;
             boostMeter.rectTransform.sizeDelta=new Vector2(210*(seaBoost>1 ? (seaBoost-1)*2 : 1-seaBoost),4);
+            DrawPassage();
             int count=game.Progress.CoastalSecrets;
             seaTitle.text=count==4?"4 / 4   •   All coastal secrets found":count+" / 4   •   Coastal secrets";
+            var p=game.Progress;
+            if(p.OnWatch) seaTitle.text=p.WatchRoute ? "The missing pilot   /   Watch lights   "+watchLights+" / 2" :
+                "The missing pilot   /   Bearings   "+p.WatchClues+" / 3";
+            if(AtWatchDock)
+            {
+                seaHint.text="Last Watch Atoll    /    South jetty";
+                ShowSeaKeys("Sail","Land at the atoll","Return to port");
+                return;
+            }
             int shore=NearShore();
             bool sailing=seaCharge>0 || shore<0;
             string action=sailing ? "Row fast while moving" : SeaMark(shore) ? "Explore "+HarborWorld.CoastNames[shore] : shore==1 ? "Salvage" : "Land";
             seaHint.text=seaCharge>0?"Leviathan! Steer above or below the red wake.":
                 seaClock<seaToastUntil?seaToast:shore>=0?SeaNames[shore]+(SeaMark(shore)?"     /     Revisit":"     /     Explore"):
+                p.OnWatch ? SailGoal() :
                 seaPearl.gameObject.activeSelf?"A pearl glows in the middle of the channel.":
                 "Approach a shore to land or the listing ship to salvage its hold.";
             string status=sailing && seaBoost>0 ? (seaBoost>1 ? "Rowing fast" : "Recovering") : null;
@@ -343,7 +361,7 @@ namespace Cinderport
             var w=game.World;
             Begin(Page.Map,close);
             var frame=Frame(root,0,0,1040,682);
-            Label(frame,HarborWorld.CoastNames[w.Coast],0,295,800,48,30,Gold);
+            Label(frame,w.CoastName,0,295,800,48,30,Gold);
             Panel(frame,0,26,817,517,Color.white,w.CoastMap);
             void Mark(Vector2 at,string label,Color c)
             {
@@ -355,9 +373,26 @@ namespace Cinderport
                 var plate=Panel(frame,p.x,y,Mathf.Max(90,label.Length*10+18),28,Ink);
                 Label(plate.transform,label,0,0,180,26,17,Cream);
             }
-            for(int i=0;i<3;i++)
-                Mark(w.CoastTarget(i),game.Progress.CoastSite(w.Coast,i)?"Done":"Watch "+(i+1),game.Progress.CoastSite(w.Coast,i)?Mint:Gold);
-            Mark(w.CoastTarget(3),HarborWorld.CoastBosses[w.Coast],Hex(0xff8077));
+            if(w.AtAtoll)
+            {
+                var p=game.Progress;
+                Mark(w.CoastTarget(0),"West winch",p.WinchFree(0)?Mint:Gold);
+                Mark(w.CoastTarget(1),"East bell",p.WinchFree(1)?Mint:Gold);
+                if(!p.bellmawFreed) Mark(w.CoastTarget(2),"Nia",p.pilotMet?Mint:Gold);
+                Mark(w.CoastTarget(3),p.watchAwake && !p.bellmawFreed ? HarborWorld.WatchBoss : "North quay",
+                    p.bellmawFreed ? Mint : p.PoolOpen ? Gold : Grey);
+                if(p.pilotMet && !p.pennantRaised)
+                {
+                    for(int i=0;i<3;i++) if(!p.FlagFound(i)) Mark(w.CoastTarget(6+i),"Flag",QuestBlue);
+                    if(p.FlagsFound==3) Mark(w.CoastTarget(5),"Hoist",QuestBlue);
+                }
+            }
+            else
+            {
+                for(int i=0;i<3;i++)
+                    Mark(w.CoastTarget(i),game.Progress.CoastSite(w.Coast,i)?"Done":"Watch "+(i+1),game.Progress.CoastSite(w.Coast,i)?Mint:Gold);
+                Mark(w.CoastTarget(3),HarborWorld.CoastBosses[w.Coast],Hex(0xff8077));
+            }
             Mark(w.CoastTarget(4),"Boat",Mint);
             Mark(PlayerController.Instance.transform.position,null,Color.white);
             Label(frame,w.CoastGoal,0,-240,930,38,20,Mint);
@@ -437,6 +472,9 @@ namespace Cinderport
             if(seaLanding==1)
             {
                 ShowSeaKeys(null,"Pull","Board boat");
+                // Input arrives after the frame the player saw. Honour a visible
+                // hit even when the next simulation step carries the needle out.
+                bool shownInZone=Mathf.Abs(seaNeedle.anchoredPosition.x-seaPull)<=64;
                 pullTime+=dt*(332+seaHauls*70);
                 float x=Mathf.PingPong(pullTime,610)-305;
                 seaNeedle.anchoredPosition=new Vector2(x,0);
@@ -444,7 +482,7 @@ namespace Cinderport
                 seaZone.color=aligned ? Mint : Hex(0x397564);
                 if(interact)
                 {
-                    if(aligned)
+                    if(aligned || shownInZone)
                     {
                         seaToastUntil=seaClock;
                         if(++seaHauls==3) SeaReward(1,"The chest holds a ship's log. Every page records the same tide.");
@@ -513,6 +551,16 @@ namespace Cinderport
 
         void TickOcean(bool escape,Gamepad pad)
         {
+            if(clueCard)
+            {
+                if(escape || HarborSettings.Interact || Input.GetKeyDown(KeyCode.Return) ||
+                    pad!=null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame))
+                {
+                    Destroy(clueCard.gameObject);
+                    clueCard=null;
+                }
+                return;
+            }
             if(escape || pad!=null && pad.buttonEast.wasPressedThisFrame)
             {
                 if(seaLanding>=0) LeaveShore();
@@ -525,6 +573,7 @@ namespace Cinderport
             bool interact=HarborSettings.Interact || Input.GetKeyDown(KeyCode.Return);
             if(seaLanding>=0) { ShoreStep(move,interact,dt); return; }
             int shore=NearShore();
+            if(interact && AtWatchDock) { game.World.EnterAtoll(); return; }
             if(interact && shore>=0 && seaCharge<=0) { EnterShore(shore); return; }
             if(interact && seaBoost<=0 && move.sqrMagnitude>.01f) seaBoost=1.5f;
             seaBoost=Mathf.Max(0,seaBoost-dt);
@@ -532,6 +581,7 @@ namespace Cinderport
             SailStep(move*(dt*(seaBoost>1?337:171)));
             Vector2 movement=seaBoat-before;
             WhaleStep(dt);
+            LightPassage();
             if(seaPearl.gameObject.activeSelf && Vector2.Distance(seaBoat,seaPearl.anchoredPosition)<57)
             {
                 seaPearl.gameObject.SetActive(false);

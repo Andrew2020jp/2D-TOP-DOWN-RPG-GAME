@@ -183,6 +183,25 @@ namespace Cinderport
                         "..kkdd..ddkk..",
                         "...k.k..k.k...",
                         ".............."
+                    }, ".kdmlwy", pal, .12f, 12f),
+                    // The ears fold down, then the claws reach beyond the face.
+                    Paint("StalkerBrace", new[] {
+                        "..............", "..............", "..............", "..............",
+                        ".kk........kk.", ".klkk....kklk.", "..kmmkkkkmmk..", ".kmmmmmmmmmmk.",
+                        ".kmdmmdmmdmdk.", ".kddywddwyddk.", "kmdmmddddmmdmk", "kddkmmmmmmkddk",
+                        ".kkdkddddkdkk.", "....k....k...."
+                    }, ".kdmlwy", pal, .12f, 12f),
+                    Paint("StalkerClaws", new[] {
+                        "..................", "......kk..kk......", ".....klk..klk.....", "....kmmkkkkmmk....",
+                        ".k..kmmmmmmmmk..k.", "klkkmdmmdmmdmdkklk", "klmmmdywddwydmmmlk", ".kmmddddddddddmmk.",
+                        "..kdkmddmmddmkdk..", "...kddmmmmmmddk...", "....kkddddddkk....", ".....kdd..ddk.....",
+                        "......kd..dk......", ".......k..k......."
+                    }, ".kdmlwy", pal, .12f, 12f),
+                    Paint("StalkerTuck", new[] {
+                        "..............", "....kk..kk....", "...klk..klk...", "..kmmkkkkmmk..",
+                        "..kmmmmmmmmk..", ".kmdmmdmmdmdk.", ".kmddyyddyyk..", ".kmddmddmddk..",
+                        "..kmmddddmmk..", "..kkmmmmmmkk..", "...kddddddk...", "....kdkkdk....",
+                        ".....k..k.....", ".............."
                     }, ".kdmlwy", pal, .12f, 12f)
                 };
                 return stalkerFrames;
@@ -239,6 +258,30 @@ namespace Cinderport
                         "..kkdmddmdkk..",
                         "...k.k..k.k...",
                         ".............."
+                    }, ".kdmlwy", pal, .12f, 11f),
+                    Paint("LunarBrace", new[] {
+                        "..............", "..............", "....kwwwwk....", "...kwllllwk...",
+                        "...kkwwwwkk...", "...kmmwwmmk...", "..kmdmwwmdmk..", "..kmdywwydmk..",
+                        "..kmddddddmk..", "..kllmmmmllk..", "...kllwwllk...", "...kkddddkk...",
+                        "....kdkkdk....", ".....k..k....."
+                    }, ".kdmlwy", pal, .12f, 11f),
+                    Paint("LunarLunge", new[] {
+                        "..............", "..............", "..............", ".kk..kwwk..kk.",
+                        "kllkkwllwkkllk", "kdmkwl..lwkmdk", ".kdkkwwwwkkdk.", "..kdmmwwmmdk..",
+                        ".kmdymwwmydmk.", ".klmddddddmlk.", "kdllmmwwmmlldk", "kdkddmmmmddkdk",
+                        ".k.kkddddkk.k.", ".....kkkk....."
+                    }, ".kdmlwy", pal, .12f, 11f),
+                    Paint("LunarNova", new[] {
+                        "........kwwk........", ".......kwllwk.......", "......kw....wk......", ".kk....kkwwkk....kk.",
+                        "klwk..kmmwwmmk..kwlk", "kmlwkkmdmwwmdmkkwlmk", ".kmlwkmdywwydmkwlmk.", "..kmlwmddddddmwlmk..",
+                        "...kdllmmwwmmlldk...", "....kdmddwwddmdk....", ".....kdddmmdddk.....", "......kkddddkk......",
+                        ".......kkddkk.......", ".........kk........."
+                    }, ".kdmlwy", pal, .12f, 11f),
+                    Paint("LunarTuck", new[] {
+                        "..............", ".....kwwk.....", "....kwllwk....", "...kw....wk...",
+                        "....kkwwkk....", "...kmmllmmk...", "..kmdmllmdmk..", "..kmdyddydmk..",
+                        "..kmddddddmk..", "..kkldmmdllk..", "...kmlwwlmk...", "....kddddk....",
+                        ".....kkkk.....", ".............."
                     }, ".kdmlwy", pal, .12f, 11f)
                 };
                 return lunarFrames;
@@ -898,7 +941,7 @@ namespace Cinderport
         Color hue;
         bool fullMoon, aiming, novaAttack, dead;
         int maxHp, attackCount;
-        float ready, windup, windDuration, radius, blink, animClock;
+        float ready, windup, windDuration, radius, blink, animClock, recovery;
 
         internal SpriteRenderer Body => body;
         internal bool IsFullMoon => fullMoon;
@@ -981,6 +1024,11 @@ namespace Cinderport
             blink = Mathf.Max(0f, blink - dt);
 
             int frame = ((int)(animClock * (fullMoon ? 3.2f : 4.2f))) & 1;
+            recovery = Mathf.Max(0, recovery - dt);
+            if (aiming)
+                frame = windup <= (novaAttack ? .14f : .22f) ? (novaAttack ? 4 : 3) : 2;
+            else if (recovery > .19f) frame = novaAttack ? 4 : 3;
+            else if (recovery > 0 || blink > 0) frame = frames.Length - 1;
             body.sprite = frames[frame];
             body.color = blink > 0f && HarborSettings.Flashes ? Color.white * 1.4f : Color.white;
             body.transform.localPosition = Vector3.up * (.10f + .08f * Mathf.Sin(animClock * 3.4f));
@@ -994,7 +1042,7 @@ namespace Cinderport
 
             Vector2 heroPos = hero.position;
             Vector2 at = transform.position;
-            body.flipX = heroPos.x < at.x;
+            body.flipX = aiming && !novaAttack ? impact.x < origin.x : heroPos.x < at.x;
 
             if (!aiming)
             {
@@ -1064,6 +1112,7 @@ namespace Cinderport
                 }
             }
 
+            recovery = .29f;
             ready = fullMoon ? 1.45f : 1.75f;
         }
 

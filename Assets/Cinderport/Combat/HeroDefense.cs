@@ -83,6 +83,7 @@ namespace Cinderport
         // ---- parts ----
         Rigidbody2D rb;
         Collider2D body;
+        internal Collider2D BodyShape => body;
         SpriteRenderer main;
         Knockback knockback;
         PlayerController controller;
@@ -121,7 +122,7 @@ namespace Cinderport
         readonly List<Pulse> pulses = new List<Pulse>();
         // A timed guard earns one answer against this exact attacker. A spell
         // or arrow already in flight must not inherit the counter animation.
-        WayfarerEnemy parriedKnight;
+        WayfarerEnemy parriedKnight, parriedWatch;
         Component parriedFoe;
         bool practiceGuard;
         readonly HashSet<Component> struck = new HashSet<Component>();
@@ -193,12 +194,18 @@ namespace Cinderport
             heavyUntil = 0;
             counterUntil = counteringUntil = safeUntil = guardBrokenUntil = 0;
             BreakMoonChain();
-            parriedKnight = null;
+            parriedKnight = parriedWatch = null;
             parriedFoe = null;
             guardPressedAt = previousPressAt = -10;
             if (main) main.enabled = true;
             if (rollPivot) rollPivot.gameObject.SetActive(false);
             if (guardRing) guardRing.enabled = false;
+            ClearFeedback();
+        }
+
+        internal void ClearFeedback(bool cutaway=false)
+        {
+            if (cutaway && fxRoot) InlandFade.FinishEffects(fxRoot.transform);
             if (label) label.gameObject.SetActive(false);
             labelBorn = -10;
             foreach (var p in pulses) if (p.sr) p.sr.enabled = false;
@@ -353,13 +360,22 @@ namespace Cinderport
         }
 
         // Clip a roll step against walls and other solid colliders, sliding along them.
-        // Dynamic bodies (enemies) are left to the physics solver.
-        Vector2 Sweep(Vector2 delta)
+        // Keep the original dynamic enemies on the solver. Bosses also get a
+        // sweep, so rolls and walking cannot push a heavy body across the room.
+        internal Vector2 WalkStep(Vector2 delta)
+        {
+            var game = HarborGame.Instance;
+            if (game && game.FightingBoss) return Sweep(delta, bossesOnly:true);
+            var world=HarborWorld.Current;
+            return world ? world.ApproachSeal(body,delta) : delta;
+        }
+
+        Vector2 Sweep(Vector2 delta, bool bossesOnly = false)
         {
             float distance = delta.magnitude;
             if (!body || distance < 1e-5f) return delta;
             Vector2 dir = delta / distance;
-            float allowed = Clear(dir, distance, out Vector2 normal);
+            float allowed = Clear(dir, distance, bossesOnly, out Vector2 normal);
             Vector2 move = dir * allowed;
             float rest = distance - allowed;
             if (rest > 1e-3f && normal != Vector2.zero)
@@ -369,13 +385,13 @@ namespace Cinderport
                 if (length > .05f)
                 {
                     along /= length;
-                    move += along * Clear(along, rest * length, out _);
+                    move += along * Clear(along, rest * length, bossesOnly, out _);
                 }
             }
             return move;
         }
 
-        float Clear(Vector2 dir, float distance, out Vector2 normal)
+        float Clear(Vector2 dir, float distance, bool bossesOnly, out Vector2 normal)
         {
             normal = Vector2.zero;
             float best = distance;
@@ -385,16 +401,34 @@ namespace Cinderport
                 var hit = casts[i];
                 var other = hit.collider;
                 if (!other || other.isTrigger || other.transform.IsChildOf(transform)) continue;
-                var companion = other.GetComponentInParent<HarborCompanionBody>();
-                if (companion && companion.following) continue;
                 var owner = other.attachedRigidbody;
-                if (owner && owner.bodyType == RigidbodyType2D.Dynamic) continue;
-                if (hit.distance <= 1e-4f && Vector2.Dot(hit.normal, dir) > -.1f) continue; // already touching, moving away
+                bool boss = owner && (owner.TryGetComponent<InlandBoss>(out _) ||
+                    owner.TryGetComponent<HarborBoss>(out _) || owner.TryGetComponent<WayfarerEnemy>(out _));
+                if (!boss)
+                {
+                    if (bossesOnly || (owner && owner.bodyType == RigidbodyType2D.Dynamic)) continue;
+                    var companion = other.GetComponentInParent<HarborCompanionBody>();
+                    if (companion && companion.following) continue;
+                }
+                Vector2 surface = hit.normal;
+                if (hit.distance <= 1e-4f)
+                {
+                    // A cast starting inside a collider can return -dir even when
+                    // backing out. Recover a real outward normal for a boss contact.
+                    if (boss)
+                    {
+                        Vector2 centre = body.bounds.center;
+                        surface = centre - other.ClosestPoint(centre);
+                        if (surface.sqrMagnitude < 1e-6f) surface = centre - (Vector2)other.bounds.center;
+                        surface.Normalize();
+                    }
+                    if (Vector2.Dot(surface, dir) > -.1f) continue;
+                }
                 float free = Mathf.Max(0, hit.distance - Skin);
                 if (free < best)
                 {
                     best = free;
-                    normal = hit.normal;
+                    normal = surface;
                 }
             }
             return best;
@@ -496,8 +530,9 @@ namespace Cinderport
             moonGuard=CounterWeapon==HarborArmory.Oathblade;
             if (controller) controller.Charge(15);
             if (Stamina.Instance) Stamina.Instance.RefreshStamina(18);
-            parriedKnight = source && source.TryGetComponent<WayfarerEnemy>(out var attacker) &&
-                attacker.CounterOnly ? attacker : null;
+            var attacker=source ? source.GetComponent<WayfarerEnemy>() : null;
+            parriedKnight=attacker && attacker.CounterOnly ? attacker : null;
+            parriedWatch=attacker && attacker.IsBellmaw ? attacker : null;
             var world = HarborWorld.Current;
             practiceGuard = world && source && (world.Yard && source == world.Yard.transform || world.PracticePost == source);
             bool withParty = !practiceGuard && !HarborWorld.Solo && HarborGame.Instance && !HarborGame.Instance.InBeginning;
@@ -649,11 +684,15 @@ namespace Cinderport
             guarding = false;
             counters++;
             var knight = parriedKnight;
-            Vector2 toKnight = knight ? (Vector2)knight.transform.position - Centre : Vector2.zero;
-            CounterDirection = toKnight.sqrMagnitude>.001f ? toKnight.normalized :
+            var watch = parriedWatch;
+            var source = knight ? knight : watch;
+            Vector2 toward = source ? (Vector2)source.transform.position - Centre : Vector2.zero;
+            CounterDirection = toward.sqrMagnitude>.001f ? toward.normalized :
                 AimInput.AttackDirection(Centre, Mathf.Max(move.radius, move.reach), true, pad);
             if (controller) controller.FaceAttack(CounterDirection, CounterTime);
+            parriedWatch=null;
             Strike(move, CounterDirection, knight);
+            if(watch && watch.isActiveAndEnabled && HarborArmory.RangedWeapon(committedWeapon)) watch.AnswerToll(Centre);
             return true;
         }
 
@@ -713,7 +752,7 @@ namespace Cinderport
                     new Vector2(move.reach, move.width), heading), origin);
                 CounterLane(origin, axis, rotation, move.reach, color);
             }
-            // A rush may have crossed through the hero by the time attack is pressed.
+            // The knight can already be on his next step when attack is pressed.
             // Keep the parried knight in reach, even for a short or radial counter.
             if (knight && knight.isActiveAndEnabled && struck.Add(knight)) targets.Add(knight);
             Component followTarget = null;
@@ -752,6 +791,8 @@ namespace Cinderport
                 if (!other || other.transform.IsChildOf(transform)) continue;
                 Component target = ArmoryStrike.Target(other);
                 if (target is HarborBoss guardian && guardian.IsDefeated) continue;
+                // Only the returning note or a traveling moon wave crosses the channel.
+                if (target is WayfarerEnemy whale && whale.IsBellmaw) continue;
                 if (!target) target = other.GetComponent<SalvageChest>();
                 if (!target && other.TryGetComponent<Destructible>(out var box) && box.IsChest) target = box;
                 if (!target || struck.Contains(target) || !ArmoryStrike.Visible(origin, other, target)) continue;

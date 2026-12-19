@@ -110,7 +110,7 @@ Start with these values and preserve their relative brightness. In night scenes,
 | **10 · Clear glass** | **11 · The last turn** |
 | ![Clear glass](Assets/StreamingAssets/Cinderport/StoryRinse.png) | ![The last turn](Assets/StreamingAssets/Cinderport/StoryFocus.png) |
 
-**Chapter One sequence.** The [30 pictures in story order](Documentation/Chapter-One-Storyboard.md) cover 21 story shots per run and up to five replies. In 08–11, hold the shape of the brass rim and its three mounting holes as the glass changes from cracked to cloudy to clear. The old glass stays with Pip. Fen gives the traveler the spare. Keep all five pebbles above the caption in Orin's reply.
+**Chapter One sequence.** The [67 pictures in story order](Documentation/Chapter-One-Storyboard.md) include 35 main story illustrations (31 in one run), five replies and 27 side scenes. In 08–11, hold the shape of the brass rim and its three mounting holes as the glass changes from cracked to cloudy to clear. The old glass stays with Pip. Fen gives the traveler the spare. Keep all five pebbles above the caption in Orin's reply.
 
 Five replies change the morning post. The wish determines which paper boat closes the chapter. Memories uses the story pictures. The victory gallery and loading art have their own sequences.
 
@@ -144,6 +144,7 @@ Match the pier’s pixel density, face and costume. Choose the pose, center of g
 | [The Brass Mug](Assets/StreamingAssets/Cinderport/LoadingInn.png) | Flip a pancake in a pan and follow it up with the eyes. | [Supper on a rainy night](Assets/StreamingAssets/Cinderport/SupperShip.png) |
 | [Reedwater Coast](Assets/StreamingAssets/Cinderport/LoadingReeds.png) | Lie on the bank, lift a net and laugh with eyes closed as a silver fish leaps out. | [Dawn among reeds](Assets/StreamingAssets/Cinderport/RecruitKael.png) |
 | [Trail Camp](Assets/StreamingAssets/Cinderport/LoadingTrail.png) | Curl in a hammock with the pack as a pillow and a sleeping squirrel alongside. | [Fire and tents](Assets/StreamingAssets/Cinderport/Campfire.png) |
+| [Last Watch Atoll](Assets/StreamingAssets/Cinderport/LoadingAtoll.png) | Brace one boot on the bow and look through a spyglass. Keep the stance distinct from [turning the wheel](Assets/StreamingAssets/Cinderport/StoryCastOff.png) and [jumping ashore](Assets/StreamingAssets/Cinderport/StoryAtoll.png). | Moonlight over the reef and a gold reflection from each buoy. |
 
 Related destinations share art according to the [destination lookup](Assets/Cinderport/World/HarborPlaces.cs). Seven arenas with entrance banners keep them. Reserve a dark area at bottom center. Test the longest location name against bright props in game.
 
@@ -152,6 +153,10 @@ Related destinations share art according to the [destination lookup](Assets/Cind
 #### Water and lava
 
 Give ponds short slow ripples, rivers downstream streaks and the sea long horizontal reflections. Fountain jets fall into fine ripples. Lava rolls slowly in gold and orange. Keep decks, bank stones and arena floors motionless so landing warnings stay clear.
+
+**Last Watch Atoll · B17.** Long highlights follow the swell offshore. Where the water meets the north quay, a short reflection runs back out. Draw the [breakers](Assets/Cinderport/Combat/WatchSurf.cs) at 16 pixels per unit. The lip overtakes the base, folds and falls in separate streams. Break the crest in patches. Spray and foam should reach each stretch of stone together. As the water drains, leave broken curls of foam in the channels beneath the next warning. Keep them inside the flooded area. Follow Bellmaw’s dive with bubbles that rise where she passed. Let the [spray](Assets/Cinderport/Combat/WatchWater.cs) fall in arcs and leave broken ripples. In phase three, deepen the blue between the highlights as the camera pulls back. Let the [swell](Assets/Cinderport/Combat/WatchStorm.cs) reach the nearest arch first. Split the spray at the feet of each pier.
+
+**Tail sweep and framing.** Keep the first splash at the point where the flukes strike. Let the [shoulders](Assets/Cinderport/Combat/WatchMotion.cs) carry forward and dip behind a narrow rim of foam, then lift and settle. Keep this motion through a counter or a broken chain. As the second chain breaks, ease the camera back and hold it still before the first Twin tide warning.
 
 Legacy `Water` and `Water Tiles_*` tiles inherit the source atlas contour. On new backgrounds choose the flow in [HarborCurrent](Assets/Cinderport/World/HarborCurrent.cs) and inspect the [water mask](Assets/Resources/HarborCurrent.shader). After replacement, lock the camera and compare banks, bridges and alignment before and after pause.
 
@@ -172,7 +177,7 @@ Legacy `Water` and `Water Tiles_*` tiles inherit the source atlas contour. On ne
 Inspect the [kiln](Assets/StreamingAssets/Cinderport/Kiln.png), [tide](Assets/StreamingAssets/Cinderport/Tide.png) and [guardian sheet](Assets/StreamingAssets/Cinderport/Guardians.png). These are staging proposals. Synchronize motion and visible ranges with the actual hit checks.
 
 <a id="aftermath-en"></a>
-#### Sixteen wins, sixteen aftermaths
+#### Seventeen wins, seventeen aftermaths
 
 **Tone.** After the final hit, give the player a quiet moment. Lead the eye from evidence of the battle to one small event, an ember in a palm or a bud on a rim. The five inland fights can occur in any order, so show only the relic of this fight.
 
@@ -314,7 +319,13 @@ Frame the shallow flagstones of the [arena](Assets/Cinderport/Art/Exploration/La
 
 **The Last Ferry · Farewell.** The [farewell animation](Assets/Cinderport/Combat/KnightFarewell.cs) keeps the B16 faceplate, cape and silver sword. Allow about three seconds after the last hit. He stumbles back, plants the point in the shallows and drops to his rear knee. The red eyes go dark. He lowers his head to the pendant and releases the hilt. Boots, cape and visor dissolve in order into silver-blue motes, the reflection fading with him. Keep the sword and its own reflection at their last angle and pixel position. The pendant’s glint goes out last. Relight the four lamps and dissolve through ripples into the first-victory scene. The traveler can then pull the blade from the water.
 
-**Playback.** Pair the sixteen text-free illustrations in [Documentation/Art](Documentation/Art/) and [StreamingAssets](Assets/StreamingAssets/Cinderport/). Use a 4 × 4 gallery. The first nine keep existing clear records, 10–12 are companion trials, 13–15 are sea discoveries and the last is the Oathbound Knight. Save the first win before playback. Replay from Stories → Bosses in the pause menu or Victory gallery in the journal. Replays grant no rewards.
+##### 17 · Last Watch Atoll · An unbroken voice
+
+![Bellmaw · An unbroken voice](Documentation/Art/Bellmaw-Aftermath.png)
+
+**Soundings in the Deep.** Use B17 for the indigo head, turquoise markings and coral. The bell and chain have come away. The traveler lies flat on the stone quay and touches her nose. Leave both closed eyes and the contact point above the captions. Match the aqueduct to the approach from the sea.
+
+**Playback.** Pair the seventeen text-free illustrations in [Documentation/Art](Documentation/Art/) and [StreamingAssets](Assets/StreamingAssets/Cinderport/). Use two gallery pages with nine and eight records. The first nine keep existing clear records, 10–12 are companion trials, 13–15 are sea discoveries and 16 stays with the Oathbound Knight. Keep 17 anonymous until Bellmaw surfaces off the north quay. Save the first win before playback. Replay from Stories → Bosses in the pause menu or Victory gallery in the journal. Replays grant no rewards.
 
 <a id="play-en"></a>
 ### 04 · Readability in play
@@ -337,7 +348,7 @@ Frame the shallow flagstones of the [arena](Assets/Cinderport/Art/Exploration/La
 
 | Asset | Baseline or proposal | Delivery check |
 |---|---|---|
-| Chapter art | 25 story PNGs including alternate endings and five reply PNGs at 1672 × 941, about 16∶9 | Text-free. Check people, hands and tokens at 4∶3, 16∶9 and 21∶9 |
+| Chapter art | 35 story pictures including alternate endings, five replies and 27 side scenes as PNGs at 1672 × 941, about 16∶9 | Text-free. Check people, hands and tokens at 4∶3, 16∶9 and 21∶9 |
 | Traveler idle | Current 202 × 282, 224 PPU, Point, mipmaps off | [Import settings](Assets/Cinderport/Art/Traveler_Rest.png.meta) give a pivot near (0.5495, 0.3708) specific to this sprite |
 | Companion sprites | Proposed transparent PNG, front, side and back idle first | Match height and soles in scene. Check foot sliding, pale fringes, obscured faces and handedness frame by frame |
 | Busts and icons | Proposed 1024² master, 256² icon | Crop the same drawing. Check gaze and identifying features at 48 × 48 |
@@ -356,6 +367,10 @@ Frame the shallow flagstones of the [arena](Assets/Cinderport/Art/Exploration/La
 ### 06 · Shared illustration brief
 
 **Enemy workflow.** Before designing, redrawing or adding any enemy or boss, open the [enemy reference PNG](Documentation/Art/Enemy-Reference.png). Choose the closest card number and check face, proportions, silhouette, palette and pixel size. Supply that sheet and the selected original with the request. Specify which image sets clothing, materials and ambient light. For new or revised designs, update [EnemyReference.cs](Assets/Cinderport/World/EnemyReference.cs) without changing existing numbers. Use `Cinderport → Export Enemy Reference` in Unity to replace the same PNG. Check and commit it with the change.
+
+**Motion references.** For F01–04 and S01–03, pin the body in each of the eight [poses](Assets/Cinderport/Combat/FieldMotion.cs) before letting a wing or claw reach. Keep the size and outline of the resting body through the challenge. B08 uses CopperHeart, CopperRising and [AwakenCopper](Assets/StreamingAssets/Cinderport/AwakenCopper.png). Follow the clock hands to the raised pincers. B09 uses MoonEater, MoonUnfolding and [AwakenMoon](Assets/StreamingAssets/Cinderport/AwakenMoon.png). Open the wings against the eclipse. For B17 match [Bellmaw](Assets/StreamingAssets/Cinderport/Bellmaw.png), [the rise](Assets/StreamingAssets/Cinderport/BellmawRise.png) and [the call](Assets/StreamingAssets/Cinderport/BellmawCall.png) by the turquoise eye, brass bell and red coral. First show the whale off the north quay. Track her shadow beneath the waves, then frame the breach in white spray and catch the light on the bell as she sings. Keep all three poses at the same scale. Move the camera in for the close-up. Keep the safe lane and the mint circle clear of foam. For Tail sweep, lift the tail before the slap and tilt the chain and bell with the body. For Twin tide, let the two crests face each other and curl at slightly different rates. Both whitecaps turn gold together on each beat. A gold thread leads from a successful ranged counter to the bell. If this interrupts the second beat of Twin tide, send a gold ripple from the bell to the new crest and throw the foam to both sides.
+
+**B17 · Farewell.** Pull the [chain](Assets/Cinderport/Combat/BellmawChain.cs) taut and let it shiver before each break. Release four links at the first phase change, three at the next and three at victory. The outermost link flies farthest. Give each landing its own small splash. Use [BellmawFreedom](Assets/StreamingAssets/Cinderport/BellmawFreedom.png) for the loose bell, open eye and lowered head. Keep the traveller in frame as Bellmaw turns back, closes her eye and slips under. Dissolve the last spray into [An unbroken voice](Documentation/Art/Bellmaw-Aftermath.png) over the final 0.28 seconds of the 2.1-second farewell.
 
 Attach the actual reference images at each handoff. Label the one that sets the face, the one for clothes and the one for light. Change one variable per pass. Put approvals back on this page so the next artist can tell a proposal from an approved design.
 
@@ -480,7 +495,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 | **10 · 透き通ったガラス** | **11 · 最後のひと締め** |
 | ![透き通ったガラス](Assets/StreamingAssets/Cinderport/StoryRinse.png) | ![最後のひと締め](Assets/StreamingAssets/Cinderport/StoryFocus.png) |
 
-**第1章の流れ**　[物語順の全30枚](Documentation/Chapter-One-Storyboard.md)のうち、本編は1周21枚、返事は最大5枚。08〜11では割れたレンズ、曇ったレンズ、透明なレンズのいずれも真鍮の枠と3つの取り付け穴の形をそろえる。古いレンズは Pip の手元に残り、旅人は Fen から予備を受け取る。Orin の返事では小石5個をすべて字幕より上に置く。
+**第1章の流れ**　[物語順の全67枚](Documentation/Chapter-One-Storyboard.md)のうち、本編は差分を含む35枚（1周31枚）、返事は5枚、寄り道は27枚。08〜11では割れたレンズ、曇ったレンズ、透明なレンズのいずれも真鍮の枠と3つの取り付け穴の形をそろえる。古いレンズは Pip の手元に残り、旅人は Fen から予備を受け取る。Orin の返事では小石5個をすべて字幕より上に置く。
 
 返事が5通そろうと朝の郵便が変わり、願いによって最後の紙舟が変わる。Memories でも同じ絵を使う。勝利後とロード中の絵は別に管理する。
 
@@ -514,6 +529,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 | [The Brass Mug](Assets/StreamingAssets/Cinderport/LoadingInn.png) | フライパンを振り、宙に舞うパンケーキを見上げる。 | [雨夜の食卓](Assets/StreamingAssets/Cinderport/SupperShip.png) |
 | [Reedwater Coast](Assets/StreamingAssets/Cinderport/LoadingReeds.png) | 岸に腹ばいになって網を掲げ、銀の魚が飛び出すと目を閉じて笑う。 | [葦辺の朝日](Assets/StreamingAssets/Cinderport/RecruitKael.png) |
 | [Trail Camp](Assets/StreamingAssets/Cinderport/LoadingTrail.png) | 背負い袋を枕にハンモックで丸くなる。隣でリスも眠る。 | [焚き火とテント](Assets/StreamingAssets/Cinderport/Campfire.png) |
+| [Last Watch Atoll](Assets/StreamingAssets/Cinderport/LoadingAtoll.png) | 船首に片足をかけ、手持ちの望遠鏡をのぞく。[舵を切る姿](Assets/StreamingAssets/Cinderport/StoryCastOff.png)と[桟橋に飛び移る姿](Assets/StreamingAssets/Cinderport/StoryAtoll.png)は輪郭から描き分ける。 | 礁に降りる月光と、浮標ごとに揺れる金の光。 |
 
 同系統の場所は[行き先の対応表](Assets/Cinderport/World/HarborPlaces.cs)に従って絵を共有する。登場バナーのある7戦はバナーを維持。下中央を暗く空け、一番長い地名と明るい小道具の間隔を実機で確認する。
 
@@ -522,6 +538,10 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 #### 水面と溶岩
 
 池は短く緩やかな波紋、川は下流へ動く光、海は横長の反射光。噴水の水柱は落下させ、水盤に細波を立てる。溶岩は金と橙でゆっくりうねらせる。着地予告を読みやすくするため橋面、岸の石、戦闘の床は動かさない。
+
+**Last Watch Atoll・B17**　沖のうねりに沿って横長の光が揺れ、北の岸壁では短い反射光が沖へ戻る。[砕け波](Assets/Cinderport/Combat/WatchSurf.cs)は1ユニット16ピクセルで描く。波頭が根元を追い越して巻き込み、いく筋にも分かれて落ちる。場所ごとに波が砕ける時刻をずらし、しぶきと白い泡が同時に石畳に届くようにする。引き波には、沖に向かってほどける泡の筋を残す。泡は浸水した範囲に収め、次の予告より下に描く。Bellmaw が潜った後は泳いだ跡に気泡を浮かべる。[しぶき](Assets/Cinderport/Combat/WatchWater.cs)は弧を描いて落ち、途切れた波紋を残す。第3段階ではカメラが引くにつれて、反射光の間の青を深くする。[うねり](Assets/Cinderport/Combat/WatchStorm.cs)は近いアーチから順に届き、柱の根元でしぶきが左右に分かれる。
+
+**尾びれの一撃と構図**　最初のしぶきは尾びれが水面を打った位置に残す。[肩](Assets/Cinderport/Combat/WatchMotion.cs)は勢いで前に出て薄い泡の向こうに沈み、少し浮き上がってから落ち着く。反撃を受けても鎖が切れても、この動きを続ける。2本目の鎖が切れるときにゆっくりカメラを引き、Twin tide の最初の予告が出る前に止める。
 
 旧マップの `Water` と `Water Tiles_*` はアトラスの輪郭を自動取得する。新しい背景は [HarborCurrent](Assets/Cinderport/World/HarborCurrent.cs) で流速を選び、[水面マスク](Assets/Resources/HarborCurrent.shader)を確認する。背景差し替え後はカメラを固定し、岸辺、橋面、一時停止の前後で動きと地形の位置を照合する。
 
@@ -542,7 +562,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 [炉](Assets/StreamingAssets/Cinderport/Kiln.png)、[潮](Assets/StreamingAssets/Cinderport/Tide.png)、[守護者の原画](Assets/StreamingAssets/Cinderport/Guardians.png)を確認する。表は演出案。動きと表示範囲を実際の判定に合わせる。
 
 <a id="aftermath-ja"></a>
-#### 16の勝利、16枚の戦後イラスト
+#### 17の勝利、17枚の戦後イラスト
 
 **基調**　最後の一撃の後に静かな時間を置く。戦いの跡から、手のひらの火種や杯の芽といった小さな出来事へ視線を導く。内陸5戦は順不同なので、その戦いの遺物だけを描く。
 
@@ -684,7 +704,13 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 **最後の渡し船・退場**　[退場動作](Assets/Cinderport/Combat/KnightFarewell.cs)は B16 の面頬、マント、銀剣を使う。最後の一撃から約3秒。騎士がよろけて後退し、浅瀬に剣先を沈め、後ろの膝をつく。赤い目が消え、胸飾りに視線を落として剣を放す。ブーツ、マント、面頬の順に銀青の光にほどけ、水鏡も共に消える。剣とその映り込みは独立させ、最後の角度と画素位置に残す。胸飾りの金の光が最後に消え、4つの渡し灯がともり、波紋から初勝利の絵へ移る。戦いの後、旅人は浅瀬から剣を抜ける。
 
-**再生**　文字なしの16枚を [Documentation/Art](Documentation/Art/) と [StreamingAssets](Assets/StreamingAssets/Cinderport/) に対で置く。図鑑は4行4列。最初の9枠は既存の撃破記録、10～12枠は仲間の試練、13～15枠は海の探索、末尾は失約の騎士。初勝利は記録を保存してから再生する。ポーズ中の Stories → Bosses または日誌の Victory gallery から再生できる。再生時に報酬は付かない。
+##### 17 · Last Watch Atoll · 鎖を離れた歌声
+
+![Bellmaw · 鎖を離れた歌声](Documentation/Art/Bellmaw-Aftermath.png)
+
+**Soundings in the Deep**　藍色の頭、青緑の模様、珊瑚は B17 に合わせる。鐘と鎖はもう外れている。旅人は石造りの岸壁に腹ばいになり、クジラの鼻に触れる。二人の閉じた目と指先が触れる場所を字幕より上に置く。水道橋の形は航海中の景色に合わせる。
+
+**再生**　文字なしの17枚を [Documentation/Art](Documentation/Art/) と [StreamingAssets](Assets/StreamingAssets/Cinderport/) に対で置く。図鑑は1ページ目に9枠、2ページ目に8枠。最初の9枠は既存の撃破記録、10～12枠は仲間の試練、13～15枠は海の探索、16枠は失約の騎士のまま。17枠の名は北の岸壁で Bellmaw に会うまで伏せる。初勝利は記録を保存してから再生する。ポーズ中の Stories → Bosses または日誌の Victory gallery から再生できる。再生時に報酬は付かない。
 
 <a id="play-ja"></a>
 ### 04　プレイ中の視認性
@@ -707,7 +733,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 | 種類 | 基準または候補 | 納品時の確認 |
 |---|---|---|
-| 章の挿絵 | 結末の差分を含む本編25枚と返事5枚。いずれも 1672 × 941、約16∶9 の PNG | 文字なし。4∶3、16∶9、21∶9で人物、手、大切な品が見えるか確認 |
+| 章の挿絵 | 結末の差分を含む本編35枚、返事5枚、寄り道27枚。いずれも 1672 × 941、約16∶9 の PNG | 文字なし。4∶3、16∶9、21∶9で人物、手、大切な品が見えるか確認 |
 | 旅人の待機 | 現行202 × 282、224 PPU、Point、Mip Maps オフ | [インポート設定](Assets/Cinderport/Art/Traveler_Rest.png.meta)の Pivot は約 (0.5495, 0.3708)。この絵専用の参考値 |
 | 仲間のスプライト | 透過 PNG 案。正面、横、背面の待機を先に作る | 場面内で身長と足裏を揃える。足滑り、白縁、顔の隠れ、手の左右をコマごとに確認 |
 | 上半身とアイコン | 原画1024²、アイコン256²の案 | 同じ下絵から切り出し、48 × 48 で視線と特徴を確認 |
@@ -726,6 +752,10 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 ### 06　共同制作の依頼書
 
 **敵の制作手順**　敵やボスの設計、描き直し、追加の前に[敵一覧 PNG](Documentation/Art/Enemy-Reference.png)を開く。最も近いカード番号を選び、顔、頭身、輪郭、配色、画素の粗さを照合する。依頼には一覧と選んだ原画を添え、衣装、材質、環境光をどの絵に合わせるか明記。追加・変更時は既存番号を残して [EnemyReference.cs](Assets/Cinderport/World/EnemyReference.cs) を更新し、Unity の `Cinderport → Export Enemy Reference` で同じ PNG を上書きする。確認後、変更と一緒にコミットする。
+
+**動きの資料**　F01〜04 と S01〜03 は[8枚のポーズ](Assets/Cinderport/Combat/FieldMotion.cs)ごとに胴の基準点をそろえ、翼や爪を伸ばす。挑戦前後で待機姿勢の大きさと輪郭を保つ。B08 は CopperHeart、CopperRising、[AwakenCopper](Assets/StreamingAssets/Cinderport/AwakenCopper.png) を参照し、時計の針から振り上げたはさみへ視線を導く。B09 は MoonEater、MoonUnfolding、[AwakenMoon](Assets/StreamingAssets/Cinderport/AwakenMoon.png) を参照し、蝕を背に翼を開く。B17 は [Bellmaw](Assets/StreamingAssets/Cinderport/Bellmaw.png)、[浮上](Assets/StreamingAssets/Cinderport/BellmawRise.png)、[鳴き声](Assets/StreamingAssets/Cinderport/BellmawCall.png)で青緑の目、真鍮の鐘、赤い珊瑚をそろえる。クジラは北の岸壁の沖で初めて姿を見せる。波の下の影を追い、浮上を白いしぶきで縁取り、歌に合わせて鐘を光らせる。3つの姿は同じ縮尺に保ち、寄るときはカメラを動かす。安全な通り道と薄緑の円には泡を重ねない。Tail sweep は尾を上げてから打ち下ろし、鐘と鎖の角度を胴体に合わせる。Twin tide は左右の波を向かい合わせ、わずかに間をずらして巻き上げる。鐘が鳴るたびに両方の白い波頭が同時に金色に変わる。遠距離反撃が決まると、金の光が手元から鐘まで走る。この反撃で Twin tide の2音目を止めたら、鐘から次の波頭へ金色の波紋を走らせ、泡を左右に散らす。
+
+**B17・別れ**　[鎖](Assets/Cinderport/Combat/BellmawChain.cs)は切れる直前に張り詰め、細かく震える。最初の段階移行で4つ、次に3つ、解放時に残り3つの輪が外れる。先端の輪が最も遠くまで飛び、一つずつ小さなしぶきを上げて沈む。外れた鐘、開いた目、頭を下げる姿は [BellmawFreedom](Assets/StreamingAssets/Cinderport/BellmawFreedom.png) に合わせる。旅人を画面に残し、Bellmaw が旅人を振り返って目を閉じ、海に潜る姿を追う。別れの2.1秒のうち最後の0.28秒で、水しぶきから[鎖を離れた歌声](Documentation/Art/Bellmaw-Aftermath.png)へ滑らかに切り替える。
 
 引き継ぐたびに参照画像を添え、顔、衣装、光の担当を明記する。各回で変えるのは1項目に絞る。確定したことをこのページに書き戻し、次の人にも候補と決定稿を区別できるようにする。
 
@@ -850,7 +880,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 | **10 · 洗净的玻璃** | **11 · 最后一拧** |
 | ![洗净的玻璃](Assets/StreamingAssets/Cinderport/StoryRinse.png) | ![最后一拧](Assets/StreamingAssets/Cinderport/StoryFocus.png) |
 
-**第一章主线**　[按剧情顺序列出的 30 幅原图](Documentation/Chapter-One-Storyboard.md)中，一轮主线有 21 幅，回信最多再加五幅。08 至 11 的玻璃依次呈现裂纹、盐雾和清透的状态，黄铜框和三个固定孔的造型保持一致。旧镜留在 Pip 身边，Fen 把备用镜交给旅人。Orin 回信里的五颗石子都要露在字幕上方。
+**第一章主线**　[按剧情顺序列出的 67 幅原图](Documentation/Chapter-One-Storyboard.md)中，主线含分支共 35 幅（一轮 31 幅），另有 5 幅回信和 27 幅支线插画。08 至 11 的玻璃依次呈现裂纹、盐雾和清透的状态，黄铜框和三个固定孔的造型保持一致。旧镜留在 Pip 身边，Fen 把备用镜交给旅人。Orin 回信里的五颗石子都要露在字幕上方。
 
 收齐五封回信会改变早班邮车的画面，心愿决定结尾的纸船。Memories 回看沿用同一套分镜。胜利图鉴和加载插画各自独立。
 
@@ -884,6 +914,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 | [The Brass Mug](Assets/StreamingAssets/Cinderport/LoadingInn.png) | 抖锅翻饼，抬头看着饼飞起来 | [雨夜餐桌](Assets/StreamingAssets/Cinderport/SupperShip.png) |
 | [Reedwater Coast](Assets/StreamingAssets/Cinderport/LoadingReeds.png) | 趴在岸边举网，银鱼跃出网口，旅人闭眼大笑 | [芦岸晨光](Assets/StreamingAssets/Cinderport/RecruitKael.png) |
 | [Trail Camp](Assets/StreamingAssets/Cinderport/LoadingTrail.png) | 枕着背包蜷在吊床里，松鼠睡在身旁 | [篝火与帐篷](Assets/StreamingAssets/Cinderport/Campfire.png) |
+| [Last Watch Atoll](Assets/StreamingAssets/Cinderport/LoadingAtoll.png) | 一脚踩稳船头，举起单筒望远镜。与[转动船舵](Assets/StreamingAssets/Cinderport/StoryCastOff.png)、[跃上栈桥](Assets/StreamingAssets/Cinderport/StoryAtoll.png)的动作轮廓区分开。 | 礁石上的月光和每座浮标落在水面的金色倒影。 |
 
 同类地点共用插画，按[目的地对照表](Assets/Cinderport/World/HarborPlaces.cs)选择。七处已有进场横幅的战场沿用横幅。底部中央留出暗面，实机核对最长地名和亮色道具之间的距离。
 
@@ -892,6 +923,10 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 #### 水面和熔岩
 
 池塘用缓慢的短波纹，河道让亮纹沿下游移动，海面保留横向的长反光。喷泉的水柱向下落，水池只泛细波。熔岩用金橙色缓慢翻涌。桥面、岸石和战斗地板保持静止，避免干扰落点预警。
+
+**守望环礁 · B17**　远海的长反光随涌浪起伏，北岸石堤前有短短的回波。[卷浪](Assets/Cinderport/Combat/WatchSurf.cs)按每单位 16 像素绘制。浪头越过浪脚，向内翻卷，分成几股落下。各处浪头先后破碎，同一段石堤上的飞沫和白浪同时出现。退水时，几缕泡沫顺着水道向海里卷回。泡沫只留在被淹过的范围内，绘制在下一次预警下方。Bellmaw 潜水时，气泡从她游过的地方浮出。[水花](Assets/Cinderport/Combat/WatchWater.cs)沿弧线落下，留下断续的涟漪。第三阶段镜头拉远时，逐渐加深反光之间的海水颜色。[涌浪](Assets/Cinderport/Combat/WatchStorm.cs)先拍到最近的拱门，再沿遗迹向远处传开，在每根石柱脚下向两侧溅起水花。
+
+**甩尾与取景**　第一股水花留在尾鳍拍水的位置。[肩背](Assets/Cinderport/Combat/WatchMotion.cs)顺势前移，下沉到一层薄薄的白沫后方，再微微浮起、回稳。受到反击或锁链断开时，身体仍要完成这段回落。第二条锁链断开时缓慢拉远镜头，在双拍夹潮的第一次预警前停稳。
 
 旧图的 `Water` 和 `Water Tiles_*` 水砖自动取用原图集轮廓。新底图按 [HarborCurrent](Assets/Cinderport/World/HarborCurrent.cs) 选择流速和[水面遮罩](Assets/Resources/HarborCurrent.shader)。换底图后固定镜头检查岸边、桥面和暂停前后，确认动态层与地形对齐。
 
@@ -912,7 +947,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 现有参考可直接查看 [熔炉](Assets/StreamingAssets/Cinderport/Kiln.png)、[潮汐](Assets/StreamingAssets/Cinderport/Tide.png) 与 [守护者原图](Assets/StreamingAssets/Cinderport/Guardians.png)。上表是演出草案，动作和范围要与实际判定同步。
 
 <a id="aftermath"></a>
-#### 十六场胜利，十六张战后插画
+#### 十七场胜利，十七张战后插画
 
 **画面基调**　最后一击结束后，给玩家一刻安静。让视线从战斗留下的痕迹移向一件小事，比如掌心的火种、杯沿的新芽。内陆五地可以任意顺序挑战，画面只出现这一战的遗物。
 
@@ -1054,7 +1089,13 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 **末班渡船 · 退场**　[退场动作](Assets/Cinderport/Combat/KnightFarewell.cs)沿用 B16 的面甲、披风和银剑。最后一击后留约 3 秒。骑士踉跄后退，剑尖没入浅水，后膝落地，红眼随之熄灭。他低头看向胸前的挂坠，松开握剑的手。靴子、披风、面甲依次化作银蓝色光点，水中倒影随本体消散。银剑与剑的倒影独立保留，沿用最后一帧的角度和像素位置。挂坠的金光最后熄灭，四盏渡灯重新亮起，涟漪淡入首胜插画。战后旅人可以从浅水中拔出这把剑。
 
-**播放约定**　十六幅无字插画在 [Documentation/Art](Documentation/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴按四行四列排列。前九格沿用原通关记录，第十至十二格记录伙伴试炼，第十三至十五格记录海上探索，末格记录失约骑士。首胜先保存战绩再播放 CG。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
+##### 17 · Last Watch Atoll · 重获歌声
+
+![Bellmaw · 重获歌声](Documentation/Art/Bellmaw-Aftermath.png)
+
+**Soundings in the Deep**　靛蓝的头部、青色纹路和珊瑚参照 B17。铜钟与铁链已经卸下。旅人趴在北岸的石堤上，伸手轻触鲸的鼻尖。两者闭起的眼睛和手指接触的位置都在字幕上方。高架水渠沿用驶入环礁时的轮廓。
+
+**播放约定**　十七幅无字插画在 [Documentation/Art](Documentation/Art/) 与 [StreamingAssets](Assets/StreamingAssets/Cinderport/) 配对保存。图鉴分两页，第一页九格，第二页八格。前九格沿用原通关记录，第十至十二格记录伙伴试炼，第十三至十五格记录海上探索，第十六格仍是失约骑士。第十七格在北岸石堤见到 Bellmaw 后才显示名字。首胜先保存战绩再播放 CG。所有插画均可从暂停菜单 Stories → Bosses 或日志的 Victory gallery 回看，回看不发奖。
 
 <a id="play"></a>
 ### 04　游玩中的可读性
@@ -1077,7 +1118,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 | 类型 | 基准或候选规格 | 交付检查 |
 |---|---|---|
-| 章节插画 | 含结局分支的 25 张主线图和 5 张回信图，均为 1672 × 941 的 PNG，约 16∶9 | 无字原图。实看 4∶3、16∶9、21∶9，关键人物、手、信物都可见 |
+| 章节插画 | 含结局分支的 35 张主线图、5 张回信图和 27 张支线图，均为 1672 × 941 的 PNG，约 16∶9 | 无字原图。实看 4∶3、16∶9、21∶9，关键人物、手、信物都可见 |
 | 旅人待机 | 现有 202 × 282，224 PPU，Point，关闭 Mip Maps | [导入配置](Assets/Cinderport/Art/Traveler_Rest.png.meta) 的 Pivot 约为 (0.5495, 0.3708)，仅作该图参考 |
 | 伙伴精灵 | 候选透明 PNG，先做正、侧、背待机 | 按场景内身高和脚底对齐。逐帧检查脚滑、白边、遮脸和左右手 |
 | 半身像与头像 | 候选 1024² 母图，256² 头像 | 同一底稿裁切，另在 48 × 48 实看眼神和身份标志 |
@@ -1096,6 +1137,10 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 ### 06　多人协作出图模板
 
 **敌人制作约定**　每次设计、重画或新增怪物和 Boss，先打开[敌人总览 PNG](Documentation/Art/Enemy-Reference.png)。选出最接近的卡片编号，核对脸、头身比、轮廓、配色和像素粗细。出图时附上这张总览和所选角色的原图，说明服装、材质和环境光分别参考哪张。新增或更换造型后，更新 [EnemyReference.cs](Assets/Cinderport/World/EnemyReference.cs)，保留已有编号，在 Unity 里点 `Cinderport → Export Enemy Reference` 覆盖同一张 PNG，检查并随改动一起提交。
+
+**动作参考**　F01–04 和 S01–03 每组[八个动作](Assets/Cinderport/Combat/FieldMotion.cs)先按躯干对齐，再让翅膀、利爪向外伸展。挑战前后保持待机身体的尺寸和轮廓。B08 参照 CopperHeart、CopperRising 和 [AwakenCopper](Assets/StreamingAssets/Cinderport/AwakenCopper.png)，用钟表指针引导视线看向举起的双钳。B09 参照 MoonEater、MoonUnfolding 和 [AwakenMoon](Assets/StreamingAssets/Cinderport/AwakenMoon.png)，以月蚀衬出展开的双翼。B17 的[待机](Assets/StreamingAssets/Cinderport/Bellmaw.png)、[浮出水面](Assets/StreamingAssets/Cinderport/BellmawRise.png)、[鸣叫](Assets/StreamingAssets/Cinderport/BellmawCall.png)三种姿势要对齐青色眼睛、黄铜钟和红珊瑚。鲸到北岸石堤外的海面才现身。镜头先追着水下的鲸影移动，再用白色浪花衬出破水的身姿，鲸鸣时让钟身亮起。三种姿势保持同一比例，特写靠镜头推近。浪花要让出安全通道和薄荷绿圆圈。甩尾斜浪先抬尾再下拍，钟和锁链随身体一起转动。双拍夹潮的两道浪相向而来，卷起的节奏略微错开。每次钟响时，两侧白色浪尖同时转金。远程反击成功时，从主角手边引一道金光到钟身。如果反击打断了双拍夹潮的第二拍，再从钟身放出一圈金色波纹，劈开刚卷起的浪头，让白沫向两侧崩散。
+
+**B17 · 告别**　[铁链](Assets/Cinderport/Combat/BellmawChain.cs)每次崩断前先绷紧、震颤。两次转阶段分别飞出四节和三节，获胜时最后三节脱落。最外一节飞得最远，每节落水都溅起一小朵水花。脱落的铜钟、睁眼回望和低头闭眼的姿势参照 [BellmawFreedom](Assets/StreamingAssets/Cinderport/BellmawFreedom.png)。镜头把主角留在画面里，让鲸王回头看向主角，轻轻闭眼，再潜入海中。告别共 2.1 秒，最后 0.28 秒让水花逐渐淡入[重获歌声](Documentation/Art/Bellmaw-Aftermath.png)。
 
 每次交接附上实际参考图，标明哪张管脸、哪张管服装、哪张管光线。每轮只改变一个变量。将已确认设定回填本页，避免下一位创作者把候选稿当成定稿。
 

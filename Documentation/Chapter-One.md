@@ -17,7 +17,10 @@ In pause, use WASD, arrows, the D-pad or the left stick. If you enter holding a 
 3. **A letter for Lantern Night.** In Lantern Wood, give Orin two wood and one herb to mend the ferry. Get Pip's invitation from Linn. Go east to Eastwatch and give Nessa two ore to repair the compass. Take the northeast ferry to Cinderport, find Pip by the lighthouse on Beacon Isle and meet Captain Mara. One flash is a call for help. Two are the answer.
 4. **Bring the Gull home.** Go west via Ashen Causeway. Defeat each seal's guardian and light the north and south seals in order. Beat the Kiln Warden. Take the ferry to Bell Ruins and go through the west arch into Chapel Yard. Enter the northeast house from below and get Fen's lens. Return to port and go east via Saltwind Reach. Light both seals and defeat the Tide Oracle. Bring the lens back to Mara. The Gull's crew took the reef route because the inland postal roads were closed.
 5. **Five letters.** Choose **Take the mail** or choose **Later** and see Mara again. Each keeper's relic reopens a road. Any order works. The letters connect the Slime King to Bea → Orin, the Dread Magistrate to Mo → Niko, the Crystal Warden to Vela → Iona, the Briar Sovereign to Pella → Morel and the Brood Weaver to Nessa → Linn. Visit the recipients for optional replies. After training, use **Esc / Start → Quests** for the gold main objective and blue side quests. Track or untrack a story there.
-6. **An answer.** With all five roads open, return to Mara in Bell Square and choose **Ring with Pip** in the finale. The replies and a paper-boat wish personalize the ending. The five roads are enough to finish. The Last Ferry, companion trials and undelivered letters can wait.
+6. **The missing pilot.** Five roads open, but the buoy rings only once. Choose **Take the watch** with Mara in Bell Square. Cast off from the southwest Shipyard onto **The Sounding Sea**. Find Nia's compass in the sand on Saltglass Cay (northwest), pull three times in the jade zone at The Riven Gull (southeast) and light Noon, Dawn, Dusk on Beacon Reef (northeast). Any order works for the islands. Earlier discoveries count.
+7. **The northern passage.** Steer through gold rings I in the southwest and II in the northeast on the same crossing. Dodge the red wake and land on **Last Watch Atoll** to the north with F / A / ×. After returning to port, sail the passage again. Clues and work on the island carry over. The atoll has no fast travel link.
+8. **The two towers.** Find Nia beside the grounded red sail. Clear three sentries and release the west brake. Answer two gold pulses at the east bell. Start on either side. The blue quest **The Three Colours** lets you collect crimson, azure and amber pennants and hoist them on the southern mast for up to four skill dust once. It can wait until after the rescue.
+9. **An answer.** Ring Pip's bell on the north quay. Bellmaw rises offshore. Stay on the stone quay and use ranged weapons or spells. Nia lends you a bow for the fight if you need one. Free Bellmaw from the chain, board the boat at the south jetty, return to Mara and choose **Join Pip**. Select **Ring with Pip** at the festival. Your five replies and paper-boat wish change the closing pictures. The Last Ferry and companion trials remain optional. A save that already earned the crest can take the voyage without losing the ending or receiving the 60 gold twice. Free roam keeps its existing route.
 
 **The path between maps**
 
@@ -36,9 +39,9 @@ With hints on, nearby exits show their destinations. Waystones and one-way short
 
 **Story pictures**
 
-In a story save, **Journal → Memories** lists 12 story sequences and five optional replies. A complete run shows 21 distinct illustrations, plus one for each reply you take. After the first win at West Kiln or Tide Shrine, choose **Next** to see the story that follows the victory portrait or **Skip** to go to the results. You can still replay the scene later.
+In a story save, **Journal → Memories** lists the original 12 story sequences and five optional replies. **Voyage and side stories** adds ten sailing pictures and 27 optional scenes from the flags, 20 tales and six errands. A full run shows 31 different main story pictures, plus one per reply. After the first win at West Kiln or Tide Shrine, choose **Next** to see the story that follows the victory portrait or **Skip** to go to the results. You can still replay the scene later.
 
-Choose **Take reply** when delivering a letter. Replay its picture from Memories or open the letter under **Journal → Mail** and choose **View scene**. Deliveries can wait until after the festival. Five replies change the morning post, and the wish changes the final paper boat. Replays grant no rewards. The [storyboard](Chapter-One-Storyboard.md) shows all 30 pictures, including ending spoilers.
+Choose **Take reply** when delivering a letter. Replay its picture from Memories or open the letter under **Journal → Mail** and choose **View scene**. Deliveries can wait until after the festival. Five replies change the morning post, and the wish changes the final paper boat. Replays grant no rewards. The [storyboard](Chapter-One-Storyboard.md) shows all 67 pictures, including ending spoilers.
 
 **First field counter**
 
@@ -103,7 +106,7 @@ Play pauses on defeat. Use arrows or the D-pad to choose, then Enter, Xbox A or 
 - Guarding stops regeneration. A normal block costs 24–64 stamina. Hits worth 2, 4 or 6 before mitigation cost 32, 48 or 64. A hit that takes the last point or more breaks guard and loses its guard reduction. Gold stars mark a 1.45 s knockdown. You cannot move, attack, cast, roll or drink. Recovery begins after 0.8 s. Release and press again to guard. Press within 0.16 s before impact for a perfect guard, 18 stamina and a counter opportunity. The practice post’s gold cue follows the same timing.
 - Before mitigation, ordinary contact costs 2 HP. Field lunges and charged shots usually cost 3, or 2 in the crowded Briar Hollow, 4 in Chapel Yard and Thorn Maze.
 - Boss hits formerly worth 1, 2 or 3 now take 2, 4 or 6 HP before mitigation. With the starting 10 HP, a heavy and a medium hit together are lethal. Perfect guard and roll protection keep the same timing.
-- Skip any of the sixteen boss entrances with Enter, Xbox A, PS × or a left click. Retries shorten them. Pick Fight to begin a companion trial. Light briefly traces the bar at phase changes or when an inland boss falls to half health or half the rounds remaining.
+- Skip any of the seventeen boss entrances with Enter, Xbox A, PS × or a left click. Retries shorten them. Pick Fight to begin a companion trial. Light briefly traces the bar at phase changes or when an inland boss falls to half health or half the rounds remaining.
 - At one fifth of health or rounds left, each boss except the Oathbound Knight can add one heavy attack per fight. Watch for a landing, crossed lanes or three circles in a row. The warning fixes the target and gives at least 1.2 s to leave.
 - Drinking takes 0.8 s with H, D-pad up or the bag. Combat continues. Watch the slot fill while you walk slowly. A hit, roll or guard interrupts without spending the potion. Finishing consumes it and starts a 5 s cooldown.
 - The seal guard’s circle follows you, then locks. Move after lock or guard just before impact. At half health the guard turns red, charges faster and pauses less between hits.
@@ -121,7 +124,7 @@ Field maps list up to ten locations per page. Use More for the next page or clic
 
 ### Reading boss fights
 
-All sixteen fights show progress at the top. A pale strip marks recent damage. After a perfect guard, attack on **Counter now!** before the gold bar runs out in one second. Defaults are left click, Xbox RB or PS R1.
+All seventeen fights show progress at the top. A pale strip marks recent damage. After a perfect guard, attack on **Counter now!** before the gold bar runs out in one second. Defaults are left click, Xbox RB or PS R1.
 
 After your first story victory at West Kiln, sail straight to Bell Ruins and go through the west arch to Fen in Chapel Yard, or resupply at the port first. After your first Tide Shrine victory, meet Mara in Bell Square. Both result screens show the materials and skill dust actually received.
 
@@ -154,7 +157,7 @@ Designed as Chapter One’s hardest duel. **Only an active counter after a perfe
 - At or below 350 HP and above 100 HP, watch for a single **Eclipse**. The landing darkens. Wait out the long first windup and guard three cuts followed by a wide crescent. At 100 HP the visor splinters, red trails follow his eyes and a second drum part enters. The brief clash on a successful counter does not interrupt his next move.
 - Protection after damage or a normal block lasts at most 0.55 s here. You can still perfect-guard after a mistake. Holding guard drains stamina on impact and may cost health. Release and time a new press to earn a counter.
 - Once the lamps go out, his reflection leads by 0.34 s. Read its direction, then guard just before the real hit. Use right click or V by default, followed within a second by left click. On a pad use LT → RB or L2 → R1. Follow your current bindings.
-- Each perfect guard grants one counter. It remembers the knight even when he rushes past. In phase one each counter fills a posture pip. At six he kneels for 1.6 s, pendant exposed. Recover stamina or drink. Normal attacks still bounce. At half health the posture bar disappears. If the sixth counter also triggers the oath, he kneels just once. Subsequent counters deal damage while his attacks continue.
+- Each perfect guard grants one counter. If the knight steps away after the block, your counter still finds him. In phase one each counter fills a posture pip. At six he kneels for 1.6 s, pendant exposed. Recover stamina or drink. Normal attacks still bounce. At half health the posture bar disappears. If the sixth counter also triggers the oath, he kneels just once. Subsequent counters deal damage while his attacks continue.
 - On defeat you can retry immediately. The first win grants 140 XP and 5 skill dust and saves at once. He kneels on his sword and releases it as he dissolves into light. The sword stays in the shallows. The victory scene follows after about 3 s.
 - Before retrying, the defeat screen shows how many perfect guards and counters you made and how much HP he had left.
 - After the scene, approach and interact (F / A / × by default) to draw **Oathblade**. It replaces the held weapon and saves automatically. Your old weapon stays in the collection. Light attacks rise then fall on the next cut. Heavy (Shift + attack / RT / R2) gathers light and fires two piercing waves, up then down. After a perfect guard, attack for Moonrise. The cut and traveling wave each hit once, for up to two hits up close or one at range. The smith can refine the blade. It cannot be crafted.
@@ -191,7 +194,7 @@ Designed as Chapter One’s hardest duel. **Only an active counter after a perfe
 - Inspect the ore in central Copper Orchard for Prism Mine. The skiff at South Pier leads to Driftglass Isle. The moon steps east of Star House open every fourth night. Otherwise choose Wait and enter to advance to a full moon and enter Moonvault, or Leave to keep the time. A save inside resumes outside the door.
 - Six hidden chests lie across the three new areas. The tavern, library, Star House and Glass Garden hold four more. These are tracked separately from old chests.
 - Bronze Works south of Ember Row and Glassworks south of Mint Gardens each sell one keepsake. Wear one via Stories → Gear. The Copper Heart and Moon-Eater each grant one on the first win.
-- Stories → Bosses holds all sixteen records and illustrations. Harbor news shows how the seven main victories changed the town. Boss fights seal exits until victory. On defeat you can recover at a checkpoint, load or leave.
+- Stories → Bosses holds all seventeen records and illustrations. Harbor news shows how the seven mainland victories changed the town. Boss fights seal exits until victory. On defeat you can recover at a checkpoint, load or leave.
 - After a first victory, active companions may discuss it in safety. The companion whose trial you finished speaks first. Disabling hints hides banter. Replaying the art does not trigger it.
 - The daytime remedy stall and night market take turns on opposite sides of Bell Square. Watch the sky and lamps. Full moons bring special stock. Look for blue Rainbloom in rain. Main story services stay open around the clock.
 - By day, children chase each other in Bell Square, cargo moves at the pier and regulars gather in the tavern. Followers sometimes start conversations in safe areas.
@@ -275,10 +278,10 @@ Outdoors in Cinderport, open Harbor events at the South Pier ferry or read the c
 
 ### Chapter One music and companions
 
-- The crystal mine, drifting isles and Moon Vault have exploration music. The Moon Vault and Lost Archive share *The Moon Below*.
-- Kael, Luna and Aria use *Oars at Dawn*, *Where Stars Fell* and *Silverleaf* respectively for solo trials and lantern searches. Their footsteps sound like planks, stone and fallen leaves. During a search, R1 / RB stuns a ghost. R2 / RT extends both the stun and recovery.
+- Each of the [64 maps and the main menu](Map-Music.md#en) has its own theme. Listen for the music box in Star House, the dulcimer in Prism Mine and the oboe on Last Watch Atoll. Moonvault keeps *The Moon Below*. The Lost Archive plays *Beneath the Erasures*.
+- During a lantern search the music changes from the camp to Lantern Ford and again at Echo Pines. Kael’s footsteps sound like planks, Luna’s like stone and Aria’s like fallen leaves. During a search, R1 / RB stuns a ghost. R2 / RT extends both the stun and recovery.
 - Each wooded area has three lights. Once you find the traveler, follow the gold glow south through two south exits to the tent. Switch between keyboard, mouse and controller at any time. The prompts below update automatically.
-- Victory plays *Raise the Beacon* once. Battle music continues from the boss's fall to the illustration so the area theme never briefly cuts in. Gallery replays keep the current track.
+- Except for Bellmaw, victory plays *Raise the Beacon* once. Battle music continues from the boss's fall to the illustration so the area theme never briefly cuts in. Gallery replays keep the current track.
 - Downed companions stay where they fell. Stand nearby and hold interact for 1.6 seconds to revive them, or leave combat and wait somewhere safe for recovery.
 - Rain, night and a full moon trigger different companion lines. Listen for local observations at Old Crossing, Clock House and Lantern Wood. Each special line plays once per session.
 
@@ -306,6 +309,7 @@ The order follows the gallery. Each encounter has a dedicated loop. The three tr
 | The Letter Gull | Airmail in a Gale | Agile woodwind passages alternating with strings |
 | Astral Ray | Starlit Wake | Electronic dance music under a starry sky at sea |
 | Oathbound Knight | The Last Vigil | Low strings and drums in 6/8, offbeat bell answers and a synchronized two-bar drum pattern for the last 100 HP |
+| Bellmaw | Soundings in the Deep → The Chain Strains → The Sea Answers | The 64-second 6/8 loop keeps its place across phases. Brass bells and low strings give way to hand drums, then horns and full strings. The whale call and soft keys of *An Unbroken Voice* lead back to the atoll. |
 
 Tracks are in [Music](../Assets/StreamingAssets/Cinderport/Music). Match new filenames exactly, including case, to the names in [HarborSong](../Assets/Cinderport/Core/HarborMusic.cs). Register each new boss's battle track and aftermath illustration together in its [HarborAftermath](../Assets/Cinderport/Core/HarborAftermath.cs) entry.
 
@@ -329,7 +333,10 @@ This score uses original melodies, synthesized timbres and the instrument librar
 3. **灯籠祭の手紙**　Lantern Wood の Orin に木材2個と薬草1個を渡して船を直し、Linn から Pip の招待状を受け取ります。東の Eastwatch で Nessa に鉱石2個を渡して羅針盤を直し、北東の渡し船で港へ。Beacon Isle の灯台で Pip に会ってから Mara 船長を訪ねます。光が1回なら救難信号、2回なら返事です。
 4. **Gull 号の帰還**　西の Ashen Causeway で番人を倒し、北、南の順に二つの封印に火を入れます。Kiln Warden を倒したら渡し船で Bell Ruins へ。西のアーチから Chapel Yard に入り、北東の家に下から入って Fen のレンズを受け取ります。港に戻り、東の Saltwind Reach の封印を二つともともし、Tide Oracle を倒して Mara にレンズを届けます。Gull 号が危険な岩礁を通ったのは、内陸の郵便路が閉ざされたためでした。
 5. **五通の手紙**　その場で **Take the mail** を選ぶか、**Later** で後から Mara を訪ねます。番人の遺物を取り戻すたびに道が一つ開きます。順番は自由です。Slime King は Bea → Orin、Dread Magistrate は Mo → Niko、Crystal Warden は Vela → Iona、Briar Sovereign は Pella → Morel、Brood Weaver は Nessa → Linn の手紙に対応します。宛先の住人から任意で返事をもらえます。練習後は **Esc / Start → Quests** で金色のメイン目標と青いサイドクエストを確認し、物語の追跡や解除ができます。
-6. **返事**　五つの道が開いたら Bell Square の Mara に報告し、結末で **Ring with Pip** を選びます。返事や紙の船に託した願いによって結末の言葉が変わります。道を五つ開けばクリアできます。The Last Ferry、仲間の試練、残った配達は後からでも遊べます。
+6. **帰らない水先案内人**　五つの道が開いても、浮標の鐘が一度しか鳴りません。Bell Square の Mara に **Take the watch** と答え、南西の Shipyard から **The Sounding Sea** へ出ます。北西の Saltglass Cay で砂に埋まった Nia の羅針盤を掘り、南東の The Riven Gull で翡翠色の範囲に合わせて3回綱を引き、北東の Beacon Reef で Noon、Dawn、Dusk の順に灯します。島を巡る順番は自由で、以前の発見も有効です。
+7. **北の航路**　一回の航海で南西の金の輪 I、北東の II の順に通ります。赤い航跡をかわし、北の **Last Watch Atoll** で F / A / × を押して上陸します。帰港後は再び船で二つの輪を通ります。手掛かりと島での進行は残ります。環礁への直接転移はありません。
+8. **二つの塔**　座礁した赤い帆のそばで Nia に会います。西では見張り3体を倒して制動機を外し、東では金色の合図に合わせて鐘に2回答えます。どちらから始めても構いません。青い依頼 **The Three Colours** では紅、青、琥珀の小旗を集め、南のマストに掲げると一度だけスキルダストが最大4個手に入ります。救助後でも引き受けられます。
+9. **返事**　北の岸壁で Pip の鈴を鳴らすと、沖に Bellmaw が現れます。石の岸壁から遠距離武器や魔法で戦いましょう。必要なら戦闘中だけ Nia が弓を貸してくれます。Bellmaw を鎖から解き放ち、南の桟橋から船で港へ戻って Mara に **Join Pip** と答えます。祭りでは **Ring with Pip** を選びます。返事5通と紙舟の願いで結末の絵が変わります。The Last Ferry と仲間の試練は任意です。紋章を得たセーブでも結末を保ったまま航海でき、60ゴールドの報酬は一度限りです。自由探索の進行は従来通りです。
 
 **マップをつなぐ道**
 
@@ -348,9 +355,9 @@ This score uses original melodies, synthesized timbres and the instrument librar
 
 **本編の挿絵**
 
-ストーリーのセーブで **Journal → Memories** を開くと、本編の12場面と任意の返事5通が並びます。最後まで進めると異なる21枚の絵が登場し、受け取った返事1通につき1枚増えます。西の窯と潮の神殿で初めて勝った後は、守護者の絵で **Next** を選ぶと物語の続きを見られます。**Skip** で結果画面へ進んでも、後から回想で再生できます。
+ストーリーのセーブで **Journal → Memories** を開くと、従来の本編12場面と任意の返事5通が並びます。**Voyage and side stories** には航海の10枚と、小旗、物語20編、依頼6件の計27枚が加わります。本編を一周すると異なる31枚が登場し、受け取った返事1通につき1枚増えます。西の窯と潮の神殿で初めて勝った後は、守護者の絵で **Next** を選ぶと物語の続きを見られます。**Skip** で結果画面へ進んでも、後から回想で再生できます。
 
-手紙を届けたら **Take reply** を選びます。絵は回想か **Journal → Mail** で手紙を開いて **View scene** から再生できます。祭りの後でも配達できます。返事が5通そろうと朝の郵便が変わり、願いによって最後の紙舟が変わります。再生しても報酬は増えません。[絵コンテ](Chapter-One-Storyboard.md)には結末を含む全30枚を掲載しています。
+手紙を届けたら **Take reply** を選びます。絵は回想か **Journal → Mail** で手紙を開いて **View scene** から再生できます。祭りの後でも配達できます。返事が5通そろうと朝の郵便が変わり、願いによって最後の紙舟が変わります。再生しても報酬は増えません。[絵コンテ](Chapter-One-Storyboard.md)には結末を含む全67枚を掲載しています。
 
 **初めての実戦反撃**
 
@@ -415,7 +422,7 @@ F、Xbox A、PS × でページを進め、Enter、Xbox A、PS × で選択を�
 - ガード中は自然回復が止まり、通常ガードごとにスタミナ24～64を使います。軽減前2、4、6の攻撃には32、48、64が必要です。残りを使い切るか足りないとガードが崩れ、その一撃にはガード軽減が付きません。頭上に金の星が出て1.45秒倒れ、移動、攻撃、詠唱、回避、服薬ができません。0.8秒後から回復し、一度離して押し直すと再び守れます。命中前0.16秒以内に押すとジャストガードになり、スタミナ18が戻って反撃できます。練習台の金の合図も同じ判定です。
 - 雑魚との接触は軽減前2ダメージ。野外の飛びかかりと溜め弾は通常3、敵の多い Briar Hollow は2、Chapel Yard と Thorn Maze は4です。
 - ボスの攻撃は従来の1、2、3から軽減前2、4、6に増えます。初期の10 HP では重い一撃と中程度の一撃で倒れます。ジャストガードと回避の無敵時間は変わりません。
-- 16体の登場演出は Enter、Xbox A、PS ×、左クリックで飛ばせます。再挑戦時は短縮されます。仲間の試練は Fight で始まります。段階変化や内陸ボスの体力・残りラウンドが半分になると、ゲージの両端に短く光が走ります。
+- 17体の登場演出は Enter、Xbox A、PS ×、左クリックで飛ばせます。再挑戦時は短縮されます。仲間の試練は Fight で始まります。段階変化や内陸ボスの体力・残りラウンドが半分になると、ゲージの両端に短く光が走ります。
 - 誓いを違えた騎士を除くボスは体力か残りラウンドが5分の1になると、1戦に1度だけ大技を追加します。落下地点、交差する直線、横並びの3つの円に注意。予告が出ると位置が固定され、少なくとも1.2秒は離れる時間があります。
 - H、方向パッド上、鞄からの服薬は0.8秒です。戦闘は進み、薬枠に進行が出ます。飲んでいる間はゆっくり歩けます。被弾、回避、ガードで中断し、薬は残ります。飲み終えると消費し、5秒の再使用待ちに入ります。
 - 封印の番人の円は旅人を追ってから固定されます。固定後に離れるか、命中直前にガードしましょう。半分になると赤く染まり、溜めと2撃の間が短くなります。
@@ -433,7 +440,7 @@ Tab で Journal を開き、Errands → Wish lights から既読の手紙や未�
 
 ### ボス戦の流れ
 
-全16戦で上部に進行が表示され、淡い部分が直前に削った体力です。ジャストガード後、**Counter now!** が出たら金のバーが1秒で消える前に攻撃します。初期設定は左クリック、Xbox RB、PS R1 です。
+全17戦で上部に進行が表示され、淡い部分が直前に削った体力です。ジャストガード後、**Counter now!** が出たら金のバーが1秒で消える前に攻撃します。初期設定は左クリック、Xbox RB、PS R1 です。
 
 物語で西の窯の番人に初勝利すると、船で Bell Ruins へ直行し、西のアーチを抜け Chapel Yard の Fen に会えます。先に港で準備しても構いません。潮の神殿に初勝利したら Bell Square の Mara へ。どちらも結果画面に実際に手に入った素材とスキルダストが出ます。
 
@@ -466,7 +473,7 @@ Old Crossing の渡し船の標識から南西にある、ろうそくを載せ�
 - 残り350 HP以下で100 HPを超えている間は、一度だけの **Eclipse** に注意。渡し場が暗くなり、長い構えの後、3連斬りに続いて大きな月の波が来ます。100 HPで面頬が砕け、目に赤い残光が走り、太鼓の音が重なります。反撃が決まった瞬間の短い静止でも、次の攻撃は中断されません。
 - この決闘では被弾や通常ガード後の保護は最大0.55秒です。失敗しても次の一撃はジャストガードできます。押し続けると攻撃ごとにスタミナを失い、体力も減る場合があります。反撃には指を離して次の一撃に合わせ直します。
 - 灯りが消えると水鏡が0.34秒先に動きます。方向を見て本体が当たる直前にガードします。初期設定は右クリックまたは V、その後1秒以内に左クリック。コントローラーは LT → RB または L2 → R1。変更後は実際の表示に従います。
-- ジャストガード1回につき反撃は1度です。突進で通り抜けられても対象を覚えています。前半は反撃ごとに体勢ゲージが1つ進み、6つで1.6秒膝をついて胸飾りを見せます。スタミナを戻すか薬を飲みましょう。通常攻撃は弾かれます。半分で体勢ゲージが消え、ちょうど6回目でも誓いの動作は1度だけ。以後は反撃で削っても攻撃が続きます。
+- ジャストガード1回につき反撃は1度です。ガード後に騎士が離れても、反撃は届きます。前半は反撃ごとに体勢ゲージが1つ進み、6つで1.6秒膝をついて胸飾りを見せます。スタミナを戻すか薬を飲みましょう。通常攻撃は弾かれます。半分で体勢ゲージが消え、ちょうど6回目でも誓いの動作は1度だけ。以後は反撃で削っても攻撃が続きます。
 - 敗北後はすぐに再挑戦できます。初勝利で経験値140とスキルダスト5を得て、その場で自動保存されます。騎士が剣を支えに膝をつき、手を放すと光の粒に変わります。剣は浅瀬に残ります。約3秒で勝利の絵に移ります。
 - 敗北画面では再挑戦の前にジャストガードと反撃の回数、騎士の残りHPを確認できます。
 - 絵が終わったら近づいて調べる（初期 F / A / ×）と **Oathblade** を抜けます。手持ちと入れ替わって自動保存され、元の武器はコレクションに残ります。弱攻撃は斬り上げから次の振り下ろしへ。強攻撃（Shift ＋ 攻撃 / RT / R2）は光を集め、上、下の順で貫通する月光波を2発放ちます。ジャストガードから攻撃すると Moonrise。近接斬りと飛ぶ波は各1回で、近くは最大2回、遠くは波の1回。鍛冶屋で強化でき、製作はできません。
@@ -503,7 +510,7 @@ Old Crossing の渡し船の標識から南西にある、ろうそくを載せ�
 - 銅の果樹園中央の鉱石から Prism Mine、South Pier の小舟から Driftglass Isle に行けます。Star House 東の月の階段は4夜ごとに開きます。それ以外は Wait and enter で満月まで待って Moonvault に入るか、Leave で時を進めずに戻ります。中で保存しても再開は門の外です。
 - 3つの新エリアに隠し宝箱が6つ、元の酒場、図書館、Star House、Glass Garden に4つあります。以前の宝箱とは別に記録します。
 - Ember Row 南の Bronze Works と Mint Gardens 南の Glassworks で装飾品を1つずつ買えます。Stories → Gear で1つ装備できます。銅の心臓と月を食らう蛾の初勝利でも各1つ得られます。
-- 全16体の記録と挿絵は Stories → Bosses にあり、メインの7体を倒した後の町の変化は Harbor news で読めます。戦闘開始で出口が閉じ、勝利で開きます。敗北時はチェックポイント復帰、読み込み、退出を選べます。
+- 全17体の記録と挿絵は Stories → Bosses にあり、本土の7体を倒した後の町の変化は Harbor news で読めます。戦闘開始で出口が閉じ、勝利で開きます。敗北時はチェックポイント復帰、読み込み、退出を選べます。
 - 初勝利後に安全な所で同行中の仲間が戦いを振り返ります。個人試練ではその仲間が先に話します。ヒントを切ると雑談は隠れ、挿絵の再生では再発生しません。
 - Bell Square の両側で昼の薬屋と夜市が交代します。空の色と灯りを見ましょう。満月に特別な品が出ます。雨の日は青く光る Rainbloom を探せます。メインのサービスは終日利用できます。
 - 昼は Bell Square で子どもが追いかけっこをし、桟橋では荷を運び、酒場には常連が集まります。安全な場所では仲間が時折話しかけます。
@@ -587,10 +594,10 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 
 ### 第1章の音楽と仲間
 
-- 水晶鉱山、漂流島、月の宝庫には探索曲があります。月の宝庫と失われた資料室では『The Moon Below』が流れます。
-- Kael、Luna、Aria の単独試練と灯り探しでは、順に『Oars at Dawn』『Where Stars Fell』『Silverleaf』が流れ、板、石、落ち葉の足音がします。灯り探しでは R1 / RB で幽霊を気絶させます。R2 / RT では気絶時間と技の後の隙が長くなります。
+- [64マップとメインメニュー](Map-Music.md#ja)にそれぞれ専用の曲があります。Star House ではオルゴール、Prism Mine ではダルシマー、Last Watch Atoll ではオーボエに耳を傾けてください。Moonvault では『The Moon Below』、The Lost Archive では『Beneath the Erasures』が流れます。
+- 灯り探しでは、野営地から Lantern Ford、Echo Pines へ進むたびに曲が変わります。Kael の足音は板、Luna は石、Aria は落ち葉の音です。灯り探しでは R1 / RB で幽霊を気絶させます。R2 / RT では気絶時間と技の後の隙が長くなります。
 - 各森林エリアには灯りが三つあります。旅人と合流したら金色の光に従い、南の出口を二つ通ってテントへ戻ります。途中でキーボード・マウスとコントローラーを切り替えると下の案内も変わります。
-- 勝利演出では『Raise the Beacon』が1回流れます。ボスが倒れてから挿絵が出るまでは戦闘曲を保ち、途中で探索曲が割り込むのを防ぎます。図鑑の回想では再生中の曲が続きます。
+- Bellmaw 以外の勝利演出では『Raise the Beacon』が1回流れます。ボスが倒れてから挿絵が出るまでは戦闘曲を保ち、途中で探索曲が割り込むのを防ぎます。図鑑の回想では再生中の曲が続きます。
 - 倒れた仲間はその場に残ります。近くで決定ボタンを1.6秒間押し続けて救助するか、戦闘から離れて安全な場所で回復を待ちましょう。
 - 雨、夜、満月で仲間の台詞が変わります。Old Crossing、Clock House、Lantern Wood では土地の細かな違いに気づく言葉も聞けます。同じ特別な台詞は起動ごとに1回だけです。
 
@@ -618,6 +625,7 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 | The Letter Gull | Airmail in a Gale | 木管の速いパッセージと弦の掛け合い |
 | Astral Ray | Starlit Wake | 海の星空を彩るエレクトロニック・ダンスミュージック |
 | Oathbound Knight | The Last Vigil | 8分の6拍子の低弦と太鼓に、ずらして応える鐘。残り100 HPで曲に同期した2小節の太鼓が重なる |
+| Bellmaw | Soundings in the Deep → The Chain Strains → The Sea Answers | 8分の6拍子の64秒ループは段階が変わっても同じ位置から続く。真鍮の鐘と低弦に手太鼓、次いでホルンと弦楽合奏が加わる。別れの曲『An Unbroken Voice』の鯨の声と静かな鍵盤から環礁の曲に戻る。 |
 
 曲は [Music](../Assets/StreamingAssets/Cinderport/Music) にあります。追加する曲のファイル名は大文字と小文字も含めて [HarborSong](../Assets/Cinderport/Core/HarborMusic.cs) に合わせます。ボスを追加するときは、戦闘曲と戦後の挿絵を [HarborAftermath](../Assets/Cinderport/Core/HarborAftermath.cs) の同じ項目に登録します。
 
@@ -641,7 +649,10 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 3. **提灯节的邀请**　在 Lantern Wood 交给 Orin 两份木材、一份药草修船，找 Linn 拿 Pip 的信。向东到 Eastwatch，交给 Nessa 两份矿石修好罗盘，从东北渡口到港城。先到 Beacon Isle 灯塔找 Pip，再找 Mara 船长。闪一下是求救，闪两下是回应。
 4. **接海鸥号回家**　往西走 Ashen Causeway，打败守卫，先后点亮北、南两道封印，击败 Kiln Warden。乘船到 Bell Ruins，穿西拱门进 Chapel Yard，从下方进东北角的屋子，向 Fen 拿透镜。回港往东走 Saltwind Reach，点亮两道封印，打败 Tide Oracle，带透镜回去找 Mara。原来内陆邮路中断，海鸥号才会冒险绕过礁石。
 5. **五封信**　当场选 **Take the mail**，或选 **Later** 稍后再找 Mara。每取回一位守护者的遗物就重开一条路，顺序自由。史莱姆王对应 Bea → Orin，幽灵庭对应 Mo → Niko，水晶砦对应 Vela → Iona，茨之砦对应 Pella → Morel，蜘蛛巢对应 Nessa → Linn。沿路可选拜访收信人取回信。教学后按 **Esc / Start → Quests** 可查看金色主线、蓝色支线，也能追踪或取消追踪故事。
-6. **回应**　五条路开通后，回 Bell Square 找 Mara，在结局选 **Ring with Pip** 一起摇铃。回信和纸船心愿会改变结局的文字。打通五条路就能结章，隐藏渡口、伙伴试炼和没送完的信都可以留到之后。
+6. **失踪的领航员。** 五条邮路都通了，浮标的钟却只响了一下。回钟楼广场找 Mara 选 **Take the watch**，从西南造船厂驶入 **The Sounding Sea**。在西北的 Saltglass Cay 挖出 Nia 的罗盘，在东南的 The Riven Gull 瞄准翠绿色区间拉绳三次，在东北的 Beacon Reef 按 Noon、Dawn、Dusk 点灯。三座岛顺序自由，以前找过的线索也算。
+7. **北方航道。** 在同一次航行里，先穿过西南的金环 I，再穿过东北的金环 II。避开红色尾流，在北方的 **Last Watch Atoll** 按 F / A / × 登岛。回港后要再开船穿环，已得线索和岛上进度都会保留。传送菜单不能直达环礁。
+8. **两座绞盘塔。** 在搁浅的红帆船边找到 Nia。西塔要打败三个守卫，松开制动器。东塔等金光亮起，回应两次钟声。两塔顺序自由。蓝色支线 **The Three Colours** 要集齐绯红、蔚蓝、琥珀三面信号旗，在南边的桅杆升旗，一次最多获得 4 份技能尘。救援结束后仍可补做。
+9. **回应。** 在北岸石堤摇响 Pip 的铃，Bellmaw 会从海里跃起。留在石堤上，用远程武器或远程法术迎战。需要弓时，Nia 会借你一把，限这场战斗使用。帮她挣脱铁链，从南码头乘船回港，找 Mara 选 **Join Pip**，到灯火节时选 **Ring with Pip**。五封回信和纸船心愿会改变收尾插画。The Last Ferry 和伙伴试炼仍然可选。旧档已经拿到徽章的玩家可以补走航程，保留原结局，60 金币奖励只发一次。自由探索沿用原来的流程。
 
 **地图之间的路**
 
@@ -660,9 +671,9 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 
 **主线插画**
 
-剧情存档的 **Journal → Memories** 收录 12 段主线和五封可选回信。完整看完一轮主线有 21 张不同的图，每收一封回信另加一张。西窑、潮汐神殿首次获胜后，在守护者插画上选 **Next** 继续看后续剧情，选 **Skip** 直接结算。跳过的画面也能补看。
+剧情存档的 **Journal → Memories** 收录原有的 12 段主线和五封可选回信。**Voyage and side stories** 加入 10 张航程插画和 27 张可选插画，涵盖信号旗、20 条故事和六项委托。完整看完一轮主线有 31 张不同的图，每收一封回信另加一张。西窑、潮汐神殿首次获胜后，在守护者插画上选 **Next** 继续看后续剧情，选 **Skip** 直接结算。跳过的画面也能补看。
 
-送信时选 **Take reply** 收下回信。可从回忆页回看，也可以在 **Journal → Mail** 打开信件，选择 **View scene**。灯火节后仍能补送。收齐五封回信会改变早班邮车的画面，心愿决定最后的纸船。回看不会重复发奖。[分镜表](Chapter-One-Storyboard.md)列出全部 30 张图，包含结局剧透。
+送信时选 **Take reply** 收下回信。可从回忆页回看，也可以在 **Journal → Mail** 打开信件，选择 **View scene**。灯火节后仍能补送。收齐五封回信会改变早班邮车的画面，心愿决定最后的纸船。回看不会重复发奖。[分镜表](Chapter-One-Storyboard.md)列出全部 67 张图，包含结局剧透。
 
 **第一次实战反击**
 
@@ -727,7 +738,7 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 - 举盾时体力停止自然恢复。普通格挡每次消耗 24 至 64 点体力。减伤前的 2、4、6 点攻击分别消耗 32、48、64 点。体力不足或刚好耗尽都会破防，这一击失去格挡减伤。旅人倒地 1.45 秒，头顶有金色星光，期间不能移动、攻击、施法、翻滚或喝药。体力在 0.8 秒后开始恢复，松开再按才能重新防御。命中前 0.16 秒内按下格挡可精准格挡，回 18 点体力并接反击。练习桩的金色提示与判定同步。
 - 小怪的普通碰撞在减伤前扣 2 点生命。野外跳扑和蓄力飞弹通常扣 3 点，怪群密集的 Briar Hollow 扣 2 点，Chapel Yard 和 Thorn Maze 扣 4 点。
 - Boss 战中，原本 1、2、3 点的攻击在减伤前分别扣 2、4、6 点生命。初始 10 点生命的旅人吃一次重击再挨一次中等攻击就会倒下。精准格挡和翻滚的无伤窗口不变。
-- 第一章十六位 Boss 各有登场演出，按 Enter、Xbox A、PS × 或点击鼠标左键可跳过。重试时演出缩短，伙伴试炼仍需选择 Fight 才会开战。阶段变化或内陆 Boss 血量、剩余轮次过半时，血条两侧会出现短暂的光纹。
+- 第一章十七位 Boss 各有登场演出，按 Enter、Xbox A、PS × 或点击鼠标左键可跳过。重试时演出缩短，伙伴试炼仍需选择 Fight 才会开战。阶段变化或内陆 Boss 血量、剩余轮次过半时，血条两侧会出现短暂的光纹。
 - 除失约骑士外，Boss 血量或剩余轮次降到五分之一时，每场最多追加一次重击。留意落点、交叉直线或并排的三个圆圈，预警出现后落点固定，至少有 1.2 秒撤离。
 - 使用快捷键或背包喝药需要 0.8 秒。按默认 H、手柄方向键上或从背包使用，战斗都会继续。药品栏显示进度，期间只能慢走。受伤、翻滚或举盾会打断喝药，保留药品。喝完才扣药并开始 5 秒冷却。
 - 靠近封印守卫时，留意地上的攻击圈。圈会先跟随角色，再锁定落点。等它锁定再移开，或在攻击落下前格挡。守卫半血后变红，蓄力和两击之间的停顿都会缩短。
@@ -745,7 +756,7 @@ Kael は乗り込む敵を2波防ぎ、Luna は星図を左から覚え、Aria �
 
 ### Boss 战的节奏
 
-十六场 Boss 战都在画面上方显示进度，浅色部分表示刚刚打掉的血量。完美格挡后，看到 Counter now! 时按攻击键反击，金色计时条会在一秒内缩完。默认用鼠标左键、Xbox RB 或 PS R1。
+十七场 Boss 战都在画面上方显示进度，浅色部分表示刚刚打掉的血量。完美格挡后，看到 Counter now! 时按攻击键反击，金色计时条会在一秒内缩完。默认用鼠标左键、Xbox RB 或 PS R1。
 
 剧情模式下，首次击败西窑守卫后，可以直接乘船到 Bell Ruins，穿过西侧拱门前往 Chapel Yard 找 Fen。也可以先回港城整备。潮汐神殿首胜后，回 Bell Square 找 Mara。两场的结算页都会列出实际入袋的材料和技能粉尘。
 
@@ -778,7 +789,7 @@ Old Crossing 渡船路牌西南方的烛光纸船通往 The Last Ferry。接受�
 - 剩余血量不高于 350 且高于 100 时，留意只用一次的 **Eclipse**。渡口暗下来，等较长的起手结束，接连续三刀和一道宽月牙。剩 100 HP 时面甲崩裂，红眼拖出残光，鼓点加重。反击命中的短暂停顿不会打断他接下来的动作。
 - 这场决斗中，受击或普通格挡后的保护最多持续 0.55 秒。上一击没挡好，下一击仍能精准格挡。长按格挡会消耗体力，也可能掉血。想反击就要松手，再踩准下一刀的时机。
 - 灯灭后，水面倒影提前 0.34 秒出招。看清方向后，等本体即将命中再按格挡。默认用鼠标右键或 V，成功后在一秒内按左键。手柄默认用 LT → RB 或 L2 → R1。以游戏里当前绑定的提示为准。
-- 每次精准格挡只给一次反击机会，突进穿过旅人也会锁定原来的对手。一阶段每次反击积累一格架势，六次后骑士跪地 1.6 秒，露出挂坠。趁这段时间回体力或喝药，普通攻击仍会被弹开。半血时架势条消失，即使恰好是第六次反击，也只播放一次立誓动作。此后反击照常扣血，骑士会继续出招。
+- 每次精准格挡只给一次反击机会，即使骑士在格挡后撤步，反击也能追上他。一阶段每次反击积累一格架势，六次后骑士跪地 1.6 秒，露出挂坠。趁这段时间回体力或喝药，普通攻击仍会被弹开。半血时架势条消失，即使恰好是第六次反击，也只播放一次立誓动作。此后反击照常扣血，骑士会继续出招。
 - 失败可直接重试。首胜获得 140 XP 和 5 点技能粉尘，当场自动保存。骑士撑剑跪下，松手后化作光点。剑留在浅水里。约 3 秒后进入战后插画。
 - 重试前，战败画面会显示本次精准格挡次数、反击次数和骑士剩余血量。
 - 插画结束后，走近剑按互动键（默认 F / A / ×）拔出 **Oathblade**。它会替换手上的武器并自动保存。原来的武器保留在收藏里。轻攻为近身上挑，接着出刀会下劈。强攻（Shift + 攻击键 / RT / R2）使剑身聚光，先上挑、再下劈，连续放出两道贯穿敌人的月光剑波。精准格挡后按攻击使出 Moonrise，近身斩和随即放出的月光剑波各判定一次。近处两段都命中时造成两次伤害，远处只吃剑波。铁匠可以强化它，但不能打造。
@@ -815,7 +826,7 @@ Old Crossing 渡船路牌西南方的烛光纸船通往 The Last Ferry。接受�
 - 铜果园中央的矿石通往 Prism Mine。南码头的小船通往 Driftglass Isle。星屋以东的月阶在每第四夜开放。其他时间可选 Wait and enter，等到满月后自动进入 Moonvault。选择 Leave 不会推进时间。门内存档后，继续游戏从门外出发。
 - 六只隐藏宝箱分布在三个新区域，另四只分布在原有的酒馆、图书馆、星屋和玻璃花园。开箱记录独立于旧宝箱。
 - Ember Row 南侧的 Bronze Works 与 Mint Gardens 南侧的 Glassworks 各出售一件饰品。在 Stories → Gear 可穿戴一件。铜心蟹与噬月蛾各有一件首胜饰品。
-- 十六名 Boss 的战绩和插画统一在 Stories → Bosses。七位主线守护者带来的城镇变化可在 Harbor news 查看。打响 Boss 战后出口封闭，胜利后重新开放。战败仍可从检查点恢复、读档或离开。
+- 十七名 Boss 的战绩和插画统一在 Stories → Bosses。本土七位守护者带来的城镇变化可在 Harbor news 查看。打响 Boss 战后出口封闭，胜利后重新开放。战败仍可从检查点恢复、读档或离开。
 - 首胜后，保持跟随的伙伴会在安全处聊起刚才的战斗。个人试炼优先由完成试炼的伙伴开口。关闭提示会隐藏闲聊，回看插画也不会再次触发。
 - 白天的药摊和晚间的夜市在钟楼广场两侧交班。留意天色和灯火，满月有特别商品。雨天寻找发蓝光的 Rainbloom。主线服务保留全天营业。
 - 白天能在钟楼广场见到追逐的孩子，码头有人搬货，酒馆里有常客。跟随的伙伴会在安全区域偶尔主动搭话。
@@ -899,10 +910,10 @@ Kael 守住两波登船的敌人，Luna 从左到右记住星图，Aria 靠近�
 
 ### 第一章配乐与伙伴
 
-- 晶矿、漂流岛和月库各有探索配乐。月库和失落档案室使用《The Moon Below》。
-- Kael、Luna、Aria 的单人试炼和伙伴寻灯分别使用《Oars at Dawn》《Where Stars Fell》《Silverleaf》，脚步分别用木板、石地、落叶音色。寻灯时按 R1 / RB 击晕幽灵，R2 / RT 会延长眩晕和收招时间。
+- [64 张地图和主菜单](Map-Music.md#zh)各有专属曲。星屋能听到八音盒，晶矿有扬琴，终望环礁有双簧管。月库保留《The Moon Below》，失落档案室改播《Beneath the Erasures》。
+- 寻灯时，从营地走到 Lantern Ford，再到 Echo Pines，每次进图都会换曲。Kael、Luna、Aria 的脚步分别保留木板、石地、落叶音色。寻灯时按 R1 / RB 击晕幽灵，R2 / RT 会延长眩晕和收招时间。
 - 寻灯时，每处林地有三盏灯。接到旅人后跟着金色光晕往南走，经过两处南路回到帐篷。手柄和键鼠可以中途切换，底部提示会同步更新。
-- 胜利演出播放一次《Raise the Beacon》。Boss 倒下到插画出现之间保留战斗曲，避免短暂切回地图曲。图鉴回看沿用当前配乐。
+- 除鲸王外，胜利演出播放一次《Raise the Beacon》。Boss 倒下到插画出现之间保留战斗曲，避免短暂切回地图曲。图鉴回看沿用当前配乐。
 - 伙伴倒地后留在原地。靠近后按住交互键 1.6 秒救援，或脱战并在安全处等候恢复。
 - 雨天、夜晚和满月会触发不同的伙伴对白。在 Old Crossing、Clock House 和 Lantern Wood 留意同行者对当地细节的反应。同一条特殊对白在一次游戏会话中只出现一次。
 
@@ -930,6 +941,7 @@ Kael 守住两波登船的敌人，Luna 从左到右记住星图，Aria 靠近�
 | The Letter Gull | Airmail in a Gale | 木管快奏与弦乐交替 |
 | Astral Ray | Starlit Wake | 海上星空下的电子舞曲 |
 | Oathbound Knight | The Last Vigil | 六八拍低弦和鼓点，钟声错开应答，剩余 100 HP 时加入与原曲同步的两小节鼓点 |
+| Bellmaw | Soundings in the Deep → The Chain Strains → The Sea Answers | 六八拍，64 秒循环。转阶段时保持播放位置，铜钟与低弦之上先加入手鼓，再加入圆号与弦乐合奏。告别曲《An Unbroken Voice》以鲸鸣和轻柔琴声收尾，随后恢复环礁配乐。 |
 
 音频文件位于 [Music](../Assets/StreamingAssets/Cinderport/Music)。新增歌曲时，文件名须与 [HarborSong](../Assets/Cinderport/Core/HarborMusic.cs) 中的名称大小写一致。新增 Boss 时在 [HarborAftermath](../Assets/Cinderport/Core/HarborAftermath.cs) 同一项中登记战斗曲和战后插画。
 

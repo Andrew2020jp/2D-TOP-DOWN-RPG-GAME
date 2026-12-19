@@ -6,7 +6,7 @@ public class DamageSource : MonoBehaviour
 {
     private int damage;
     private HitKind kind;
-    private bool blade;
+    private bool blade, ranged;
     private readonly HashSet<Component> struck = new HashSet<Component>();
 
     private void OnEnable()
@@ -15,6 +15,7 @@ public class DamageSource : MonoBehaviour
         struck.Clear();
         damage = 0;
         blade = PlayerController.Instance && PlayerController.Instance.GetWeaponCollider() == transform;
+        ranged = !blade && (TryGetComponent<Projectile>(out _) || TryGetComponent<MagicLaser>(out _));
         // A stationary hero can be asleep when a new swing opens against a
         // static target. Wake the attached body so it receives the trigger.
         if (blade && TryGetComponent<Collider2D>(out var shape) && shape.attachedRigidbody)
@@ -33,7 +34,9 @@ public class DamageSource : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other) => Hit(other);
 
-    private void Hit(Collider2D other)
+    // Projectile also calls this before destroying its object. Unity can
+    // invoke either trigger first, so both paths share the same struck set.
+    internal void Hit(Collider2D other)
     {
         if (!isActiveAndEnabled || damage <= 0 || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
         var target = ArmoryStrike.Target(other);
@@ -41,7 +44,7 @@ public class DamageSource : MonoBehaviour
         if (blade && !ArmoryStrike.Visible(transform.position, other, target)) return;
         struck.Add(target);
         if (blade && target is TheBeginning yard) { yard.BladeHit(); return; }
-        ArmoryStrike.Apply(target, damage, kind, kind == HitKind.Slam ? 7f : -1f);
+        ArmoryStrike.Apply(target, damage, kind, kind == HitKind.Slam ? 7f : -1f, ranged);
     }
 
     // Consecutive swings can reopen before physics observes a trigger exit.

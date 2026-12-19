@@ -21,6 +21,21 @@ namespace Cinderport
             if (!Application.isBatchMode)
                 throw new InvalidOperationException("Run the scene check in a dedicated Unity batch process.");
             CheckStoryboard();
+            CheckEncounterBodies();
+            EnemyReference.CheckWatchMoves();
+            var motions=Resources.Load<FieldAttacks>("FieldAttacks");
+            if(!motions || motions.hop.Length!=15 || motions.grape.Length!=6 ||
+                motions.hop.Concat(motions.grape).Any(frame=>!frame))
+                throw new InvalidDataException("Missing L01 or L03 attack frames");
+            for(int i=0;i<7;i++)
+            {
+                var frames=EnemyReference.CheckFieldMoves(i);
+                if(frames.Length!=8 || frames.Distinct().Count()!=8 ||
+                    frames.Any(f=>!f || f.texture.width!=1774 || f.texture.height!=887))
+                    throw new InvalidDataException("Invalid combat sprites for field family "+i);
+            }
+            var tracks = new HashSet<string>();
+            using var hash = System.Security.Cryptography.SHA256.Create();
             foreach (HarborSong song in Enum.GetValues(typeof(HarborSong)))
             {
                 if (song < 0) continue;
@@ -29,12 +44,24 @@ namespace Cinderport
                 using var reader = new BinaryReader(stream);
                 if (stream.Length < 4 || new string(reader.ReadChars(4)) != "OggS")
                     throw new InvalidDataException("Invalid soundtrack file " + file);
+                stream.Position = 0;
+                if (!tracks.Add(Convert.ToBase64String(hash.ComputeHash(stream))))
+                    throw new InvalidDataException("Duplicate recording " + file);
             }
             int count = 0;
             var roster = new HashSet<int>();
             var entries = EditorBuildSettings.scenes.Where(entry => entry.enabled).ToArray();
             var levels = new HashSet<string>(entries.Select(entry => Path.GetFileNameWithoutExtension(entry.path)));
             if (levels.Count != entries.Length) throw new InvalidOperationException("Duplicate scene name");
+            var music = new HashSet<HarborSong>(HarborAftermath.All.Select(entry => entry.battle));
+            foreach (string level in levels)
+            {
+                var song = HarborMusic.ForScene(level);
+                if (song < 0 || !song.Loops() || !music.Add(song))
+                    throw new InvalidOperationException("Missing or shared map music for " + level);
+            }
+            if (levels.Count != HarborMusic.LocationCount)
+                throw new InvalidOperationException("Map music catalog is out of sync with Build Settings");
             if (!levels.Contains(HarborPlaces.Beginning)) throw new InvalidOperationException("Missing opening lesson");
             for(int id=0;id<3;id++)
                 foreach(bool arena in new[]{false,true})
@@ -106,6 +133,29 @@ namespace Cinderport
                 finally { UnityEngine.Object.DestroyImmediate(picture); }
             }
             Debug.Log("Cinderport unique chapter illustrations " + shots.Count);
+        }
+
+        static void CheckEncounterBodies()
+        {
+            // The guardians from the Copper Heart onward are built at runtime.
+            // A trigger alone takes damage but lets the traveler walk through.
+            var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Management/Player.prefab");
+            var root = new GameObject("Guardian collision check", typeof(Rigidbody2D));
+            try
+            {
+                var rb = root.GetComponent<Rigidbody2D>();
+                rb.bodyType = RigidbodyType2D.Kinematic;
+                for (int i = HarborAftermath.SecretOffset; i < HarborAftermath.Count; i++)
+                {
+                    var body = BossBody.Attach(root.transform, i);
+                    if (!body.isActiveAndEnabled || body.isTrigger || body.attachedRigidbody != rb ||
+                        Physics2D.GetIgnoreLayerCollision(player.layer, body.gameObject.layer) ||
+                        !body.OverlapPoint(root.transform.position))
+                        throw new InvalidDataException("Missing solid body for " + HarborAftermath.All[i].place);
+                    UnityEngine.Object.DestroyImmediate(body.gameObject);
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
         }
 
         // The original behaviours must stay wired in the scenes. A health
@@ -453,6 +503,57 @@ namespace Cinderport
                         CheckArrival(map.sites[0],map.exit,1.7f);
                         Require(Vector2.Distance(map.sites[0].position,map.arrival.position)>3f,"knight starts too close");
                     }
+                    else if(i==ExplorationStage.Atoll)
+                    {
+                        CheckArrival(map.arrival,map.exit,1.92f);
+                        var sea=map.offshore;
+                        Require(map.Point(3)==new Vector2(0,WatchPattern.BellY) &&
+                            Mathf.Approximately(sea.offset.y-sea.size.y*.5f,WatchPattern.Waterline) &&
+                            sea.size.x*.5f-Mathf.Abs(sea.offset.x)>=WatchPattern.HalfWidth &&
+                            sea.offset.y+sea.size.y*.5f>WatchPattern.Offshore+2,"broken watch quay");
+                        Require(!map.GetComponents<BoxCollider2D>().Any(c=>c!=sea &&
+                            c.offset.y+c.size.y*.5f>WatchPattern.Waterline),"extra wall across the watch sea");
+                        var arches=map.transform.Find("Local landmarks");
+                        Require(arches && arches.Cast<Transform>().Count(t=>t.name=="Drowned arcade" &&
+                            t.GetComponent<SpriteRenderer>())==6,"missing supports for the atoll spray");
+                        var current=Resources.Load<Shader>("HarborCurrent");
+                        Require(current && current.FindPropertyIndex("_WatchStorm")>=0,"missing atoll storm tint");
+                        var reef=map.terrain.bounds;
+                        var centre=(Vector2)map.transform.position+map.walkArea.center;
+                        foreach(float aspect in new[]{4f/3,16f/9,21f/9,8f/3})
+                        {
+                            float start=HarborWorld.WatchViewSize(centre,reef,aspect,0);
+                            float end=HarborWorld.WatchViewSize(centre,reef,aspect,1);
+                            var edge=new Vector2(end*aspect+.1f,end+.1f);
+                            Require(start*aspect>WatchPattern.HalfWidth && start<end &&
+                                reef.Contains(centre-edge) && reef.Contains(centre+edge),
+                                "watch camera leaves the atoll at aspect "+aspect);
+                            foreach(float side in new[]{-1f,1f})
+                            foreach(float across in new[]{-1f,0f,1f})
+                            foreach(float depth in new[]{-1f,1f})
+                            {
+                                var whale=(Vector2)map.transform.position+new Vector2(side*5.75f,WatchPattern.Offshore);
+                                var hero=(Vector2)map.sites[3].position+
+                                    new Vector2(across*WatchPattern.HalfWidth,depth*WatchPattern.HalfDepth);
+                                var shot=HarborWorld.FarewellFocus(whale,hero,reef,aspect,out float zoom);
+                                var half=new Vector2(zoom*aspect,zoom);
+                                Require(reef.Contains(shot-half) && reef.Contains(shot+half) &&
+                                    Mathf.Abs(hero.x-shot.x)+1<half.x && hero.y-shot.y+half.y>1 &&
+                                    Mathf.Abs(whale.x-shot.x)+5.8f<half.x && whale.y-shot.y+3.3f<half.y,
+                                    "watch farewell crops the hero, the chain or the bell at aspect "+aspect);
+                            }
+                        }
+                        for(int k=0;k<map.sites.Length;k++)
+                        {
+                            var art=map.markers[k];
+                            Require(art.transform==map.sites[k],"watch post mismatch "+k);
+                            var solid=art.GetComponentInChildren<PolygonCollider2D>();
+                            Require(solid && !solid.isTrigger && solid.enabled && MatchesArt(art,solid),
+                                "atoll collision "+art.name);
+                        }
+                        foreach(var watch in map.approaches) CheckArrival(watch,map.exit,1.8f);
+                        Require(!Find<WayfarerEnemy>().Any(),"boss appears before the bell rings");
+                    }
                     else if(i>=ExplorationStage.HiddenStart)
                     {
                         CheckArrival(map.arrival,map.exit,1.7f);
@@ -470,7 +571,28 @@ namespace Cinderport
                         foreach(var site in map.sites) CheckArrival(site,map.exit,1.8f);
                         foreach(var guard in map.approaches) CheckArrival(guard,map.exit,1.8f);
                     }
-                    else if(i<ExplorationStage.FrontierStart) CheckArrival(map.arrival,map.exit,1.92f);
+                    else if(i<ExplorationStage.FrontierStart)
+                    {
+                        CheckArrival(map.arrival,map.exit,1.92f);
+                        if(i==5 || i==7)
+                        {
+                            var shell=map.sites[0].GetComponent<SpriteRenderer>();
+                            var solid=shell.GetComponentInChildren<PolygonCollider2D>();
+                            Require(shell.enabled && solid && solid.isActiveAndEnabled && !solid.isTrigger &&
+                                MatchesArt(shell,solid),"dormant guardian must be solid");
+                            Require(Mathf.Approximately(shell.bounds.size.y,i==5 ? WayfarerEnemy.CopperSize : WayfarerEnemy.MoonSize),
+                                "guardian changes size on challenge");
+                            // A correct outline can still pinch the player against a wall.
+                            // Test the actual footprint just outside each side of the PNG.
+                            foreach(var side in new[]{Vector2.up,Vector2.right,Vector2.down,Vector2.left})
+                            {
+                                var reach=(Vector2)solid.bounds.extents+bodySize*.5f+Vector2.one*.08f;
+                                var centre=(Vector2)solid.bounds.center+Vector2.Scale(side,reach);
+                                foreach(var hit in Physics2D.OverlapCapsuleAll(centre,bodySize,traveler.direction,0))
+                                    Require(hit.isTrigger,"no standing room "+side+" of "+shell.name+" beside "+hit.name);
+                            }
+                        }
+                    }
                     else
                     {
                         int zone=i-ExplorationStage.FrontierStart;
@@ -654,6 +776,11 @@ namespace Cinderport
                 Require(bosses.Length == 1 && bosses[0].isActiveAndEnabled, "inland boss bridge");
                 Require(Find<AreaExit>().Length > 0, "no return path from keep");
                 Require(!Find<GameEnding>().Any(ending => ending.enabled), "old ending on an open road");
+                var body = bosses[0].GetComponent<Collider2D>();
+                Require(body && body.isActiveAndEnabled && !body.isTrigger &&
+                    body.attachedRigidbody && body.attachedRigidbody.simulated &&
+                    !Physics2D.GetIgnoreLayerCollision(traveler.gameObject.layer, body.gameObject.layer),
+                    "inland boss needs a solid body that blocks the traveler");
                 CheckGuardian(bosses[0], bossId, Require);
             }
 

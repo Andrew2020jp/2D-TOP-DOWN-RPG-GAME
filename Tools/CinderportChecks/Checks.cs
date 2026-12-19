@@ -98,6 +98,7 @@ class Checks
     {
         Beginning();
         FirstFieldCounter();
+        WatchShore();
         var events=new HarborProgress();
         Assert(events.Valid && !events.SupperDue);
         Assert(!events.BriarShortcut);
@@ -759,11 +760,13 @@ class Checks
                 Assert(visit.Valid && previous.ReplyCount==0);
             }
             Assert(visit.replies==mask && visit.ReplyCount==visit.InlandCount);
-            Assert((visit.TalkToCaptain()>0)==visit.AllInlandCleared);
+            Assert(visit.WatchOffer==visit.AllInlandCleared);
+            Assert(visit.TalkToCaptain()==0 && visit.OnWatch==visit.AllInlandCleared);
             Assert(visit.Valid && visit.TalkToCaptain()==0);
         }
         p.inlandBosses=(1<<HarborProgress.InlandBossCount)-1;
-        Assert(p.TalkToCaptain()>0 && p.stage==HarborProgress.Legend && p.ReplyCount==0);
+        WatchRescue(p);
+        Assert(p.TalkToCaptain()==60 && p.stage==HarborProgress.Legend && p.ReplyCount==0);
         p.Meet(HarborProgress.Linn,bag);
         Assert(p.Replied(4)&&p.Valid);
         Assert(HarborMail.Pending(new HarborProgress{stage=HarborProgress.Legend,inlandBosses=p.inlandBosses},HarborProgress.Linn)<0);
@@ -972,6 +975,134 @@ class Checks
         Assert(!new HarborProgress { bossBuffs = 1 << HarborProgress.BossBuffCount }.Valid);
     }
 
+    static void WatchShore()
+    {
+        Assert(WatchPattern.Offshore-WatchPattern.Waterline>3);
+        Assert(WatchPattern.Offshore-(WatchPattern.BellY-WatchPattern.HalfDepth)<HarborArmory.Catalog[HarborArmory.Bow].range);
+        for(int id=0;id<HarborArmory.WeaponCount;id++)
+            Assert(HarborArmory.RangedWeapon(id)==(id==HarborArmory.Bow || id==HarborArmory.Staff ||
+                id==HarborArmory.GoldGun || id==HarborArmory.FrostGrimoire ||
+                id==HarborArmory.Scattergun || id==HarborArmory.TideBoomerang));
+        // Test a half-unit lattice, including the side-switch and clamped
+        // corners. Both beats must allow a walk out without using a roll.
+        foreach(int phase in new[]{2,3})
+        foreach(bool left in new[]{true,false})
+        for(float u=-9.5f;u<=9.5f;u+=.5f)
+        for(float v=-2.5f;v<=2.5f;v+=.5f)
+        {
+            var wake=new WatchPattern(Toll.Crosswake,phase,u,v,left);
+            var tide=new WatchPattern(Toll.TwinTide,phase,u,v,left);
+            var echo=tide.ReturnTide();
+            Assert(wake.Hits(u,v) && tide.Hits(u,v) && !echo.Hits(u,v));
+            Assert(!tide.returning && echo.returning && echo.x==tide.x);
+            Assert(!tide.Hits(tide.x,v) && echo.Hits(tide.x,v) && echo.radius>tide.radius);
+            Assert(Math.Abs(u-tide.x)-tide.radius<2 && Math.Abs(tide.x)+tide.radius<=WatchPattern.HalfWidth);
+            Assert(!wake.Hits(9.55f,v) && !tide.Hits(u,2.55f) && !echo.Hits(tide.x,-2.55f));
+            float safe=u+(u>0 ? -3.4f : 3.4f);
+            Assert(!wake.Hits(safe,v) && !echo.Hits(tide.x-3,v) && !echo.Hits(tide.x+3,v));
+        }
+        foreach(int phase in new[]{1,2,3})
+        foreach(bool left in new[]{true,false})
+        foreach(float x in new[]{-9.5f,-8,-4.1f,-4,0,4,4.1f,8,9.5f})
+        foreach(float y in new[]{-2.5f,0,2.5f})
+        {
+            var peal=new WatchPattern(Toll.Peal,phase,x,y,left);
+            var wall=new WatchPattern(Toll.Breach,phase,x,y,left);
+            var jets=new WatchPattern(Toll.Sound,phase,x,y,left);
+            var eddy=new WatchPattern(Toll.Undertow,phase,x,y,left);
+            Assert(peal.Hits(x,y) && peal.Hits(-x,-y) && !peal.Hits(x,2.6f) && !peal.Hits(9.6f,y));
+            Assert(wall.Hits(x,y) && wall.radius>=1.8f && !wall.Hits(wall.x,y) && !wall.Hits(wall.x,-y));
+            Assert(eddy.Hits(x,y) && !eddy.Hits(eddy.x,0) && eddy.Hits(eddy.x,eddy.radius+.02f));
+            Assert(Math.Abs(wall.x)+wall.radius<=WatchPattern.HalfWidth+.001f &&
+                   Math.Abs(eddy.x)+eddy.radius<=WatchPattern.HalfWidth+.001f);
+            Assert(Math.Abs(x-wall.x)-wall.radius<1.5f &&
+                   Math.Sqrt((x-eddy.x)*(x-eddy.x)+y*y)-eddy.radius<3);
+            Assert(jets.Hits(x,y));
+            for(int i=0;i<WatchPattern.Spouts;i++)
+                Assert(jets.Hits(jets.SpoutX(i),i==0 ? jets.y : 0));
+            // Even from either corner there is a walkable exit from a locked spout.
+            bool escape=false;
+            for(int step=-14;step<=14;step++)
+            {
+                float along=x+step*.25f;
+                if(Math.Abs(along)<9.1f && !jets.Hits(along,y)) escape=true;
+            }
+            Assert(escape);
+        }
+    }
+
+    static void WatchRescue(HarborProgress p)
+    {
+        Assert(p.WatchOffer && p.TalkToCaptain()==0 && p.OnWatch && !p.WatchOffer);
+        Assert(!p.RingWatch() && p.CastOff() && !p.CastOff());
+        p.oceanFinds |= 7;
+        Assert(p.LandAtoll() && p.FindPilot() && !p.RingWatch());
+        Assert(p.FreeWinch(0) && !p.RingWatch() && p.FreeWinch(1));
+        Assert(p.RingWatch() && !p.RingWatch() && p.FreeBellmaw() && !p.FreeBellmaw());
+        Assert(p.Copy().Valid && HarborAftermath.Unlocked(p,HarborAftermath.Bellmaw));
+    }
+
+    static void WatchRoutes(HarborProgress source)
+    {
+        Assert(source.WatchOffer && !source.OnWatch && !source.CastOff());
+        Assert(!new HarborProgress {watchCalled=true}.Valid);
+        Assert(!new HarborProgress {watchSailed=true}.Valid);
+        Assert(!new HarborProgress {atollLanded=true}.Valid);
+        Assert(!new HarborProgress {pilotMet=true}.Valid);
+        Assert(!new HarborProgress {watchWinches=-1}.Valid);
+        Assert(!new HarborProgress {watchFlags=8}.Valid);
+        Assert(!new HarborProgress {pennantRaised=true}.Valid);
+        Assert(!new HarborProgress {watchAwake=true}.Valid);
+        Assert(!new HarborProgress {bellmawFreed=true}.Valid);
+        // All subsets of previously found sea clues and all reply counts,
+        // including their unrelated high bits. Either tower can be first.
+        for(int finds=0;finds<8;finds++)
+        for(int mail=0;mail<32;mail++)
+        for(int first=0;first<2;first++)
+        {
+            var p=source.Copy();
+            p.oceanFinds=0xf8|finds;
+            p.replies=mail;
+            Assert(p.Valid && !p.LandAtoll() && !p.FindPilot());
+            Assert(p.TalkToCaptain()==0 && p.stage==HarborProgress.Inland && !p.WatchRoute);
+            Assert(!p.LandAtoll() && p.CastOff() && p.WatchRoute==(finds==7));
+            for(int i=0;i<3;i++)
+            {
+                if(!p.WatchRoute) Assert(!p.LandAtoll());
+                p.oceanFinds |= 1<<i;
+                Assert(p.WatchRoute==((p.oceanFinds&7)==7));
+            }
+            Assert(p.WatchClues==3 && p.LandAtoll() && !p.LandAtoll() && p.Copy().Valid);
+            Assert(!p.FreeWinch(0) && !p.CollectFlag(1) && p.FindPilot() && !p.FindPilot());
+            Assert(!p.FreeWinch(-1) && !p.FreeWinch(2) && p.FreeWinch(first) && !p.FreeWinch(first));
+            Assert(!p.RingWatch() && !p.FreeBellmaw() && p.Copy().Valid && !p.PoolOpen);
+            Assert(p.FreeWinch(1-first) && p.PoolOpen && !p.CanFaceWatch && !p.FreeBellmaw());
+            Assert(p.TalkToCaptain()==0 && p.stage==HarborProgress.Inland);
+            int dust=p.skillDust;
+            Assert(!p.CollectFlag(3) && !p.CollectFlag(-1) && !p.RaisePennant());
+            if(first==1)
+            {
+                Assert(p.CollectFlag(2) && p.CollectFlag(1) && !p.CollectFlag(2) && !p.RaisePennant());
+                Assert(p.CollectFlag(0) && p.RaisePennant() && !p.RaisePennant());
+            }
+            Assert(p.RingWatch() && p.CanFaceWatch && p.Copy().Valid && !p.RingWatch());
+            Assert(!HarborAftermath.Unlocked(p,16) && p.TalkToCaptain()==0 && p.OnWatch);
+            Assert(p.FreeBellmaw() && !p.FreeBellmaw() && !p.CanFaceWatch && !p.OnWatch);
+            Assert(p.TalkToCaptain()==60 && p.stage==HarborProgress.Legend && p.TalkToCaptain()==0);
+            Assert(p.skillDust==dust+first*4 && p.replies==mail && p.oceanFinds==255);
+            if(first==0)
+                Assert(p.CollectFlag(0) && p.CollectFlag(1) && p.CollectFlag(2) && p.RaisePennant());
+            Assert(p.Copy().Valid && !p.RaisePennant() && p.skillDust==dust+4);
+        }
+        // A pre-voyage Legend can set sail once without earning a second crest.
+        var old=source.Copy();
+        old.stage=HarborProgress.Legend;
+        Assert(old.Valid && old.WatchOffer && !old.OnWatch);
+        WatchRescue(old);
+        Assert(old.stage==HarborProgress.Legend && old.TalkToCaptain()==0 && !old.WatchOffer);
+        Assert(source.Valid && source.WatchOffer);
+    }
+
     static void Journey()
     {
         var pack=new SupplyPack {wood=1,ore=2,herbs=1};
@@ -1010,6 +1141,8 @@ class Checks
         Assert(p.TalkToCaptain()==30 && p.stage==HarborProgress.Complete && p.Valid);
         Assert(p.TalkToCaptain()==15 && p.stage==HarborProgress.Inland && p.Valid);
         for(int b=0; b<HarborProgress.InlandBossCount; b++) Assert(p.RecordInlandBoss(b));
+        WatchRoutes(p);
+        WatchRescue(p);
         Assert(p.TalkToCaptain()==60 && p.TalkToCaptain()==0 && p.stage==HarborProgress.Legend && p.Valid);
         for(int side=0;side<=1;side++) Assert(p.CanEnter(side) && p.Defeat(side)==0);
         Assert(!p.Copy().ClearHerald(4));
@@ -1487,7 +1620,7 @@ class Checks
 
     static void Aftermath()
     {
-        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 16);
+        Assert(HarborAftermath.All.Length == HarborAftermath.Count && HarborAftermath.Count == 17);
         var knight = new HarborProgress();
         Assert(HarborAftermath.Knight == 15 && !HarborAftermath.Unlocked(knight,15));
         Assert(knight.FreeKnight() && !knight.FreeKnight() && knight.Valid && knight.skillDust==5);
@@ -1521,6 +1654,12 @@ class Checks
         var artNames = new System.Collections.Generic.HashSet<string>();
         var titles = new System.Collections.Generic.HashSet<string>();
         var songs = new System.Collections.Generic.HashSet<HarborSong>();
+        Assert(HarborMusic.ForScene(null)==HarborSong.Native && HarborMusic.ForScene("Unknown")==HarborSong.Native);
+        Assert(HarborMusic.ForScene("The Beginning")==HarborSong.FirstStep && HarborMusic.ForScene("Lantern Wood")==HarborSong.Leafpost);
+        Assert(HarborMusic.ForScene("Cinderport")==HarborSong.Lamplight && HarborMusic.ForScene("The Sounding Sea")==HarborSong.Headway);
+        Assert(HarborMusic.ForScene("Last Watch Atoll")==HarborSong.NorthPool);
+        Assert(HarborMusic.ForScene("The Lost Archive")!=HarborMusic.ForScene("Moonvault"));
+        Assert(HarborMusic.ForScene("Trail Camp")!=HarborMusic.ForScene("The Brass Mug"));
         var drums=HarborMusic.VigilDrums(57515,22050);
         Assert(drums.Length==57515 && Array.TrueForAll(drums,s=>Math.Abs(s)<1));
         Assert(Array.TrueForAll(new[]{0,3,6,9},beat=>
@@ -1530,13 +1669,15 @@ class Checks
         {
             if (song < 0) continue;
             Assert(song.Title() != HarborSong.Native.Title() && titles.Add(song.Title()));
-            Assert(song.Loops() == (song != HarborSong.Shanty && song != HarborSong.Victory));
+            Assert(song.Loops() == (song != HarborSong.FreeSong && song != HarborSong.Shanty && song != HarborSong.Victory));
         }
         for (int speaker=0; speaker<HarborCompanions.Count; speaker++)
             Assert(songs.Add(HarborMusic.Companion(speaker)) && HarborMusic.Companion(speaker).Loops());
         for (int i = 0; i < HarborAftermath.Count; i++)
         {
             var e = HarborAftermath.All[i];
+            var local = HarborMusic.ForScene(e.place);
+            Assert(local>=0 && local.Loops() && local!=e.battle && titles.Contains(local.Title()));
             Assert(e.id == i && !string.IsNullOrEmpty(e.art) && artNames.Add(e.art));
             Assert(e.battle >= 0 && e.battle.Loops() && songs.Add(e.battle) && titles.Contains(e.battle.Title()));
             for (int speaker=0; speaker<3; speaker++)
@@ -1593,7 +1734,9 @@ class Checks
             }
             for(int id=0;id<10;id++) Assert(p.OpenCache(id) && !p.OpenCache(id));
             Assert(!p.OpenCache(10) && p.CacheCountFound==10 && p.Valid);
-            Assert(p.TalkToCaptain()==15 && p.TalkToCaptain()==60 && p.CanReadNorth);
+            Assert(p.TalkToCaptain()==15);
+            if(story) WatchRescue(p);
+            Assert(p.TalkToCaptain()==60 && p.CanReadNorth);
             p.northernLetter=true;
             Assert(p.Valid);
             for(int id=HarborProgress.LessonStart;id<HarborProgress.TaleCount;id++)

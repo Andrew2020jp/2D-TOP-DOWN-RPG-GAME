@@ -99,7 +99,11 @@ namespace Cinderport
         {
             var game = HarborGame.Instance;
             if (!InlandCombat.PlayerAlive || (game && game.Busy)) { Release(); return; }
-            if (HarborGame.Blocked || (game && game.Interface && !game.Interface.IsPlaying))
+            // The first frame back from the title card suppresses attacks. A
+            // distinct lock press on the playable quay is safe to accept.
+            bool openingLock = Time.timeScale>0 && game && !game.InMenu && game.UsingWatchKit &&
+                game.Interface && game.Interface.IsPlaying && HarborSettings.LockPressed;
+            if ((HarborGame.Blocked && !openingLock) || (game && game.Interface && !game.Interface.IsPlaying))
             {
                 if (marker) marker.enabled = false;
                 stickReady = false;
@@ -112,6 +116,14 @@ namespace Cinderport
                 if (HarborSettings.LockPressed) return;
                 if (resume && HarborSettings.AutoLock) Pick(Vector2.zero,false,7f);
                 stickReady=false;
+            }
+            // Keep an existing lock across the short dive. The disabled hurtbox
+            // cannot be targeted again until Bellmaw breaks the surface.
+            if (foe is WayfarerEnemy whale && whale && whale.isActiveAndEnabled && whale.Submerged)
+            {
+                if (marker) marker.enabled=false;
+                if (HarborSettings.LockPressed) Release();
+                return;
             }
             if (!Valid) Release();
             var pad = Gamepad.current;

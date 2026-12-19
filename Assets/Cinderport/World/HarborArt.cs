@@ -7,7 +7,7 @@ namespace Cinderport
 {
     // The desktop game reads the same sprite sheets in the Editor and the standalone player.
     // Cell coordinates are measured from the top left.
-    internal static class HarborArt
+    internal static partial class HarborArt
     {
         static readonly Dictionary<string, Texture2D> Sheets = new Dictionary<string, Texture2D>();
         static readonly Dictionary<string, Sprite> Sprites = new Dictionary<string, Sprite>();
@@ -145,6 +145,13 @@ namespace Cinderport
             int id=zone+(boss?3:0);
             return Slice("SeaGuardians",id,SeaActors[id],1,.5f);
         }
+
+        static readonly RectInt[] WatchProps={
+            new RectInt(54,37,510,559),new RectInt(671,34,535,585),
+            new RectInt(54,639,528,600),new RectInt(648,682,582,542)
+        };
+        internal static Sprite AtollProp(int id) => Slice("AtollLandmarks",id,WatchProps[id],1);
+        internal static Sprite Pilot => Slice("NiaPilot",0,new RectInt(221,119,751,1062),1.38f);
 
         public static Sprite Full(string name)
         {

@@ -50,7 +50,7 @@ namespace Cinderport
 
         readonly HashSet<Component> hit = new HashSet<Component>();
 
-        void Pulse(Vector2 at, float radius, Color color, HitKind kind, int damage)
+        void Pulse(Vector2 at, float radius, Color color, HitKind kind, int damage, bool ranged = false)
         {
             InlandFade.Create(InlandCombat.FxRoot, BossArt.Ring, at, Vector3.one * .35f,
                 Vector3.one * radius * 2, color, .9f, .3f, 11);
@@ -61,7 +61,7 @@ namespace Cinderport
             {
                 var target = ArmoryStrike.Target(col);
                 if (target && ArmoryStrike.Visible(at, col, target) && hit.Add(target))
-                    ArmoryStrike.Apply(target, damage, kind, 3);
+                    ArmoryStrike.Apply(target, damage, kind, 3, ranged);
             }
         }
 
@@ -102,7 +102,7 @@ namespace Cinderport
                 float range = meteor || ember ? 4 : 7;
                 Vector2 dir = AimInput.AttackDirection(start,range,false,pad);
                 PlayerController.Instance.FaceAttack(dir,.3f);
-                Vector2 end = InlandCombat.Sweep(start, start + dir * range, .17f, hero);
+                Vector2 end = InlandCombat.Sweep(start, start + dir * range, .17f, hero, airborne:true);
                 Vector2 pos = meteor ? end + Vector2.up * 5 : start;
                 var art = BossArt.NewSprite(transform, "Spell", HarborArt.SkillIcon(id), Color.white, 14);
                 art.transform.localScale = Vector3.one * (meteor ? 1.8f : wind ? 1.45f : ember ? .48f : .85f);
@@ -122,12 +122,12 @@ namespace Cinderport
                             if (ember)
                             {
                                 if (target is TheBeginning post) post.EmberHit();
-                                else ArmoryStrike.Resolve(target,1,HitKind.Spark,0);
+                                else ArmoryStrike.Resolve(target,1,HitKind.Spark,0,null,ranged:true);
                                 next = end = cast.centroid;
                                 break;
                             }
                             if (!wind) { next = end = cast.centroid; break; }
-                            ArmoryStrike.Apply(target,4+power,HitKind.Thrust,7);
+                            ArmoryStrike.Apply(target,4+power,HitKind.Thrust,7,ranged:true);
                         }
                     }
                     art.transform.position = pos = next;
@@ -141,11 +141,11 @@ namespace Cinderport
                 else if (!wind && hero && InlandCombat.PlayerAlive)
                 {
                     InlandCombat.Play("boom", .42f);
-                    Pulse(end, meteor ? 3 : 1.65f, fire, meteor ? HitKind.Slam : HitKind.Spark, (meteor ? 12 : 4) + power);
+                    Pulse(end, meteor ? 3 : 1.65f, fire, meteor ? HitKind.Slam : HitKind.Spark, (meteor ? 12 : 4) + power, ranged:true);
                     if (!meteor)
                     {
                         yield return new WaitForSeconds(.55f);
-                        if (InlandCombat.PlayerAlive) Pulse(end, 1.65f, fire, HitKind.Spark, 2);
+                        if (InlandCombat.PlayerAlive) Pulse(end, 1.65f, fire, HitKind.Spark, 2, ranged:true);
                     }
                 }
             }

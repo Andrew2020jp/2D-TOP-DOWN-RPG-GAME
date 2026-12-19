@@ -84,6 +84,7 @@ namespace Cinderport
         void OnDisable()
         {
             LastStand.Cancel(this);
+            if(IsBellmaw) EndWatch();
             if(duel!=null) EndDuelEffects();
         }
 
@@ -91,8 +92,11 @@ namespace Cinderport
 
         float resistSlamUntil;
 
-        internal int ReceiveHit(int amount, HitKind kind)
+        internal int ReceiveHit(int amount, HitKind kind, bool ranged=false)
         {
+            // A finisher can change hit kind. Delivery, fixed by the attacking
+            // object at launch, still determines whether it can reach the sea.
+            if (IsBellmaw && (!ranged || Submerged)) return 0;
             if (!CounterOnly) return ApplyHit(amount,kind);
             if (health>0 && amount>0 && !HarborGame.Blocked) Deflect();
             return 0;
@@ -107,15 +111,24 @@ namespace Cinderport
             if(ChapterBoss)
             {
                 if(health<=0) LastStand.Cancel(this);
-                else if (!ferryArt) LastStand.TryBegin(this,health,maximum,coast>=0 ? coast+1 : trial>=0 ? trial : guardian+1,hue);
+                else if (!ferryArt && !IsBellmaw) LastStand.TryBegin(this,health,maximum,coast>=0 ? coast+1 : trial>=0 ? trial : guardian+1,hue);
             }
             CombatJuice.HitEnemy(transform.position, amount, kind);
             SetLife();
             blink=.092f;
+            if(IsBellmaw && health>0) FlinchOnHit();
             BossArt.Burst(transform.parent,transform.position,hue,Color.white,health>0?4:14,
                 .8f,2.9f,.045f,.1f,.45f);
             if (health==0)
             {
+                if (solidBody) solidBody.enabled=false;
+                if(IsBellmaw)
+                {
+                    enabled=false;
+                    GetComponent<CircleCollider2D>().enabled=false;
+                    defeated(guardian);
+                    return amount;
+                }
                 if(ferryArt)
                 {
                     BeginFarewell();
@@ -135,7 +148,7 @@ namespace Cinderport
                 else game.Dispel(id,scout);
                 Destroy(gameObject);
             }
-            else if (!CounterOnly)
+            else if (!CounterOnly && !IsBellmaw)
             {
                 bool boss = ChapterBoss;
                 bool resisted = boss && kind == HitKind.Slam && Time.time < resistSlamUntil;
@@ -146,6 +159,7 @@ namespace Cinderport
                     aiming = warning.enabled = dial.enabled = false;
                     castArt?.Cancel();
                     recoil=0;
+                    fieldRecovery=0;
                     body.transform.localRotation=Quaternion.identity;
                     body.transform.localScale = restingScale;
                     ready = OpenToCounter ? Mathf.Max(ready,.62f) : .62f;
@@ -190,7 +204,7 @@ namespace Cinderport
             float dt=Time.deltaTime;
             blink-=dt;
             // Seal keepers accelerate at half health. Scouts keep their original timing.
-            bool enraged=!scout && health*2<=maximum;
+            bool enraged=!scout && !IsBellmaw && health*2<=maximum;
             body.color=blink>0 && HarborSettings.Flashes ? hue : enraged ? new Color(1,.52f,.43f) : Color.white;
             TryGetComponent(out EnemyStatus status);
             if (status && status.Stunned)
@@ -202,11 +216,22 @@ namespace Cinderport
                 }
                 return;
             }
+            if (IsBellmaw)
+            {
+                WatchTick(dt,hero.position);
+                if(breakers!=null)
+                {
+                    breakers.Animate(watchTime);
+                    Swim(dt);
+                }
+                return;
+            }
             if (ferryArt)
             {
                 KnightTick(dt,transform.position,hero.position,status ? status.MoveScale : 1);
                 return;
             }
+            if (waking!=null && StepFromSeal(dt)) return;
             if (fleeing) { Flee(dt*(status ? status.MoveScale : 1)); return; }
             float t=Time.time*3f+id;
             body.transform.localPosition=Vector3.up*(flowing ? .15f+.105f*Mathf.Sin(t) : .035f*Mathf.Sin(t));
@@ -237,6 +262,7 @@ namespace Cinderport
                 ready-=dt;
                 if (ready>0) return;
                 origin=transform.position; impact=p;
+                PrepareFieldMove();
                 aiming=true;
                 windDuration=windup=elite ? 1.02f : scout ? 1.08f : enraged ? 1.04f : 1.22f;
                 radius = scout ? 1f : id==0 ? 1.12f : id==1 ? 1.39f : id==2 ? 1.55f : 1.95f;
@@ -258,15 +284,13 @@ namespace Cinderport
             }
             else MoveSpaced(at, at, p, dt * 5.8f);
             float charge=1f-Mathf.Clamp01(windup/windDuration);
-            body.transform.localScale=Vector3.Scale(restingScale, new Vector3(
-                Mathf.Lerp(1f,1.12f,charge), Mathf.Lerp(1f,.82f,charge), 1));
             warning.color=InlandCombat.A(hue,Mathf.Lerp(.23f,.59f,charge));
             warning.transform.position=dial.transform.position=impact;
             dial.transform.localScale=Vector3.one*((radius+ImpactPadding)*2f*Mathf.Clamp01(windup/windDuration)+.15f);
             dial.color=windup<.2f ? Color.white : hue;
             if (windup>0) return;
             aiming=warning.enabled=dial.enabled=false;
-            body.transform.localScale=restingScale;
+            fieldRecovery=RecoveryTime;
             voice.PlayOneShot(BossArt.Synth(scout?"thud":id<2?"boom":"splash"),.45f);
             BossArt.Burst(transform.parent,impact,hue,Color.white,14,1.8f,4.2f,.08f,.14f,.38f,0,radius*.4f);
             new HarborParty.Strike().Disc(impact, radius + ImpactPadding, scout || flowing ? 1 : 2, transform);

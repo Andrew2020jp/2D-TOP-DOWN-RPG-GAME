@@ -6,7 +6,7 @@
 
 ## English
 
-Open the project in **Unity 2022.3.41f1**. Choose **Cinderport → Play From Main Menu**, then **New story** or **Continue**. The public browser demo is offline. The archived WebGL build predates the animated loading screens. The current Unity project has 64 enabled scenes.
+Open the project in **Unity 2022.3.41f1**. Choose **Cinderport → Play From Main Menu**, then **New story** or **Continue**. The public browser demo is offline. The archived WebGL build predates the animated loading screens. The current Unity project has 65 enabled scenes.
 
 [Chapter One](Documentation/Chapter-One.md#en) · [Combat and equipment](Documentation/Chapter1-Combat.md#en) · [Art Bible](ART_BIBLE.md#en) · [Enemy reference](Documentation/Art/Enemy-Reference.png) · [WebGL build notes](Tools/WebGL/README.md#en)
 
@@ -16,9 +16,9 @@ In **The Beginning**, Linn teaches movement, a sword strike, a spark, a roll, a 
 
 Once both bells ring in The Beginning, you can practice against the blue slime on the right or head south to peaceful Lantern Wood. Tap guard on gold, then attack. Your first counter that damages an enemy earns 5 extra gold, even if you save it for later.
 
-Pip is waiting for two flashes from the Gull. Help the crew get home, then reopen five roads so the next mail can go by land. Visit the recipients for optional replies and ring the bell with Pip at Lantern Night. See the [route guide](Documentation/Chapter-One.md#en).
+Pip is waiting for two flashes from the Gull. Bring the crew home and reopen the five postal roads. Return to Mara in Bell Square and choose **Take the watch**. Cast off from the Shipyard, follow the pilot's three clues and steer through rings I and II. On **Last Watch Atoll**, find Nia, release both winches and ring the bell on the north quay. The guardian stays out at sea. Fight from shore with ranged attacks. Nia can lend you a bow. Return to Pip for Lantern Night. The five replies and the flag hunt are optional. See the [route guide](Documentation/Chapter-One.md#en).
 
-Walk through ordinary exits. At a waylight portal, use **F / A / ×** and pick a destination. In a story save, open **Journal → Memories** for unlocked story scenes and replies. A delivered letter also has a **View scene** button. The [storyboard](Documentation/Chapter-One-Storyboard.md) contains ending spoilers.
+Walk through ordinary exits. At a waylight portal, use **F / A / ×** and pick a destination. In a story save, open **Journal → Memories** for unlocked scenes and replies. Choose **Voyage and side stories** for the voyage, 20 stories and six favors. A delivered letter also has a **View scene** button. The [storyboard](Documentation/Chapter-One-Storyboard.md) contains ending spoilers.
 
 ### Find a quest
 
@@ -50,7 +50,7 @@ Open **Cinderport → Open Scene → Inland → The Last Ferry** in Unity. See t
 
 ### Exploration and trials
 
-Select a root and press **F** to frame it. The [scene index](#scenes) lists 33 exploration scenes at build indices 29–61. Indices 0–28 stay in place. The Last Ferry follows at 62. `ExplorationStage` stores each layout. Direct Play uses an isolated `.sceneTest` save and loads shared port systems. Normal entry adds the selected scene, then unloads it on exit. Camps and activities pause the outer map and restore your previous position. Take the South Pier boat to Reedwater. Continue returns to South Pier after a Reedwater outing or to the shipyard entrance after a sea expedition.
+Select a root and press **F** to frame it. The [scene index](#scenes) lists 33 exploration scenes at build indices 29–61. Indices 0–28 stay in place. The Last Ferry is 62, The Beginning is 63 and Last Watch Atoll is 64. `ExplorationStage` stores each layout. Direct Play uses an isolated `.sceneTest` save and loads shared port systems. Normal entry adds the selected scene, then unloads it on exit. Camps and activities pause the outer map and restore your previous position. Take the South Pier boat to Reedwater. Continue returns to South Pier after a Reedwater outing or to the shipyard entrance after a sea expedition.
 
 - **Secret rooms.** Reedwater Coast, Copperpine Ridge and Hushwick each hide a glowing fissure. Help a traveler or catch a rare crab to mark the entrance with a diamond. Read the chest clue and light the two seals in order. Claim each chest once and leave through the original entrance.
 - **Shipyard.** Complete the landing activity at Saltglass Cay, The Riven Gull or Beacon Reef, then interact again for its battle map. Defeat three guard groups, investigate the sites and summon the boss in the north. Boarding and menu exits lock during combat. Sites and first wins persist.
@@ -62,7 +62,9 @@ Select a root and press **F** to frame it. The [scene index](#scenes) lists 33 e
 
 ### Audio and lighting checks
 
-The [16 battle tracks](Documentation/Chapter-One.md#music-en) follow gallery order. Enter from exploration. Listen through a loop, defeat the boss and check for one victory cue followed by map music. Replaying an illustration keeps the current track.
+[Map music](Documentation/Map-Music.md#en) lists one theme for each of the 64 playable maps and the main menu. Try The Beginning → Lantern Wood → Eastwatch, then return to Lantern Wood during the fade. The last map you enter should keep playing.
+
+The [17 battle tracks](Documentation/Chapter-One.md#music-en) follow gallery order. Enter from exploration. Listen through a loop, defeat the boss and check for one victory cue followed by map music. Replaying an illustration keeps the current track.
 
 Use **Build And Run** for camera or light changes. Enter Crystal Keep from Lantern Bridge, then reload a pre-fight save and re-enter with companions. Confirm that animation continues through the first attack, pause stays closed and `Player.log` contains neither `Light2D.GetTopMostLitLayer` nor `Arena camera lost`. In this URP 14 project, a runtime `AddComponent<Light2D>()` may lack sorting layers in a player build. Use a scene light or a prefab with **Target Sorting Layers** assigned. The HUD can keep drawing even when the arena renderer stops.
 
@@ -72,7 +74,7 @@ Use **Build And Run** for camera or light changes. Enter Crystal Keep from Lante
 
 ## 日本語
 
-**Unity 2022.3.41f1** で開き、**Cinderport → Play From Main Menu** から **New story** または **Continue** を選びます。公開ブラウザー版は停止中です。保存されている WebGL 版はロード画面のアニメーション追加前のものです。最新の内容は Unity プロジェクトで遊べます。 現行の Unity プロジェクトでは64シーンが有効です。
+**Unity 2022.3.41f1** で開き、**Cinderport → Play From Main Menu** から **New story** または **Continue** を選びます。公開ブラウザー版は停止中です。保存されている WebGL 版はロード画面のアニメーション追加前のものです。最新の内容は Unity プロジェクトで遊べます。 現行の Unity プロジェクトでは65シーンが有効です。
 
 [第1章ガイド](Documentation/Chapter-One.md#ja) · [戦闘と装備](Documentation/Chapter1-Combat.md#ja) · [美術設定集](ART_BIBLE.md#ja) · [敵の一覧画像](Documentation/Art/Enemy-Reference.png) · [WebGL ビルド手順](Tools/WebGL/README.md#ja)
 
@@ -82,9 +84,9 @@ Use **Build And Run** for camera or light changes. Enter Crystal Keep from Lante
 
 The Beginning で二つの鐘が鳴ったら、右手の青いスライムで練習するか、南門から魔物のいないランタンの森へ進みます。輪が金色になったらガードを押し、続けて攻撃します。初めて反撃で敵にダメージを与えると、金貨5枚を追加で獲得できます。後の戦闘でも狙えます。
 
-Pip が待つのは Gull 号からの2度の光です。船を港に戻し、次の手紙を陸路で運べるよう五つの道を開きます。希望すれば宛先で返事を受け取り、灯籠祭で Pip と鐘を鳴らしましょう。詳しくは[進行ガイド](Documentation/Chapter-One.md#ja)へ。
+Pip は Gull 号が二度光るのを待っています。船員たちを助け、五つの郵便路を開きましょう。Bell Square の Mara に話しかけて **Take the watch** を選び、Shipyard から出航します。水先人の手掛かりを三つ集め、輪を I、II の順に通ってください。**Last Watch Atoll** で Nia を見つけ、巻き上げ機を2基とも解放して北の岸壁で鈴を鳴らします。守り手は沖にいるので、岸から遠距離攻撃で戦いましょう。弓は Nia から借りられます。港に戻って Pip と灯籠祭を迎えましょう。返事5通と旗集めは任意です。詳しくは[進行ガイド](Documentation/Chapter-One.md#ja)へ。
 
-通常の出口は歩いて通れます。灯りのある転移門では **F / A / ×** で行き先を選びます。ストーリーのセーブでは **Journal → Memories** で本編と受け取った返事の場面を再生できます。返事をもらった手紙の **View scene** からも開けます。[本編の絵コンテ](Documentation/Chapter-One-Storyboard.md)には結末のネタバレがあります。
+通常の出口は歩いて通れます。灯りのある転移門では **F / A / ×** で行き先を選びます。ストーリーのセーブでは **Journal → Memories** で本編と受け取った返事の場面を再生できます。航海、20話の物語と6件の頼み事は **Voyage and side stories** にあります。返事をもらった手紙の **View scene** からも開けます。[本編の絵コンテ](Documentation/Chapter-One-Storyboard.md)には結末のネタバレがあります。
 
 ### クエストを探す
 
@@ -116,7 +118,7 @@ Unity では **Cinderport → Open Scene → Inland → The Last Ferry** から�
 
 ### 探索と仲間の試練
 
-ルートを選んで **F** で表示を合わせます。[シーン一覧](#scenes)の探索マップ33件はビルド番号29～61です。既存の0～28を維持し、62が The Last Ferry です。配置は `ExplorationStage` に保存します。直接 Play は独立した `.sceneTest` セーブで港の共通機能を読み込みます。通常の入場ではシーンを追加読込し、退出時に解放します。キャンプや活動の間は外のマップを止め、終了時に元の位置に戻します。Reedwater へは South Pier から乗船します。再開地点は Reedwater 探索後が South Pier、海上探索後が造船所の入口です。
+ルートを選んで **F** で表示を合わせます。[シーン一覧](#scenes)の探索マップ33件はビルド番号29～61です。既存の0～28を維持し、62が The Last Ferry、63が The Beginning、64が Last Watch Atoll です。配置は `ExplorationStage` に保存します。直接 Play は独立した `.sceneTest` セーブで港の共通機能を読み込みます。通常の入場ではシーンを追加読込し、退出時に解放します。キャンプや活動の間は外のマップを止め、終了時に元の位置に戻します。Reedwater へは South Pier から乗船します。再開地点は Reedwater 探索後が South Pier、海上探索後が造船所の入口です。
 
 - **隠し部屋**　Reedwater Coast、Copperpine Ridge、Hushwick に光る亀裂が1つずつあります。旅人を助けるか珍しいカニを捕まえると入口にひし形が付きます。宝箱の手掛かりを読み、両側の封印を順番に灯します。報酬は各箱1回で、元の入口に戻ります。
 - **造船所**　Saltglass Cay、The Riven Gull、Beacon Reef の上陸イベント後に再び調べると戦闘マップに入れます。守衛3組を倒し、各地点を調べて北でボスを呼び出します。戦闘中は乗船とメニューからの退出が封じられます。調査地点と初勝利は保存されます。
@@ -128,7 +130,9 @@ Unity では **Cinderport → Open Scene → Inland → The Last Ferry** から�
 
 ### 音楽と照明の確認
 
-[戦闘曲16曲](Documentation/Chapter-One.md#music-ja)は図鑑順です。探索から戦闘へ入り、1周以上聴いてから撃破し、勝利曲が1回だけ流れてマップ曲に戻ることを確認します。イラストの再生中は現在の曲を保ちます。
+[マップの音楽](Documentation/Map-Music.md#ja)に、プレイ可能な64マップとメインメニューの専用曲をまとめました。The Beginning → Lantern Wood → Eastwatch と進み、曲が切り替わる途中に Lantern Wood へ引き返して、最後に入った場所の曲が続くか確かめます。
+
+[戦闘曲17曲](Documentation/Chapter-One.md#music-ja)は図鑑順です。探索から戦闘へ入り、1周以上聴いてから撃破し、勝利曲が1回だけ流れてマップ曲に戻ることを確認します。イラストの再生中は現在の曲を保ちます。
 
 カメラや照明の変更は **Build And Run** で確認します。Lantern Bridge から Crystal Keep に入り、戦闘前のセーブをロードして仲間と再入場します。初撃まで動きが止まらず、ポーズ画面が開かず、`Player.log` に `Light2D.GetTopMostLitLayer` と `Arena camera lost` が出ないことを確認します。この URP 14 環境では実行時の `AddComponent<Light2D>()` でビルド版のレイヤーが未設定になることがあります。シーン内の光源か **Target Sorting Layers** 設定済みのプレハブを使います。描画が止まっても HUD だけが動き続ける場合があります。
 
@@ -138,7 +142,7 @@ Unity では **Cinderport → Open Scene → Inland → The Last Ferry** から�
 
 ## 简体中文
 
-用 Unity 2022.3.41f1 打开工程，选择 **Cinderport → Play From Main Menu**，再选 **New story** 或 **Continue**。当前工程启用了 64 个场景。公开网页版已下架，仓库中保留的旧版 WebGL 构建不含动态加载画面。请在 Unity 中体验最新内容。
+用 Unity 2022.3.41f1 打开工程，选择 **Cinderport → Play From Main Menu**，再选 **New story** 或 **Continue**。当前工程启用了 65 个场景。公开网页版已下架，仓库中保留的旧版 WebGL 构建不含动态加载画面。请在 Unity 中体验最新内容。
 
 [第一章指南](Documentation/Chapter-One.md#zh) · [战斗和配装](Documentation/Chapter1-Combat.md#zh) · [美术设定集](ART_BIBLE.md#zh) · [敌人总览](Documentation/Art/Enemy-Reference.png) · [网页构建说明](Tools/WebGL/README.md#zh)
 
@@ -148,9 +152,9 @@ Unity では **Cinderport → Open Scene → Inland → The Last Ferry** から�
 
 The Beginning 的两声铃响后，可以找右侧的蓝史莱姆练手，也可以直接从南门进入没有怪物的提灯林。见金环点按格挡，再按攻击。首次反击对敌人造成伤害会额外获得 5 金币，留到以后再拿也可以。
 
-Pip 一直在等海鸥号闪两下灯。先帮船员回家，再重开五条路，让下一封信能从陆路送达。沿途可选取回信，提灯节上和 Pip 一起摇铃。详见[第一章路线](Documentation/Chapter-One.md#zh)。
+Pip 一直在等海鸥号闪两下灯。先救回船员，重开五条邮路，再到钟广场找 Mara 选 **Take the watch**。从船厂亲自开船，找齐领航员留下的三条线索，依次穿过 I、II 两道光圈。抵达 **Last Watch Atoll（守望环礁）** 后，找到 Nia，松开两座绞盘，去北岸石堤摇铃。守护者始终留在海里，站在岸上用远程攻击迎战。没带弓也可以向 Nia 借。回港后与 Pip 共度提灯节。五封回信和寻旗任务均可选做。详见[第一章路线](Documentation/Chapter-One.md#zh)。
 
-普通出口直接走过。有航灯的传送口按 **F / A / ×** 再选目的地。剧情存档可从 **Journal → Memories** 回看已解锁的主线和回信插画。已收到回信的信件里也有 **View scene** 按钮。[主线分镜表](Documentation/Chapter-One-Storyboard.md)含结局剧透。
+普通出口直接走过。有航灯的传送口按 **F / A / ×** 再选目的地。剧情存档可从 **Journal → Memories** 回看已解锁的主线和回信插画。选 **Voyage and side stories** 可回看航海、20 条故事和 6 项委托的插画。已收到回信的信件里也有 **View scene** 按钮。[主线分镜表](Documentation/Chapter-One-Storyboard.md)含结局剧透。
 
 ### 查看任务
 
@@ -182,7 +186,7 @@ Pip 一直在等海鸥号闪两下灯。先帮船员回家，再重开五条路�
 
 ### 探索与伙伴试炼
 
-从 **Cinderport → Open Scene** 进入[场景表](#scenes)中的三个子菜单，或直接打开 `Assets/Scenes/` 下的同名文件。选中场景根节点，按 **F** 聚焦地图。共 33 张独立探索场景，构建序号 29–61，保留原有 0–28 的顺序。 The Last Ferry 的构建序号为 62。
+从 **Cinderport → Open Scene** 选择[场景表](#scenes)中的地图，或直接打开 `Assets/Scenes/` 下的同名文件。选中场景根节点后按 **F** 聚焦。原有 0–28 号场景和 29–61 号的 33 张探索地图保留原顺序。62 是 The Last Ferry，63 是 The Beginning，64 是 Last Watch Atoll。
 
 每张地图用 `ExplorationStage` 保存布局。直接 Play 会用独立的 `.sceneTest` 存档载入港城提供的相机、角色和界面，再进入选中的场景。正常游玩从原入口叠加载入，退出时卸载。营地和活动暂停外层地图，离开后继续原位置。Reedwater 在南码头 South Pier 选船前往，存档从南码头继续，乘船探索的存档从船厂入口继续。
 
@@ -202,7 +206,9 @@ Pip 一直在等海鸥号闪两下灯。先帮船员回家，再重开五条路�
 
 ### 配乐与灯光回归检查
 
-16 位 Boss 的战斗曲按图鉴顺序登记在 [第一章曲目表](Documentation/Chapter-One.md#music-zh)。测试时从探索区进入战斗，让战斗曲至少循环一次。击败 Boss 后，战斗曲应直接过渡到一次胜利演奏，随后恢复地图音乐。打开图鉴回看插画时保留当前配乐。
+[地图配乐表](Documentation/Map-Music.md#zh) 收录 64 张可游玩地图和主菜单各自的主题曲。试着从 The Beginning 走到提灯林，再去东望，趁音乐还在切换时折返。最后应该只听到提灯林的曲子。
+
+17 位 Boss 的战斗曲按图鉴顺序登记在 [第一章曲目表](Documentation/Chapter-One.md#music-zh)。测试时从探索区进入战斗，让战斗曲至少循环一次。击败 Boss 后，战斗曲应直接过渡到一次胜利演奏，随后恢复地图音乐。打开图鉴回看插画时保留当前配乐。
 
 改动相机或照明后用 **Build And Run** 验证。从 Lantern Bridge 进入 Crystal Keep，再读取战前存档带伙伴重进。确认第一招期间画面持续更新、暂停菜单保持关闭，`Player.log` 里没有 `Light2D.GetTopMostLitLayer` 和 `Arena camera lost`。本项目的 URP 14 环境中，运行时调用 `AddComponent<Light2D>()` 可能使独立构建缺少排序层。使用场景灯光或预先指定 **Target Sorting Layers** 的预制体。即使场地渲染停止，HUD 仍有可能正常更新。
 
@@ -236,7 +242,8 @@ Pip 一直在等海鸥号闪两下灯。先帮船员回家，再重开五条路�
 | The Beginning | [Training pier · 練習用の桟橋 · 练习栈桥](Assets/Scenes/The%20Beginning.unity) |
 | Interiors | The Brass Mug, Chart Library, Star House, Glass Garden, The Lost Archive, Prism Mine, Driftglass Isle, Moonvault, Bronze Works, Glassworks |
 | Reedwater | Reedwater Coast, Copperpine Ridge, Hushwick, The Drowned Choir, Cinder Aqueduct, The Keel Archive, The Star Forge, The Seed Vault |
-| Activities | Trail Camp, The Sounding Sea, The Fourth Place, The Bell at Low Tide, Where the Lantern Fell, Lowglass, Lantern Revel, Saltglass Cay, The Riven Gull, Beacon Reef, Amber Shoals, The Sunken Hold, Starlit Breakwater, Lantern Ford, Echo Pines |
+| Activities | Trail Camp, The Sounding Sea, The Fourth Place, The Bell at Low Tide, Where the Lantern Fell, Lowglass, Lantern Revel, Saltglass Cay, The Riven Gull, Beacon Reef, Amber Shoals, The Sunken Hold, Starlit Breakwater, Lantern Ford, Echo Pines, [Last Watch Atoll](Assets/Scenes/Last%20Watch%20Atoll.unity) |
+| Inland | [The Last Ferry](Assets/Scenes/The%20Last%20Ferry.unity) |
 
 <a id="trials"></a>
 

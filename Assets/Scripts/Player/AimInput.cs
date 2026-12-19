@@ -28,7 +28,8 @@ public static class AimInput
         if (!pad && Mouse.current != null && Camera.main)
             cursor = ((Vector2)Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue()) - from).normalized;
 
-        float radius = Mathf.Min(8f, reach + (melee ? .55f : 0f));
+        bool offshore = !melee && HarborWorld.Current && HarborWorld.Current.RoomBoss && HarborWorld.Current.RoomBoss.IsBellmaw;
+        float radius = offshore ? reach + 1.34f : Mathf.Min(8f, reach + (melee ? .55f : 0f));
         if (HarborCompanionCombat.FindTarget(from, from, radius, radius, true, out var target, out var point, cursor, melee))
         {
             Vector2 toFoe = (point - from).normalized;

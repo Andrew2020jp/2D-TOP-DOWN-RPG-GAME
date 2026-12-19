@@ -247,6 +247,7 @@ namespace Cinderport
                     finalChain ? 13f : Frenzy ? 10.6f : moonlit ? 9.2f : 5.35f;
                 next=KeepOnLanding(Vector2.MoveTowards(at,player,Mathf.Min(dt*speed*pace,delta.magnitude-1.35f)));
             }
+            next=BossBody.Advance(solidBody,next,out _);
             transform.position=next;
             if(Mathf.Abs(player.x-next.x)>.1f) facingLeft=player.x<next.x;
             walking=(next-at).sqrMagnitude>.000001f;
@@ -322,10 +323,12 @@ namespace Cinderport
                 if(vault && !airborne && windup<=FlightTime)
                 {
                     airborne=true;
+                    solidBody.enabled=false;
                     Ripple(origin);
                     voice.PlayOneShot(BossArt.Synth("whoosh"),.29f);
                 }
-                transform.position=GroundAt(windup);
+                if (charge) RushTo(GroundAt(windup));
+                else if (vault) transform.position=GroundAt(windup);
                 // Both markers stay in world space. The water and the armored body
                 // read the same locked endpoints, even when the player rolls away.
                 warning.transform.position=charge ? (origin+impact)*.5f : impact;
@@ -350,6 +353,7 @@ namespace Cinderport
             aim=(player-origin).normalized;
             if(aim.sqrMagnitude<.1f) aim=facingLeft ? Vector2.left : Vector2.right;
             cast++;
+            rushStopped=false;
             guardBeat=airborne=false;
             var move=eclipse switch
             {
@@ -419,6 +423,11 @@ namespace Cinderport
         {
             nearCap.enabled=farCap.enabled=landingRing.enabled=aiming=warning.enabled=dial.enabled=false;
             moonlight.Clear();
+            if (airborne && health>0)
+            {
+                transform.position=BossBody.Land(solidBody,transform.position,origin,landing);
+                solidBody.enabled=true;
+            }
             airborne=false;
         }
 

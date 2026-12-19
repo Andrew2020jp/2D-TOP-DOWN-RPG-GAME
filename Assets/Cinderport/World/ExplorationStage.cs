@@ -8,12 +8,13 @@ namespace Cinderport
     // Keep the port (or the world outside camp) alive for NPCs, camera, saves and music.
     public sealed class ExplorationStage : MonoBehaviour
     {
-        public const int FrontierStart=10, Camp=15, EventStart=16, ShoreStart=22, CoastStart=25, TrailStart=28, HiddenStart=30, Knight=33, Count=Knight+1;
+        public const int FrontierStart=10, Camp=15, EventStart=16, ShoreStart=22, CoastStart=25, TrailStart=28, HiddenStart=30, Knight=33, Atoll=34, Count=Atoll+1;
         public static string Title(int id) => id<FrontierStart ? HarborWorld.RoomNames[id] :
             id<Camp ? Frontier.Names[id-FrontierStart] : id==Camp ? "Trail Camp" :
             id<ShoreStart ? HarborWorld.EventNames[id-EventStart] : id<CoastStart ? HarborUI.SeaNames[id-ShoreStart] :
             id<TrailStart ? HarborWorld.CoastNames[id-CoastStart] : id==TrailStart ? "Lantern Ford" :
-            id<HiddenStart ? "Echo Pines" : id==Knight ? HarborAftermath.All[HarborAftermath.Knight].place : HarborWorld.HiddenNames[id-HiddenStart];
+            id<HiddenStart ? "Echo Pines" : id==Atoll ? HarborWorld.AtollName :
+            id==Knight ? HarborAftermath.All[HarborAftermath.Knight].place : HarborWorld.HiddenNames[id-HiddenStart];
 
         public int id;
         public Transform arrival, exit;
@@ -23,6 +24,7 @@ namespace Cinderport
         public RectTransform scenery;
         public Sprite surface;
         public Rect walkArea;
+        public BoxCollider2D offshore;
         public Vector2 Point(int index) => sites[index].localPosition;
         public Vector2[] Positions() => Array.ConvertAll(sites,t=>(Vector2)t.localPosition);
         public bool HasLayout()
@@ -51,6 +53,13 @@ namespace Cinderport
                 }
                 return true;
             }
+            if(id==Atoll)
+                return terrain && exit && offshore && offshore.enabled && !offshore.isTrigger &&
+                    offshore.gameObject==gameObject && sites.Length==9 && sites[4]==exit && markers!=null && halos!=null &&
+                    lamps!=null && lamps.Length==6 && Array.TrueForAll(lamps,m=>m) &&
+                    markers.Length==sites.Length && halos.Length==sites.Length && approaches!=null && approaches.Length==3 &&
+                    Array.TrueForAll(markers,m=>m) && Array.TrueForAll(halos,m=>m) && Array.TrueForAll(approaches,m=>m) &&
+                    walkArea.Contains(Point(3)) && walkArea.width>=12 && walkArea.height>=8;
             if(id==Knight)
                 return terrain && exit && sites.Length==1 && walkArea.Contains(arrival.localPosition) &&
                     walkArea.Contains(Point(0)) && lamps!=null && lamps.Length==4 && Array.TrueForAll(lamps,r=>r) &&
@@ -106,7 +115,7 @@ namespace Cinderport
             string title=ExplorationStage.Title(id);
             var game=HarborGame.Instance;
             bool landing=id>=ExplorationStage.ShoreStart && id<ExplorationStage.CoastStart;
-            bool room=id<ExplorationStage.Camp || id==ExplorationStage.Knight ||
+            bool room=id<ExplorationStage.Camp || id==ExplorationStage.Knight || id==ExplorationStage.Atoll ||
                 id>=ExplorationStage.CoastStart && id<ExplorationStage.TrailStart;
             ChangingStage=true;
             if(!landing) { game.Interface.Loading(title); Time.timeScale=0; }
@@ -173,6 +182,14 @@ namespace Cinderport
             else if(id<ExplorationStage.TrailStart) EnterCoast(id-ExplorationStage.CoastStart);
             else if(id<ExplorationStage.HiddenStart) ui.TestRescueTrail(id);
             else if(id==ExplorationStage.Knight) EnterLastFerry();
+            else if(id==ExplorationStage.Atoll)
+            {
+                var p=HarborGame.Instance.Progress;
+                p.journey=p.mended=p.letter=p.chart=p.sawStorm=p.lens=true;
+                p.stage=HarborProgress.Inland; p.inlandBosses=31; p.oceanFinds|=7;
+                p.TalkToCaptain(); p.CastOff();
+                EnterAtoll();
+            }
             else TestHiddenRoom(id-ExplorationStage.HiddenStart);
         }
 #endif

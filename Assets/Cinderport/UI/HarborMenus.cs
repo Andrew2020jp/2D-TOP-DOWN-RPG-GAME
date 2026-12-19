@@ -124,7 +124,7 @@ namespace Cinderport
             var world=game.World;
             if(!world || !world.Inside) return HarborPlaces.Name(game.SceneName);
             if(world.AtLastFerry) return ExplorationStage.Title(ExplorationStage.Knight);
-            if(world.AtSea) return HarborWorld.CoastNames[world.Coast];
+            if(world.AtSea) return world.CoastName;
             if(world.InFrontier) return Frontier.Names[world.Wild.zone];
             if(world.InDepth) return HarborDepths.Names[world.SoloId];
             return HarborWorld.RoomNames[world.RoomIndex];
@@ -322,12 +322,12 @@ namespace Cinderport
             var frame=Frame(root,0,0,838,392);
             Label(frame,"Roads open    "+p.InlandCount+" / "+HarborProgress.InlandBossCount,0,139,752,48,30,Gold);
             Label(frame,reward,0,86,752,56,20,Cream);
-            Label(frame,p.AllInlandCleared?"Report to Captain Mara in Bell Square.":route,0,18,752,52,22,Mint);
+            Label(frame,p.OnWatch?p.WatchGoal:p.AllInlandCleared?"Report to Captain Mara in Bell Square.":route,0,18,752,52,22,Mint);
             int id=HarborMarket.InlandIdForScene(game.SceneName);
             string note=p.journey && id>=0 && p.InlandCleared(id) && !p.Replied(id) ?
                 "Optional mail   /   "+HarborPeople.Name(HarborMail.Routes[id].recipient)+" in "+
                 HarborPeople.Location(HarborMail.Routes[id].recipient)+"   /   Journal to read" :
-                p.AllInlandCleared?"Cinderport → Bell Square":"Travel takes you to the first stop on this route.";
+                p.OnWatch?"Cinderport → Shipyard":p.AllInlandCleared?"Cinderport → Bell Square":"Travel takes you to the first stop on this route.";
             Label(frame,note,
                 0,-37,752,35,17,Grey);
             ActionButton(frame,"Stay here",-217,-122,270,Stay);

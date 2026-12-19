@@ -23,7 +23,7 @@ namespace Cinderport
             Label(main,"MAIN QUEST    /    "+Chapter(p),0,22,846,24,16,Gold,TextAnchor.MiddleLeft,true);
             string mail=RoadMail(p);
             if (mail!="") Label(main,mail,190,22,466,24,16,Cream,TextAnchor.MiddleRight);
-            Label(main,p.stage>=HarborProgress.Legend ? "Main story complete" : game.Objective,
+            Label(main,p.stage>=HarborProgress.Legend && !p.OnWatch ? (p.WatchOffer ? "Epilogue available at Bell Square   /   Speak to Mara" : "Main story complete") : game.Objective,
                 0,-12,846,46,22,Gold,TextAnchor.MiddleLeft);
 
             string category=errands ? "ERRANDS" : "CINDERPORT";
@@ -83,8 +83,8 @@ namespace Cinderport
             void Show(HarborErrand job)
             {
                 if(job.Done(p) || (job.IsField && !p.Met(job.citizen))) return;
-                var item=Panel(frame,0,62-row++*49,888,45,Blue).rectTransform;
-                Panel(item,-442,0,4,45,QuestBlue);
+                var item=Panel(frame,0,66-row++*41,888,39,Blue).rectTransform;
+                Panel(item,-442,0,4,39,QuestBlue);
                 Label(item,job.title,-310,0,222,42,18,QuestBlue,TextAnchor.MiddleLeft,true);
                 Label(item,HarborPeople.Name(job.citizen)+"   /   "+HarborPeople.Location(job.citizen),
                     -44,0,300,42,17,QuestBlue,TextAnchor.MiddleLeft);
@@ -93,6 +93,14 @@ namespace Cinderport
             }
             foreach(var job in HarborErrand.Field) Show(job);
             foreach(var job in HarborErrand.All) Show(job);
+            if(p.pilotMet && !p.pennantRaised)
+            {
+                var item=Panel(frame,0,66-row++*41,888,39,Blue).rectTransform;
+                Panel(item,-442,0,4,39,QuestBlue);
+                Label(item,"The Three Colours",-310,0,222,42,18,QuestBlue,TextAnchor.MiddleLeft,true);
+                Label(item,p.FlagsFound<3 ? "Last Watch Atoll   /   Look for blue markers" : "Hoist the flags at the south jetty",42,0,454,42,17,QuestBlue);
+                Label(item,p.FlagsFound+" / 3",360,0,122,42,17,QuestBlue,TextAnchor.MiddleRight,true);
+            }
             if(row==0) Label(frame,"No outstanding requests.",0,20,888,44,21,QuestBlue);
         }
     }

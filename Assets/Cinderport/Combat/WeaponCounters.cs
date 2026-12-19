@@ -35,7 +35,7 @@ namespace Cinderport
                 case W.FrostGrimoire: sprite = ArmoryArt.FrostShard; length = 1.5f; width = 1.1f; break;
                 default: return;
             }
-            float distance = InlandCombat.WallDistance(origin, axis, reach, transform);
+            float distance = InlandCombat.WallDistance(origin, axis, reach, transform, airborne:W.RangedWeapon(committedWeapon));
             if (distance < .65f) return;
             var start = origin + axis * Mathf.Min(.84f, distance);
             var end = origin + axis * distance;
