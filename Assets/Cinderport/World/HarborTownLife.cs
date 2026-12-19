@@ -172,7 +172,7 @@ namespace Cinderport
                 if ((visitor-actor.at).sqrMagnitude>225f) continue;
 
                 if (actor.path!=null) WalkTownActor(actor,visitor,progress.IsNight);
-                int order = visitor.y < actor.at.y ? -5 : 1;
+                int order = actor.room<0 ? StreetOrder(actor.at) : (visitor.y < actor.at.y ? -5 : 1);
                 actor.body.sortingOrder = order;
                 if (actor.animator) actor.animator.Pose(actor.at,actor.left,false);
                 if (actor.body.TryGetComponent(out UnityEngine.Rendering.SortingGroup group)) group.sortingOrder = order;

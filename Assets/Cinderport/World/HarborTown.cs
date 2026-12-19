@@ -29,6 +29,24 @@ namespace Cinderport
         readonly List<Vector2> moorings=new List<Vector2>();
         readonly List<SpriteRenderer> lamps=new List<SpriteRenderer>();
         readonly List<SpriteRenderer> trees=new List<SpriteRenderer>();
+        readonly List<Rect> canopies=new List<Rect>();
+
+        // The player is at order zero. Leave a slot on each side of the
+        // trunk for a walker and a carried item. Use feet, never bobbing heads.
+        int StreetOrder(Vector2 foot)
+        {
+            float hero=player.position.y-.38f;
+            bool ahead=foot.y<=hero;
+            for(int i=0;i<canopies.Count;i++)
+            {
+                var crown=canopies[i];
+                if(foot.x<crown.xMin || foot.x>crown.xMax ||
+                   foot.y<crown.yMin-1.55f || foot.y>crown.yMax) continue;
+                if(foot.y>crown.yMin && hero<=crown.yMin) return -5;
+                if(foot.y<=crown.yMin && hero>crown.yMin) return 5;
+            }
+            return ahead ? 1 : -2;
+        }
         SpriteRenderer lighthouseTower;
         [SerializeField] SpriteRenderer[] roadLamps;
         SpriteRenderer[] roadGlows;
@@ -176,6 +194,8 @@ namespace Cinderport
             Shadow(at,h*.79f,.52f);
             var tree=Prop(copper?4:3,at,h,-19);
             trees.Add(tree);
+            var bounds=tree.bounds;
+            canopies.Add(Rect.MinMaxRect(bounds.min.x-.34f,y+h*.15f,bounds.max.x+.34f,bounds.max.y));
             // Keep the path under the canopy open. Only the trunk stops movement.
             TownBlock(x,y+h*.15f,h*.36f,h*.29f);
         }
@@ -390,14 +410,19 @@ namespace Cinderport
                 c.a=lamplight*(.63f+.061f*Mathf.Sin(t*3.13f+i*12));
                 lamps[i].color=c;
             }
+            Vector2 hero=player.position;
+            for(int i=0;i<trees.Count;i++)
+            {
+                var tree=trees[i];
+                var crown=canopies[i];
+                bool behind=hero.y-.38f>crown.yMin;
+                int order=behind ? 3 : -3;
+                if(tree.sortingOrder!=order) tree.sortingOrder=order;
+                float alpha=behind && crown.Contains(hero) ? .46f : 1f;
+                if(tree.color.a!=alpha) tree.color=new Color(1,1,1,alpha);
+            }
             if(t<nextLook) return;
             nextLook=t+.12f;
-            foreach(var tree in trees)
-            {
-                Vector2 r=(Vector2)player.position-(Vector2)tree.transform.position;
-                bool behind=Mathf.Abs(r.x)<1.46f && r.y>.2f && r.y<tree.transform.localScale.y;
-                tree.color=behind ? new Color(1,1,1,.46f) : Color.white;
-            }
             var game=HarborGame.Instance;
             if(game.Busy || game.InMenu || !PlayerHealth.Instance || PlayerHealth.Instance.isDead) return;
             int district=PortPlan.DistrictIndex(TownPosition);

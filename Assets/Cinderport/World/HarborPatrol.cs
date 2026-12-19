@@ -15,6 +15,7 @@ namespace Cinderport
         readonly Vector2[] stops;
         readonly float pace;
         readonly int resident;
+        readonly System.Collections.Generic.List<Rect> canopies;
         int next, round;
         float wait, speed;
         Vector2 goal;
@@ -23,9 +24,10 @@ namespace Cinderport
         internal bool LooksLeft => left;
         internal Vector2 Foot => body.position;
 
-        internal HarborPatrol(int id, BoxCollider2D collider, Vector2[] waypoints)
+        internal HarborPatrol(int id, BoxCollider2D collider, Vector2[] waypoints, System.Collections.Generic.List<Rect> crowns)
         {
             resident = id;
+            canopies = crowns;
             box = collider;
             body = box.attachedRigidbody;
             goal = home = body.position;
@@ -103,7 +105,12 @@ namespace Cinderport
                 var offset = new Vector2(Mathf.Cos(a), .69f*Mathf.Sin(a));
                 Vector2 candidate = home + offset * (i < 6 ? 2.1f : 1.17f);
                 if ((candidate-from).sqrMagnitude < .65f || !PortPlan.Land(candidate.x,candidate.y)) continue;
-                if (TryPath(from, candidate)) return true;
+                // A trunk cast alone allows a long idle under the leaves.
+                // Respect authored stops, but keep random walks in sight.
+                bool covered=false;
+                foreach(var crown in canopies)
+                    if(crown.Contains(candidate)) { covered=true; break; }
+                if (!covered && TryPath(from, candidate)) return true;
             }
             return TryPath(from, home);
         }

@@ -75,17 +75,14 @@ Start with these values and preserve their relative brightness. In night scenes,
 - The other eleven weapons share the [grip sheet](Assets/StreamingAssets/Cinderport/TravelerCounterGrip.png). [CounterPoseArt](Assets/Cinderport/World/CounterPoseArt.cs) layers each weapon at its hand coordinates per frame. Check mirroring, vertical facings, the returning grip and clearance around the eyes. Bow recoil moves only the visible pose. The collider stays planted.
 - Give the broadsword a broad silver arc, daggers crossed trails, the spear a straight thrust and the hammer an orange impact ring. Distinguish bow, Gold Gun and Scattergun by fletching, gold and five sparks in a fan. Staff light expands in violet. The grimoire sends three ice shards and the boomerang spins back to the hand. These counters resolve once per target. Oathblade resolves the close cut and crescent separately.
 
-#### Three friends · Proposed designs, portraits pending approval
+#### Three friends · In-game art
 
 | Detail | Kael | Luna | Aria |
 |---|---|---|---|
 | Initial recruitment rank | R · Melee protection | SR · Ranged magic | SSR · Healing support |
-| Silhouette | Broad shoulders, short coat, round shield | High ponytail, crossbody book bag, long staff | Bell-shaped capelet, low twin braids, handbell |
-| Palette | Chestnut `#A34D35`, moss `#607747` | Indigo `#414579`, icy cyan `#8DDCE5` | Ivory `#F4E8CC`, sage `#71A995` |
-| Face and hair | Short copper-brown hair, thick brows, toothy smile | Long dark blue hair, thin brows, one raised | Honey hair, round eyes that narrow with a smile |
-| Habit | Peers ahead on tiptoe while waiting | Holds a page down with one fingertip while thinking | Clutches the clapper when nervous |
-| Recruitment shot | Looks back at the forest ferry and offers a hand aboard | A star chart reflected in her eyes in a port loft | Bends over a bandage in the clinic after rain |
-| Keep at small size | Shield rim | Gap between ponytail and staff tip | Cape hem and bell |
+| Recruitment | ![Kael · Recruitment](Assets/StreamingAssets/Cinderport/RecruitKael.png) | ![Luna · Recruitment](Assets/StreamingAssets/Cinderport/RecruitLuna.png) | ![Aria · Recruitment](Assets/StreamingAssets/Cinderport/RecruitAria.png) |
+| Movement | ![Kael · Movement](Assets/Resources/Companions/Kael.png) | ![Luna · Movement](Assets/Resources/Companions/Luna.png) | ![Aria · Movement](Assets/Resources/Companions/Aria.png) |
+| Details | Copper curls, gold-rimmed shield | Violet ponytail, star clip, crescent staff | Golden braids, ivory cape, brass bell |
 
 **Follower attacks · In game.** The [attack sheet](Assets/Resources/Companions/CompanionTechnique.png) has four drawings per row. Aria holds her bell to her chest, raises it, winds up and sweeps low. Kael crouches, lifts the shield, jumps and strikes the floor. Luna draws back, fires in midair, raises the staff and plants it. Match [faces and proportions](Assets/Resources/Companions/CompanionMotion.png) and [clothing, gear and light](Assets/Resources/Companions/AttackPoses.png). Use Point filtering at 236 pixels per unit. Anchor each drawing to the feet and mirror for left. Keep the shadow and collider on the floor when a pose lifts off.
 
@@ -350,7 +347,7 @@ Frame the shallow flagstones of the [arena](Assets/Cinderport/Art/Exploration/La
 |---|---|---|
 | Chapter art | 35 story pictures including alternate endings, five replies and 27 side scenes as PNGs at 1672 × 941, about 16∶9 | Text-free. Check people, hands and tokens at 4∶3, 16∶9 and 21∶9 |
 | Traveler idle | Current 202 × 282, 224 PPU, Point, mipmaps off | [Import settings](Assets/Cinderport/Art/Traveler_Rest.png.meta) give a pivot near (0.5495, 0.3708) specific to this sprite |
-| Companion sprites | Proposed transparent PNG, front, side and back idle first | Match height and soles in scene. Check foot sliding, pale fringes, obscured faces and handedness frame by frame |
+| Companion sprites | Existing transparent 3 × 3 PNG sheets | Match height and soles in scene. Check foot sliding, pale fringes, obscured faces and handedness frame by frame |
 | Busts and icons | Proposed 1024² master, 256² icon | Crop the same drawing. Check gaze and identifying features at 48 × 48 |
 | Recruitment portraits | Proposed 1536 × 2048 cutout, separate background | Include hair tips, hands, feet and props. Typeset name and rarity in Unity |
 
@@ -374,8 +371,8 @@ Frame the shallow flagstones of the [arena](Assets/Cinderport/Art/Exploration/La
 
 Attach the actual reference images at each handoff. Label the one that sets the face, the one for clothes and the one for light. Change one variable per pass. Put approvals back on this page so the next artist can tell a proposal from an approved design.
 
-> **Example · Kael, first concept pass**
-> Draw a character sheet for Cinderport, an original top-down pixel RPG. Use the attached Traveler_Rest for proportions and outline weight only, Dispatch for pixel texture only. Kael is an eager childhood friend who gets nervous sometimes. Copper-brown short hair, thick brows, short moss-green coat, chestnut leather buckler. Show front, left and back, soles level, with a gap between shield and chin in profile. Neutral light gray background, even light, crisp blocks of color. Keep the hair and soles intact. Omit purple scarf, traveler’s backpack, text, watermark, light effects and interface. This pass checks silhouette and palette only.
+> **Kael · Additional poses**
+> Use RecruitKael for the face, green jacket, shield and sunset lighting. For movement, match the proportions and foot placement in Kael.png. Keep the gold shield rim clear of the chin.
 
 | Record for each image | What to include |
 |---|---|
@@ -460,17 +457,14 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 - ほかの11種類は[握りの動作表](Assets/StreamingAssets/Cinderport/TravelerCounterGrip.png)を共有する。[CounterPoseArt](Assets/Cinderport/World/CounterPoseArt.cs) がフレームごとの手の座標に武器を重ねる。左右反転、上下向き、収めるときの握り、目と武器の間隔を確認。弓の後退は見た目だけで、当たり判定はその場に残す。
 - 大剣は幅広い銀の弧、双短剣は交差する軌跡、槍は直線の突き、大槌は橙の衝撃の輪。弓、ゴールドガン、散弾銃は矢羽根、金光、扇状の5本の火花で見分ける。杖は紫の光が拡散し、魔導書は氷片3つを放ち、ブーメランは回転して戻る。これらの反撃は対象ごとに1回判定する。Oathblade は近接の斬撃と波を別々に判定する。
 
-#### 3人の友人・候補案、立ち絵は未確定
+#### 3人の友人・ゲーム内の原画
 
 | 要素 | Kael ケイル | Luna ルナ | Aria アリア |
 |---|---|---|---|
 | 初期レア度 | R・前衛の守り | SR・遠距離魔法 | SSR・回復支援 |
-| 輪郭 | 広い肩、短い上着、丸盾 | 高いポニーテール、斜め掛けの書袋、長杖 | 鐘形の短いケープ、低い二つ編み、手鈴 |
-| 配色 | 栗色 `#A34D35`、苔色 `#607747` | 藍 `#414579`、氷青 `#8DDCE5` | 象牙色 `#F4E8CC`、セージグリーン `#71A995` |
-| 顔と髪 | 銅茶の短髪、太い眉、歯を見せて笑う | 濃紺の長髪、細眉、片眉を上げる | 蜂蜜色の髪、丸い目、笑うと細くなる |
-| しぐさ | 人を待つとき背伸びして先を見る | 考えながら指先でページを押さえる | 緊張すると鈴の舌を握る |
-| 加入時の絵 | 森の渡しで振り向き旅人に手を差し伸べる | 港の屋根裏で星図が瞳に映る | 雨上がりの診療所でかがんで包帯を結ぶ |
-| 縮小時に残すもの | 盾の縁 | 毛先と杖先の隙間 | ケープの裾と鈴 |
+| 加入時の絵 | ![Kael · 加入時の絵](Assets/StreamingAssets/Cinderport/RecruitKael.png) | ![Luna · 加入時の絵](Assets/StreamingAssets/Cinderport/RecruitLuna.png) | ![Aria · 加入時の絵](Assets/StreamingAssets/Cinderport/RecruitAria.png) |
+| 歩行 | ![Kael · 歩行](Assets/Resources/Companions/Kael.png) | ![Luna · 歩行](Assets/Resources/Companions/Luna.png) | ![Aria · 歩行](Assets/Resources/Companions/Aria.png) |
+| 特徴 | 赤茶の巻き毛と金縁の丸盾 | 紫のポニーテール、星の髪飾り、三日月の杖 | 金の三つ編み、象牙色のケープ、真鍮の鈴 |
 
 **同行中の攻撃・実装済み**　[攻撃シート](Assets/Resources/Companions/CompanionTechnique.png)は各行4枚。上段の Aria は鈴を胸に抱え、掲げ、引き寄せ、低く払う。中段の Kael は腰を落とし、盾を振り上げ、跳び、地面に打ちつける。下段の Luna は杖を引き、空中で撃ち、杖を掲げ、地面に突く。[顔と頭身](Assets/Resources/Companions/CompanionMotion.png)、[服装・装備・光](Assets/Resources/Companions/AttackPoses.png)を参照。Point、236 PPU。各コマの足元に基点を置き、左向きは反転する。ジャンプ中も影と当たり判定は地面に残す。
 
@@ -735,7 +729,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 |---|---|---|
 | 章の挿絵 | 結末の差分を含む本編35枚、返事5枚、寄り道27枚。いずれも 1672 × 941、約16∶9 の PNG | 文字なし。4∶3、16∶9、21∶9で人物、手、大切な品が見えるか確認 |
 | 旅人の待機 | 現行202 × 282、224 PPU、Point、Mip Maps オフ | [インポート設定](Assets/Cinderport/Art/Traveler_Rest.png.meta)の Pivot は約 (0.5495, 0.3708)。この絵専用の参考値 |
-| 仲間のスプライト | 透過 PNG 案。正面、横、背面の待機を先に作る | 場面内で身長と足裏を揃える。足滑り、白縁、顔の隠れ、手の左右をコマごとに確認 |
+| 仲間のスプライト | 現行の透過 PNG、3 列 × 3 行 | 場面内で身長と足裏を揃える。足滑り、白縁、顔の隠れ、手の左右をコマごとに確認 |
 | 上半身とアイコン | 原画1024²、アイコン256²の案 | 同じ下絵から切り出し、48 × 48 で視線と特徴を確認 |
 | 加入の立ち絵 | 1536 × 2048 の透過人物案、背景は別 | 毛先、手足、小道具をすべて残す。名前とレア度は Unity で組む |
 
@@ -759,8 +753,8 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 引き継ぐたびに参照画像を添え、顔、衣装、光の担当を明記する。各回で変えるのは1項目に絞る。確定したことをこのページに書き戻し、次の人にも候補と決定稿を区別できるようにする。
 
-> **例・Kael の初回コンセプト**
-> オリジナルの見下ろし型ドット絵 RPG『Cinderport』の設定画を描く。添付の Traveler_Rest は頭身と輪郭の太さ、Dispatch は画素の質感だけを参照。Kael は世話好きで少し臆病な幼なじみ。銅茶の短髪、太い眉、苔色の短い上着、赤栗色の革の丸盾。正面、左側面、背面を足裏の高さを揃えて並べ、横からは盾と顎の間を空ける。明るい無彩色の灰色の背景、均一な照明、くっきりした色面。髪と靴底を切らない。紫のマフラー、主人公の鞄、文字、透かし、光の効果、UI は省く。今回は輪郭と配色だけを確認。
+> **Kael の追加ポーズ**
+> 顔、緑の上着、丸盾、夕日の光は RecruitKael に合わせる。歩行時の頭身と足元は Kael.png を参照し、盾の金縁とあごの間に隙間を残す。
 
 | 画像ごとの引き継ぎ | 記載事項 |
 |---|---|
@@ -845,17 +839,14 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 - 其余十一种武器共用[持握动作表](Assets/StreamingAssets/Cinderport/TravelerCounterGrip.png)。[CounterPoseArt](Assets/Cinderport/World/CounterPoseArt.cs) 按每帧的手部坐标叠加武器。检查左右镜像、上下朝向和收招时的握点，尤其要留出眼睛与武器之间的空隙。弓的后撤只移动画面中的姿势，脚下的碰撞体留在原位。
 - 大剑挥出宽阔的银色弧光，双刀留下交叉斩痕，长矛沿直线突刺，炉锤落地震出橙色冲击环。弓、金币枪与散弹枪分别以箭羽、金光和五道扇形火花区分。法杖的紫光向四周扩散，冰霜魔典向前放出三枚冰晶，潮汐回旋镖旋转飞回手里。上述反击每个目标只判定一次。誓约之剑的近斩与剑波独立结算。
 
-#### 三位好友　·　候选设计，尚无定稿立绘
+#### 三位好友 · 游戏原图
 
 | | Kael · 凯尔 | Luna · 露娜 | Aria · 艾莉雅 |
 |---|---|---|---|
 | 初始招募标识 | R · 近战保护 | SR · 远程魔法 | SSR · 治疗支援 |
-| 第一眼剪影 | 宽肩、短外套、圆盾 | 高束马尾、斜挎书袋、长杖 | 钟形短斗篷、两束低辫、手铃 |
-| 配色 | 栗红 `#A34D35`、苔绿 `#607747` | 靛蓝 `#414579`、冰青 `#8DDCE5` | 象牙白 `#F4E8CC`、鼠尾草绿 `#71A995` |
-| 五官与头发 | 铜棕短发、粗眉、笑时露齿 | 深蓝长发、细眉、单侧挑眉 | 蜂蜜色头发、圆眼、笑时眯眼 |
-| 小动作 | 等人时踮脚往前看 | 思考时用指尖压住书页 | 紧张时把铃舌握住 |
-| 招募画 | 森林渡口，回头伸手拉旅人上船 | 港口阁楼，星图倒映在瞳孔里 | 雨后诊所，俯身为伤员系好绷带 |
-| 缩小后必留 | 圆盾外缘 | 马尾与杖尖间的空隙 | 斗篷下摆和小铃 |
+| 招募插画 | ![Kael · 招募插画](Assets/StreamingAssets/Cinderport/RecruitKael.png) | ![Luna · 招募插画](Assets/StreamingAssets/Cinderport/RecruitLuna.png) | ![Aria · 招募插画](Assets/StreamingAssets/Cinderport/RecruitAria.png) |
+| 行走动作 | ![Kael · 行走动作](Assets/Resources/Companions/Kael.png) | ![Luna · 行走动作](Assets/Resources/Companions/Luna.png) | ![Aria · 行走动作](Assets/Resources/Companions/Aria.png) |
+| 识别特征 | 铜红卷发、金边圆盾 | 紫色高马尾、星形发夹、月牙杖 | 金色双辫、象牙白斗篷、铜铃 |
 
 **协战动作・已接入**　[伙伴招式图](Assets/Resources/Companions/CompanionTechnique.png)每行四帧。上排 Aria 抱铃、举铃、蓄势、低扫。中排 Kael 蹲身、挑盾、跃起、砸地。下排 Luna 收杖、跃射、举杖、点地。对照[脸型和头身比](Assets/Resources/Companions/CompanionMotion.png)及[服装、武器和光线](Assets/Resources/Companions/AttackPoses.png)。使用 Point 过滤和 236 PPU。每帧按脚底单独设轴心，向左时镜像。跳起时阴影和碰撞体仍留在地面。
 
@@ -1120,7 +1111,7 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 |---|---|---|
 | 章节插画 | 含结局分支的 35 张主线图、5 张回信图和 27 张支线图，均为 1672 × 941 的 PNG，约 16∶9 | 无字原图。实看 4∶3、16∶9、21∶9，关键人物、手、信物都可见 |
 | 旅人待机 | 现有 202 × 282，224 PPU，Point，关闭 Mip Maps | [导入配置](Assets/Cinderport/Art/Traveler_Rest.png.meta) 的 Pivot 约为 (0.5495, 0.3708)，仅作该图参考 |
-| 伙伴精灵 | 候选透明 PNG，先做正、侧、背待机 | 按场景内身高和脚底对齐。逐帧检查脚滑、白边、遮脸和左右手 |
+| 伙伴精灵 | 现有透明 PNG，每张 3 行 × 3 列 | 按场景内身高和脚底对齐。逐帧检查脚滑、白边、遮脸和左右手 |
 | 半身像与头像 | 候选 1024² 母图，256² 头像 | 同一底稿裁切，另在 48 × 48 实看眼神和身份标志 |
 | 招募立绘 | 候选 1536 × 2048 透明人物，背景独立 | 保留完整发梢、手脚、道具，姓名与稀有度交给 Unity 排版 |
 
@@ -1144,8 +1135,8 @@ Attach the actual reference images at each handoff. Label the one that sets the 
 
 每次交接附上实际参考图，标明哪张管脸、哪张管服装、哪张管光线。每轮只改变一个变量。将已确认设定回填本页，避免下一位创作者把候选稿当成定稿。
 
-> **示例 · Kael 第一轮概念稿**
-> 为原创俯视角像素 RPG《余烬港》画一张角色设定表。附图 Traveler_Rest 只参考头身比和轮廓粗细，Dispatch 只参考像素质感。凯尔是热心、偶尔胆怯的儿时好友。铜棕短发、粗眉、苔绿色短外套、栗红皮革圆盾。画正面、左侧、背面三视图，脚底在同一水平线上，侧面保留盾与下巴之间的空隙。中性浅灰背景，均匀光照，色块边缘清晰。完整保留头发和鞋底。避免紫围巾、主角背包、文字、水印、光效与界面。此轮只确认剪影和配色。
+> **凯尔的追加动作**
+> 脸、绿色短外套、圆盾和夕阳光线参考 RecruitKael。行走时的头身比和落脚点参考 Kael.png，盾牌金边与下巴之间留出空隙。
 
 | 每张图的交接记录 | 填写内容 |
 |---|---|

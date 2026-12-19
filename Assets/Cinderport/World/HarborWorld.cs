@@ -227,6 +227,7 @@ namespace Cinderport
                 beacon.transform.localScale = Vector3.one * (4.1f + .5f * Mathf.Sin(Time.time * 1.3f));
             for(int i=0;i<4;i++)
             {
+                if(!Inside) people[i].sortingOrder=StreetOrder(Spots[i]);
                 bool greeting = i==nearest || Mathf.Repeat(Time.time + i*1.2f,4f) < .7f;
                 people[i].sprite=greeting ? HarborArt.Citizen(i,true) : resting[i];
                 people[i].flipX = player.position.x < Spots[i].x;
@@ -361,6 +362,12 @@ namespace Cinderport
         internal Vector2 CompanionPoint(int id) => homeCompanionPoints[id];
         internal bool HasHomeCompanion(int id) => (uint)id < HarborCompanions.Count && homeCompanions[id];
 
+        int ResidentDrawOrder(Vector2 foot)
+        {
+            if (area == 0 && !Inside && foot.x < 100) return StreetOrder(foot);
+            return player.position.y < foot.y + .38f ? -1 : 2;
+        }
+
         void UpdateCompanions(ref float best, ref int nearest, ref float speakerRange, ref int speaker)
         {
             for (int id = 0; id < HarborCompanions.Count; id++)
@@ -378,7 +385,7 @@ namespace Cinderport
                 if (d < best) { best = d; nearest = HarborCompanions.ActionBase + id; }
                 if (d < speakerRange) { speakerRange = d; speaker = HarborCompanions.ActionBase + id; }
                 sr.flipX = player.position.x < p.x;
-                if (area < 0) sr.sortingOrder = player.position.y < p.y + .38f ? -1 : 2;
+                sr.sortingOrder=ResidentDrawOrder(p);
             }
         }
 

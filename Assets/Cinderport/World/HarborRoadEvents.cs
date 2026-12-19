@@ -46,7 +46,7 @@ namespace Cinderport
             float d=Vector2.Distance(player.position,roadPoint);
             if(stranded)
             {
-                stranded.sortingOrder=player.position.y>roadPoint.y+.2f?4:0;
+                stranded.sortingOrder=ResidentDrawOrder(roadPoint);
                 signal.transform.localPosition=roadPoint+Vector2.up*(1.47f+.08f*Mathf.Sin(Time.time*4));
             }
             if(d>5.3f || !InlandCombat.LineOfSight(player.position,roadPoint,stranded?stranded.transform:transform)) return;
