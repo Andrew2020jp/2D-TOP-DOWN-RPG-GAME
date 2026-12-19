@@ -194,6 +194,7 @@ namespace Cinderport
         }
         void ConsiderGuest(SpriteRenderer actor,int id,ref float best,ref int nearest)
         {
+            if (id != LetterLead) actor.sortingOrder=ResidentDrawOrder(actor.transform.position);
             float d=Vector2.Distance(player.position,actor.transform.position);
             if(d<best){best=d;nearest=id;}
         }

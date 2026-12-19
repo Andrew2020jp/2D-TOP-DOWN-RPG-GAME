@@ -362,6 +362,12 @@ namespace Cinderport
         internal Vector2 CompanionPoint(int id) => homeCompanionPoints[id];
         internal bool HasHomeCompanion(int id) => (uint)id < HarborCompanions.Count && homeCompanions[id];
 
+        int ResidentDrawOrder(Vector2 foot)
+        {
+            if (area == 0 && !Inside && foot.x < 100) return StreetOrder(foot);
+            return player.position.y < foot.y + .38f ? -1 : 2;
+        }
+
         void UpdateCompanions(ref float best, ref int nearest, ref float speakerRange, ref int speaker)
         {
             for (int id = 0; id < HarborCompanions.Count; id++)
@@ -379,8 +385,7 @@ namespace Cinderport
                 if (d < best) { best = d; nearest = HarborCompanions.ActionBase + id; }
                 if (d < speakerRange) { speakerRange = d; speaker = HarborCompanions.ActionBase + id; }
                 sr.flipX = player.position.x < p.x;
-                if (area < 0) sr.sortingOrder = player.position.y < p.y + .38f ? -1 : 2;
-                else if(area==0 && !Inside) sr.sortingOrder=StreetOrder(p);
+                sr.sortingOrder=ResidentDrawOrder(p);
             }
         }
 

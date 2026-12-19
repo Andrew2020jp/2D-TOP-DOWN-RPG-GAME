@@ -745,7 +745,7 @@ namespace Cinderport
                 if (spot.animator)
                 {
                     spot.animator.Pose(spot.point, player.position.x < spot.point.x, d <= RebirthReach);
-                    if (area < 0 && spot.body) spot.body.sortingOrder = player.position.y < spot.point.y + .38f ? -1 : 2;
+                    if (spot.body) spot.body.sortingOrder = ResidentDrawOrder(spot.point);
                 }
                 if (d < best && d <= RebirthReach)
                 {

@@ -245,8 +245,7 @@ namespace Cinderport
                 if (d < range) { range=d; speaker=HarborPeople.First+id; }
                 bool close=d<=1.92f;
                 bool left=route==null || close ? player.position.x<p.x : route.LooksLeft;
-                if (area < 0) folk[id].sortingOrder = player.position.y < p.y + .38f ? -1 : 2;
-                else if (area==0 && !Inside && p.x<100) folk[id].sortingOrder=StreetOrder(p);
+                folk[id].sortingOrder=ResidentDrawOrder(p);
                 poses[id].Pose(p,left,close);
                 if (folk[id].TryGetComponent(out UnityEngine.Rendering.SortingGroup group))
                     group.sortingOrder=folk[id].sortingOrder;
