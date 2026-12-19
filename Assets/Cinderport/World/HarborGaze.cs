@@ -166,7 +166,7 @@ namespace Cinderport
             eyes.transform.localPosition=actor.flipX ? new Vector3(-position.x,position.y,0) : position;
         }
 
-        internal static void Portrait(Image image,int id)
+        internal static void Portrait(Image image,int id,string dialogue=null)
         {
             if (NativeEyes(id) || !Region(id,image.sprite,out var r)) return;
             var size=image.rectTransform.rect.size;
@@ -181,6 +181,39 @@ namespace Cinderport
             tr.SetParent(image.rectTransform,false);
             tr.sizeDelta=r.size*ratio;
             tr.anchoredPosition=(r.center-sheet*.5f)*ratio;
+            if(string.IsNullOrEmpty(dialogue)) return;
+            // Match the authored beats, leaving unrelated portraits and journal entries alone.
+            bool joy=dialogue.StartsWith("You heard my bell!") || dialogue.StartsWith("You're Pip's guest!") ||
+                dialogue.StartsWith("All five lamps!") || dialogue.StartsWith("Can I tell you a secret?");
+            bool tears=dialogue.StartsWith("She always flashes twice.");
+            bool worry=tears || dialogue.Contains("distress") || dialogue.Contains("still out there") ||
+                dialogue.Contains("show her?") || dialogue.StartsWith("A crack right");
+            bool stern=dialogue.StartsWith("The Kiln Warden");
+            bool surprised=dialogue.StartsWith("We have the flame!") || dialogue.StartsWith("I saw a red sail!");
+            if(!joy && !worry && !stern && !surprised) return;
+            if(joy) overlay.sprite=Blink(id);
+            if(surprised) tr.localScale=new Vector3(1,1.18f,1);
+            void Mark(string label,float x,float y,float w,float h,float tilt,Color tint)
+            {
+                var mark=new GameObject(label,typeof(RectTransform),typeof(Image));
+                mark.layer=child.layer;
+                var paint=mark.GetComponent<Image>();
+                paint.raycastTarget=false;
+                paint.color=tint;
+                var rect=paint.rectTransform;
+                rect.SetParent(tr,false);
+                rect.sizeDelta=new Vector2(w,h);
+                rect.anchoredPosition=new Vector2(x,y);
+                rect.localRotation=Quaternion.Euler(0,0,tilt);
+            }
+            float width=tr.sizeDelta.x, height=tr.sizeDelta.y;
+            for(int side=-1;side<=1;side+=2)
+            {
+                if(joy) Mark("Blush",side*width*.48f,-height*.53f,5,2,0,new Color(1,.35f,.28f,.72f));
+                else Mark("Brow",side*width*.32f,height*.54f+(surprised?2:0),width*.29f,1.6f,
+                    side*(stern?24:worry?-20:0),new Color32(56,29,42,255));
+            }
+            if(tears) Mark("Tear",width*.41f,-height*.68f,2,5,0,new Color32(147,225,255,244));
         }
     }
 }

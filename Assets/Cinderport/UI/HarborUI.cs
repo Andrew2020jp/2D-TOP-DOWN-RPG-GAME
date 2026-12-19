@@ -31,6 +31,9 @@ namespace Cinderport
             eventPause=null;
             clueCard=null;
             afterEntrance=null;
+            shotFrame=null;
+            shotGlow=null;
+            sceneCue=null;
             portrait=null;
             stage=lettering=flourish=null;
             halo=wings=null;
@@ -489,7 +492,7 @@ namespace Cinderport
                 extra ? HarborArt.Resident(person) : HarborArt.Citizen(talkId,true);
             var image=Panel(frame,-309,12,128,160,Color.white,portraitSprite);
             image.preserveAspect=true;
-            if (!companion) HarborGaze.Portrait(image,extra ? person : HarborGaze.Citizen(talkId));
+            if (!companion) HarborGaze.Portrait(image,extra ? person : HarborGaze.Citizen(talkId),lines[line]);
             string speakerName = companion ? HarborCompanions.All[compId].name :
                 extra ? HarborPeople.Name(person) : HarborLore.Name(talkId);
             string speakerRole = companion ? HarborCompanions.All[compId].role :

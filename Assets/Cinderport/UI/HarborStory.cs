@@ -333,15 +333,97 @@ namespace Cinderport
             reflection.color=Hex(0xffcf63,sea*.76f);
         }
 
+        RectTransform shotFrame;
+        Image shotGlow;
+        readonly Image[] storyRipples=new Image[7];
+        bool riverLight;
+        Vector2 shotFocus;
+        float shotPush;
+        int fadeInk;
+        string sceneCue;
+
+        void FrameShot(Sprite art,string key)
+        {
+            Fill(root,Hex(0x080e1f),true);
+            var gate=Panel(root,0,0,1280,720,Color.clear);
+            gate.gameObject.AddComponent<RectMask2D>();
+            var picture=Panel(gate.transform,0,0,1280,720,Color.white,art);
+            picture.preserveAspect=true;
+            shotFrame=picture.rectTransform;
+            shotFocus=Vector2.zero;
+            shotPush=.036f;
+            fadeInk=0x081328;
+            sceneCue=null;
+            riverLight=key=="Dispatch" || key=="StoryReplyLinn";
+            if(riverLight)
+            {
+                float x=key=="Dispatch" ? -420 : 184;
+                for(int i=0;i<storyRipples.Length;i++)
+                    storyRipples[i]=Panel(shotFrame,x+Mathf.Sin(i*21)*63,-14-i*9,30,3,Color.clear,BossArt.SoftDisc);
+            }
+            // Anchors are measured in the 1280 x 720 story canvas, relative to centre.
+            void Light(float x,float y,string cue,int tint=0xffbc50)
+            {
+                shotFocus=new Vector2(x,y);
+                shotPush=.085f;
+                sceneCue=cue;
+                fadeInk=0x331b21;
+                shotGlow=Panel(shotFrame,x,y,106,106,Hex(tint,0),BossArt.SoftDisc);
+            }
+            switch(key)
+            {
+                case "Dispatch": Light(61,-117,"handbell"); break;
+                case "StoryLens": Light(-54,-54,"chime",0xa3ffff); break;
+                case "StoryOrders": Light(28,-122,"paper fold"); break;
+                case "StoryPilot": Light(-31,-150,"pulse"); break;
+                case "StoryWatchCall": Light(101,106,null); break;
+                case "StoryLamps": shotFocus=new Vector2(-130,107); fadeInk=0x472332; break;
+                case "StoryPostbag": case "StorySixth": sceneCue="paper fold"; break;
+                case "StoryReplyLinn": sceneCue="trail wind"; fadeInk=0x363255; break;
+                case "StoryTrail": case "StoryCastOff": case "StoryReturn":
+                    sceneCue="splash"; break;
+                case "StoryReef": case "StoryRinse": fadeInk=0x124456; break;
+            }
+        }
+
+        void MoveShot(float seconds)
+        {
+            if(!shotFrame || shipLamp) return;
+            float zoom=shotPush*Mathf.SmoothStep(0,1,seconds/5f);
+            shotFrame.localScale=Vector3.one*(1+zoom);
+            shotFrame.anchoredPosition=-shotFocus*zoom;
+            if(riverLight)
+                for(int i=0;i<storyRipples.Length;i++)
+                {
+                    float wave=Mathf.Sin(seconds*2.8f+i*13.3f);
+                    var ripple=storyRipples[i];
+                    ripple.rectTransform.localScale=new Vector3(1+.58f*wave,1,1);
+                    ripple.color=Hex(0xffedb0,.22f+.2f*wave);
+                }
+            if(shotGlow)
+            {
+                Color c=shotGlow.color;
+                c.a=.16f+.09f*Mathf.Cos((seconds-.83f)*3.4f);
+                shotGlow.color=c;
+                shotGlow.rectTransform.localScale=Vector3.one*(.9f+.16f*Mathf.Sin(seconds*3));
+            }
+            if(sceneCue!=null && seconds>=.82f)
+            {
+                if(sound && seconds<1.3f) sound.PlayOneShot(BossArt.Synth(sceneCue),.14f);
+                sceneCue=null;
+            }
+        }
+
         void AnimateTitle() => Drift();
         void AnimateStory()
         {
             Drift();
             float elapsed=Time.unscaledTime-shotBegan;
             SignalAt(elapsed);
+            MoveShot(elapsed);
             if(curtain && curtain.enabled)
             {
-                curtain.color=Hex(0x081328,Mathf.Clamp01(1-elapsed*2.7f));
+                curtain.color=Hex(shotFrame ? fadeInk : 0x081328,1-Mathf.SmoothStep(0,1,elapsed/.37f));
                 if(elapsed>.4f) curtain.enabled=false;
             }
         }
@@ -351,7 +433,7 @@ namespace Cinderport
             Begin(Page.Story,finish);
             var shot=shots[index];
             // A long gallery replay shares the two-frame loading cache.
-            Backdrop(HarborArt.Passage(shot.art));
+            FrameShot(HarborArt.Passage(shot.art),shot.art);
             BeginSignal(shot.signal);
             Fireflies(shot.signal==Signal.Distress);
             if (shot.signal==Signal.Distress) sound.PlayOneShot(BossArt.Synth("boom"),.57f);
@@ -379,7 +461,7 @@ namespace Cinderport
             if(!last) StorySkipButton(finish);
             Select(0);
             shotBegan=Time.unscaledTime;
-            curtain=Fill(root,Hex(0x081328));
+            curtain=Fill(root,Hex(fadeInk));
         }
 
         void StorySkipButton(Action finish)
@@ -396,7 +478,7 @@ namespace Cinderport
             var entry = HarborAftermath.All[id];
             bool fromSea=page==Page.Release && id==HarborAftermath.Bellmaw;
             Begin(Page.Story, finish);
-            Backdrop(entry.art);
+            FrameShot(HarborArt.Full(entry.art),entry.art);
             BeginSignal(Signal.None);
             sparkCount = 0;
             if (sound) sound.PlayOneShot(BossArt.Synth("chime"), .34f);
@@ -424,7 +506,7 @@ namespace Cinderport
             if ((uint)id >= HarborCompanions.Count) { finish?.Invoke(); return; }
             var profile = HarborCompanions.All[id];
             Begin(Page.Story, finish);
-            Backdrop(profile.cgArt);
+            FrameShot(HarborArt.Full(profile.cgArt),profile.cgArt);
             BeginSignal(Signal.None);
             sparkCount = 0;
             if (sound) sound.PlayOneShot(BossArt.Synth("chime"), .36f);
