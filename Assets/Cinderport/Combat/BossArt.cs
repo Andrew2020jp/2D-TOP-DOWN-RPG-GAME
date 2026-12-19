@@ -349,6 +349,10 @@ namespace Cinderport
                             + .7f*lp*Mathf.Exp(-12*u)
                             + .28f*ChimeTone(t-.024f,slam ? 147 : 882,15);
                         break;
+                    case "paper fold":
+                        lp += .36f*(noise-lp);
+                        s=(noise-lp)*Mathf.Sin(Mathf.PI*u)*(.14f+.68f*Mathf.Abs(Mathf.Sin(u*8)));
+                        break;
                     case "trail wind":
                         lp += .11f*(noise-lp);
                         s = lp*Mathf.Sin(Mathf.PI*u) + .26f*ChimeTone(t,392,13);
