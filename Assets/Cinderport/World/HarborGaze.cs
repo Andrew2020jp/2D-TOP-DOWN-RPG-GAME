@@ -142,6 +142,7 @@ namespace Cinderport
         void LateUpdate()
         {
             if (group.sortingOrder!=actor.sortingOrder) group.sortingOrder=actor.sortingOrder;
+            eyes.sortingOrder=actor.sortingOrder+3;
             float now=Time.time;
             if (now>=nextBlink)
             {

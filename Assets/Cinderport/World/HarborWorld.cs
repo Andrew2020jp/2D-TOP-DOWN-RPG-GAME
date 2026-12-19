@@ -227,6 +227,7 @@ namespace Cinderport
                 beacon.transform.localScale = Vector3.one * (4.1f + .5f * Mathf.Sin(Time.time * 1.3f));
             for(int i=0;i<4;i++)
             {
+                if(!Inside) people[i].sortingOrder=StreetOrder(Spots[i]);
                 bool greeting = i==nearest || Mathf.Repeat(Time.time + i*1.2f,4f) < .7f;
                 people[i].sprite=greeting ? HarborArt.Citizen(i,true) : resting[i];
                 people[i].flipX = player.position.x < Spots[i].x;
@@ -379,6 +380,7 @@ namespace Cinderport
                 if (d < speakerRange) { speakerRange = d; speaker = HarborCompanions.ActionBase + id; }
                 sr.flipX = player.position.x < p.x;
                 if (area < 0) sr.sortingOrder = player.position.y < p.y + .38f ? -1 : 2;
+                else if(area==0 && !Inside) sr.sortingOrder=StreetOrder(p);
             }
         }
 

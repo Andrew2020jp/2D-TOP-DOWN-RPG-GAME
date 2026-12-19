@@ -170,7 +170,7 @@ namespace Cinderport
                     mover.bodyType = RigidbodyType2D.Kinematic;
                     mover.gravityScale = 0;
                     mover.freezeRotation = true;
-                    patrols[i] = new HarborPatrol(i,box,marker ? marker.Patrol : null);
+                    patrols[i] = new HarborPatrol(i,box,marker ? marker.Patrol : null,canopies);
                 }
                 else if (area == 0 && p.x < 100f)
                 {
@@ -246,7 +246,10 @@ namespace Cinderport
                 bool close=d<=1.92f;
                 bool left=route==null || close ? player.position.x<p.x : route.LooksLeft;
                 if (area < 0) folk[id].sortingOrder = player.position.y < p.y + .38f ? -1 : 2;
+                else if (area==0 && !Inside && p.x<100) folk[id].sortingOrder=StreetOrder(p);
                 poses[id].Pose(p,left,close);
+                if (folk[id].TryGetComponent(out UnityEngine.Rendering.SortingGroup group))
+                    group.sortingOrder=folk[id].sortingOrder;
             }
             if(visitors!=null) WorkshopTick(ref best,ref nearest);
             UpdateCompanions(ref best, ref nearest, ref range, ref speaker);

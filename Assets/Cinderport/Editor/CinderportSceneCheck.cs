@@ -325,6 +325,8 @@ namespace Cinderport
             foreach (var exit in exits)
                 require(automatic.Contains(exit) ? touched.Contains(exit) : Reached(exit.bounds.center, .45f),
                     "cannot walk to exit " + exit.name);
+            foreach(var resident in UnityEngine.Object.FindObjectsOfType<HarborResident>())
+                require(Reached(resident.transform.position,1.55f), "cannot approach "+resident.name);
             var guest = GameObject.Find("Harbor World/Passing traveler");
             if (guest) require(Reached(guest.transform.position, 1.55f), "cannot approach passing traveler");
             if (field.gameObject.scene.name == HarborPlaces.WaystoneHall)
@@ -808,6 +810,16 @@ namespace Cinderport
                     var sprite = npc.GetComponent<SpriteRenderer>();
                     Require(npc.Valid && npc.isActiveAndEnabled && npc.transform.IsChildOf(group) &&
                         sprite && sprite.enabled && sprite.sprite, "missing NPC link or sprite on " + npc.name);
+                    var foot=(Vector2)npc.transform.position;
+                    var blocked=Physics2D.OverlapBoxAll(foot+Vector2.up*.26f,new Vector2(.56f,.49f),0,
+                        Physics2D.GetLayerCollisionMask(traveler.gameObject.layer) & ~LayerMask.GetMask("Camera"));
+                    Require(!blocked.Any(c=>!c.isTrigger && !c.GetComponentInParent<EnemyHealth>() &&
+                        !c.GetComponentInParent<PlayerController>() && !c.transform.IsChildOf(npc.transform)),
+                        "resident starts inside scenery: "+npc.name);
+                    foreach(var top in Find<Tilemap>().Where(t=>t.name=="Top" && t.isActiveAndEnabled))
+                        for(int j=0;j<=4;j++)
+                            Require(!top.HasTile(top.WorldToCell(foot+Vector2.up*(j*.3f))),
+                                "canopy covers resident: "+npc.name);
                     roster.Add(npc.Id);
                 }
             }
